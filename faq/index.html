@@ -3033,6 +3033,7 @@ mauto<span class="w"> </span>run<span class="w"> </span><span class="s2">"</span
 - Point your CI's JUnit reporter at the report; an assertion left <code>needs_agent</code> appears there as a <code>&lt;skipped&gt;</code> test case
 - Archive <code>.mobile-automator/results/</code> and the reports as CI artifacts, also when the run fails
 - Leave <code>--human</code> off: the default JSON envelope is machine-readable
+- Pass <code>--app-version</code> and <code>--environment</code> to record them in the result and the JUnit report; the device model and OS level are recorded for you
 - To re-render a JUnit report from result files that already exist, use <code>mauto result export --run-id &lt;id&gt; --format junit --out &lt;path&gt;</code></p>
 <h3 id="can-i-use-mobile-automator-with-github-actions">Can I use mobile-automator with GitHub Actions?<a class="headerlink" href="#can-i-use-mobile-automator-with-github-actions" title="Permanent link">&para;</a></h3>
 <p><strong>Answer:</strong> Yes. This Android job boots an emulator, installs your app, replays one scenario with <code>mauto run</code>, and uploads the reports whether the run passed or not. Replace the build step and the APK path with your own:</p>

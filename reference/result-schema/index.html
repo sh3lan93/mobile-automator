@@ -2185,6 +2185,47 @@
 </tr>
 </tbody>
 </table>
+<p><code>mauto run</code> fills the fields itself; <code>mauto result finalize</code> takes them from its flags. A value neither knows is recorded as <code>"unknown"</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>From <code>mauto run</code></th>
+<th>From <code>mauto result finalize</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>app_version</code></td>
+<td><code>--app-version</code></td>
+<td><code>--app-version</code></td>
+</tr>
+<tr>
+<td><code>device_model</code></td>
+<td>The device's name when the engine reports a simulator or emulator, unless that name is only the device id. For any other device its model, never its name: a real phone's name is often its owner's, and result files get committed. The <code>legacy</code> engine reports a physical Android phone as an emulator; its name there is the product model</td>
+<td><code>--device-model</code></td>
+</tr>
+<tr>
+<td><code>api_level</code></td>
+<td>iOS: the OS version as the engine reports it. Android: the API level of the reported release (see below)</td>
+<td><code>--api-level</code></td>
+</tr>
+<tr>
+<td><code>environment</code></td>
+<td><code>--environment</code></td>
+<td><code>--environment</code></td>
+</tr>
+<tr>
+<td><code>timestamp</code></td>
+<td>When the run was finalized</td>
+<td>When the run was finalized</td>
+</tr>
+</tbody>
+</table>
+<p>The scenario's own <code>metadata</code> is design-time and is never used as a fallback.</p>
+<p>The device engine reports Android's release, not its API level, so <code>mauto run</code> maps it: 8.0 → <code>26</code>, 8.1 → <code>27</code>, 9 → <code>28</code>, 10 → <code>29</code>, 11 → <code>30</code>, 13 → <code>33</code>, 14 → <code>34</code>, 15 → <code>35</code>, 16 → <code>36</code>. Any other release is <code>"unknown"</code>, including 12, which is API 31 or 32.</p>
+<p>Finalizing a run again keeps each of <code>app_version</code>, <code>device_model</code>, <code>api_level</code> and <code>environment</code> unless the new finalize supplies that field, so an agent that completes an <code>incomplete</code> <code>mauto run</code> does not have to repeat them; a supplied <code>unknown</code> replaces the recorded value. <code>timestamp</code> is written fresh by every finalize.</p>
+<p><code>mauto run</code> always writes all four fields together, so under a reused run id they describe the latest <code>mauto run</code>. The rest of the file does not follow: <code>executor</code> and the steps already recorded stay from the first run. Use a new run id for each device.</p>
 <h3 id="steps_executed-array-items">steps_executed[] Array Items<a class="headerlink" href="#steps_executed-array-items" title="Permanent link">&para;</a></h3>
 <p>Each step execution object captures what happened during that test step:</p>
 <table>
