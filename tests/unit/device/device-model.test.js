@@ -104,6 +104,24 @@ describe('deviceRecords', () => {
   });
 });
 
+describe('isVirtualDevice', () => {
+  const { isVirtualDevice } = require('../../../src/device/device-model');
+
+  test.each([
+    [{ type: 'simulator' }, true],
+    [{ type: 'Simulator' }, true],
+    [{ type: 'emulator' }, true],
+    [{ type: 'EMULATOR' }, true],
+    [{ type: 'real' }, false],
+    [{ type: null }, false],
+    [{}, false],
+    [null, false],
+    [undefined, false],
+  ])('%j -> %s', (record, expected) => {
+    expect(isVirtualDevice(record)).toBe(expected);
+  });
+});
+
 describe('isIosSimulator', () => {
   const { isIosSimulator } = require('../../../src/device/device-model');
 

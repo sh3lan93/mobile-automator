@@ -275,6 +275,16 @@ describe('result metadata (#389)', () => {
     expect(resultFile().metadata).toEqual(filled);
   });
 
+  // A field added to the shared list must be given a source here too.
+  test('the runner supplies every metadata field, and has a source for each', async () => {
+    const { METADATA_FIELDS } = require('../../../src/result/metadata');
+    const d = deps(fileStore);
+    await handleRun(d, { ...prepared(scenario), ...flags });
+    const { metadata } = d.finalizeRun.mock.calls[0][1];
+    expect(Object.keys(metadata)).toEqual([...METADATA_FIELDS]);
+    expect(METADATA_FIELDS.filter((field) => metadata[field] === 'unknown')).toEqual([]);
+  });
+
   test('an iOS device records its model and OS version', async () => {
     const d = { ...deps(fileStore), bridge: makeFakeBridge({ elements: [[el('More')]], platform: 'ios' }) };
     const r = await handleRun(d, prepared(scenario));

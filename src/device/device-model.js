@@ -75,12 +75,17 @@ function normalizeDevices(raw) {
   return deviceRecords(raw).map(publicView);
 }
 
-function isIosSimulator(record) {
-  if (!record) return false;
-  return (
-    String(record.platform || '').toLowerCase() === 'ios' &&
-    String(record.type || '').toLowerCase() === 'simulator'
-  );
+// The record's type, lower-cased; '' when there is none.
+const typeOf = (record) => String((record && record.type) || '').toLowerCase();
+
+// The engine reports a simulator or an emulator.
+function isVirtualDevice(record) {
+  return ['simulator', 'emulator'].includes(typeOf(record));
 }
 
-module.exports = { deviceRecords, normalizeDevices, isIosSimulator };
+function isIosSimulator(record) {
+  if (!record) return false;
+  return String(record.platform || '').toLowerCase() === 'ios' && typeOf(record) === 'simulator';
+}
+
+module.exports = { deviceRecords, normalizeDevices, isVirtualDevice, isIosSimulator };

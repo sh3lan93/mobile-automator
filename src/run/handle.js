@@ -4,6 +4,7 @@ const path = require('path');
 
 const { ok, fail } = require('../output/envelope');
 const { buildExecutor } = require('../result/executor');
+const { completeMetadata } = require('../result/metadata');
 const { incompleteEnvelope } = require('../result/pending-hint');
 const { PLATFORM_UNKNOWN } = require('../device/bridge');
 const { deviceMetadata } = require('../device/device-metadata');
@@ -76,11 +77,7 @@ async function handleRun(
   // they describe one run, the latest. The executor and the steps already
   // recorded stay the first run's (mergeExecutor). The scenario's own metadata
   // is design-time and never a fallback.
-  const metadata = {
-    app_version: appVersion || 'unknown',
-    ...deviceMetadata(device),
-    environment: environment || 'unknown',
-  };
+  const metadata = completeMetadata({ app_version: appVersion, ...deviceMetadata(device), environment });
   const finalize = () => finalizeRun(
     { resultStoreFactory, memoryStoreFactory, projectRoot },
     { runId, scenarioId, metadata, executor }

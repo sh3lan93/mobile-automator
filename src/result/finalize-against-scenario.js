@@ -50,7 +50,7 @@ function finalizeAgainstScenario(
   if (context && context.failure) return context.failure;
 
   // Only provided keys: the store fills the rest from what the run already
-  // recorded, else 'unknown' (resolveMetadata in src/result/store.js).
+  // recorded, else 'unknown' (resolveMetadata in ./metadata.js).
   const metadata = {};
   if (opts.appVersion !== undefined) metadata.app_version = opts.appVersion;
   if (opts.deviceModel !== undefined) metadata.device_model = opts.deviceModel;

@@ -24,6 +24,7 @@
 // reported as a <failure> of type step_error rather than a JUnit <error>, so
 // the counts are {tests, failures, skipped} and `errors` is always 0.
 
+const { METADATA_FIELDS } = require('./metadata');
 const { isErroredStep, isFailingAssertion, isFailingStep, isPendingAssertion, isPendingStep } = require('./outcome');
 const { asArray } = require('../util/as-array');
 const { isPlainObject } = require('../util/is-plain-object');
@@ -36,7 +37,7 @@ const { isPlainObject } = require('../util/is-plain-object');
 // eslint-disable-next-line no-control-regex
 const ILLEGAL_XML_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F￾￿]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
 
-const METADATA_KEYS = ['app_version', 'device_model', 'api_level', 'environment', 'timestamp'];
+const METADATA_KEYS = [...METADATA_FIELDS, 'timestamp'];
 
 function clean(value) {
   return String(value).replace(ILLEGAL_XML_CHARS, '');
