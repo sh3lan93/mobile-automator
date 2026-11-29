@@ -8,8 +8,8 @@
 // - `elements`: an array of element lists answered one per listElements()
 //   call (the last one repeats), or a function `(n) => list` given the
 //   1-based call count. Default: an empty screen.
-// - `platform`: what getPlatform() answers ('android' by default), which is
-//   what pressSemantic uses to pick a resolver.
+// - `platform`: what getPlatform() and getDeviceInfo() answer ('android' by
+//   default), which is what pressSemantic uses to pick a resolver.
 // - `methods`: per-method overrides `(args, n) => value`; a throw becomes a
 //   rejection, which is how a test scripts a flaky or broken device.
 //
@@ -66,6 +66,10 @@ function makeFakeBridge({
       return queue.length > 1 ? queue.shift() : queue[0];
     },
     getPlatform: () => platform,
+    // A record the bridge would return for that platform.
+    getDeviceInfo: () => (platform === 'ios'
+      ? { id: 'sim-1', name: 'iPhone 15', platform, state: 'online', type: 'simulator', version: '17.0', model: null }
+      : { id: 'emulator-5554', name: 'Pixel 9 Pro', platform, state: 'online', type: 'emulator', version: '16', model: null }),
     getScreenSize: () => screenSize,
     screenshot: ([dest], n) => {
       let bytes = STUB_PNG;

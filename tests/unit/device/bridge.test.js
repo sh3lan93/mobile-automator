@@ -485,6 +485,44 @@ describe('getPlatform', () => {
   });
 });
 
+describe('getDeviceInfo (#389)', () => {
+  const listing = (devices) => {
+    const calls = [];
+    const call = async (tool) => {
+      calls.push(tool);
+      return devices;
+    };
+    return { calls, call };
+  };
+
+  test('returns the current device record, platform lower-cased, from one device-list call', async () => {
+    const { calls, call } = listing([
+      { id: 'sim-1', name: 'iPhone 15', platform: 'iOS', type: 'simulator', version: '17.0', state: 'online', model: 'm' },
+      { id: 'emu-1', platform: 'android' },
+    ]);
+    const bridge = new DeviceBridge({ call, device: 'sim-1' });
+    expect(await bridge.getDeviceInfo()).toEqual({
+      id: 'sim-1', name: 'iPhone 15', platform: 'ios', type: 'simulator', version: '17.0', state: 'online', model: 'm',
+    });
+    expect(calls).toEqual(['mobile_list_available_devices']);
+  });
+
+  test.each([
+    ['is not listed', [{ id: 'other', os: 'android' }]],
+    ['has no platform', [{ id: 'sim-1', name: 'n', version: '17.0' }]],
+  ])('a device that %s fails with the platform_unknown code', async (_label, devices) => {
+    const bridge = new DeviceBridge({ call: listing(devices).call, device: 'sim-1' });
+    await expect(bridge.getDeviceInfo()).rejects.toMatchObject({ code: 'platform_unknown' });
+    await expect(bridge.getPlatform()).rejects.toMatchObject({ code: 'platform_unknown' });
+  });
+
+  test('getPlatform reads the same record', async () => {
+    const bridge = new DeviceBridge({ call: async () => [] });
+    bridge.getDeviceInfo = async () => ({ platform: 'ios' });
+    expect(await bridge.getPlatform()).toBe('ios');
+  });
+});
+
 describe('getScreenSize', () => {
   test('parses mobile-mcp\'s real "Screen size is WxH pixels" string', async () => {
     const call = async (tool) => {
