@@ -359,6 +359,33 @@ describe('mauto run — a run', () => {
     expect(fs.readFileSync(out, 'utf8')).toBe(require('../../../src/result/junit').toJUnit([file]).xml);
   });
 
+  test('--app-version and --environment reach the result beside the device fields (#389)', async () => {
+    const { r } = await runCli([
+      writeScenario(scenario()), '--run-id', RUN_ID, '--app-version', '1.2.3', '--environment', 'staging',
+    ]);
+    expect(r.exitKind).toBe('ok');
+    const file = JSON.parse(fs.readFileSync(path.join(root, r.envelope.data.result_path), 'utf8'));
+    expect(file.metadata).toEqual({
+      app_version: '1.2.3', device_model: 'Pixel 9 Pro', api_level: '36', environment: 'staging', timestamp: expect.any(String),
+    });
+  });
+
+  test('without them both are unknown, not the scenario\'s values (#389)', async () => {
+    const { r } = await runCli([writeScenario(scenario()), '--run-id', RUN_ID]);
+    const file = JSON.parse(fs.readFileSync(path.join(root, r.envelope.data.result_path), 'utf8'));
+    expect(file.metadata).toMatchObject({ app_version: 'unknown', environment: 'unknown' });
+  });
+
+  test('run and result finalize describe the shared metadata flags the same way (#389)', () => {
+    const program = buildProgram({ projectRoot: root, emit: () => {} });
+    const option = (cmd, long) => cmd.options.find((o) => o.long === long);
+    const run = program.commands.find((c) => c.name() === 'run');
+    const finalize = program.commands.find((c) => c.name() === 'result').commands.find((c) => c.name() === 'finalize');
+    for (const long of ['--app-version', '--environment']) {
+      expect(option(run, long)).toMatchObject({ flags: option(finalize, long).flags, description: option(finalize, long).description });
+    }
+  });
+
   test('mints a run id when neither --run-id nor MAUTO_RUN_ID is given', async () => {
     const { r } = await runCli([writeScenario(scenario())]);
     expect(r.exitKind).toBe('ok');
@@ -488,6 +515,8 @@ describe('an incomplete run can be completed with one-shot verbs and re-finalize
     expect(onDisk.status).toBe('passed');
     expect(onDisk.executor).toEqual(ran.envelope.data.executor);
     expect(onDisk.executor.kind).toBe('runner');
+    // Finalized again without metadata flags: the runner's are kept (#389).
+    expect(onDisk.metadata).toMatchObject({ device_model: 'Pixel 9 Pro', api_level: '36' });
 
     // The pending entry was replaced in place: same position, now the agent's.
     expect(onDisk.assertion_results.map((a) => a.assertion_id)).toEqual(['more_there', 'looks']);

@@ -1044,6 +1044,18 @@ describe('cli handlers', () => {
       expect(f.envelope.data.metadata.device_model).toBe('unknown');
     });
 
+    test('an agent run finalized again without the flags keeps its metadata; a flag replaces its field (#389)', () => {
+      const deps = tmpDeps();
+      const runId = 'run_20261129_171000';
+      handleResultAddStep(deps, { runId, scenarioId: 's', stepId: 'launch', status: 'pass' });
+      handleResultFinalize(deps, { runId, deviceModel: 'Pixel 7', apiLevel: '34', appVersion: '1.0' });
+      handleResultAddStep(deps, { runId, stepId: 'more', status: 'pass' });
+      const f = handleResultFinalize(deps, { runId, appVersion: '1.1' });
+      expect(f.envelope.data.metadata).toMatchObject({
+        device_model: 'Pixel 7', api_level: '34', app_version: '1.1', environment: 'unknown',
+      });
+    });
+
     test('a supplied --summary overrides the generated summary line', () => {
       const deps = tmpDeps();
       const runId = 'run_20260805_180000';
