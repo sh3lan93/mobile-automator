@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.40.21]
+
+### 🐛 Fixed
+
+- **A parse error says when a flag and its value arrived as one argument**
+  ([#390](https://github.com/sh3lan93/mobile-automator/issues/390)). zsh does
+  not split an unquoted variable, so `mauto tap --at 1,2 $DEV` with
+  `DEV="--device Pixel_9_Pro"` passes one argument, and the only hint was the
+  usage line. The hint now names the flag and how to pass it, before the usage
+  line, for an unknown option and for a missing required one. The message, kind
+  and exit code are unchanged.
+
 ## [0.40.20]
 
 ### 🐛 Fixed
