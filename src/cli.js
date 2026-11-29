@@ -133,11 +133,42 @@ function usageLine(cmd) {
   return `Usage: ${names.join(' ')} ${usage}`.trim();
 }
 
+// A sentence for a registered flag that arrived in one argument with the text
+// after it (`"--device Pixel_9_Pro"`), or null (#390). Commander holds such a
+// token as a leftover in `cmd.args` and reports it as unknown, or reports the
+// required option it should have been as missing.
+function joinedFlagHint(cmd) {
+  const token = cmd.args.find((arg) => arg.length > 1 && arg.startsWith('-'));
+  const [, flag] = (token && token.match(/^(\S+)\s/)) || [];
+  if (!flag) return null;
+
+  // `cmd.args` also holds operands passed after `--`, with the separator
+  // dropped. Those are text, not flags, so the token must occur before it.
+  let root = cmd;
+  while (root.parent) root = root.parent;
+  const separator = root.rawArgs.indexOf('--');
+  if (separator !== -1 && !root.rawArgs.slice(0, separator).includes(token)) return null;
+
+  let option;
+  for (let c = cmd; c && !option; c = c.parent) option = c.options.find((o) => o.is(flag));
+  if (!option) return null;
+
+  const remedy = option.required || option.optional
+    ? `pass \`${flag}\` and its value separately`
+    : `\`${flag}\` takes no value, so pass each word as its own argument`;
+  return `\`${token}\` arrived as one argument; ${remedy} (zsh does not split unquoted variables).`;
+}
+
+// The only two commander codes a joined flag causes. Any other failure has
+// another cause, even with a joined token among the leftovers.
+const JOINED_FLAG_CODES = new Set(['commander.unknownOption', 'commander.missingMandatoryOptionValue']);
+
 // Classify an UNEXPECTED thrown/rejected error — one a handler did NOT already
 // convert into a `{envelope, exitKind}` — into the uniform fail envelope. This
 // is the single boundary that guarantees a calling agent always receives one
 // JSON line + a meaningful exit code instead of a raw stack trace on stderr.
-//   CommanderError (parse failure) -> invalid_input, with the usage line as hint
+//   CommanderError (parse failure) -> invalid_input, with the usage line as hint,
+//                                   after a sentence for a joined flag (#390)
 //   TypedRefusal (any subclass)  -> its own kind, message and hint
 //   SyntaxError                  -> invalid_input (a malformed JSON file)
 //   fs EACCES/ENOENT/EROFS/...    -> environment, with a filesystem hint
@@ -148,7 +179,7 @@ function toEnvelope(err) {
       envelope: fail(
         'invalid_input',
         err.message || String(err),
-        err.usage || null
+        err.hint || null
       ),
       exitKind: 'invalid_input',
     };
@@ -1991,12 +2022,14 @@ function buildProgram(deps = {}) {
   // any subcommand is created so every subcommand inherits them (commander copies
   // _exitCallback + _outputConfiguration to children via copyInheritedSettings).
   program.exitOverride(function (err) {
-    // Attach the throwing command's usage line so the envelope hint can carry it.
+    // Attach the envelope hint: the throwing command's usage line, after the
+    // joined-flag sentence when there is one.
     // `this` is the command that threw: commander invokes the callback as a
     // method of the throwing command even when the callback is inherited from
     // the root, so this.usage() names the exact subcommand that failed.
     if (this && typeof this.usage === 'function') {
-      err.usage = usageLine(this);
+      const joined = JOINED_FLAG_CODES.has(err.code) ? joinedFlagHint(this) : null;
+      err.hint = joined ? `${joined} ${usageLine(this)}` : usageLine(this);
     }
     throw err;
   });
