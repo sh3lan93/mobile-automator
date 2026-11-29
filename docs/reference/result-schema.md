@@ -105,6 +105,22 @@ Contains contextual information about the execution environment:
 | `environment` | string | Yes | Target environment: "production", "staging", "development", etc. |
 | `timestamp` | string | Yes | ISO-8601 datetime of execution (e.g., "2026-02-27T14:52:30Z") |
 
+`mauto run` fills the fields itself; `mauto result finalize` takes them from its flags. A value neither knows is recorded as `"unknown"`.
+
+| Field | From `mauto run` | From `mauto result finalize` |
+|-------|------------------|------------------------------|
+| `app_version` | `--app-version` | `--app-version` |
+| `device_model` | The device's name for a simulator or emulator. For any other device its model, never its name: a real phone's name is often its owner's, and result files get committed | `--device-model` |
+| `api_level` | iOS: the OS version as the engine reports it. Android: the API level of the reported release (see below) | `--api-level` |
+| `environment` | `--environment` | `--environment` |
+| `timestamp` | When the run was finalized | When the run was finalized |
+
+The scenario's own `metadata` is design-time and is never used as a fallback.
+
+The device engine reports Android's release, not its API level, so `mauto run` maps it: 8.0 → `26`, 8.1 → `27`, 9 → `28`, 10 → `29`, 11 → `30`, 13 → `33`, 14 → `34`, 15 → `35`, 16 → `36`. Any other release is `"unknown"`, including 12, which is API 31 or 32.
+
+Finalizing a run again keeps each of `app_version`, `device_model`, `api_level` and `environment` unless the new finalize supplies that field, so an agent that completes an `incomplete` `mauto run` does not have to repeat them; a supplied `unknown` replaces the recorded value. `mauto run` always supplies all four, so reusing a run id never mixes two devices. `timestamp` is written fresh by every finalize.
+
 ### steps_executed[] Array Items
 
 Each step execution object captures what happened during that test step:
