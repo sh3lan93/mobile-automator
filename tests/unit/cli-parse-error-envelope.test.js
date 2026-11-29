@@ -194,3 +194,129 @@ describe('commander parse errors -> envelope (#146)', () => {
     expect(misclassified).toEqual([]);
   });
 });
+
+// Issue #390: an unquoted `$VAR` holding "--device X" is one argv element in
+// zsh. Commander reports an unknown option (or a missing required one, which
+// it checks first); only the hint says why.
+describe('a flag and its value in one argument -> hint names the cause (#390)', () => {
+  const TAP_USAGE = 'Usage: mauto tap [options]';
+  const AT_MISSING = "error: required option '--at <x,y>' not specified";
+  const joinedValue = (token, flag) =>
+    `\`${token}\` arrived as one argument; pass \`${flag}\` and its value separately (zsh does not split unquoted variables).`;
+  const joinedBoolean = (token, flag) =>
+    `\`${token}\` arrived as one argument; \`${flag}\` takes no value, so pass each word as its own argument (zsh does not split unquoted variables).`;
+
+  async function parseFailure(argv) {
+    const { writes, errWrites, exitCodes } = await runCli(argv);
+    const env = envelopeLine(writes);
+    expect(Object.keys(env).sort()).toEqual(['error', 'hint', 'ok', 'schema_version']);
+    expect(Object.keys(env.error).sort()).toEqual(['kind', 'message']);
+    expect(env.ok).toBe(false);
+    expect(env.error.kind).toBe('invalid_input');
+    expect(exitCodes).toEqual([3]);
+    expect(errWrites.join('')).toBe('');
+    return { message: env.error.message, hint: env.hint };
+  }
+
+  test.each([
+    [
+      'unknown option on tap',
+      ['tap', '--at', '1,2', '--device Pixel_9_Pro'],
+      "error: unknown option '--device Pixel_9_Pro'",
+      `${joinedValue('--device Pixel_9_Pro', '--device')} ${TAP_USAGE}`,
+    ],
+    [
+      'required option on tap',
+      ['tap', '--at 1,2'],
+      AT_MISSING,
+      `${joinedValue('--at 1,2', '--at')} ${TAP_USAGE}`,
+    ],
+    [
+      'required option before a real `--`',
+      ['tap', '--at 1,2', '--', 'text'],
+      AT_MISSING,
+      `${joinedValue('--at 1,2', '--at')} ${TAP_USAGE}`,
+    ],
+    [
+      'joined token after an operand',
+      ['screenshot', 'out.png', '--device X'],
+      "error: unknown option '--device X'\n(Did you mean --device?)",
+      `${joinedValue('--device X', '--device')} Usage: mauto screenshot [options] <path>`,
+    ],
+    [
+      'joined token after a bare `-` operand',
+      ['tap', '-', '--at 1,2'],
+      AT_MISSING,
+      `${joinedValue('--at 1,2', '--at')} ${TAP_USAGE}`,
+    ],
+    [
+      'boolean flag inherited from the root',
+      ['elements', '--human yes'],
+      "error: unknown option '--human yes'",
+      `${joinedBoolean('--human yes', '--human')} Usage: mauto elements [options]`,
+    ],
+    [
+      'nested verb',
+      ['result', 'add-step', '--run-id X'],
+      "error: required option '--run-id <id>' not specified",
+      `${joinedValue('--run-id X', '--run-id')} Usage: mauto result add-step [options]`,
+    ],
+    [
+      'value with more whitespace',
+      ['tap', '--at 1, 2'],
+      AT_MISSING,
+      `${joinedValue('--at 1, 2', '--at')} ${TAP_USAGE}`,
+    ],
+    [
+      'tab',
+      ['tap', '--at\t1,2'],
+      AT_MISSING,
+      `${joinedValue('--at\t1,2', '--at')} ${TAP_USAGE}`,
+    ],
+    [
+      'newline',
+      ['tap', '--at\n1,2'],
+      AT_MISSING,
+      `${joinedValue('--at\n1,2', '--at')} ${TAP_USAGE}`,
+    ],
+  ])('%s', async (_label, argv, message, hint) => {
+    expect(await parseFailure(argv)).toEqual({ message, hint });
+  });
+
+  test.each([
+    ['misspelled flag', ['tap', '--at', '1,2', '--devce X'], TAP_USAGE],
+    ['flag the verb does not register', ['tap', '--at', '1,2', '--run-id X'], TAP_USAGE],
+    ['unknown flag without whitespace', ['elements', '--nonexistent-flag'], 'Usage: mauto elements [options]'],
+    ['registered flag present, required one absent', ['tap', '--device', 'X Y'], TAP_USAGE],
+    // Another commander code, with the joined token still among the leftovers.
+    ['unknown command', ['nope', '--human yes'], 'Usage: mauto [options] [command]'],
+    // Text after `--` is an operand, although commander drops the separator.
+    ['literal after `--`', ['tap', '--', '--at 1,2'], TAP_USAGE],
+    ['literal after a flag and `--`', ['tap', '--device', 'X', '--', '--at 1,2'], TAP_USAGE],
+    // The flag is an option's value before `--` and a literal after it.
+    ['literal flag without whitespace', ['tap', '--device', '--at', '--', '--at'], TAP_USAGE],
+    ['operand with whitespace that is not a flag', ['tap', 'at 1,2'], TAP_USAGE],
+  ])('%s keeps the usage-only hint', async (_label, argv, hint) => {
+    expect((await parseFailure(argv)).hint).toBe(hint);
+  });
+
+  // No verb registers an optional-value flag today, so add one to a verb.
+  test('optional-value flag takes a value', async () => {
+    const program = cli.buildProgram();
+    program.commands.find((c) => c.name() === 'elements').option('--depth [n]', 'synthetic');
+
+    await expect(
+      program.parseAsync(['node', 'mauto', 'elements', '--depth 3'])
+    ).rejects.toMatchObject({
+      code: 'commander.unknownOption',
+      hint: `${joinedValue('--depth 3', '--depth')} Usage: mauto elements [options]`,
+    });
+  });
+
+  test('--human renders the sentence and the usage line', async () => {
+    const { writes, exitCodes } = await runCli(['tap', '--at', '1,2', '--device X', '--human']);
+
+    expect(writes.join('')).toContain(`hint: ${joinedValue('--device X', '--device')} ${TAP_USAGE}`);
+    expect(exitCodes).toEqual([3]);
+  });
+});
