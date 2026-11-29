@@ -49,9 +49,8 @@ function finalizeAgainstScenario(
   const context = loadScenarioContext({ validator, resultStoreFactory, projectRoot, cwd }, opts);
   if (context && context.failure) return context.failure;
 
-  // Only provided keys: `defaultMetadata` fills the rest with 'unknown', and
-  // the result schema requires all five fields to be strings, so threading
-  // `undefined` through would break conformance.
+  // Only provided keys: the store fills the rest from what the run already
+  // recorded, else 'unknown' (resolveMetadata in ./metadata.js).
   const metadata = {};
   if (opts.appVersion !== undefined) metadata.app_version = opts.appVersion;
   if (opts.deviceModel !== undefined) metadata.device_model = opts.deviceModel;

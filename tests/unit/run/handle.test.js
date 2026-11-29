@@ -140,16 +140,17 @@ describe('provenance and the incomplete run (#275)', () => {
   test('a platform the bridge cannot report is recorded null, hinted, and the run goes on', async () => {
     const d = deps((args) => new ResultStore(args));
     const unknown = Object.assign(new Error('Cannot determine the platform of device "x".'), { code: 'platform_unknown' });
-    d.bridge = makeFakeBridge({ elements: [[el('More')]], methods: { getPlatform: () => { throw unknown; } } });
+    d.bridge = makeFakeBridge({ elements: [[el('More')]], methods: { getDeviceInfo: () => { throw unknown; } } });
     const r = await handleRun(d, prepared(scenario));
     expect(r.exitKind).toBe('ok');
     expect(r.envelope.data.executor.platform).toBeNull();
     expect(r.envelope.hint).toContain('platform unknown: the bridge could not report it');
+    expect(resultFile().metadata).toMatchObject({ device_model: 'unknown', api_level: 'unknown' });
   });
 
-  test('any other getPlatform failure propagates instead of becoming a null platform', async () => {
+  test('any other device-lookup failure propagates instead of becoming a null platform', async () => {
     const d = deps((args) => new ResultStore(args));
-    d.bridge = makeFakeBridge({ elements: [[el('More')]], methods: { getPlatform: () => { throw new Error('no device'); } } });
+    d.bridge = makeFakeBridge({ elements: [[el('More')]], methods: { getDeviceInfo: () => { throw new Error('no device'); } } });
     await expect(handleRun(d, prepared(scenario))).rejects.toThrow('no device');
   });
 
@@ -234,6 +235,125 @@ describe('provenance and the incomplete run (#275)', () => {
     expect(r.exitKind).toBe('test_failed');
     expect(r.envelope.data.status).toBe('failed');
     expect(r.envelope.data.pending).toEqual([{ assertion_id: 'looks', step_id: 'tap_more', type: 'visual_state' }]);
+  });
+});
+
+describe('result metadata (#389)', () => {
+  const { createCliAjv } = require('../../../src/schemas/cli-ajv');
+  const { toJUnit } = require('../../../src/result/junit');
+  const validate = (() => {
+    const ajv = createCliAjv();
+    ajv.addFormat('date-time', true);
+    return ajv.compile(require('../../../src/schemas/result_schema.json'));
+  })();
+  const fileStore = (args) => new ResultStore(args);
+  const fails = { ...scenario, steps: [{ id: 'tap_x', action: 'tap', description: 'd', target: 'Nope' }], assertions: [] };
+  const pends = { ...scenario, steps: [{ id: 'wifi_off', action: 'disable_wifi', description: 'd' }], assertions: [] };
+  const flags = { appVersion: '1.2.3', environment: 'staging' };
+  const filled = {
+    app_version: '1.2.3', device_model: 'Pixel 9 Pro', api_level: '36', environment: 'staging', timestamp: expect.any(String),
+  };
+
+  test.each([
+    ['passed', scenario, 'ok'],
+    ['failed', fails, 'test_failed'],
+    ['incomplete', pends, 'incomplete'],
+  ])('a %s run records the device and the flags, in a schema-valid file', async (_label, sc, exitKind) => {
+    const r = await handleRun(deps(fileStore), { ...prepared(sc), ...flags });
+    expect(r.exitKind).toBe(exitKind);
+    expect(resultFile().metadata).toEqual(filled);
+    expect(validate(resultFile())).toBe(true);
+  });
+
+  test('an aborted run records them too', async () => {
+    const d = deps((args) => {
+      const store = new ResultStore(args);
+      store.addAssertion = () => { throw new Error('disk full'); };
+      return store;
+    });
+    await expect(handleRun(d, { ...prepared(scenario), ...flags })).rejects.toThrow('disk full');
+    expect(resultFile().metadata).toEqual(filled);
+  });
+
+  // A field added to the shared list must be given a source here too.
+  test('the runner supplies every metadata field, and has a source for each', async () => {
+    const { METADATA_FIELDS } = require('../../../src/result/metadata');
+    const d = deps(fileStore);
+    await handleRun(d, { ...prepared(scenario), ...flags });
+    const { metadata } = d.finalizeRun.mock.calls[0][1];
+    expect(Object.keys(metadata)).toEqual([...METADATA_FIELDS]);
+    expect(METADATA_FIELDS.filter((field) => metadata[field] === 'unknown')).toEqual([]);
+  });
+
+  test('an iOS device records its model and OS version', async () => {
+    const d = { ...deps(fileStore), bridge: makeFakeBridge({ elements: [[el('More')]], platform: 'ios' }) };
+    const r = await handleRun(d, prepared(scenario));
+    expect(r.envelope.data.executor.platform).toBe('ios');
+    expect(resultFile().metadata).toMatchObject({ device_model: 'iPhone 15', api_level: '17.0' });
+  });
+
+  test('the platform and the metadata come from one device lookup', async () => {
+    const d = deps(fileStore);
+    await handleRun(d, prepared(scenario));
+    expect(d.bridge.of('getDeviceInfo')).toHaveLength(1);
+    expect(d.bridge.of('getPlatform')).toHaveLength(0);
+  });
+
+  test('omitted flags are unknown, never the scenario\'s design-time metadata', async () => {
+    const d = deps(fileStore);
+    await handleRun(d, prepared({ ...scenario, metadata: { app_version: '9.9', environment: 'design' } }));
+    expect(d.finalizeRun.mock.calls[0][1].metadata).toEqual({
+      app_version: 'unknown', device_model: 'Pixel 9 Pro', api_level: '36', environment: 'unknown',
+    });
+    expect(resultFile().metadata).toMatchObject({ app_version: 'unknown', environment: 'unknown' });
+  });
+
+  test('a reused run id: metadata is all the latest run\'s, the executor and earlier steps stay the first run\'s', async () => {
+    await handleRun(deps(fileStore), { ...prepared(scenario), ...flags });
+    const { executor, steps_executed: steps } = resultFile();
+    const d = { ...deps(fileStore), bridge: makeFakeBridge({ elements: [[el('More')]], platform: 'ios' }) };
+    await handleRun(d, { ...prepared(scenario), deviceId: 'sim-1', appVersion: '2.0' });
+    const file = resultFile();
+    expect(file.metadata).toEqual({
+      app_version: '2.0', device_model: 'iPhone 15', api_level: '17.0', environment: 'unknown', timestamp: expect.any(String),
+    });
+    expect(executor).toMatchObject({ platform: 'android', device_id: 'emulator-5554' });
+    expect(file.executor).toEqual(executor);
+    expect(file.steps_executed[0]).toEqual(steps[0]);
+  });
+
+  test('a reused run id on an unknown device clears the first run\'s device and flags', async () => {
+    await handleRun(deps(fileStore), { ...prepared(scenario), ...flags });
+    const unknown = Object.assign(new Error('x'), { code: 'platform_unknown' });
+    const d = { ...deps(fileStore), bridge: makeFakeBridge({ elements: [[el('More')]], methods: { getDeviceInfo: () => { throw unknown; } } }) };
+    await handleRun(d, { ...prepared(scenario), appVersion: '' });
+    expect(resultFile().metadata).toMatchObject({
+      app_version: 'unknown', device_model: 'unknown', api_level: 'unknown', environment: 'unknown',
+    });
+  });
+
+  test('the JUnit report carries it as properties', async () => {
+    await handleRun(deps(fileStore), { ...prepared(scenario), ...flags });
+    const { xml } = toJUnit([resultFile()]);
+    for (const [name, value] of [['app_version', '1.2.3'], ['device_model', 'Pixel 9 Pro'], ['api_level', '36'], ['environment', 'staging']]) {
+      expect(xml).toContain(`<property name="metadata.${name}" value="${value}"/>`);
+    }
+  });
+
+  // The whole path from the engine's captured device list.
+  test.each([
+    ['android-default', 'Pixel_9_Pro', 'Pixel 9 Pro', '36'],
+    ['android-legacy', 'emulator-5554', 'Pixel 9 Pro', '36'],
+    ['ios-sim', 'C6C6FFB9-7382-456B-9EE8-0047C8EEA80B', 'iPhone 15', '17.0'],
+  ])('%s through the real bridge', async (source, device, model, level) => {
+    const { DeviceBridge } = require('../../../src/device/bridge');
+    const listing = JSON.parse(fs.readFileSync(
+      path.join(__dirname, '..', '..', 'fixtures', 'device', 'mobile-mcp-1.0.13', `${source}.devices.txt`), 'utf8'
+    ));
+    const real = new DeviceBridge({ call: async () => listing, device });
+    const d = { ...deps(fileStore), bridge: makeFakeBridge({ elements: [[el('More')]], methods: { getDeviceInfo: () => real.getDeviceInfo() } }) };
+    await handleRun(d, prepared(scenario));
+    expect(resultFile().metadata).toMatchObject({ device_model: model, api_level: level });
   });
 });
 

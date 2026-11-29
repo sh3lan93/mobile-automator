@@ -817,7 +817,7 @@ function finalizeRun(
     // Undefined when --summary is omitted; ResultStore.finalize's own
     // `summary || <generated default>` already treats that as "no override",
     // so no provided-keys-only guard is needed here (unlike metadata, whose
-    // sub-fields default independently to 'unknown').
+    // sub-fields default independently).
     summary,
     // Who produced the result (#275); the store keeps the first one it saw.
     executor,
@@ -1909,6 +1909,10 @@ function realDeviceBridge(args) {
   return require('./device/connection').acquireConnection(args);
 }
 
+// The metadata flags `mauto run` and `mauto result finalize` share.
+const APP_VERSION_OPTION = ['--app-version <v>', 'app version under test'];
+const ENVIRONMENT_OPTION = ['--environment <v>', "target environment (e.g. 'staging')"];
+
 function buildProgram(deps = {}) {
   const {
     // Factory returning { bridge, close }. Overridable in tests.
@@ -2195,6 +2199,8 @@ function buildProgram(deps = {}) {
     .option('--update-references', 'record each screenshot_match capture as its reference image instead of comparing')
     .option('--judge <who>', 'who decides the assertions only an agent can judge (accepted: none)', 'none')
     .option('--junit <path>', 'also write the run as a JUnit XML report to this file (its directory must exist)')
+    .option(...APP_VERSION_OPTION)
+    .option(...ENVIRONMENT_OPTION)
     .action(withEnvelope(requireWorkspace(async (file, opts) => {
       const prepared = prepareRun({
         validator, projectRoot, file: path.resolve(cwd, file), runId: opts.runId, timeoutMs: opts.timeoutMs, judge: opts.judge,
@@ -2216,7 +2222,10 @@ function buildProgram(deps = {}) {
             bridge, resultStoreFactory, memoryStoreFactory, projectRoot, finalizeRun, clock, cwd,
             trace: makeRunTrace({ projectRoot, runId: prepared.runId }),
           },
-          { ...prepared, deviceId, updateReferences: opts.updateReferences === true }
+          {
+            ...prepared, deviceId, updateReferences: opts.updateReferences === true,
+            appVersion: opts.appVersion, environment: opts.environment,
+          }
         )),
         renderHuman: renderRunHuman,
       }));
@@ -2446,10 +2455,10 @@ function buildProgram(deps = {}) {
     .option('--status <s>', RUN_STATUSES.join(' | '))
     .option('--scenario <path>', 'scenario file to check the recorded ids against and hash into executor')
     .option('--duration <secs>', 'total duration in seconds')
-    .option('--app-version <v>', 'app version under test')
+    .option(...APP_VERSION_OPTION)
     .option('--device-model <v>', 'device the run executed on')
     .option('--api-level <v>', 'OS API level / version')
-    .option('--environment <v>', "target environment (e.g. 'staging')")
+    .option(...ENVIRONMENT_OPTION)
     .option('--summary <text>', 'override the generated one-line result summary')
     .action(withEnvelope(requireWorkspace((opts) => {
       const r = handleResultFinalize(

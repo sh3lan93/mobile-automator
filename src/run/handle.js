@@ -4,8 +4,10 @@ const path = require('path');
 
 const { ok, fail } = require('../output/envelope');
 const { buildExecutor } = require('../result/executor');
+const { completeMetadata } = require('../result/metadata');
 const { incompleteEnvelope } = require('../result/pending-hint');
 const { PLATFORM_UNKNOWN } = require('../device/bridge');
+const { deviceMetadata } = require('../device/device-metadata');
 const { realClock } = require('./clock');
 const { runScenario } = require('./runner');
 const { NO_TRACE } = require('./trace');
@@ -17,15 +19,16 @@ const { typedFail } = require('../output/typed-fail');
 const { isTypedRefusal } = require('../output/typed-refusal');
 const configManager = require('../config/manager');
 
-// The device's platform for the executor. Null only when the bridge itself
-// says it cannot report one (its PLATFORM_UNKNOWN failure) — the steps will
-// fail on their own if the device is truly gone — and then `unknown` is set so
-// the run's hints say so. Any other error propagates.
-async function platformOf(bridge) {
+// The record of the device the run drives, for the executor's platform and the
+// result's metadata (#389). Null only when the bridge itself says it cannot
+// report the platform (its PLATFORM_UNKNOWN failure) — the steps will fail on
+// their own if the device is truly gone — and the run's hints then say so. Any
+// other error propagates.
+async function deviceOf(bridge) {
   try {
-    return { platform: await bridge.getPlatform(), unknown: false };
+    return await bridge.getDeviceInfo();
   } catch (err) {
-    if (err && err.code === PLATFORM_UNKNOWN) return { platform: null, unknown: true };
+    if (err && err.code === PLATFORM_UNKNOWN) return null;
     throw err;
   }
 }
@@ -49,27 +52,35 @@ async function handleRun(
     loadConfig = configManager.load,
     writeFile = atomicOutputWrite,
   },
-  { scenario, runId, file, sha256, deviceId = null, timeoutMs = null, updateReferences = false, junitPath = null }
+  {
+    scenario, runId, file, sha256, deviceId = null, timeoutMs = null, updateReferences = false, junitPath = null,
+    appVersion, environment,
+  }
 ) {
   const scenarioId = scenario.scenario_id;
   // The run's timings: the optional `run` block of the workspace config, with
   // --timeout-ms as a cap on every per-step wait.
   const settings = runSettings(loadConfig(projectRoot), { timeoutMs });
   const store = resultStoreFactory({ runId, scenarioId, projectRoot });
-  const { platform, unknown: platformUnknown } = await platformOf(bridge);
+  const device = await deviceOf(bridge);
   const executor = buildExecutor({
     kind: 'runner',
     projectRoot,
-    platform,
+    platform: device ? device.platform : null,
     deviceId,
     // Resolved against the cwd the verb ran in, as the file was read;
     // buildExecutor decides how it is recorded.
     scenarioPath: path.resolve(cwd, file),
     scenarioSha256: sha256,
   });
+  // Every field, always: a later run under the same id replaces all four, so
+  // they describe one run, the latest. The executor and the steps already
+  // recorded stay the first run's (mergeExecutor). The scenario's own metadata
+  // is design-time and never a fallback.
+  const metadata = completeMetadata({ app_version: appVersion, ...deviceMetadata(device), environment });
   const finalize = () => finalizeRun(
     { resultStoreFactory, memoryStoreFactory, projectRoot },
-    { runId, scenarioId, executor }
+    { runId, scenarioId, metadata, executor }
   );
 
   let outcome;
@@ -100,7 +111,7 @@ async function handleRun(
   }
 
   const { result, store: finalized, hints } = finalize();
-  if (platformUnknown) hints.push('platform unknown: the bridge could not report it');
+  if (!device) hints.push('platform unknown: the bridge could not report it');
   const facts = {
     projectRoot,
     resultFile: finalized.file,

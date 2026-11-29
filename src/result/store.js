@@ -13,6 +13,7 @@ const {
   isPendingAssertion,
   isPendingStep,
 } = require('./outcome');
+const { recordedMetadata, resolveMetadata } = require('./metadata');
 const { ResultStoreRefusal } = require('./refusal');
 const { resolveRunStatus } = require('./status-guard');
 const { workspaceDir } = require('../workspace/layout');
@@ -42,16 +43,6 @@ function resultFile(projectRoot, runId) {
 // repo. A native tombstone is tens of kilobytes, so the excerpt is bounded HERE
 // rather than trusted from the caller — the full report's home is report_path.
 const MAX_CRASH_EXCERPT = 2000;
-
-function defaultMetadata(overrides = {}) {
-  return {
-    app_version: overrides.app_version || 'unknown',
-    device_model: overrides.device_model || 'unknown',
-    api_level: overrides.api_level || 'unknown',
-    environment: overrides.environment || 'unknown',
-    timestamp: overrides.timestamp || new Date().toISOString(),
-  };
-}
 
 // The default summary's tail naming the failing steps, so a run a step turned
 // red does not read `failed: 0/0 assertion(s) passed` with no reason (#296).
@@ -190,6 +181,7 @@ class ResultStore {
     this._capturedVariables = loaded.captured_variables || {};
     this._crashes = loaded.crashes || [];
     this._executor = loaded.executor || null;
+    this._metadata = recordedMetadata(loaded.metadata);
     if (!this.scenarioId && loaded.scenario_id) this.scenarioId = loaded.scenario_id;
   }
 
@@ -279,8 +271,9 @@ class ResultStore {
       _in_progress: true,
     };
     // A re-opened finalized run (an agent deciding its pending assertions)
-    // must not lose who produced it.
+    // must not lose who produced it, or on what (#389).
     if (this._executor) snapshot.executor = this._executor;
+    if (this._metadata) snapshot.metadata = this._metadata;
     this._atomicWrite(JSON.stringify(snapshot, null, 2));
   }
 
@@ -524,7 +517,7 @@ class ResultStore {
         scenario_id: this.scenarioId,
         schema_version: SCHEMA_VERSION,
         status: resolvedStatus,
-        metadata: defaultMetadata({ ...this._metadataOverrides, ...(metadata || {}) }),
+        metadata: resolveMetadata({ ...this._metadataOverrides, ...(metadata || {}) }, this._metadata),
         total_assertions: total,
         passed_assertions: passed,
         failed_assertions: failed,

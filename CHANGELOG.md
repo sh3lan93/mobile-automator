@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.40.20]
+
+### 🐛 Fixed
+
+- **`mauto run` records the device it drove in the result's `metadata`**
+  ([#389](https://github.com/sh3lan93/mobile-automator/issues/389)). Every
+  field was `unknown`. `device_model` and `api_level` now come from the device
+  (one the engine reports as real gives its model, never its name, which is
+  often its owner's; the legacy engine reports a physical Android phone as an
+  emulator, and its name there is the product model), and the new
+  `--app-version` and `--environment` flags supply the other two.
+  Android's `api_level` is mapped from the release the engine reports; 12
+  (API 31 or 32) and releases outside the table stay `unknown`. The JUnit
+  report carries the same values.
+- **Finalizing a run again keeps its metadata.** A `mauto result finalize`
+  without the metadata flags, such as the one that completes an `incomplete`
+  run, reset every field to `unknown`. A field left out now keeps the recorded
+  value; a supplied one, `unknown` included, replaces it.
+
 ## [0.40.19]
 
 ### 🔒 Security

@@ -7,8 +7,9 @@
 // across the Android/iOS/simulator variants mobile-mcp returns.
 //
 // deviceRecords is the ONE parser of the raw list. Its records also carry
-// `type` (simulator/emulator/real), which DeviceBridge needs internally;
-// normalizeDevices is only the public 4-key view of those records.
+// `type` (simulator/emulator/real), `version` (the OS version) and `model`,
+// which are needed internally; normalizeDevices is only the public 4-key view
+// of those records.
 
 function nullable(v) {
   return v === undefined || v === null || v === '' ? null : v;
@@ -41,7 +42,11 @@ function recordOf(raw) {
 
   const type = nullable(raw.type);
 
-  return { id: String(id), name, platform, state, type };
+  const version = nullable(raw.version);
+
+  const model = nullable(raw.model);
+
+  return { id: String(id), name, platform, state, type, version, model };
 }
 
 function deviceRecords(raw) {
@@ -70,12 +75,17 @@ function normalizeDevices(raw) {
   return deviceRecords(raw).map(publicView);
 }
 
-function isIosSimulator(record) {
-  if (!record) return false;
-  return (
-    String(record.platform || '').toLowerCase() === 'ios' &&
-    String(record.type || '').toLowerCase() === 'simulator'
-  );
+// The record's type, lower-cased; '' when there is none.
+const typeOf = (record) => String((record && record.type) || '').toLowerCase();
+
+// The engine reports a simulator or an emulator.
+function isVirtualDevice(record) {
+  return ['simulator', 'emulator'].includes(typeOf(record));
 }
 
-module.exports = { deviceRecords, normalizeDevices, isIosSimulator };
+function isIosSimulator(record) {
+  if (!record) return false;
+  return String(record.platform || '').toLowerCase() === 'ios' && typeOf(record) === 'simulator';
+}
+
+module.exports = { deviceRecords, normalizeDevices, isVirtualDevice, isIosSimulator };

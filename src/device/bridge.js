@@ -107,7 +107,7 @@ class DeviceBridge {
     return this._call('mobile_swipe_on_screen', args);
   }
 
-  // The current device's record (id/name/platform/state/type): the pinned id
+  // The current device's record (see deviceRecords): the pinned id
   // when one was provided, else the single auto-resolved device. A pinned id
   // that is not listed throws — callers treat that as "could not check".
   async _currentDevice() {
@@ -127,11 +127,17 @@ class DeviceBridge {
     return err;
   }
 
-  // Platform ('android'/'ios') of the current device.
-  async getPlatform() {
+  // The current device's record with its platform lower-cased. Internal: it
+  // carries more than `mauto devices` shows.
+  async getDeviceInfo() {
     const device = await this._currentDevice();
     if (!device.platform) throw this._unknownPlatform(device.id);
-    return String(device.platform).toLowerCase();
+    return { ...device, platform: String(device.platform).toLowerCase() };
+  }
+
+  // Platform ('android'/'ios') of the current device.
+  async getPlatform() {
+    return (await this.getDeviceInfo()).platform;
   }
 
   // Physical screen size in pixels, for geometry-based gestures. mobile-mcp

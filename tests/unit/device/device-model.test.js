@@ -66,28 +66,59 @@ describe('normalizeDevices', () => {
 });
 
 // One parser owns the raw device list: deviceRecords keeps `type` (which the
-// crash guard needs), and normalizeDevices is only its 4-key public view.
+// crash guard needs), `version` and `model` (which result metadata needs, #389),
+// and normalizeDevices is only its 4-key public view.
 describe('deviceRecords', () => {
   const { deviceRecords } = require('../../../src/device/device-model');
 
   test('keeps type alongside the public keys, from either list shape', () => {
     const raw = [{ id: 'sim-1', name: 'iPhone 15', os: 'ios', type: 'simulator', state: 'online' }];
-    const expected = [{ id: 'sim-1', name: 'iPhone 15', platform: 'ios', state: 'online', type: 'simulator' }];
+    const expected = [
+      { id: 'sim-1', name: 'iPhone 15', platform: 'ios', state: 'online', type: 'simulator', version: null, model: null },
+    ];
     expect(deviceRecords(raw)).toEqual(expected);
     expect(deviceRecords({ devices: raw })).toEqual(expected);
   });
 
-  test('type is nullable like the other fields; garbage input -> []', () => {
+  test('keeps version and model as the engine reports them', () => {
+    expect(deviceRecords([{ id: 'a', version: '16', model: 'sdk_gphone64_arm64' }])[0]).toMatchObject({
+      version: '16',
+      model: 'sdk_gphone64_arm64',
+    });
+  });
+
+  test('type, version and model are nullable like the other fields; garbage input -> []', () => {
     expect(deviceRecords([{ id: 'a' }])).toEqual([
-      { id: 'a', name: null, platform: null, state: null, type: null },
+      { id: 'a', name: null, platform: null, state: null, type: null, version: null, model: null },
     ]);
+    expect(deviceRecords([{ id: 'a', version: '', model: '' }])[0]).toMatchObject({ version: null, model: null });
     expect(deviceRecords(null)).toEqual([]);
     expect(deviceRecords({ devices: 'x' })).toEqual([]);
   });
 
-  test('the public view still drops type: exactly the four locked keys', () => {
-    const out = normalizeDevices([{ id: 'sim-1', name: 'n', os: 'ios', type: 'simulator', state: 's' }]);
+  test('the public view still drops type, version and model: exactly the four locked keys', () => {
+    const out = normalizeDevices([
+      { id: 'sim-1', name: 'n', os: 'ios', type: 'simulator', state: 's', version: '17.0', model: 'm' },
+    ]);
     expect(Object.keys(out[0])).toEqual(['id', 'name', 'platform', 'state']);
+  });
+});
+
+describe('isVirtualDevice', () => {
+  const { isVirtualDevice } = require('../../../src/device/device-model');
+
+  test.each([
+    [{ type: 'simulator' }, true],
+    [{ type: 'Simulator' }, true],
+    [{ type: 'emulator' }, true],
+    [{ type: 'EMULATOR' }, true],
+    [{ type: 'real' }, false],
+    [{ type: null }, false],
+    [{}, false],
+    [null, false],
+    [undefined, false],
+  ])('%j -> %s', (record, expected) => {
+    expect(isVirtualDevice(record)).toBe(expected);
   });
 });
 

@@ -542,6 +542,7 @@ No separate status parsing is needed: the result file and the JUnit report are w
 - Point your CI's JUnit reporter at the report; an assertion left `needs_agent` appears there as a `<skipped>` test case
 - Archive `.mobile-automator/results/` and the reports as CI artifacts, also when the run fails
 - Leave `--human` off: the default JSON envelope is machine-readable
+- Pass `--app-version` and `--environment` to record them in the result and the JUnit report; the device model and OS level are recorded for you
 - To re-render a JUnit report from result files that already exist, use `mauto result export --run-id <id> --format junit --out <path>`
 
 ### Can I use mobile-automator with GitHub Actions?
