@@ -45,6 +45,24 @@ describe('device_model', () => {
   });
 });
 
+// mobile-mcp's legacy engine lists every Android device as an emulator with no
+// model: its name is the AVD name, else ro.product.model, else the device id.
+describe('device_model where the name may be only the id', () => {
+  const modelOf = (record) => deviceMetadata({ platform: 'android', type: 'emulator', ...record }).device_model;
+
+  test('a physical Android device on the legacy engine is named by its product model', () => {
+    expect(modelOf({ id: 'R5CT1234', name: 'SM-S921B', model: null })).toBe('SM-S921B');
+  });
+
+  test.each([null, undefined, '', ' '])('a name that is the id, with model %j, is unknown', (model) => {
+    expect(modelOf({ id: 'R5CT1234', name: 'R5CT1234', model })).toBe('unknown');
+  });
+
+  test('a one-word AVD, whose name and id agree, keeps its name when it has a model', () => {
+    expect(modelOf({ id: 'Pixel', name: 'Pixel', model: 'sdk_gphone64_arm64' })).toBe('Pixel');
+  });
+});
+
 describe('api_level', () => {
   const levelOf = (platform, version) => deviceMetadata({ platform, version }).api_level;
 

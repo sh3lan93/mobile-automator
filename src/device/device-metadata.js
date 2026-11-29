@@ -41,9 +41,14 @@ function apiLevel({ platform, version }) {
 // A simulator or emulator is named after the device it models. Any other
 // device's name may be its owner's ("Jane's iPhone"), and result files get
 // committed, so only its model is ever recorded.
-function deviceModel({ type, name, model }) {
+//
+// mobile-mcp's legacy engine lists every Android device, a physical phone
+// included, as an emulator with no model. Its name there is the AVD name, else
+// the product model, else the device id, and an id is not a model.
+function deviceModel({ id, type, name, model }) {
   const virtual = ['simulator', 'emulator'].includes(String(type).toLowerCase());
-  return readable(virtual ? name : model);
+  if (!virtual) return readable(model);
+  return name === id && readable(model) === UNKNOWN ? UNKNOWN : readable(name);
 }
 
 function deviceMetadata(record) {

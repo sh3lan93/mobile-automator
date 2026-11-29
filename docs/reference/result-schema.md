@@ -110,7 +110,7 @@ Contains contextual information about the execution environment:
 | Field | From `mauto run` | From `mauto result finalize` |
 |-------|------------------|------------------------------|
 | `app_version` | `--app-version` | `--app-version` |
-| `device_model` | The device's name for a simulator or emulator. For any other device its model, never its name: a real phone's name is often its owner's, and result files get committed | `--device-model` |
+| `device_model` | The device's name when the engine reports a simulator or emulator, unless that name is only the device id. For any other device its model, never its name: a real phone's name is often its owner's, and result files get committed. The `legacy` engine reports a physical Android phone as an emulator; its name there is the product model | `--device-model` |
 | `api_level` | iOS: the OS version as the engine reports it. Android: the API level of the reported release (see below) | `--api-level` |
 | `environment` | `--environment` | `--environment` |
 | `timestamp` | When the run was finalized | When the run was finalized |
