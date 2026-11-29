@@ -72,9 +72,10 @@ async function handleRun(
     scenarioPath: path.resolve(cwd, file),
     scenarioSha256: sha256,
   });
-  // Every field, always: a later run under the same id replaces them all, so a
-  // result never mixes two devices. The scenario's own metadata is design-time
-  // and never a fallback.
+  // Every field, always: a later run under the same id replaces all four, so
+  // they describe one run, the latest. The executor and the steps already
+  // recorded stay the first run's (mergeExecutor). The scenario's own metadata
+  // is design-time and never a fallback.
   const metadata = {
     app_version: appVersion || 'unknown',
     ...deviceMetadata(device),

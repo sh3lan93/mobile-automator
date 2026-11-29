@@ -298,7 +298,21 @@ describe('result metadata (#389)', () => {
     expect(resultFile().metadata).toMatchObject({ app_version: 'unknown', environment: 'unknown' });
   });
 
-  test('a reused run id never mixes two devices or two sets of flags', async () => {
+  test('a reused run id: metadata is all the latest run\'s, the executor and earlier steps stay the first run\'s', async () => {
+    await handleRun(deps(fileStore), { ...prepared(scenario), ...flags });
+    const { executor, steps_executed: steps } = resultFile();
+    const d = { ...deps(fileStore), bridge: makeFakeBridge({ elements: [[el('More')]], platform: 'ios' }) };
+    await handleRun(d, { ...prepared(scenario), deviceId: 'sim-1', appVersion: '2.0' });
+    const file = resultFile();
+    expect(file.metadata).toEqual({
+      app_version: '2.0', device_model: 'iPhone 15', api_level: '17.0', environment: 'unknown', timestamp: expect.any(String),
+    });
+    expect(executor).toMatchObject({ platform: 'android', device_id: 'emulator-5554' });
+    expect(file.executor).toEqual(executor);
+    expect(file.steps_executed[0]).toEqual(steps[0]);
+  });
+
+  test('a reused run id on an unknown device clears the first run\'s device and flags', async () => {
     await handleRun(deps(fileStore), { ...prepared(scenario), ...flags });
     const unknown = Object.assign(new Error('x'), { code: 'platform_unknown' });
     const d = { ...deps(fileStore), bridge: makeFakeBridge({ elements: [[el('More')]], methods: { getDeviceInfo: () => { throw unknown; } } }) };

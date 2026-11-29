@@ -119,7 +119,9 @@ The scenario's own `metadata` is design-time and is never used as a fallback.
 
 The device engine reports Android's release, not its API level, so `mauto run` maps it: 8.0 → `26`, 8.1 → `27`, 9 → `28`, 10 → `29`, 11 → `30`, 13 → `33`, 14 → `34`, 15 → `35`, 16 → `36`. Any other release is `"unknown"`, including 12, which is API 31 or 32.
 
-Finalizing a run again keeps each of `app_version`, `device_model`, `api_level` and `environment` unless the new finalize supplies that field, so an agent that completes an `incomplete` `mauto run` does not have to repeat them; a supplied `unknown` replaces the recorded value. `mauto run` always supplies all four, so reusing a run id never mixes two devices. `timestamp` is written fresh by every finalize.
+Finalizing a run again keeps each of `app_version`, `device_model`, `api_level` and `environment` unless the new finalize supplies that field, so an agent that completes an `incomplete` `mauto run` does not have to repeat them; a supplied `unknown` replaces the recorded value. `timestamp` is written fresh by every finalize.
+
+`mauto run` always writes all four fields together, so under a reused run id they describe the latest `mauto run`. The rest of the file does not follow: `executor` and the steps already recorded stay from the first run. Use a new run id for each device.
 
 ### steps_executed[] Array Items
 
