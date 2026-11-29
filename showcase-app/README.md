@@ -148,7 +148,29 @@ If it fails, read `data.failed_step` and `data.failures` in the envelope and loo
 
 ### 8. Replay in CI
 
-A workflow file to copy into your own repo arrives with #313. It replays scenarios with `mauto run` on an Android emulator and an iOS simulator. A CI job branches on the exit codes from step 4: 0 passed, 6 failed, 7 incomplete.
+This repo replays every file in `scenarios/` on an Android emulator and an iOS simulator with [`showcase-replay.yml`](../.github/workflows/showcase-replay.yml), weekly and on demand. No agent is involved, and it is never a required check, so a TMDB outage cannot block a merge. It reads the TMDB key from a repository secret named `TMDB_API_KEY`. Without the secret, as in a fork, the device jobs are skipped and the run stays green.
+
+To use it for your own app:
+
+1. Copy the workflow to `.github/workflows/` in your repo, and the two generic scripts, [`ci/replay.sh`](ci/replay.sh) and [`ci/device-id.sh`](ci/device-id.sh), to a `ci/` directory in your app's directory.
+2. Edit the top-level `env:` block: your app's directory, the scenarios to replay, the build outputs and the mauto version.
+3. Replace the steps named "(app-specific)" with your own builds. Steps named "(generic)" work unchanged.
+4. Replace the live-data check. The `tmdb` job and [`ci/tmdb-check.sh`](ci/tmdb-check.sh) tell a TMDB outage or changed TMDB data apart from a failing scenario. Put your own service's check there and in `REPLAY_PROBE`. If your app needs neither, delete the job, remove it from the `needs:` of the other jobs and leave `REPLAY_PROBE` empty.
+5. Add your own secret under Settings > Secrets and variables > Actions, and rename `TMDB_API_KEY` in the workflow to match. If your app needs no secret, delete the `key` job, its `needs:` and `if:` lines, and the `env:` lines that pass the secret.
+6. Commit your `.mobile-automator/` workspace and delete the "Create the mauto workspace" steps. To replay what you recorded, set `SCENARIOS` to `.mobile-automator/scenarios/*.json`.
+
+`ci/replay.sh` runs every scenario, even after one fails, and sorts each result by the exit code of `mauto run`:
+
+| Result | Exit code | Meaning |
+|---|---|---|
+| `passed` | 0 | The scenario passed |
+| `flaky` | 0, on the second attempt | It failed, then passed when run once more; a warning, not a failure |
+| `failed` | 6 | The app or the scenario is broken |
+| `outage` | 6, and `REPLAY_PROBE` failed | A service the app depends on is down |
+| `needs_agent` | 7 | A step or assertion needs an agent |
+| `mauto_error` | any other | mauto, the engine or the device failed |
+
+Any exit code but 0 and 7 is run once more; set `REPLAY_RETRIES: '0'` to turn that off. The results are a table in the run's summary, and the JUnit reports, logs and failure screenshots are uploaded as artifacts.
 
 ### When something gets stuck
 
