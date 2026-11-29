@@ -817,7 +817,7 @@ function finalizeRun(
     // Undefined when --summary is omitted; ResultStore.finalize's own
     // `summary || <generated default>` already treats that as "no override",
     // so no provided-keys-only guard is needed here (unlike metadata, whose
-    // sub-fields default independently to 'unknown').
+    // sub-fields default independently).
     summary,
     // Who produced the result (#275); the store keeps the first one it saw.
     executor,
