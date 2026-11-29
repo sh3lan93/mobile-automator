@@ -22,18 +22,26 @@
 //   6. steps 4, 5 and 7 replay with `mauto run`, step 6 says recording needs an
 //      AI agent following `mauto guide generate`, and the walkthrough says the
 //      shipped scenarios are curated fixtures, not recordings;
-//   7. every TROUBLESHOOTING.md anchor the README links names a real heading.
+//   7. every TROUBLESHOOTING.md anchor the README links names a real heading;
+//   8. step 8 links the replay workflow and every `ci/` script it runs, names
+//      each secret the workflow reads and the steps and env keys it tells a
+//      copier to edit, and its result table is exactly replay.sh's classes
+//      with mauto's exit codes.
 
 const fs = require('fs');
 const path = require('path');
 
 const { REPO_ROOT, repoFiles, shippingDocs } = require('./docs-corpus');
 const { fencedBlocks, headings, requireSection } = require('./markdown');
+const { loadWorkflow } = require('./workflow-guard');
+const { EXIT } = require('../../src/output/envelope');
 
 const README = 'showcase-app/README.md';
 const DOCS_PAGE = 'docs/examples/showcase.md';
 const MKDOCS = 'mkdocs.yml';
 const SCENARIOS = 'showcase-app/scenarios/';
+const WORKFLOW = '.github/workflows/showcase-replay.yml';
+const REPLAY = 'showcase-app/ci/replay.sh';
 const WALKTHROUGH_URL = 'https://github.com/sh3lan93/mobile-automator/blob/main/showcase-app/README.md#walkthrough';
 
 // The walkthrough's steps, in order: what the README's numbered headings must be.
@@ -148,5 +156,50 @@ describe('showcase walkthrough — the troubleshooting link resolves', () => {
     expect(anchors.length).toBeGreaterThan(0);
     const slugs = headings(read('TROUBLESHOOTING.md')).map((h) => slug(h.text));
     expect(anchors.filter((a) => !slugs.includes(a))).toEqual([]);
+  });
+});
+
+describe('showcase walkthrough — step 8, the workflow to copy', () => {
+  const body = step(8);
+  const raw = read(WORKFLOW);
+  const wf = loadWorkflow(WORKFLOW);
+  const stepNames = Object.values(wf.jobs).flatMap((j) => j.steps.map((s) => s.name));
+  const unique = (re, text) => [...new Set([...text.matchAll(re)].map((m) => m[1]))].sort();
+
+  test('links the workflow and every ci/ script it runs', () => {
+    const scripts = unique(/\bbash (ci\/[\w-]+\.sh)\b/g, raw);
+    expect(scripts).toContain('ci/replay.sh');
+    const links = unique(/\]\(([^)]+)\)/g, body);
+    expect(links).toEqual([`../${WORKFLOW}`, ...scripts].sort());
+  });
+
+  test('names every secret the workflow reads', () => {
+    const secrets = unique(/\bsecrets\.(\w+)/g, raw);
+    expect(secrets.length).toBeGreaterThan(0);
+    expect(secrets.filter((s) => !body.includes(`\`${s}\``))).toEqual([]);
+  });
+
+  test('the jobs, env keys and steps it tells a copier to edit exist in the workflow', () => {
+    for (const job of ['key', 'tmdb']) {
+      expect(body).toContain(`\`${job}\` job`);
+      expect(Object.keys(wf.jobs)).toContain(job);
+    }
+    for (const key of ['REPLAY_PROBE', 'SCENARIOS']) {
+      expect(body).toContain(`\`${key}\``);
+      expect(Object.keys(wf.env)).toContain(key);
+    }
+    for (const label of ['(app-specific)', '(generic)', 'Create the mauto workspace']) {
+      expect(body).toContain(`"${label}"`);
+      expect(stepNames.filter((n) => n.includes(label))).not.toEqual([]);
+    }
+  });
+
+  test('the result table is exactly the classes replay.sh reports, with mauto\'s exit codes', () => {
+    const classes = unique(/\bclass=([a-z_]+)/g, read(REPLAY));
+    expect(classes.length).toBeGreaterThan(0);
+    expect(unique(/^\| `([a-z_]+)` \|/gm, body)).toEqual(classes);
+    const code = (name) => Number(new RegExp(`^\\| \`${name}\` \\| (\\d+)`, 'm').exec(body)[1]);
+    expect(['passed', 'flaky', 'failed', 'outage', 'needs_agent'].map(code))
+      .toEqual([EXIT.OK, EXIT.OK, EXIT.TEST_FAILED, EXIT.TEST_FAILED, EXIT.INCOMPLETE]);
   });
 });
