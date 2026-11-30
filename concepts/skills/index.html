@@ -2528,11 +2528,12 @@ Scenario validated / result finalized into the workspace
 <p>The <code>mode</code> field in <code>config.json</code> selects how gestures are handled. It is set at <code>mauto setup</code>:</p>
 <ul>
 <li><strong>platform-aware</strong> (default) — single-OS or OS-specific UI tests</li>
-<li><strong>platform-agnostic</strong> (<code>mauto setup --mode agnostic</code>) — cross-platform tests (Flutter/RN/KMP/CMP) that map OS gestures to four semantic actions resolved per platform at replay time:</li>
+<li><strong>platform-agnostic</strong> (<code>mauto setup --mode agnostic</code>) — cross-platform tests (Flutter/RN/KMP/CMP) that map OS gestures to semantic actions resolved per platform at replay time:</li>
 <li><code>press_back</code></li>
 <li><code>dismiss_keyboard</code></li>
 <li><code>grant_permission</code></li>
 <li><code>deny_permission</code></li>
+<li><code>clear_text</code></li>
 </ul>
 <p>Each guide topic has both an <code>.aware.md</code> and an <code>.agnostic.md</code> variant in <code>src/guide/content/</code>; the mode decides which one is emitted.</p>
 <h2 id="why-pulled-guides-instead-of-code">Why Pulled Guides Instead of Code?<a class="headerlink" href="#why-pulled-guides-instead-of-code" title="Permanent link">&para;</a></h2>

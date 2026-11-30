@@ -2656,7 +2656,7 @@ Executed Automatically: Tap fields, type text, verify dashboard
 <div class="highlight"><pre><span></span><code>mauto<span class="w"> </span>setup<span class="w">                 </span><span class="c1"># platform-aware (default)</span>
 mauto<span class="w"> </span>setup<span class="w"> </span>--mode<span class="w"> </span>agnostic<span class="w"> </span><span class="c1"># platform-agnostic</span>
 </code></pre></div>
-<p>The chosen mode is stored as <code>mode</code> in <code>.mobile-automator/config.json</code> (read it back with <code>mauto config get mode</code>). In agnostic mode, OS-shaped gestures become four semantic actions — <code>press_back</code>, <code>dismiss_keyboard</code>, <code>grant_permission</code>, <code>deny_permission</code> — resolved to the right native primitive at runtime, so one scenario covers both platforms.</p>
+<p>The chosen mode is stored as <code>mode</code> in <code>.mobile-automator/config.json</code> (read it back with <code>mauto config get mode</code>). In agnostic mode, OS-shaped gestures become semantic actions — <code>press_back</code>, <code>dismiss_keyboard</code>, <code>grant_permission</code>, <code>deny_permission</code>, <code>clear_text</code> — resolved to the right native primitive at runtime, so one scenario covers both platforms.</p>
 <h3 id="what-is-the-schema_version-field">What is the <code>$schema_version</code> field?<a class="headerlink" href="#what-is-the-schema_version-field" title="Permanent link">&para;</a></h3>
 <p><strong>Answer:</strong> Every test scenario JSON file includes a <code>$schema_version</code> field (currently <code>"2.1"</code>) as its first field. This enables version detection for schema evolution. All scenarios must include this field.</p>
 <h3 id="does-the-agent-remember-anything-between-sessions">Does the agent remember anything between sessions?<a class="headerlink" href="#does-the-agent-remember-anything-between-sessions" title="Permanent link">&para;</a></h3>
@@ -2787,7 +2787,7 @@ ls<span class="w"> </span>-la<span class="w"> </span>.gemini/skills/
 - Adjust timeout values
 - Add wait steps before actions</p>
 <h3 id="can-i-generate-tests-for-multiple-platforms">Can I generate tests for multiple platforms?<a class="headerlink" href="#can-i-generate-tests-for-multiple-platforms" title="Permanent link">&para;</a></h3>
-<p><strong>Answer:</strong> Yes. If you set up in <strong>platform-agnostic</strong> mode (<code>mauto setup --mode agnostic</code>), a single scenario runs on both Android and iOS — OS gestures resolve to the four semantic actions at replay time.</p>
+<p><strong>Answer:</strong> Yes. If you set up in <strong>platform-agnostic</strong> mode (<code>mauto setup --mode agnostic</code>), a single scenario runs on both Android and iOS — OS gestures resolve to the semantic actions at replay time.</p>
 <p>In <strong>platform-aware</strong> mode, generate a scenario on each platform separately and mark the <code>platform</code> field (<code>"android"</code> or <code>"ios"</code>) to capture platform-specific behaviors.</p>
 <h3 id="how-do-i-parameterize-tests-different-data">How do I parameterize tests (different data)?<a class="headerlink" href="#how-do-i-parameterize-tests-different-data" title="Permanent link">&para;</a></h3>
 <p><strong>Answer:</strong> Use the <code>variables</code> section in scenarios:</p>
@@ -3275,7 +3275,7 @@ chmod<span class="w"> </span><span class="m">644</span><span class="w"> </span>.
 </tr>
 <tr>
 <td><strong>Semantic action</strong></td>
-<td>One of <code>press_back</code>, <code>dismiss_keyboard</code>, <code>grant_permission</code>, <code>deny_permission</code> — resolved to a native primitive at replay time (agnostic mode)</td>
+<td>One of <code>press_back</code>, <code>dismiss_keyboard</code>, <code>grant_permission</code>, <code>deny_permission</code>, <code>clear_text</code> — resolved to a native primitive at replay time (agnostic mode)</td>
 </tr>
 <tr>
 <td><strong>Placeholder</strong></td>

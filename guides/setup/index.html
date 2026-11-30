@@ -2065,7 +2065,7 @@ mauto<span class="w"> </span>setup<span class="w"> </span>--mode<span class="w">
 </tr>
 </tbody>
 </table>
-<p>Agnostic mode maps OS gestures to four semantic actions — <code>press_back</code>, <code>dismiss_keyboard</code>, <code>grant_permission</code>, <code>deny_permission</code> — that resolve to per-platform mechanics at replay time. Re-running <code>mauto setup</code> on an existing workspace preserves every field, <code>mode</code> included. Pass <code>--mode</code> only to switch: the envelope then reports <code>data.mode_changed: {from, to}</code> (it is <code>null</code> when the mode did not change).</p>
+<p>Agnostic mode maps OS gestures to semantic actions — <code>press_back</code>, <code>dismiss_keyboard</code>, <code>grant_permission</code>, <code>deny_permission</code>, <code>clear_text</code> — that resolve to per-platform mechanics at replay time. Re-running <code>mauto setup</code> on an existing workspace preserves every field, <code>mode</code> included. Pass <code>--mode</code> only to switch: the envelope then reports <code>data.mode_changed: {from, to}</code> (it is <code>null</code> when the mode did not change).</p>
 <hr />
 <h2 id="step-4-confirm-a-device">Step 4: Confirm a device<a class="headerlink" href="#step-4-confirm-a-device" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>mauto<span class="w"> </span>devices

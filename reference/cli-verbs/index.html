@@ -1843,14 +1843,21 @@
 <p><code>mauto terminate &lt;appId&gt;</code> stops the app on its own and returns <code>{"terminated": "&lt;appId&gt;"}</code>.</p>
 </div>
 <h3 id="semantic-actions-platform-agnostic-mode">Semantic actions (platform-agnostic mode)<a class="headerlink" href="#semantic-actions-platform-agnostic-mode" title="Permanent link">&para;</a></h3>
-<p>In platform-agnostic mode, <code>mauto press</code> also resolves four <strong>semantic actions</strong> to per-platform mechanics at replay time:</p>
+<p>In platform-agnostic mode, <code>mauto press</code> also resolves <strong>semantic actions</strong> to per-platform mechanics at replay time:</p>
 <ul>
 <li><code>press_back</code></li>
 <li><code>dismiss_keyboard</code></li>
 <li><code>grant_permission</code></li>
 <li><code>deny_permission</code></li>
+<li><code>clear_text</code> (new in 0.41.0; works in both modes)</li>
 </ul>
 <p>An unresolvable semantic action fails honestly with a <code>device</code> error rather than a silent no-op. Hardware buttons (<code>BACK</code> / <code>HOME</code> / <code>ENTER</code>) keep their passthrough behavior.</p>
+<p><code>mauto press clear_text</code> empties the focused text field. Tap the field first, then follow with <code>mauto type &lt;text&gt;</code> to replace its text:</p>
+<div class="highlight"><pre><span></span><code>mauto<span class="w"> </span>tap<span class="w"> </span>--at<span class="w"> </span><span class="m">540</span>,320
+mauto<span class="w"> </span>press<span class="w"> </span>clear_text
+mauto<span class="w"> </span><span class="nb">type</span><span class="w"> </span><span class="s2">"new text"</span>
+</code></pre></div>
+<p>It returns ok only after it has read the field back as empty, whether or not it had text. When no focused text field is visible it sends nothing and fails with a <code>device</code> error. See <a href="https://github.com/sh3lan93/mobile-automator/blob/main/TROUBLESHOOTING.md#-clear_text-fails">clear_text fails</a> for the known limits.</p>
 <hr />
 <h2 id="author-verify-verbs">Author &amp; verify verbs<a class="headerlink" href="#author-verify-verbs" title="Permanent link">&para;</a></h2>
 <p>Used to author scenario JSON, evaluate assertions, and assemble result files.</p>

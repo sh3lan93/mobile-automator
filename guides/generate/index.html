@@ -2321,6 +2321,11 @@ Verify dark mode is persisted
 <td>Inputs text into field</td>
 </tr>
 <tr>
+<td>"Clear the field", "Replace the text"</td>
+<td><code>clear_text</code></td>
+<td>Empties the focused text field</td>
+</tr>
+<tr>
 <td>"Wait for element"</td>
 <td><code>wait_for_element</code></td>
 <td>Waits up to 10s for element</td>
@@ -2640,7 +2645,7 @@ Bad:  "Wait 3 seconds"
 <p>Scenarios carry a <code>$schema_version</code> field (note the leading <code>$</code>). Two values are valid:</p>
 <div class="highlight"><pre><span></span><code><span class="p">{</span><span class="w"> </span><span class="nt">"$schema_version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2.1"</span><span class="w"> </span><span class="p">}</span>
 </code></pre></div>
-<p><code>2.0</code> is the baseline. <strong><code>2.1</code> is current and additive</strong> — it adds the <code>mode</code> metadata field and the four platform-agnostic semantic actions (<code>press_back</code>, <code>dismiss_keyboard</code>, <code>grant_permission</code>, <code>deny_permission</code>) without removing anything. Existing <code>2.0</code> scenarios remain valid, so there is no forced migration; new scenarios should use <code>2.1</code>.</p>
+<p><code>2.0</code> is the baseline. <strong><code>2.1</code> is current and additive</strong> — it adds the <code>mode</code> metadata field and the platform-agnostic semantic actions (<code>press_back</code>, <code>dismiss_keyboard</code>, <code>grant_permission</code>, <code>deny_permission</code>, <code>clear_text</code>) without removing anything. Existing <code>2.0</code> scenarios remain valid, so there is no forced migration; new scenarios should use <code>2.1</code>.</p>
 <p>Either version provides features like variables, retry policies, and comprehensive assertions.</p>
 <h3 id="step-ids-named-strings">Step IDs (Named Strings)<a class="headerlink" href="#step-ids-named-strings" title="Permanent link">&para;</a></h3>
 <p><code>steps</code> is an ordered array; each step carries a descriptive <code>id</code> (plus <code>action</code> and <code>description</code>):

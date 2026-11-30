@@ -1960,7 +1960,7 @@
 
 <h1 id="android-examples">Android Examples<a class="headerlink" href="#android-examples" title="Permanent link">&para;</a></h1>
 <p>Complete test scenario examples for Android applications. Each example demonstrates key patterns and best practices.</p>
-<p>All scenarios below use scenario schema <strong>2.1</strong> (the current version — additive over 2.0, adding the <code>mode</code> metadata field and the four platform-agnostic semantic actions). Existing 2.0 scenarios remain valid. Every example on this page validates with <code>mauto validate &lt;file&gt;</code>.</p>
+<p>All scenarios below use scenario schema <strong>2.1</strong> (the current version — additive over 2.0, adding the <code>mode</code> metadata field and the platform-agnostic semantic actions). Existing 2.0 scenarios remain valid. Every example on this page validates with <code>mauto validate &lt;file&gt;</code>.</p>
 <h2 id="table-of-contents">Table of Contents<a class="headerlink" href="#table-of-contents" title="Permanent link">&para;</a></h2>
 <ol>
 <li><a href="#login-flow">Login Flow</a> — Email validation, loading states, error handling</li>
@@ -2157,7 +2157,7 @@
 <span class="p">}</span>
 </code></pre></div>
 <blockquote>
-<p><strong>Semantic action:</strong> This scenario uses the <code>grant_permission</code> action, one of the four platform-agnostic semantic actions (<code>press_back</code>, <code>dismiss_keyboard</code>, <code>grant_permission</code>, <code>deny_permission</code>). In a <code>platform-agnostic</code> scenario these resolve to the correct per-platform mechanics at replay time — the same step works on Android and iOS. Swap it for <code>deny_permission</code> to exercise the rejection flow.</p>
+<p><strong>Semantic action:</strong> This scenario uses the <code>grant_permission</code> action, one of the platform-agnostic semantic actions (<code>press_back</code>, <code>dismiss_keyboard</code>, <code>grant_permission</code>, <code>deny_permission</code>, <code>clear_text</code>). In a <code>platform-agnostic</code> scenario these resolve to the correct per-platform mechanics at replay time — the same step works on Android and iOS. Swap it for <code>deny_permission</code> to exercise the rejection flow.</p>
 </blockquote>
 <h3 id="what-this-tests_2">What This Tests<a class="headerlink" href="#what-this-tests_2" title="Permanent link">&para;</a></h3>
 <ul>

@@ -1423,18 +1423,28 @@ translate them.</p>
 <td><code>mobile_list_elements_on_screen</code> → tap element with text in {"Deny", "Don't allow"}.</td>
 <td><code>mobile_list_elements_on_screen</code> → tap element with text in {"Don't Allow", "Cancel"}.</td>
 </tr>
+<tr>
+<td><code>clear_text</code></td>
+<td>Read the focused text field, then <code>mobile_press_button("BACKSPACE")</code> once per character. Text left: <code>mobile_press_button("DPAD_RIGHT")</code> to the end, then delete again.</td>
+<td>Read the focused text field, then <code>mobile_type_keys</code> of that many <code>\b</code>, at most 100 per call with a read after each. Text left: tap just inside the field's bottom-right corner, then delete again.</td>
+</tr>
 </tbody>
 </table>
+<p><code>clear_text</code> reads the field again after deleting and fails unless it is empty.
+With no focused text field it fails before sending any input; with an empty one
+it sends nothing and succeeds.</p>
 <h2 id="adding-a-new-semantic-action">Adding a new semantic action<a class="headerlink" href="#adding-a-new-semantic-action" title="Permanent link">&para;</a></h2>
 <p>When the agnostic schema gains a new semantic action that differs by OS:</p>
 <ol>
 <li>Add a row to the table above with both Android and iOS resolutions filled.</li>
-<li>Add the action's name to the <code>action.type</code> enum in
-   <code>src/schemas/scenario_schema.json</code>.</li>
-<li>Add a row to the agnostic generate guide's Step Translation Guide
-   (<code>src/guide/content/generate.agnostic.md</code>).</li>
-<li>The lint at <code>tests/lint/platform-resolutions-coverage.test.js</code> will
-   fail until steps 1 and 2 are in sync — that is intentional.</li>
+<li>Add the action's name to the step <code>action</code> enum in
+   <code>src/schemas/scenario_schema.json</code>, to <code>ACTION_METHOD</code> in
+   <code>src/device/semantic-press/index.js</code> (with the method on both resolvers) and
+   to <code>src/device/action-catalog.js</code>.</li>
+<li>Name it in the agnostic generate and execute guides
+   (<code>src/guide/content/generate.agnostic.md</code>, <code>execute.agnostic.md</code>).</li>
+<li><code>tests/lint/semantic-actions.test.js</code> and
+   <code>tests/lint/action-coverage.test.js</code> fail until steps 2 and 3 agree.</li>
 </ol>
 
 
