@@ -6,7 +6,7 @@ description: "iOS test scenario examples - Face ID authentication, tab bar navig
 
 Complete test scenario examples for iOS applications. Each example demonstrates iOS-specific patterns and best practices.
 
-All scenarios below use scenario schema **2.1** (the current version — additive over 2.0, adding the `mode` metadata field and the four platform-agnostic semantic actions). Existing 2.0 scenarios remain valid. Every example on this page validates with `mauto validate <file>`.
+All scenarios below use scenario schema **2.1** (the current version — additive over 2.0, adding the `mode` metadata field and the platform-agnostic semantic actions). Existing 2.0 scenarios remain valid. Every example on this page validates with `mauto validate <file>`.
 
 ## Table of Contents
 

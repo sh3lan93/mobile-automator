@@ -16,7 +16,34 @@ class SemanticResolutionError extends Error {
 // iOS return/confirm keys that dismiss the keyboard when tapped.
 const IOS_RETURN_KEYS = ['return', 'done', 'go', 'search', 'send', 'next'];
 
+// The most characters deleted between two looks at the field. It keeps one iOS
+// call well inside the engine's time limit (190 took 8 s, 800 failed), and
+// bounds what is deleted elsewhere when the app moves focus.
+const DELETE_CHUNK = 100;
+
+// How far inside a field's bottom-right corner the iOS caret tap lands.
+const CORNER_INSET = 4;
+
+function notSeenEmpty(why) {
+  return new SemanticResolutionError(
+    `clear_text: the field was not seen empty (${why}).`,
+    'Read the screen before going on: the field may hold some of its text, or the app may refuse or rewrite edits.'
+  );
+}
+
+// The characters the caret steps over, which is fewer than `length` for emoji.
+function graphemeCount(text) {
+  return [...new Intl.Segmenter().segment(text)].length;
+}
+
+function overlaps([ax1, ay1, ax2, ay2], [bx1, by1, bx2, by2]) {
+  return ax1 < bx2 && bx1 < ax2 && ay1 < by2 && by1 < ay2;
+}
+
 class SemanticResolver {
+  // How much of a field's text the engine reports.
+  readableLength = Infinity;
+
   constructor(bridge) {
     this.bridge = bridge;
   }
@@ -32,9 +59,77 @@ class SemanticResolver {
     await this.bridge.tap({ x: el.element.center[0], y: el.element.center[1] });
     return { mechanism: `tap:${el.label}` };
   }
+
+  // Read the focused field again and require it to be `field`. Fields have no
+  // id, and their size changes with their contents (a chat box shrinks upwards,
+  // a clear button takes width), so the same field is one that overlaps it.
+  async _sameField(field) {
+    const now = await this.bridge.getFocusedField();
+    if (!now) throw notSeenEmpty('it lost focus');
+    if (!overlaps(now.bounds, field.bounds)) throw notSeenEmpty('focus moved to another field');
+    return now;
+  }
+
+  // Delete everything before the caret. A chunk that changes nothing means the
+  // caret is at the start.
+  async _deletePass(field) {
+    let now = field;
+    for (let left = field.value.length; left > 0 && now.value !== ''; left -= DELETE_CHUNK) {
+      const { value } = now;
+      await this._deleteBefore(Math.min(left, DELETE_CHUNK));
+      now = await this._sameField(now);
+      if (now.value === value) break;
+    }
+    return now;
+  }
+
+  // Empty the focused text field (#378). Deletion is backwards from the caret,
+  // so text left after one pass means the caret was not at the end: move it
+  // there and delete again. Deleting too often is harmless, so the count is
+  // `length`. Every chunk is followed by a check that the same field still has
+  // focus, and success is only ever a read of that field empty.
+  async clearText() {
+    const before = await this.bridge.getFocusedField();
+    if (!before) {
+      throw new SemanticResolutionError(
+        'clear_text: no focused text field is visible.',
+        'Tap the text field first, so it has focus. The default engine does not report a focused Flutter field on ' +
+          'Android, so clear_text cannot clear one there.'
+      );
+    }
+    if (before.value === '') return { mechanism: 'already_empty' };
+    if (before.value.length >= this.readableLength) {
+      throw new SemanticResolutionError(
+        `clear_text: the field holds ${this.readableLength} characters or more, which cannot be read in full.`,
+        "Nothing was deleted. Clear it with the app's own control if it has one."
+      );
+    }
+
+    let field = await this._deletePass(before);
+    if (field.value !== '') {
+      await this._caretToEnd(field);
+      field = await this._sameField(field);
+    }
+    field = await this._deletePass(field);
+    if (field.value !== '') throw notSeenEmpty('it still holds text');
+    return { mechanism: this.deleteMechanism };
+  }
 }
 
 class AndroidResolver extends SemanticResolver {
+  deleteMechanism = 'button:BACKSPACE';
+
+  async _deleteBefore(count) {
+    for (let i = 0; i < count; i++) await this.bridge.pressButton('BACKSPACE');
+  }
+
+  // The caret is at the start here, so this many presses reach the end and no
+  // further. In right-to-left text the start is the right edge, where the press
+  // moves focus instead; the caller checks for that.
+  async _caretToEnd({ value }) {
+    for (let i = graphemeCount(value); i > 0; i--) await this.bridge.pressButton('DPAD_RIGHT');
+  }
+
   async pressBack() {
     await this.bridge.pressButton('BACK');
     return { mechanism: 'button:BACK' };
@@ -57,6 +152,25 @@ class AndroidResolver extends SemanticResolver {
 }
 
 class IOSResolver extends SemanticResolver {
+  deleteMechanism = 'type:backspace';
+
+  // Text past this is cut off (probed on iOS 26.5, mobile-mcp 1.0.15), so a
+  // longer field reads the same while its end is being deleted.
+  readableLength = 512;
+
+  async _deleteBefore(count) {
+    await this.bridge.type('\b'.repeat(count));
+  }
+
+  // iOS takes no caret keys: they are typed as text. A field smaller than the
+  // inset is tapped at its centre.
+  async _caretToEnd({ bounds: [x1, y1, x2, y2] }) {
+    await this.bridge.tap({
+      x: Math.floor(Math.max(x2 - CORNER_INSET, (x1 + x2) / 2)),
+      y: Math.floor(Math.max(y2 - CORNER_INSET, (y1 + y2) / 2)),
+    });
+  }
+
   // No hardware back on iOS: left-edge interactive-pop gesture.
   async pressBack() {
     const { width, height } = await this.bridge.getScreenSize();

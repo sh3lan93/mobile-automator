@@ -121,7 +121,7 @@ The first iOS launch after an install can report success without bringing the ap
 
 Recording needs an AI agent today. The agent follows `mauto guide generate`: in Claude Code run `/mobile-automator-generate`; in other hosts ask the agent to run `mauto guide generate` and follow it. The agent drives the app through mauto verbs and writes the scenario to `.mobile-automator/scenarios/<id>.json` in your workspace, here `showcase-app/.mobile-automator/scenarios/`.
 
-Pick a flow that is not already shipped. Avoid changing a search field's text after typing in it: clearing a text field from a scenario does not work on iOS yet (#378). Two flows that work:
+Pick a flow that is not already shipped. To change a search field's text after typing in it, tap the field, use `clear_text`, then `type`. Two flows that work:
 
 - Reset app data, open Filters, pick Animation, 2001 and Highest rated, then check that Spirited Away is listed.
 - Reset app data, search for `Spirited Away`, open it, add it to the watchlist, then open Watchlist and check it is listed.

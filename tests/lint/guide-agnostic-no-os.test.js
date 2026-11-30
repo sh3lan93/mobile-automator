@@ -8,7 +8,7 @@ const TOPICS = ['generate', 'execute', 'setup'];
 // Banned-word style mirrors tests/lint/agnostic-no-platform-words.test.js:
 // case-insensitive, word-boundary anchored. In platform-agnostic mode the
 // guide stubs must name no OS / OS-specific tooling — per-OS facts resolve at
-// runtime via the four semantic actions, not in the guide prose.
+// runtime via the semantic actions, not in the guide prose.
 const FORBIDDEN = [
   /\bAndroid\b/i,
   /\biOS\b/i,

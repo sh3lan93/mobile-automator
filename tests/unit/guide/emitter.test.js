@@ -1,6 +1,7 @@
 'use strict';
 
 const { emitGuide, emitSchema, emitBootstrap } = require('../../../src/guide/emitter');
+const { SEMANTIC_ACTIONS } = require('../../../src/device/semantic-press');
 const { EXIT } = require('../../../src/output/envelope');
 
 const TOPICS = ['generate', 'execute', 'setup'];
@@ -40,10 +41,10 @@ describe('guide/emitter', () => {
       }
     });
 
-    it('agnostic guides mention the four semantic actions', () => {
+    it('agnostic guides mention every semantic action', () => {
       for (const topic of TOPICS) {
         const out = emitGuide(topic, { mode: 'platform-agnostic' });
-        for (const act of ['press_back', 'dismiss_keyboard', 'grant_permission', 'deny_permission']) {
+        for (const act of SEMANTIC_ACTIONS) {
           expect(out).toContain(act);
         }
       }

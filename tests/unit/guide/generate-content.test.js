@@ -5,6 +5,7 @@ const os = require('os');
 const path = require('path');
 
 const { emitGuide } = require('../../../src/guide/emitter');
+const { SEMANTIC_ACTIONS } = require('../../../src/device/semantic-press');
 
 function tmpProject(config) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-gen-'));
@@ -100,8 +101,8 @@ describe('guide emitter — real generate content', () => {
       expect(out).toMatch(/mauto schema scenario/);
     });
 
-    it('names the four semantic actions', () => {
-      for (const act of ['press_back', 'dismiss_keyboard', 'grant_permission', 'deny_permission']) {
+    it('names every semantic action', () => {
+      for (const act of SEMANTIC_ACTIONS) {
         expect(out).toContain(act);
       }
     });

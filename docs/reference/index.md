@@ -1,6 +1,6 @@
 ---
 title: "Reference & Schemas"
-description: "Complete reference documentation for mobile-automator schemas, 27 assertion types, 18 action types, and MCP automation tools."
+description: "Complete reference documentation for mobile-automator schemas, 27 assertion types, 19 action types, and MCP automation tools."
 ---
 
 # Reference Documentation
@@ -13,7 +13,7 @@ Complete reference for all schemas, assertion types, and automation tools used b
 
 **Create test scenarios with:**
 - [27 Assertion Types](assertions.md) — Element visibility, text content, visual state, and more
-- [18 Action Types](schema.md#action-types-18-total) — Launch app, tap, type, wait, capture values, etc.
+- [19 Action Types](schema.md#action-types-19-total) — Launch app, tap, type, wait, capture values, etc.
 - [Schema Documentation](schema.md) — Complete scenario structure and all fields
 
 ### For Test Executors
@@ -83,7 +83,7 @@ The default schema for test scenarios. Defines structure for steps, assertions, 
 
 **Key features:**
 - Named string step IDs (not integer indices)
-- 18 action types and 27 assertion types
+- 19 action types and 27 assertion types
 - Variables and value capture
 - Conditional execution and retry policies
 - Structured preconditions
@@ -173,7 +173,7 @@ How mobile-automator learns across sessions: the auto-harvested `run-history` pl
 
 ### Creating test scenarios?
 
-1. [Schema — Step Reference](schema.md#action-types-18-total) — All 18 action types
+1. [Schema — Step Reference](schema.md#action-types-19-total) — All 19 action types
 2. [Assertion Types](assertions.md) — All 27 assertion types with examples
 3. [Schema — Complete Example](schema.md#complete-example-login-scenario-with-variables) — Full working scenario
 
@@ -267,7 +267,7 @@ Scenario files and result files version themselves independently, with **differe
 ### Scenario schema — `$schema_version` (note the `$`)
 
 - **Identifier:** `"$schema_version"`, which accepts `"2.0"` or `"2.1"` (default `"2.0"`)
-- **2.1 is current** and additive over 2.0 — it adds the `mode` metadata field and four platform-agnostic semantic actions (`press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission`). Existing `"2.0"` scenarios remain valid; new scenarios should use `"2.1"`.
+- **2.1 is current** and additive over 2.0 — it adds the `mode` metadata field and platform-agnostic semantic actions (`press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission`, `clear_text`). Existing `"2.0"` scenarios remain valid; new scenarios should use `"2.1"`.
 - **Step IDs:** String snake_case (`tap_login`, `verify_message`)
 - **Features:** Variables, retry policies, conditions, sub-steps
 

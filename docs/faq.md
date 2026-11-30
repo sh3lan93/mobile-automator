@@ -92,7 +92,7 @@ mauto setup                 # platform-aware (default)
 mauto setup --mode agnostic # platform-agnostic
 ```
 
-The chosen mode is stored as `mode` in `.mobile-automator/config.json` (read it back with `mauto config get mode`). In agnostic mode, OS-shaped gestures become four semantic actions — `press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission` — resolved to the right native primitive at runtime, so one scenario covers both platforms.
+The chosen mode is stored as `mode` in `.mobile-automator/config.json` (read it back with `mauto config get mode`). In agnostic mode, OS-shaped gestures become semantic actions — `press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission`, `clear_text` — resolved to the right native primitive at runtime, so one scenario covers both platforms.
 
 ### What is the `$schema_version` field?
 
@@ -280,7 +280,7 @@ Generated: `.mobile-automator/scenarios/login_happy_path.json`
 
 ### Can I generate tests for multiple platforms?
 
-**Answer:** Yes. If you set up in **platform-agnostic** mode (`mauto setup --mode agnostic`), a single scenario runs on both Android and iOS — OS gestures resolve to the four semantic actions at replay time.
+**Answer:** Yes. If you set up in **platform-agnostic** mode (`mauto setup --mode agnostic`), a single scenario runs on both Android and iOS — OS gestures resolve to the semantic actions at replay time.
 
 In **platform-aware** mode, generate a scenario on each platform separately and mark the `platform` field (`"android"` or `"ios"`) to capture platform-specific behaviors.
 
@@ -804,7 +804,7 @@ Still stuck? We're here to help:
 | **MCP** | Model Context Protocol — standard for tool integration; `mauto mcp` exposes the workflows as prompts |
 | **Agent Skill** | A native skill `mauto init` installs into a host's skills directory so the agent knows the generate/execute/setup workflows |
 | **Mode** | `platform-aware` (default) or `platform-agnostic`, chosen at `mauto setup` and stored in `.mobile-automator/config.json` |
-| **Semantic action** | One of `press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission` — resolved to a native primitive at replay time (agnostic mode) |
+| **Semantic action** | One of `press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission`, `clear_text` — resolved to a native primitive at replay time (agnostic mode) |
 | **Placeholder** | Template variable replaced when guide content is emitted (e.g., `{{app_package}}`) |
 | **Precondition** | Setup actions required before a test runs |
 | **Variable** | Named value that can be referenced in steps and assertions |

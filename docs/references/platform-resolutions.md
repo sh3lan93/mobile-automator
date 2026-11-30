@@ -30,15 +30,22 @@ translate them.
 | `dismiss_keyboard`  | `mobile_press_button("BACK")` (system back dismisses keyboard on Android).                                                   | 1. Tap a non-input region of the screen.<br>2. Fallback: send `Done` / `Return` via `mobile_type_keys`.                                                                                    |
 | `grant_permission`  | `mobile_list_elements_on_screen` → tap element with text in {"Allow", "While using the app", "Only this time", "Allow only while using the app"}. | `mobile_list_elements_on_screen` → tap element with text in {"Allow", "Allow Once", "Allow While Using App", "OK"}.                                                                        |
 | `deny_permission`   | `mobile_list_elements_on_screen` → tap element with text in {"Deny", "Don't allow"}.                                          | `mobile_list_elements_on_screen` → tap element with text in {"Don't Allow", "Cancel"}.                                                                                                     |
+| `clear_text`        | Read the focused text field, then `mobile_press_button("BACKSPACE")` once per character. Text left: `mobile_press_button("DPAD_RIGHT")` to the end, then delete again. | Read the focused text field, then `mobile_type_keys` of that many `\b`, at most 100 per call with a read after each. Text left: tap just inside the field's bottom-right corner, then delete again. |
+
+`clear_text` reads the field again after deleting and fails unless it is empty.
+With no focused text field it fails before sending any input; with an empty one
+it sends nothing and succeeds.
 
 ## Adding a new semantic action
 
 When the agnostic schema gains a new semantic action that differs by OS:
 
 1. Add a row to the table above with both Android and iOS resolutions filled.
-2. Add the action's name to the `action.type` enum in
-   `src/schemas/scenario_schema.json`.
-3. Add a row to the agnostic generate guide's Step Translation Guide
-   (`src/guide/content/generate.agnostic.md`).
-4. The lint at `tests/lint/platform-resolutions-coverage.test.js` will
-   fail until steps 1 and 2 are in sync — that is intentional.
+2. Add the action's name to the step `action` enum in
+   `src/schemas/scenario_schema.json`, to `ACTION_METHOD` in
+   `src/device/semantic-press/index.js` (with the method on both resolvers) and
+   to `src/device/action-catalog.js`.
+3. Name it in the agnostic generate and execute guides
+   (`src/guide/content/generate.agnostic.md`, `execute.agnostic.md`).
+4. `tests/lint/semantic-actions.test.js` and
+   `tests/lint/action-coverage.test.js` fail until steps 2 and 3 agree.

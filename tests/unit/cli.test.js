@@ -46,6 +46,7 @@ const {
 const selectionStore = require('../../src/device/selection');
 // Every env injected into telemetry code carries its own XDG_CONFIG_HOME.
 const { userConfigEnv, grantLocalConsent } = require('../helpers/user-config');
+const { makeFakeField } = require('../helpers/fake-field');
 const sessionPaths = require('../../src/device/session-paths');
 const { createCliAjv } = require('../../src/schemas/cli-ajv');
 const { DEFAULT_LONG_PRESS_MS } = require('../../src/device/bridge');
@@ -765,6 +766,27 @@ describe('cli handlers', () => {
       expect(exitKind).toBe('device');
       expect(envelope.ok).toBe(false);
       expect(envelope.error.kind).toBe('device');
+    });
+
+    test('clear_text reports how the field was cleared', async () => {
+      const field = makeFakeField({ text: 'zzqq', platform: 'ios' });
+      const { envelope, exitKind } = await handlePress({ deviceBridge: field }, 'clear_text');
+      expect(exitKind).toBe('ok');
+      expect(envelope.ok).toBe(true);
+      expect(envelope.data).toEqual({
+        pressed: 'clear_text',
+        resolved: { platform: 'ios', mechanism: 'type:backspace' },
+      });
+      expect(field.state.text).toBe('');
+    });
+
+    test('clear_text with no focused field is a device failure with the hint', async () => {
+      const field = makeFakeField({ text: null });
+      const { envelope, exitKind } = await handlePress({ deviceBridge: field }, 'clear_text');
+      expect(exitKind).toBe('device');
+      expect(envelope.ok).toBe(false);
+      expect(envelope.hint).toMatch(/Tap the text field first/);
+      expect(field.inputs).toEqual([]);
     });
 
     test('empty action is invalid input', async () => {

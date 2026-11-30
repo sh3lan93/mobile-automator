@@ -77,6 +77,14 @@ const OUTSIDE_ALLOWED_DIRS_HINT =
   'Screenshots must be saved under the project root (the directory containing .mobile-automator/) ' +
   'or the system temp directory. Choose a path inside one of them and retry.';
 
+// #378: only the default engine has BACKSPACE, which clear_text presses on
+// Android. This is the legacy robot's refusal of it.
+const BACKSPACE_REFUSED = /Button "BACKSPACE" is not supported/;
+const BACKSPACE_HINT =
+  'The legacy engine cannot press BACKSPACE, and clear_text needs the default engine. Check which engine this ' +
+  'workspace uses with `mauto config get engine` and switch with `mauto config set engine mobilecli`; an exported ' +
+  'MOBILEMCP_LEGACY_ROBOT overrides that key.';
+
 function engineHint(message, { mobilecliVersion = resolveMobilecliVersion } = {}) {
   try {
     if (typeof message !== 'string' || !message) return null;
@@ -85,6 +93,7 @@ function engineHint(message, { mobilecliVersion = resolveMobilecliVersion } = {}
     const notFound = /Device "([^"]+)" not found/.exec(message);
     if (notFound) return deviceNotFoundHint(notFound[1]);
     if (/not in the list of allowed directories/.test(message)) return OUTSIDE_ALLOWED_DIRS_HINT;
+    if (BACKSPACE_REFUSED.test(message)) return BACKSPACE_HINT;
     return null;
   } catch {
     return null;

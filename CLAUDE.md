@@ -17,7 +17,7 @@ Selected during setup; stored as `mode` in `.mobile-automator/config.json`. Conf
 | `platform-aware` | Single-OS or OS-specific UI tests |
 | `platform-agnostic` | Cross-platform (Flutter/RN/KMP/CMP) |
 
-Agnostic mode maps OS gestures to four semantic actions resolved to per-platform mechanics at replay time: `press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission`. Schema 2.1 is additive over 2.0 (adds `mode` field + semantic actions); `tests/lint/schema-additive.test.js` enforces that. Each guide topic has `.aware.md` and `.agnostic.md` variants in `src/guide/content/`.
+Agnostic mode maps OS gestures to semantic actions resolved to per-platform mechanics at replay time: `press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission`, `clear_text`. Schema 2.1 is additive over 2.0 (adds `mode` field + semantic actions); `tests/lint/schema-additive.test.js` enforces that. Each guide topic has `.aware.md` and `.agnostic.md` variants in `src/guide/content/`.
 
 ## Drift guards
 

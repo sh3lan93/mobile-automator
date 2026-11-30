@@ -125,6 +125,31 @@ function excerptOf(text) {
   return line.length > EXCERPT_MAX ? `${line.slice(0, EXCERPT_MAX)}…` : line;
 }
 
+// The types the engine gives a text input: bare names on iOS, a class name on
+// Android. Android's own TextView is a label, hence the exact match for iOS's.
+const IOS_TEXT_INPUTS = new Set(['TextField', 'SecureTextField', 'SearchField', 'TextView']);
+const ANDROID_TEXT_INPUT = /(?:EditText|AutoCompleteTextView)$/;
+
+function isTextInput(type) {
+  return typeof type === 'string' && (IOS_TEXT_INPUTS.has(type) || ANDROID_TEXT_INPUT.test(type));
+}
+
+// The text fields a raw element list reports as focused, as { value, bounds }
+// (#378). `focused` alone is not enough: the Android launcher reports a focused
+// ViewGroup. The default engine omits `value` when the field is empty; the
+// legacy engine has no `value` at all, only an entity-escaped `text`.
+function focusedFields(rawElements) {
+  const fields = [];
+  for (const raw of rawElements) {
+    if (!raw || raw.focused !== true || !isTextInput(raw.type)) continue;
+    const bounds = resolveBounds(raw);
+    if (!bounds) continue;
+    const value = nullable(raw.value) ?? nullable(decodeEntities(raw.text)) ?? '';
+    fields.push({ value: String(value), bounds });
+  }
+  return fields;
+}
+
 // mobile-mcp returns elements as the string
 // `Found these elements on screen: <JSON array>` (0.0.55, and 1.0.5 when called
 // with format:"json"). Earlier/other shapes may be a bare array or
@@ -159,4 +184,4 @@ function parseElements(raw) {
   throw err;
 }
 
-module.exports = { normalize, parseElements, decodeEntities, collapseUnlabeledTwins };
+module.exports = { normalize, parseElements, focusedFields, decodeEntities, collapseUnlabeledTwins };

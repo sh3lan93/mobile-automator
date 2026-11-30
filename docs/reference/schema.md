@@ -1,5 +1,5 @@
 ---
-description: "Test Scenario Schema reference - named step IDs, 18 action types, 27 assertion types, variables, retry policies, and conditional logic."
+description: "Test Scenario Schema reference - named step IDs, 19 action types, 27 assertion types, variables, retry policies, and conditional logic."
 ---
 
 # Test Scenario Schema Reference
@@ -11,13 +11,13 @@ The schema for test scenarios. Defines the complete structure for test steps, as
 The scenario schema defines the format for mobile test scenarios:
 
 - **Named string step IDs** — `tap_login`, `wait_for_home` (not integer indices)
-- **18 action types** — From simple tap/type to advanced waits and variable capture
+- **19 action types** — From simple tap/type to advanced waits and variable capture
 - **27 assertion types** — Comprehensive UI, content, visual, and accessibility checks
 - **Variables & capture** — Extract dynamic values during execution for later assertions
 - **Conditional execution** — Optional steps, conditional branching, retry policies
 - **Structured preconditions** — Setup actions and device state requirements
 
-**Schema version identifier:** Every scenario carries a `$schema_version` field (note the leading `$`). It accepts `"2.0"` or `"2.1"` and defaults to `"2.0"`. **2.1 is the current version** and is purely additive over 2.0 — it adds four platform-agnostic semantic actions (`press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission`). Existing `"2.0"` scenarios remain valid; new scenarios should use `"2.1"`.
+**Schema version identifier:** Every scenario carries a `$schema_version` field (note the leading `$`). It accepts `"2.0"` or `"2.1"` and defaults to `"2.0"`. **2.1 is the current version** and is purely additive over 2.0 — it adds platform-agnostic semantic actions (`press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission`, `clear_text`). Existing `"2.0"` scenarios remain valid; new scenarios should use `"2.1"`.
 
 ## Schema Structure Overview
 
@@ -112,9 +112,33 @@ The `steps` field is an **ordered array** of step objects. Each object requires 
 - Examples: `tap_login`, `wait_for_home`, `type_email_address`
 - Unique within the scenario; used for screenshot naming and `after_step` references
 
-### Action Types (18 total)
+### Action Types (19 total)
 
-Each step's `action` field is one of these values: the **14 core actions** documented below, plus **4 semantic actions** available when the workspace `mode` (`.mobile-automator/config.json`, set by `mauto setup`; a scenario has no `mode` field) is `platform-agnostic` — `press_back`, `dismiss_keyboard`, `grant_permission`, and `deny_permission` — which resolve to the right per-platform mechanics at replay time.
+Each step's `action` field is one of these values: the **14 core actions** documented below, plus **semantic actions** for workspaces whose `mode` (`.mobile-automator/config.json`, set by `mauto setup`; a scenario has no `mode` field) is `platform-agnostic` — `press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission`, and `clear_text` — which resolve to the right per-platform mechanics at replay time. `clear_text` works in `platform-aware` workspaces too.
+
+`clear_text` (since 0.41.0) empties the focused text field. It takes no `target` and no `value`: tap the field in an earlier step, and follow with `type` to replace its text. The step passes only when the field is seen empty, and fails when no focused text field is visible. `$schema_version` stays `"2.1"`, so mauto versions before 0.41.0 reject a scenario that uses it. Known limits are in [clear_text fails](https://github.com/sh3lan93/mobile-automator/blob/main/TROUBLESHOOTING.md#-clear_text-fails).
+
+```json
+[
+  {
+    "id": "focus_search",
+    "action": "tap",
+    "description": "Focus the search field",
+    "target": "Search"
+  },
+  {
+    "id": "clear_search",
+    "action": "clear_text",
+    "description": "Empty the search field"
+  },
+  {
+    "id": "type_search",
+    "action": "type",
+    "description": "Type the new search",
+    "value": "lamp"
+  }
+]
+```
 
 Note that `clear_app_data` is accepted by the schema but is **not mechanically executable** — no `mauto` verb runs it yet, so a scenario using it cannot replay unattended. The same applies to the `enable_wifi` and `disable_wifi` precondition device actions, which the engine has no primitive for.
 

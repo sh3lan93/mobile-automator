@@ -485,6 +485,35 @@ Structured detail for any of those is in the event log:
 grep -E '"event":"crash\.' .mobile-automator/.logs/mauto.ndjson
 ```
 
+### ❌ `clear_text` fails
+
+`mauto press clear_text` (also a scenario step) empties the focused text field
+and reports ok only after seeing it empty. Otherwise it fails with kind
+`device` (exit 2):
+
+- `no focused text field is visible`: nothing was sent. Tap the field and retry.
+  On the default engine a Flutter field on Android (a debug build was tested)
+  exposes neither its focus nor its contents, so this fails even with the field
+  focused. So do fields in a Chrome page on Android, which the engine did not
+  list at all.
+- `N text fields report focus`: nothing was sent, or it stopped part-way. In a
+  web page on iOS with no field focused, the engine reports every field as
+  focused. Tap the field and retry.
+- `Button "BACKSPACE" is not supported`: the legacy engine on Android has no
+  delete key. Switch to the default engine with
+  `mauto config set engine mobilecli`.
+- `the field holds 512 characters or more`: nothing was sent. On iOS the engine
+  reports only the first 512 characters of a field.
+- `the field was not seen empty`: the app may refuse or rewrite edits, or focus
+  left the field. Read the screen before going on; some of the text may be gone.
+  On Android each character is a key press, so when the app moves focus during
+  a pass (one-digit code boxes, for example), up to 100 of them can delete
+  in the field that got focus.
+
+So a Flutter field holding text on Android cannot be cleared on either engine.
+Not verified: Flutter on iOS, Flutter release builds, secure and multi-line
+fields outside iOS web pages, and real iOS devices.
+
 ### ❌ `mauto crash list` fails on an iOS simulator
 
 On an iOS simulator, `mauto crash list` can fail (kind `device`, exit 2) with

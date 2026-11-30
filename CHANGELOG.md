@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.41.0]
+
+### ✨ Added
+
+- **`clear_text`, a semantic action that empties the focused text field**
+  ([#378](https://github.com/sh3lan93/mobile-automator/issues/378)). Tap the
+  field, run `mauto press clear_text` (or a scenario step with that action, in
+  either mode), then `type`. Before this a scenario could not clear a field on
+  iOS. It reports ok only after seeing the field empty, and fails with a
+  `device` error, sending nothing, when no focused text field is visible.
+  That includes Flutter fields on Android on the default engine, seen with a
+  debug build; the legacy engine on Android has no delete key, so it fails
+  there too. It also fails when several text fields report focus, and
+  on iOS for 512 characters or more. Flutter on
+  iOS, Flutter release builds, secure and multi-line fields outside iOS web
+  pages, and real iOS devices are not verified. The scenario schema stays 2.1; earlier mauto
+  versions reject a scenario that uses the action.
+
 ## [0.40.21]
 
 ### 🐛 Fixed

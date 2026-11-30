@@ -84,14 +84,25 @@ These verbs drive the screen. Each accepts `--device <id>` to target a specific 
 
 ### Semantic actions (platform-agnostic mode)
 
-In platform-agnostic mode, `mauto press` also resolves four **semantic actions** to per-platform mechanics at replay time:
+In platform-agnostic mode, `mauto press` also resolves **semantic actions** to per-platform mechanics at replay time:
 
 - `press_back`
 - `dismiss_keyboard`
 - `grant_permission`
 - `deny_permission`
+- `clear_text` (new in 0.41.0; works in both modes)
 
 An unresolvable semantic action fails honestly with a `device` error rather than a silent no-op. Hardware buttons (`BACK` / `HOME` / `ENTER`) keep their passthrough behavior.
+
+`mauto press clear_text` empties the focused text field. Tap the field first, then follow with `mauto type <text>` to replace its text:
+
+```bash
+mauto tap --at 540,320
+mauto press clear_text
+mauto type "new text"
+```
+
+It returns ok only after it has read the field back as empty, whether or not it had text. When no focused text field is visible it sends nothing and fails with a `device` error. See [clear_text fails](https://github.com/sh3lan93/mobile-automator/blob/main/TROUBLESHOOTING.md#-clear_text-fails) for the known limits.
 
 ---
 

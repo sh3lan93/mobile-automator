@@ -219,7 +219,7 @@ README.md                        # user-facing documentation
 - **Use `{{placeholder}}` tokens** for config-derived values; they are filled by
   `src/guide/placeholders.js` at emit time
 - **Never name raw `mobile_*` tools** — the agent drives the device only through `mauto` verbs
-- **Agnostic variants name no OS** — map gestures to the four semantic actions instead
+- **Agnostic variants name no OS** — map gestures to the semantic actions instead
 - Lint guards in `tests/lint/guide-*.test.js` enforce all three rules
 
 **Example:**
