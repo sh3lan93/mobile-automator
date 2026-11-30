@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.40.22]
+
+### 🐛 Fixed
+
+- **The platform-aware setup guide checks before it switches the device
+  engine** ([#379](https://github.com/sh3lan93/mobile-automator/issues/379)). It
+  told the agent to set `engine: legacy` for any Flutter or Compose
+  Multiplatform app on Android. It now gives the platform-agnostic guide's
+  check: keep the default unless `mauto elements` misses a visible text-field
+  label or lists content from a hidden tab. `docs/guides/setup.md` and
+  `TROUBLESHOOTING.md` say the same.
+
 ## [0.40.21]
 
 ### 🐛 Fixed
