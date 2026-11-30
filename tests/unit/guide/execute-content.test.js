@@ -5,6 +5,7 @@ const os = require('os');
 const path = require('path');
 
 const { emitGuide } = require('../../../src/guide/emitter');
+const { SEMANTIC_ACTIONS } = require('../../../src/device/semantic-press');
 const { EXIT } = require('../../../src/output/envelope');
 const { RUN_DATA_KEYS } = require('../../../src/run/summary');
 
@@ -136,8 +137,8 @@ describe('guide emitter — real execute content', () => {
       expect(out).toMatch(/mauto schema result/);
     });
 
-    it('names the four semantic actions', () => {
-      for (const act of ['press_back', 'dismiss_keyboard', 'grant_permission', 'deny_permission']) {
+    it('names every semantic action', () => {
+      for (const act of SEMANTIC_ACTIONS) {
         expect(out).toContain(act);
       }
     });
