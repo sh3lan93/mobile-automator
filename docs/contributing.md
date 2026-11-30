@@ -144,7 +144,7 @@ mauto guide execute    # exercise the execute workflow
 - Every guide topic has two mode variants — `<topic>.aware.md` and `<topic>.agnostic.md`
 - Reference `{{placeholders}}` for project context
 - **Never name raw `mobile_*` tools** — the agent drives the device only through `mauto` verbs (this is a lint failure)
-- **Agnostic variants name no OS** — map gestures to the four semantic actions instead
+- **Agnostic variants name no OS** — map gestures to the semantic actions instead
 - Test with multiple project types (Android, iOS, Flutter, etc.)
 
 #### 2. Schema Changes
@@ -386,7 +386,7 @@ Closes #123
 - Include code examples in JSON blocks
 - Reference `{{placeholders}}` in text; they are filled at emit time
 - Never name raw `mobile_*` tools — drive the device through `mauto` verbs
-- Agnostic variants name no OS — use the four semantic actions
+- Agnostic variants name no OS — use the semantic actions
 - Keep lines readable (80-100 chars)
 
 ### Schemas (JSON)

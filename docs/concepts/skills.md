@@ -334,11 +334,12 @@ These values are interpolated into guide content at emit time, so the agent's re
 The `mode` field in `config.json` selects how gestures are handled. It is set at `mauto setup`:
 
 - **platform-aware** (default) — single-OS or OS-specific UI tests
-- **platform-agnostic** (`mauto setup --mode agnostic`) — cross-platform tests (Flutter/RN/KMP/CMP) that map OS gestures to four semantic actions resolved per platform at replay time:
+- **platform-agnostic** (`mauto setup --mode agnostic`) — cross-platform tests (Flutter/RN/KMP/CMP) that map OS gestures to semantic actions resolved per platform at replay time:
   - `press_back`
   - `dismiss_keyboard`
   - `grant_permission`
   - `deny_permission`
+  - `clear_text`
 
 Each guide topic has both an `.aware.md` and an `.agnostic.md` variant in `src/guide/content/`; the mode decides which one is emitted.
 

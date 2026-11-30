@@ -142,6 +142,7 @@ The generator parses your natural language and recognizes actions:
 |------------|-------------------|---------|
 | "Tap the button" | `tap` | Finds button element |
 | "Enter 'text' in field" | `type` | Inputs text into field |
+| "Clear the field", "Replace the text" | `clear_text` | Empties the focused text field |
 | "Wait for element" | `wait_for_element` | Waits up to 10s for element |
 | "Wait for loading" | `wait_for_loading_complete` | Waits for loading indicators |
 | "Swipe up/down/left/right" | `swipe` | Performs swipe gesture |
@@ -463,7 +464,7 @@ Scenarios carry a `$schema_version` field (note the leading `$`). Two values are
 { "$schema_version": "2.1" }
 ```
 
-`2.0` is the baseline. **`2.1` is current and additive** — it adds the `mode` metadata field and the four platform-agnostic semantic actions (`press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission`) without removing anything. Existing `2.0` scenarios remain valid, so there is no forced migration; new scenarios should use `2.1`.
+`2.0` is the baseline. **`2.1` is current and additive** — it adds the `mode` metadata field and the platform-agnostic semantic actions (`press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission`, `clear_text`) without removing anything. Existing `2.0` scenarios remain valid, so there is no forced migration; new scenarios should use `2.1`.
 
 Either version provides features like variables, retry policies, and comprehensive assertions.
 

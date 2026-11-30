@@ -115,7 +115,7 @@ In this Getting Started section:
 The agent (brain) resolves targets and judges visual assertions; `mauto` (hands) performs deterministic actions via mobile-mcp. Every verb emits `{ok, data, error, hint, schema_version}`; add `--human` for readable output.
 
 ### Platform Modes
-Choose **platform-aware** (default) for single-OS apps, or **platform-agnostic** (`mauto setup --mode agnostic`) for cross-platform apps. In agnostic mode, OS gestures map to four semantic actions — `press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission` — resolved to the right native primitive at runtime.
+Choose **platform-aware** (default) for single-OS apps, or **platform-agnostic** (`mauto setup --mode agnostic`) for cross-platform apps. In agnostic mode, OS gestures map to semantic actions — `press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission`, `clear_text` — resolved to the right native primitive at runtime.
 
 ### Loading Indicator Handling
 The generate and execute workflows account for your app's loading patterns: progress indicators, shimmer effects, spinners, skeleton screens.

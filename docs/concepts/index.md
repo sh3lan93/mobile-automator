@@ -74,7 +74,7 @@ Guide content carries `{{placeholder}}` tokens that are filled from this config 
 ### Two Modes
 A mode is chosen at `mauto setup` and stored in `config.json`:
 - **platform-aware** (default) — single-OS or OS-specific UI tests
-- **platform-agnostic** (`--mode agnostic`) — cross-platform tests that map OS gestures to four semantic actions (`press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission`) resolved per platform at replay time
+- **platform-agnostic** (`--mode agnostic`) — cross-platform tests that map OS gestures to semantic actions (`press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission`, `clear_text`) resolved per platform at replay time
 
 ### No Source Code Modification
 Tests live in the `.mobile-automator/` directory, never in your source code. Scenarios and results are version-controlled separately.
