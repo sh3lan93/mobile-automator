@@ -16,6 +16,11 @@ class SemanticResolutionError extends Error {
 // iOS return/confirm keys that dismiss the keyboard when tapped.
 const IOS_RETURN_KEYS = ['return', 'done', 'go', 'search', 'send', 'next'];
 
+// The most characters deleted between two looks at the field. It keeps one iOS
+// call well inside the engine's time limit (190 took 8 s, 800 failed), and
+// bounds what is deleted elsewhere when the app moves focus.
+const DELETE_CHUNK = 100;
+
 // How far inside a field's bottom-right corner the iOS caret tap lands.
 const CORNER_INSET = 4;
 
@@ -62,10 +67,23 @@ class SemanticResolver {
     return now;
   }
 
+  // Delete everything before the caret. A chunk that changes nothing means the
+  // caret is at the start.
+  async _deletePass(field) {
+    let now = field;
+    for (let left = field.value.length; left > 0 && now.value !== ''; left -= DELETE_CHUNK) {
+      const { value } = now;
+      await this._deleteBefore(Math.min(left, DELETE_CHUNK));
+      now = await this._sameField(now);
+      if (now.value === value) break;
+    }
+    return now;
+  }
+
   // Empty the focused text field (#378). Deletion is backwards from the caret,
   // so text left after one pass means the caret was not at the end: move it
   // there and delete again. Deleting too often is harmless, so the count is
-  // `length`. Every input is followed by a check that the same field still has
+  // `length`. Every chunk is followed by a check that the same field still has
   // focus, and success is only ever a read of that field empty.
   async clearText() {
     const before = await this.bridge.getFocusedField();
@@ -78,25 +96,22 @@ class SemanticResolver {
     }
     if (before.value === '') return { mechanism: 'already_empty' };
 
-    const mechanism = await this._deleteBefore(before.value.length);
-    let field = await this._sameField(before);
+    let field = await this._deletePass(before);
     if (field.value !== '') {
       await this._caretToEnd(field);
       field = await this._sameField(field);
     }
-    if (field.value !== '') {
-      await this._deleteBefore(field.value.length);
-      field = await this._sameField(field);
-    }
+    field = await this._deletePass(field);
     if (field.value !== '') throw notSeenEmpty('it still holds text');
-    return { mechanism };
+    return { mechanism: this.deleteMechanism };
   }
 }
 
 class AndroidResolver extends SemanticResolver {
+  deleteMechanism = 'button:BACKSPACE';
+
   async _deleteBefore(count) {
     for (let i = 0; i < count; i++) await this.bridge.pressButton('BACKSPACE');
-    return 'button:BACKSPACE';
   }
 
   // The caret is at the start here, so this many presses reach the end and no
@@ -128,9 +143,10 @@ class AndroidResolver extends SemanticResolver {
 }
 
 class IOSResolver extends SemanticResolver {
+  deleteMechanism = 'type:backspace';
+
   async _deleteBefore(count) {
     await this.bridge.type('\b'.repeat(count));
-    return 'type:backspace';
   }
 
   // iOS takes no caret keys: they are typed as text. A field smaller than the

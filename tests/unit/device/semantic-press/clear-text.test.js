@@ -51,6 +51,35 @@ describe.each(['android', 'ios'])('clear_text on %s', (platform) => {
     expect(field.state.text).toBe('');
   });
 
+  // One engine call that deletes a long text outlives its timeout (800
+  // characters failed on iOS after 11 s).
+  test.each([[250, 250], [250, 120], [250, 0]])('%i characters, caret at %i: cleared in bounded calls', async (length, caret) => {
+    const field = make({ text: 'a'.repeat(length), caret });
+    await expect(clear(field)).resolves.toEqual({ mechanism });
+    expect(field.state.text).toBe('');
+    for (const [m, keys] of field.inputs) if (m === 'type') expect(keys.length).toBeLessThanOrEqual(100);
+  });
+
+  test('focus that moves during a long text is noticed within 100 deletions', async () => {
+    const field = make({ text: 'a'.repeat(250), moveFocusAfter: 1, nextField: 'other' });
+    expect((await refusal(field)).message).toMatch(/not seen empty/);
+    const deletions = field.inputs.map(([m, k]) => (m === 'type' ? k.length : 1));
+    expect(deletions.reduce((a, b) => a + b)).toBeLessThanOrEqual(100);
+  });
+
+  test('a pass that deletes nothing more stops early', async () => {
+    const field = make({ text: 'a'.repeat(350), caret: 0 });
+    await clear(field);
+    const before = field.inputs.findIndex(([m, k]) => m === 'tap' || k === 'DPAD_RIGHT');
+    expect(field.inputs.slice(0, before)).toHaveLength(platform === 'android' ? 100 : 1);
+  });
+
+  test('a field already empty after a chunk gets no more input', async () => {
+    const field = make({ text: '\u{1F44D}'.repeat(75) });
+    await clear(field);
+    expect(field.inputs).toHaveLength(platform === 'android' ? 100 : 1);
+  });
+
   test('text that stays is an error, not ok', async () => {
     const err = await refusal(make({ text: 'zzqq', sticky: true }));
     expect(err.message).toMatch(/not seen empty/);

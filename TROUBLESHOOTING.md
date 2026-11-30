@@ -505,8 +505,8 @@ and reports ok only after seeing it empty. Otherwise it fails with kind
 - `the field was not seen empty`: the app may refuse or rewrite edits, or focus
   left the field. Read the screen before going on; some of the text may be gone.
   On Android each character is a key press, so when the app moves focus during
-  a pass (one-digit code boxes, for example), the rest of that pass deletes in
-  the field that got focus.
+  a pass (one-digit code boxes, for example), up to 100 of them can delete
+  in the field that got focus.
 
 So a Flutter field holding text on Android cannot be cleared on either engine.
 Not verified: Flutter on iOS, Flutter release builds, secure and multi-line
