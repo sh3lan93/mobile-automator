@@ -74,13 +74,15 @@ Infer each of the following from the codebase, confirm uncertain values with the
 
 ## 5. Device engine (check once a device is connected)
 
+Check this on Android only. On iOS keep the default: the symptoms below are confirmed on Android, and iOS simulators use `mobilecli` whatever `engine` says.
+
 Leave `engine` at its default unless the element list is wrong. With a device connected and the app on a screen that has a text field or tabs, run `mauto elements`. If it misses the label of a text field you can see, or lists content from a tab that is not showing — common with apps that draw their own UI — switch engines:
 
 ```
 mauto config set engine legacy
 ```
 
-Follow the `hint` the command prints, then run `mauto elements` again. Flutter on Android is the confirmed case; the framework alone is not a reason to switch. The legacy engine hides inactive-tab content on every Android version tested, but recovers text-field labels only on recent ones (verified on Android 16 / API 36; not on API 33); if a label stays missing, keep `legacy` for the tab fix and tell the user the label gap is the Android version. Switching clears any pinned device, because the engines name Android devices differently; re-select it with `mauto devices` and `mauto devices use <id>`. iOS simulators use `mobilecli` whatever this key says.
+Follow the `hint` the command prints, then run `mauto elements` again. Flutter on Android is the confirmed case; the framework alone is not a reason to switch. The legacy engine hides inactive-tab content on every Android version tested, but recovers text-field labels only on recent ones (verified on Android 16 / API 36; not on API 33); if a label stays missing, keep `legacy` for the tab fix and tell the user the label gap is the Android version. Switching clears any pinned device, because the engines name Android devices differently; re-select it with `mauto devices` and `mauto devices use <id>`.
 
 ## 6. Confirm the config
 

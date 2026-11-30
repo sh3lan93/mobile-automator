@@ -25,7 +25,11 @@ function engineSection(mode) {
 }
 
 // Everything before the switch command: what the agent does before it decides.
-const checkText = (section) => section.split(SWITCH_BLOCK)[0].trim();
+const beforeSwitch = (section) => section.split(SWITCH_BLOCK)[0].trim();
+
+// The shared check is the last paragraph before the command; the aware variant
+// puts its Android limit in front of it.
+const checkText = (section) => beforeSwitch(section).split('\n\n').pop();
 
 // The first instruction after the switch command: verify it helped.
 const recheckText = (section) => section.split(SWITCH_BLOCK)[1].trim().split('. ')[0];
@@ -47,6 +51,16 @@ describe('setup guide — check the element list before switching the engine', (
     const [aware, agnostic] = MODES.map(engineSection);
     expect(checkText(aware)).toBe(checkText(agnostic));
     expect(recheckText(aware)).toBe(recheckText(agnostic));
+  });
+
+  it('platform-aware limits the check to Android before the switch command', () => {
+    const [limit] = beforeSwitch(engineSection('platform-aware')).split('\n\n');
+    expect(limit).toMatch(/on Android only/);
+  });
+
+  it('platform-agnostic has nothing but the check before the switch command', () => {
+    const section = engineSection('platform-agnostic');
+    expect(beforeSwitch(section)).toBe(checkText(section));
   });
 
   it('platform-aware does not list Compose as needing the legacy engine', () => {

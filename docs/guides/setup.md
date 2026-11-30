@@ -173,7 +173,7 @@ mauto config set ios_bundle_id <id>       # e.g. com.example.MyApp
 
 ### Device engine
 
-`engine` selects the robot mobile-mcp drives the device with: `mobilecli` (the default) or `legacy` (adb/uiautomator on Android, go-ios/WDA on real iOS devices; iOS simulators always use `mobilecli`). Keep the default unless the element list is wrong: with the app on a screen that has a text field or tabs, run `mauto elements`, and set `legacy` only if it misses the label of a text field you can see or lists content from a tab that is not showing. Flutter on Android is the confirmed case ([#251](https://github.com/sh3lan93/mobile-automator/issues/251)); the framework alone is not a reason to switch. `legacy` hides the hidden-tab content on every Android version tested, but recovers text-field labels only on recent Android versions (verified on Android 16 / API 36; not on API 33).
+`engine` selects the robot mobile-mcp drives the device with: `mobilecli` (the default) or `legacy` (adb/uiautomator on Android, go-ios/WDA on real iOS devices; iOS simulators always use `mobilecli`). Keep the default unless the element list is wrong on an Android device: with the app on a screen that has a text field or tabs, run `mauto elements`, and set `legacy` only if it misses the label of a text field you can see or lists content from a tab that is not showing. Flutter on Android is the confirmed case ([#251](https://github.com/sh3lan93/mobile-automator/issues/251)); the framework alone is not a reason to switch. `legacy` hides the hidden-tab content on every Android version tested, but recovers text-field labels only on recent Android versions (verified on Android 16 / API 36; not on API 33).
 
 ```bash
 mauto config set engine legacy
