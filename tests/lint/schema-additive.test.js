@@ -13,27 +13,31 @@ describe('Schema additive over v2.0', () => {
   const v2 = JSON.parse(fs.readFileSync(fixturePath, 'utf8'));
   const cur = JSON.parse(fs.readFileSync(currentPath, 'utf8'));
 
-  function collectEnumValues(node, at, results = []) {
+  function collectEnums(node, at = '$', found = {}) {
     if (node && typeof node === 'object') {
-      if (Array.isArray(node.enum) && at.endsWith('.type')) {
-        results.push({ path: at, values: node.enum });
-      }
-      for (const [k, v] of Object.entries(node)) {
-        collectEnumValues(v, `${at}.${k}`, results);
-      }
+      if (Array.isArray(node.enum)) found[at] = node.enum;
+      for (const [k, v] of Object.entries(node)) collectEnums(v, `${at}.${k}`, found);
     }
-    return results;
+    return found;
   }
 
-  it('every action.type / type enum value in v2.0 is preserved in current', () => {
-    const v2Enums = collectEnumValues(v2, '$');
-    const curEnums = collectEnumValues(cur, '$');
-    const curByPath = Object.fromEntries(curEnums.map(e => [e.path, e.values]));
-    for (const { path: at, values } of v2Enums) {
-      const currentValues = curByPath[at] || [];
-      const missing = values.filter(v => !currentValues.includes(v));
-      expect(missing).toEqual([]); // never remove enum values
+  const v2Enums = collectEnums(v2);
+  const curEnums = collectEnums(cur);
+
+  it('finds the action, precondition and assertion enums (the guard is not vacuous)', () => {
+    for (const at of [
+      '$.definitions.step.properties.action',
+      '$.properties.preconditions.properties.device_actions.items.properties.action',
+      '$.definitions.assertion.properties.type',
+    ]) {
+      expect(Object.keys(v2Enums)).toContain(at);
+      expect(v2Enums[at].length).toBeGreaterThan(0);
     }
+  });
+
+  it.each(Object.keys(v2Enums))('every v2.0 enum value at %s is preserved', (at) => {
+    const kept = curEnums[at] || [];
+    expect(v2Enums[at].filter((v) => !kept.includes(v))).toEqual([]);
   });
 
   it('current schema preserves "2.0" in $schema_version enum', () => {

@@ -158,6 +158,7 @@ For each step in the scenario:
 | `long_press` | `mauto long-press --at <x,y>` | Optional `--duration <ms>` |
 | `double_tap` | `mauto double-tap --at <x,y>` | |
 | `type` | `mauto type <text>` | |
+| `clear_text` | `mauto press clear_text` | Empties the focused text field (an earlier step taps it). Reports ok only after seeing the field empty; fails when no focused text field is visible. It also fails on Android for a Flutter field on the default engine and for any field holding text on the legacy engine. On a failure, do not clear the field another way; record the step as failed with the error and its hint |
 | `swipe` | `mauto swipe --direction <dir>` | `value` = direction |
 | `scroll_to_element` | `mauto swipe --direction <dir>` (repeated) | Poll until the target element is visible |
 | `press_button` | `mauto press <button>` | `value` = button name (BACK, HOME, ENTER) |

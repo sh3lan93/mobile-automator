@@ -1,6 +1,6 @@
 'use strict';
 
-const { normalize, parseElements } = require('./element-model');
+const { normalize, parseElements, focusedFields } = require('./element-model');
 const { deviceRecords, normalizeDevices, isIosSimulator } = require('./device-model');
 const { normalizeCrashes, CrashListUnverifiableError } = require('./crash-model');
 const { resolveSingleDevice } = require('./device-resolver');
@@ -43,9 +43,26 @@ class DeviceBridge {
   // format:"json" is required from mobile-mcp 1.0.5, which defaults this tool
   // to a line-per-element text format parseElements cannot read (#199). 0.0.55
   // ignores the unknown key (its zod schema is non-strict), so it is safe on both.
+  async _rawElements() {
+    return parseElements(await this._call('mobile_list_elements_on_screen', { format: 'json' }));
+  }
+
   async listElements() {
-    const result = await this._call('mobile_list_elements_on_screen', { format: 'json' });
-    return normalize(parseElements(result));
+    return normalize(await this._rawElements());
+  }
+
+  // The focused text field as { value, bounds }, value '' when it is empty, or
+  // null when the engine reports none (#378). More than one is refused rather
+  // than guessed between: with no field focused in a web page, the iOS engine
+  // reports every element in it as focused.
+  async getFocusedField() {
+    const fields = focusedFields(await this._rawElements());
+    if (fields.length > 1) {
+      const err = new Error(`${fields.length} text fields report focus, so the focused one is unknown.`);
+      err.hint = 'Tap the field first, so that it alone has focus.';
+      throw err;
+    }
+    return fields[0] || null;
   }
 
   async screenshot(destPath) {

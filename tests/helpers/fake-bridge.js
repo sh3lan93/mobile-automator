@@ -71,6 +71,8 @@ function makeFakeBridge({
       ? { id: 'sim-1', name: 'iPhone 15', platform, state: 'online', type: 'simulator', version: '17.0', model: null }
       : { id: 'emulator-5554', name: 'Pixel 9 Pro', platform, state: 'online', type: 'emulator', version: '16', model: null }),
     getScreenSize: () => screenSize,
+    // No text field has focus; tests/helpers/fake-field.js scripts one.
+    getFocusedField: () => null,
     screenshot: ([dest], n) => {
       let bytes = STUB_PNG;
       if (typeof screenshots === 'function') bytes = screenshots(n);

@@ -119,6 +119,20 @@ describe('engineHint — screenshot path outside the allowed directories (#214)'
   });
 });
 
+describe('engineHint — a button the legacy engine lacks (#378)', () => {
+  it('names clear_text, the engine key and the variable that overrides it', () => {
+    const hint = engineHint('Button "BACKSPACE" is not supported. Please fix the issue and try again.');
+    expect(hint).toContain('clear_text needs the default engine');
+    expect(hint).toContain('mauto config set engine mobilecli');
+    expect(hint).toContain('MOBILEMCP_LEGACY_ROBOT');
+    expect(hint).not.toMatch(MCP_TOOL);
+  });
+
+  it('is only for BACKSPACE', () => {
+    expect(engineHint('Button "FOO" is not supported')).toBeNull();
+  });
+});
+
 describe('engineHint — hygiene', () => {
   it('returns null for an unrelated message', () => {
     expect(engineHint('no device connected')).toBeNull();

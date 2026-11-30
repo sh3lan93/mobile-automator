@@ -111,7 +111,7 @@ mauto setup --mode agnostic    # cross-platform (Flutter / RN / KMP / CMP)
 | `platform-aware` | Single-OS or OS-specific UI tests |
 | `platform-agnostic` | Cross-platform apps |
 
-Agnostic mode maps OS gestures to four semantic actions — `press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission` — that resolve to per-platform mechanics at replay time. Re-running `mauto setup` on an existing workspace preserves every field, `mode` included. Pass `--mode` only to switch: the envelope then reports `data.mode_changed: {from, to}` (it is `null` when the mode did not change).
+Agnostic mode maps OS gestures to semantic actions — `press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission`, `clear_text` — that resolve to per-platform mechanics at replay time. Re-running `mauto setup` on an existing workspace preserves every field, `mode` included. Pass `--mode` only to switch: the envelope then reports `data.mode_changed: {from, to}` (it is `null` when the mode did not change).
 
 ---
 

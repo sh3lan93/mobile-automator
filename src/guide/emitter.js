@@ -12,13 +12,14 @@
 // the lint guards enforce: no `{{placeholder}}` tokens, no leaked `mobile_*`
 // tool names (the agent drives the device only through `mauto` verbs), and in
 // platform-agnostic mode no OS / OS-specific tooling words — per-OS facts are
-// reached through the four semantic actions, never named here.
+// reached through the semantic actions, never named here.
 
 const fs = require('fs');
 const path = require('path');
 
 const { interpolate } = require('./placeholders');
 const { EXIT } = require('../output/envelope');
+const { SEMANTIC_ACTIONS } = require('../device/semantic-press');
 
 // Topics with REAL ported prose live as markdown content files (carrying
 // `{{placeholder}}` tokens lifted from the Gemini SKILLs). They are emitted by
@@ -40,8 +41,6 @@ const TOPICS = {
   setup:
     'Initialise the workspace. `mauto setup` scaffolds the .mobile-automator/ workspace and a config; `mauto config get/set` reads and updates it.',
 };
-
-const SEMANTIC_ACTIONS = ['press_back', 'dismiss_keyboard', 'grant_permission', 'deny_permission'];
 
 function emitGuide(topic, { mode = 'platform-aware', projectRoot } = {}) {
   const summary = TOPICS[topic];
@@ -66,7 +65,7 @@ function emitGuide(topic, { mode = 'platform-aware', projectRoot } = {}) {
   if (mode === 'platform-agnostic') {
     lines.push('');
     lines.push(
-      'Platform-agnostic: never rely on a specific platform. Map every OS-level gesture to one of the four semantic actions, executed through `mauto press`:'
+      'Platform-agnostic: never rely on a specific platform. Map every OS-level gesture to one of the semantic actions, executed through `mauto press`:'
     );
     lines.push('');
     for (const act of SEMANTIC_ACTIONS) {

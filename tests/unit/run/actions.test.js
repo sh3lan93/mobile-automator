@@ -17,6 +17,7 @@ const { runSettings } = require('../../../src/run/settings');
 const { SEMANTIC_ACTIONS } = require('../../../src/device/semantic-press');
 const { makeRunCtx } = require('../../helpers/run-ctx');
 const { makeFakeBridge, makeFakeClock, el } = require('../../helpers/fake-bridge');
+const { makeFakeField } = require('../../helpers/fake-field');
 
 const ctxFor = makeRunCtx;
 
@@ -162,9 +163,24 @@ describe('type', () => {
   });
 });
 
+// makeFakeBridge methods backed by a fake text field.
+const fieldMethods = (field) => ({
+  getFocusedField: () => field.getFocusedField(),
+  pressButton: ([button]) => field.pressButton(button),
+  type: ([text]) => field.type(text),
+  tap: ([point]) => field.tap(point),
+});
+
 describe('semantic actions', () => {
+  // What each action needs beyond the permission dialog on screen.
+  const methodsFor = { clear_text: () => fieldMethods(makeFakeField({ text: 'zzqq' })) };
+
   test.each(SEMANTIC_ACTIONS)('%s is resolved per platform through pressSemantic', async (action) => {
-    const b = makeFakeBridge({ platform: 'android', elements: [[el('Allow'), el("Don't allow")]] });
+    const b = makeFakeBridge({
+      platform: 'android',
+      elements: [[el('Allow'), el("Don't allow")]],
+      methods: methodsFor[action] ? methodsFor[action]() : {},
+    });
     await ACTION_HANDLERS[action]({ id: 's', action }, ctxFor(b));
     expect(b.methods()[0]).toBe('getPlatform');
     expect(b.methods().some((m) => m === 'pressButton' || m === 'tap')).toBe(true);
@@ -174,6 +190,20 @@ describe('semantic actions', () => {
     const b = makeFakeBridge({ platform: 'ios' });
     await ACTION_HANDLERS.press_back({ id: 's', action: 'press_back' }, ctxFor(b));
     expect(b.methods()).toEqual(['getPlatform', 'getScreenSize', 'swipe']);
+  });
+
+  test.each(['android', 'ios'])('clear_text on %s empties the focused field', async (platform) => {
+    const field = makeFakeField({ text: 'abcd', caret: 1 });
+    const b = makeFakeBridge({ platform, methods: fieldMethods(field) });
+    await ACTION_HANDLERS.clear_text({ id: 's', action: 'clear_text' }, ctxFor(b));
+    expect(field.state.text).toBe('');
+  });
+
+  test('clear_text with no focused field fails the step and sends no input', async () => {
+    const b = makeFakeBridge();
+    const err = await ACTION_HANDLERS.clear_text({ id: 's', action: 'clear_text' }, ctxFor(b)).catch((e) => e);
+    expect(err.message).toMatch(/no focused text field/);
+    expect(b.methods()).toEqual(['getPlatform', 'getFocusedField']);
   });
 });
 

@@ -7,6 +7,7 @@ const ACTION_METHOD = {
   dismiss_keyboard: 'dismissKeyboard',
   grant_permission: 'grantPermission',
   deny_permission: 'denyPermission',
+  clear_text: 'clearText',
 };
 
 const SEMANTIC_ACTIONS = Object.keys(ACTION_METHOD);

@@ -120,7 +120,7 @@ Chosen at `mauto setup` (stored in `.mobile-automator/config.json`):
 | **platform-aware** (default) | Single-OS / OS-specific UI | `mauto setup` |
 | **platform-agnostic** | Cross-platform (Flutter, RN, KMP, CMP) | `mauto setup --mode agnostic` |
 
-In agnostic mode, OS-shaped gestures become four semantic actions — `press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission` — resolved to the right native primitive at runtime, so one scenario covers both platforms.
+In agnostic mode, OS-shaped gestures become semantic actions — `press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission`, `clear_text` — resolved to the right native primitive at runtime, so one scenario covers both platforms.
 
 ---
 
