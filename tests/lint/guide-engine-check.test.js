@@ -1,0 +1,55 @@
+'use strict';
+
+// #379: the aware setup guide told the agent to set `engine: legacy` for a
+// whole class of apps without looking at the element list first. Both variants
+// now give the same check. Guide content has no include mechanism, so the check
+// is written twice; this holds the copies together.
+
+const { emitGuide } = require('../../src/guide/emitter');
+const { headings, requireSection } = require('./markdown');
+
+const MODES = ['platform-aware', 'platform-agnostic'];
+const HEADING = 'Device engine (check once a device is connected)';
+const SWITCH = 'mauto config set engine legacy';
+const SWITCH_BLOCK = `\`\`\`\n${SWITCH}\n\`\`\``;
+
+// The section number differs between the variants, so find it by its title.
+function engineSection(mode) {
+  const out = emitGuide('setup', { mode });
+  // A second switch command anywhere in the guide could bypass the check.
+  if (out.split(SWITCH).length !== 2) {
+    throw new Error(`setup (${mode}): expected exactly one \`${SWITCH}\``);
+  }
+  const found = headings(out).find((h) => h.text.replace(/^\d+\. /, '') === HEADING);
+  return requireSection(out, found ? `## ${found.text}` : `## ${HEADING}`, `setup (${mode})`);
+}
+
+// Everything before the switch command: what the agent does before it decides.
+const checkText = (section) => section.split(SWITCH_BLOCK)[0].trim();
+
+// The first instruction after the switch command: verify it helped.
+const recheckText = (section) => section.split(SWITCH_BLOCK)[1].trim().split('. ')[0];
+
+describe('setup guide — check the element list before switching the engine', () => {
+  for (const mode of MODES) {
+    it(`${mode} keeps the default and runs the check before the only switch command`, () => {
+      const check = checkText(engineSection(mode));
+      expect(check).toMatch(/^Leave `engine` at its default unless/);
+      expect(check).toContain('`mauto elements`');
+    });
+
+    it(`${mode} re-runs the check after switching`, () => {
+      expect(recheckText(engineSection(mode))).toContain('then run `mauto elements` again');
+    });
+  }
+
+  it('both variants give the same check and the same re-check', () => {
+    const [aware, agnostic] = MODES.map(engineSection);
+    expect(checkText(aware)).toBe(checkText(agnostic));
+    expect(recheckText(aware)).toBe(recheckText(agnostic));
+  });
+
+  it('platform-aware does not list Compose as needing the legacy engine', () => {
+    expect(engineSection('platform-aware')).not.toMatch(/\bCompose\b/i);
+  });
+});
