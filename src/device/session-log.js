@@ -1,7 +1,9 @@
 'use strict';
 
-// Lifecycle of the daemon's log file, so session-spawn.js can stay
-// filesystem-free and just hand the stdio triple to child_process.spawn.
+// Lifecycle of the workspace's daemon.log, so its two users stay
+// filesystem-free: session-spawn.js hands the stdio triple to
+// child_process.spawn, and resolve-connection.js hands `stderr` to a one-shot's
+// engine (#385), which would otherwise write to the verb's own stderr.
 //
 // Failure policy is PER-STEP, not whole-module. Rotation is a disk guard;
 // the diagnostics are the point. A rotation that cannot run — a race with a
@@ -21,17 +23,25 @@ const { MAX_LOG_BYTES, rotateIfLarge } = require('../util/log-rotate');
 
 // The degraded handle, expressed as a VALUE so callers never branch on null.
 // `stdio: 'ignore'` is the behaviour that predates #163.
-const IGNORED = Object.freeze({ stdio: 'ignore', write() {}, close() {} });
+const IGNORED = Object.freeze({ stdio: 'ignore', stderr: 'ignore', write() {}, close() {} });
 
-// The one sentence pointing a user at the daemon's captured output (#163).
+// The line that opens each writer's output in the shared append-only log:
+// 'daemon' (bin/mauto-session-daemon.js, written by the daemon itself) or
+// 'one-shot' (resolve-connection.js, written by the verb, whose pid it names).
+function logBanner(kind, now = new Date()) {
+  return `\n=== mauto ${kind} ${now.toISOString()} pid=${process.pid} ===\n`;
+}
+
+// The one sentence pointing a user at the captured output of the daemon (#163)
+// or of a one-shot's engine (#385).
 // It lives here because it is a fact about the log, and it is re-exported
 // through connection.js so cli.js reaches it via the device facade it already
 // imports rather than reaching into a connection-strategy module.
 function daemonLogHint(projectRoot) {
-  return `The daemon's output (including stack traces) was captured to ${logFilePath(projectRoot)}.`;
+  return `The output of the session daemon and the device engine (including stack traces) is captured in ${logFilePath(projectRoot)}.`;
 }
 
-// Returns { stdio, write, close } — NEVER null.
+// Returns { stdio, stderr, write, close } — NEVER null.
 //
 //   stdio  the triple for child_process.spawn. stdout AND stderr point at the
 //          same fd on purpose: the child gets dups sharing one O_APPEND file
@@ -39,10 +49,16 @@ function daemonLogHint(projectRoot) {
 //          one descriptor also captures mobile-mcp, whose MCP stdio transport
 //          defaults its stderr to 'inherit' and therefore writes to whatever
 //          fd 2 the daemon has. Point fd 2 at /dev/null and its crashes vanish.
+//   stderr that same fd alone, or 'ignore': where a one-shot's engine writes
+//          (#385). Its stdout is the MCP pipe, so it has no use for the triple.
 //   write  for diagnostics only the PARENT can see. A spawn that fails to exec
 //          leaves the child with nothing to say, so this is the sole record of
 //          EMFILE/EACCES/ENOENT-on-the-bin (#163).
 //   close  releases the parent's dup; the child holds its own.
+//
+// Only a daemon spawn rotates. A one-shot passes `maxBytes: Infinity`: it can
+// run beside a live daemon that still holds the file open, and rotating would
+// strand that daemon's output in daemon.log.1.
 function openDaemonLog(projectRoot, { maxBytes = MAX_LOG_BYTES, fs = realFs } = {}) {
   let fd;
   try {
@@ -86,7 +102,7 @@ function openDaemonLog(projectRoot, { maxBytes = MAX_LOG_BYTES, fs = realFs } = 
     }
   };
 
-  return { stdio: ['ignore', fd, fd], write, close };
+  return { stdio: ['ignore', fd, fd], stderr: fd, write, close };
 }
 
-module.exports = { MAX_LOG_BYTES, IGNORED, daemonLogHint, openDaemonLog };
+module.exports = { MAX_LOG_BYTES, IGNORED, logBanner, daemonLogHint, openDaemonLog };

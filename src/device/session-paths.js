@@ -8,7 +8,8 @@
 //                   is too deep for a socket path (see SOCKET_PATH_LIMIT)
 //   daemon.pid    — pidfile written once the daemon is listening
 //   session.json  — handle describing the live session (device pin, socket, pid)
-//   daemon.log    — bounded stdout/stderr capture from the detached daemon
+//   daemon.log    — stdout/stderr capture from the detached daemon, and the
+//                   stderr of a one-shot's engine; rotated when a daemon spawns
 //   marker.salt   — per-workspace secret salting the daemon's argv marker
 //                   (#236); created once (session-salt.js), never rotated or
 //                   deleted by any teardown
