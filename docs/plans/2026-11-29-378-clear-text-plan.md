@@ -62,7 +62,8 @@ schema + catalog + resolver + bridge; emitter derivation + lint guards; guides; 
 - iOS Safari with no field focused: every element in the page reports `focused: true`. More than one focused text field is now refused, not guessed between.
 - iOS web: a secure field and a multi-line field both cleared, the second through the caret fallback.
 - Android Chrome: page fields are not in the element list, so `clear_text` refuses.
-- Android `DPAD_RIGHT` is counted in graphemes and followed by a read that the field still holds the same text, so right-to-left text cannot lead to deleting in another field.
+- Android `DPAD_RIGHT` is counted in graphemes.
+- After every pass and caret move, on both platforms, the focused field must still overlap the one it started with, or the action fails. Checking after every key press would cost a screen read per character, so an Android pass already under way can still delete in a field the app moves focus to; that fails and is documented.
 
 ## Decisions (user, 2026-11-30)
 

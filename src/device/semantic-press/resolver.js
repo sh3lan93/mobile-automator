@@ -31,6 +31,10 @@ function graphemeCount(text) {
   return [...new Intl.Segmenter().segment(text)].length;
 }
 
+function overlaps([ax1, ay1, ax2, ay2], [bx1, by1, bx2, by2]) {
+  return ax1 < bx2 && bx1 < ax2 && ay1 < by2 && by1 < ay2;
+}
+
 class SemanticResolver {
   constructor(bridge) {
     this.bridge = bridge;
@@ -48,10 +52,21 @@ class SemanticResolver {
     return { mechanism: `tap:${el.label}` };
   }
 
+  // Read the focused field again and require it to be `field`. Fields have no
+  // id, and their size changes with their contents (a chat box shrinks upwards,
+  // a clear button takes width), so the same field is one that overlaps it.
+  async _sameField(field) {
+    const now = await this.bridge.getFocusedField();
+    if (!now) throw notSeenEmpty('it lost focus');
+    if (!overlaps(now.bounds, field.bounds)) throw notSeenEmpty('focus moved to another field');
+    return now;
+  }
+
   // Empty the focused text field (#378). Deletion is backwards from the caret,
   // so text left after one pass means the caret was not at the end: move it
   // there and delete again. Deleting too often is harmless, so the count is
-  // `length`. Success is only ever a read of an empty field.
+  // `length`. Every input is followed by a check that the same field still has
+  // focus, and success is only ever a read of that field empty.
   async clearText() {
     const before = await this.bridge.getFocusedField();
     if (!before) {
@@ -64,14 +79,16 @@ class SemanticResolver {
     if (before.value === '') return { mechanism: 'already_empty' };
 
     const mechanism = await this._deleteBefore(before.value.length);
-    let after = await this.bridge.getFocusedField();
-    if (after && after.value !== '') {
-      await this._caretToEnd(after);
-      await this._deleteBefore(after.value.length);
-      after = await this.bridge.getFocusedField();
+    let field = await this._sameField(before);
+    if (field.value !== '') {
+      await this._caretToEnd(field);
+      field = await this._sameField(field);
     }
-    if (!after) throw notSeenEmpty('it lost focus');
-    if (after.value !== '') throw notSeenEmpty('it still holds text');
+    if (field.value !== '') {
+      await this._deleteBefore(field.value.length);
+      field = await this._sameField(field);
+    }
+    if (field.value !== '') throw notSeenEmpty('it still holds text');
     return { mechanism };
   }
 }
@@ -84,11 +101,9 @@ class AndroidResolver extends SemanticResolver {
 
   // The caret is at the start here, so this many presses reach the end and no
   // further. In right-to-left text the start is the right edge, where the press
-  // moves focus instead; check before anything is deleted in another field.
+  // moves focus instead; the caller checks for that.
   async _caretToEnd({ value }) {
     for (let i = graphemeCount(value); i > 0; i--) await this.bridge.pressButton('DPAD_RIGHT');
-    const now = await this.bridge.getFocusedField();
-    if (!now || now.value !== value) throw notSeenEmpty('focus moved while placing the caret');
   }
 
   async pressBack() {
