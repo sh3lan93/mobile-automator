@@ -57,6 +57,13 @@ New semantic action `clear_text`, in the existing `semantic-press` resolvers:
 
 schema + catalog + resolver + bridge; emitter derivation + lint guards; guides; docs; version bump.
 
+## Found while implementing (2026-11-30)
+
+- iOS Safari with no field focused: every element in the page reports `focused: true`. More than one focused text field is now refused, not guessed between.
+- iOS web: a secure field and a multi-line field both cleared, the second through the caret fallback.
+- Android Chrome: page fields are not in the element list, so `clear_text` refuses.
+- Android `DPAD_RIGHT` is counted in graphemes and followed by a read that the field still holds the same text, so right-to-left text cannot lead to deleting in another field.
+
 ## Decisions (user, 2026-11-30)
 
 - Name: `clear_text`.

@@ -494,7 +494,11 @@ and reports ok only after seeing it empty. Otherwise it fails with kind
 - `no focused text field is visible`: nothing was sent. Tap the field and retry.
   On the default engine a Flutter field on Android (a debug build was tested)
   exposes neither its focus nor its contents, so this fails even with the field
-  focused.
+  focused. So do fields in a Chrome page on Android, which the engine did not
+  list at all.
+- `N text fields report focus`: nothing was sent, or it stopped part-way. In a
+  web page on iOS with no field focused, the engine reports every field as
+  focused. Tap the field and retry.
 - `Button "BACKSPACE" is not supported`: the legacy engine on Android has no
   delete key. Switch to the default engine with
   `mauto config set engine mobilecli`.
@@ -503,8 +507,8 @@ and reports ok only after seeing it empty. Otherwise it fails with kind
   gone.
 
 So a Flutter field holding text on Android cannot be cleared on either engine.
-Not verified: Flutter on iOS, Flutter release builds, multi-line fields and real
-iOS devices.
+Not verified: Flutter on iOS, Flutter release builds, secure and multi-line
+fields outside iOS web pages, and real iOS devices.
 
 ### ❌ `mauto crash list` fails on an iOS simulator
 

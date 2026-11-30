@@ -19,8 +19,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `device` error, sending nothing, when no focused text field is visible.
   That includes Flutter fields on Android on the default engine, seen with a
   debug build; the legacy engine on Android has no delete key, so it fails
-  there too. Flutter on iOS, Flutter release builds, multi-line fields and real
-  iOS devices are not verified. The scenario schema stays 2.1; earlier mauto
+  there too. It also fails when several text fields report focus. Flutter on
+  iOS, Flutter release builds, secure and multi-line fields outside iOS web
+  pages, and real iOS devices are not verified. The scenario schema stays 2.1; earlier mauto
   versions reject a scenario that uses the action.
 
 ## [0.40.21]

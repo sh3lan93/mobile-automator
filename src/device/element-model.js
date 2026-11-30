@@ -134,19 +134,20 @@ function isTextInput(type) {
   return typeof type === 'string' && (IOS_TEXT_INPUTS.has(type) || ANDROID_TEXT_INPUT.test(type));
 }
 
-// The focused text field in a raw element list, as { value, bounds }, or null
+// The text fields a raw element list reports as focused, as { value, bounds }
 // (#378). `focused` alone is not enough: the Android launcher reports a focused
 // ViewGroup. The default engine omits `value` when the field is empty; the
 // legacy engine has no `value` at all, only an entity-escaped `text`.
-function focusedField(rawElements) {
+function focusedFields(rawElements) {
+  const fields = [];
   for (const raw of rawElements) {
     if (!raw || raw.focused !== true || !isTextInput(raw.type)) continue;
     const bounds = resolveBounds(raw);
     if (!bounds) continue;
     const value = nullable(raw.value) ?? nullable(decodeEntities(raw.text)) ?? '';
-    return { value: String(value), bounds };
+    fields.push({ value: String(value), bounds });
   }
-  return null;
+  return fields;
 }
 
 // mobile-mcp returns elements as the string
@@ -183,4 +184,4 @@ function parseElements(raw) {
   throw err;
 }
 
-module.exports = { normalize, parseElements, focusedField, decodeEntities, collapseUnlabeledTwins };
+module.exports = { normalize, parseElements, focusedFields, decodeEntities, collapseUnlabeledTwins };

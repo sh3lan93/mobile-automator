@@ -9,6 +9,8 @@
 //   android.*   Pixel 9 Pro emulator (API 36): showcase app (Compose), the
 //               launcher (a focused ViewGroup) and a Flutter debug build whose
 //               focused field the engine does not report
+//   ios-sim.web-unfocused  Safari with no field focused: every element in the
+//               page claims focus
 
 const fs = require('fs');
 const path = require('path');
@@ -45,10 +47,18 @@ describe('recorded element lists', () => {
     await expect(bridgeOver(captured(name)).bridge.getFocusedField()).resolves.toEqual(expected);
   });
 
+  test('ios-sim.web-unfocused: several fields claim focus, so none is trusted', async () => {
+    await expect(bridgeOver(captured('ios-sim.web-unfocused')).bridge.getFocusedField()).rejects.toMatchObject({
+      message: expect.stringMatching(/2 text fields report focus/),
+      hint: expect.stringMatching(/tap the field/i),
+    });
+  });
+
   test('every capture is covered above', () => {
     expect(fs.readdirSync(FX).sort()).toEqual([
       'android.empty.txt', 'android.filled.txt', 'android.flutter.txt', 'android.launcher.txt',
       'ios-sim.empty.txt', 'ios-sim.filled.txt', 'ios-sim.no-focus.txt',
+      'ios-sim.web-unfocused.txt',
     ]);
   });
 

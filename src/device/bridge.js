@@ -1,6 +1,6 @@
 'use strict';
 
-const { normalize, parseElements, focusedField } = require('./element-model');
+const { normalize, parseElements, focusedFields } = require('./element-model');
 const { deviceRecords, normalizeDevices, isIosSimulator } = require('./device-model');
 const { normalizeCrashes, CrashListUnverifiableError } = require('./crash-model');
 const { resolveSingleDevice } = require('./device-resolver');
@@ -52,9 +52,17 @@ class DeviceBridge {
   }
 
   // The focused text field as { value, bounds }, value '' when it is empty, or
-  // null when the engine reports none (#378).
+  // null when the engine reports none (#378). More than one is refused rather
+  // than guessed between: with no field focused in a web page, the iOS engine
+  // reports every element in it as focused.
   async getFocusedField() {
-    return focusedField(await this._rawElements());
+    const fields = focusedFields(await this._rawElements());
+    if (fields.length > 1) {
+      const err = new Error(`${fields.length} text fields report focus, so the focused one is unknown.`);
+      err.hint = 'Tap the field first, so that it alone has focus.';
+      throw err;
+    }
+    return fields[0] || null;
   }
 
   async screenshot(destPath) {
