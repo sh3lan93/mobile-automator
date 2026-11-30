@@ -61,6 +61,8 @@ schema + catalog + resolver + bridge; emitter derivation + lint guards; guides; 
 
 - iOS Safari with no field focused: every element in the page reports `focused: true`. More than one focused text field is now refused, not guessed between.
 - iOS web: a secure field and a multi-line field both cleared, the second through the caret fallback.
+- iOS: 800 `\b` in one call failed in the engine after 11 s, so deletion goes in chunks of 100 with a look between them.
+- iOS: the engine reports at most 512 characters of a field's text (Android reported all 800), so longer fields are refused.
 - Android Chrome: page fields are not in the element list, so `clear_text` refuses.
 - Android `DPAD_RIGHT` is counted in graphemes.
 - After every pass and caret move, on both platforms, the focused field must still overlap the one it started with, or the action fails. Checking after every key press would cost a screen read per character, so an Android pass already under way can still delete in a field the app moves focus to; that fails and is documented.

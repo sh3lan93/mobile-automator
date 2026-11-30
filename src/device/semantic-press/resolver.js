@@ -41,6 +41,9 @@ function overlaps([ax1, ay1, ax2, ay2], [bx1, by1, bx2, by2]) {
 }
 
 class SemanticResolver {
+  // How much of a field's text the engine reports.
+  readableLength = Infinity;
+
   constructor(bridge) {
     this.bridge = bridge;
   }
@@ -95,6 +98,12 @@ class SemanticResolver {
       );
     }
     if (before.value === '') return { mechanism: 'already_empty' };
+    if (before.value.length >= this.readableLength) {
+      throw new SemanticResolutionError(
+        `clear_text: the field holds ${this.readableLength} characters or more, which cannot be read in full.`,
+        "Nothing was deleted. Clear it with the app's own control if it has one."
+      );
+    }
 
     let field = await this._deletePass(before);
     if (field.value !== '') {
@@ -144,6 +153,10 @@ class AndroidResolver extends SemanticResolver {
 
 class IOSResolver extends SemanticResolver {
   deleteMechanism = 'type:backspace';
+
+  // Text past this is cut off (probed on iOS 26.5, mobile-mcp 1.0.15), so a
+  // longer field reads the same while its end is being deleted.
+  readableLength = 512;
 
   async _deleteBefore(count) {
     await this.bridge.type('\b'.repeat(count));

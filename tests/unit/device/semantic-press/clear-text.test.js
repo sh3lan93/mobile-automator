@@ -155,6 +155,12 @@ describe.each(['android', 'ios'])('clear_text on %s', (platform) => {
 });
 
 describe('android inputs', () => {
+  test('a text of 512 characters is read in full, so it is cleared', async () => {
+    const field = makeFakeField({ text: 'a'.repeat(512) });
+    await clear(field);
+    expect(field.state.text).toBe('');
+  });
+
   test('one BACKSPACE per character', async () => {
     const field = makeFakeField({ text: 'zzqq' });
     await clear(field);
@@ -188,6 +194,16 @@ describe('android inputs', () => {
 
 describe('ios inputs', () => {
   const make = (opts) => makeFakeField({ platform: 'ios', ...opts });
+
+  // The engine reports at most the first 512 characters of an iOS field.
+  test('a field whose text may be cut off is refused before any input', async () => {
+    const field = make({ text: 'a'.repeat(512) });
+    const err = await refusal(field);
+    expect(err.message).toMatch(/512/);
+    expect(err.hint).toMatch(/shorter|app/);
+    expect(field.inputs).toEqual([]);
+    await expect(clear(make({ text: 'a'.repeat(511) }))).resolves.toEqual({ mechanism: 'type:backspace' });
+  });
 
   test('one type call of that many backspaces', async () => {
     const field = make({ text: 'zzqq' });

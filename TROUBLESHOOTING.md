@@ -502,6 +502,8 @@ and reports ok only after seeing it empty. Otherwise it fails with kind
 - `Button "BACKSPACE" is not supported`: the legacy engine on Android has no
   delete key. Switch to the default engine with
   `mauto config set engine mobilecli`.
+- `the field holds 512 characters or more`: nothing was sent. On iOS the engine
+  reports only the first 512 characters of a field.
 - `the field was not seen empty`: the app may refuse or rewrite edits, or focus
   left the field. Read the screen before going on; some of the text may be gone.
   On Android each character is a key press, so when the app moves focus during
