@@ -57,16 +57,47 @@ describe.each(['android', 'ios'])('clear_text on %s', (platform) => {
     expect(err.message).not.toContain('zzqq');
   });
 
-  test.each([null, 'other'])('focus lost while deleting (next field: %p) is an error', async (nextField) => {
-    const err = await refusal(make({ text: 'zzqq', caret: 2, loseFocusAfter: 1, nextField, sticky: true }));
-    expect(err.message).toMatch(/not seen empty/);
+  test.each([null, 'other', 'ab', ''])('focus that moves while deleting (to %p) is an error, and stops there', async (nextField) => {
+    const field = make({ text: 'zzqq', caret: 2, moveFocusAfter: 1, nextField });
+    expect((await refusal(field)).message).toMatch(/not seen empty/);
+    // The first pass was already sent; nothing follows it.
+    expect(field.inputs).toEqual(platform === 'android' ? times(4, BACKSPACE) : [['type', '\b\b\b\b']]);
+    expect(field.state.text).not.toBe('');
+    if (platform === 'ios') expect(field.state.next).toBe(nextField);
   });
 
-  test('focus lost on the last deletion is an error', async () => {
-    const field = make({ text: 'zzqq', loseFocusAfter: platform === 'android' ? 4 : 1 });
+  test.each([null, 'other', ''])('focus that moves on the last deletion (to %p) is an error', async (nextField) => {
+    const field = make({ text: 'zzqq', moveFocusAfter: platform === 'android' ? 4 : 1, nextField });
     expect((await refusal(field)).message).toMatch(/not seen empty/);
-    expect(field.inputs.filter(([m]) => m === 'tap')).toEqual([]);
+    expect(field.state.next).toBe(nextField);
   });
+
+  // The caret fallback can move focus: DPAD_RIGHT in right-to-left text, a tap
+  // on a trailing icon. Nothing may be deleted over there, not even from a
+  // field holding the same text.
+  test.each([null, 'other', 'cd', ''])('focus that moves while placing the caret (to %p) stops the deleting', async (nextField) => {
+    const firstPass = platform === 'android' ? 4 : 1;
+    const field = make({ text: 'abcd', caret: 2, moveFocusAfter: firstPass + 1, nextField });
+    expect((await refusal(field)).message).toMatch(/not seen empty/);
+    expect(field.inputs.slice(firstPass).filter(([m, k]) => m === 'type' || k === 'BACKSPACE')).toEqual([]);
+    expect(field.state).toMatchObject({ text: 'cd', next: nextField });
+  });
+
+  // The showcase field changes height when emptied; a chat box shrinks upwards;
+  // a clear button takes width.
+  test.each([[[16, 134, 386, 199]], [[16, 170, 386, 198]], [[16, 134, 300, 198]]])(
+    'a field that changes size to %p is still the same field', async (boundsAfter) => {
+      const field = make({ text: 'abcd', caret: 2, boundsAfter });
+      await expect(clear(field)).resolves.toEqual({ mechanism });
+      expect(field.state.text).toBe('');
+    }
+  );
+
+  test.each([[[16, 198, 386, 262]], [[16, 70, 386, 134]], [[386, 134, 500, 198]], [[0, 134, 16, 198]]])(
+    'a field at %p only touches the first one, so it is another field', async (boundsAfter) => {
+      await refusal(make({ text: 'zzqq', boundsAfter }));
+    }
+  );
 
   test('no focused text field: refused before any input', async () => {
     const field = make({ text: null });
@@ -107,14 +138,11 @@ describe('android inputs', () => {
     expect(field.inputs).toEqual([...times(4, BACKSPACE), ...times(3, RIGHT), ...times(3, BACKSPACE)]);
   });
 
-  // DPAD_RIGHT can move focus instead of the caret (right-to-left text, whose
-  // start is the field's right edge). Nothing may be deleted over there.
-  test.each([null, 'other', ''])('focus that moved on DPAD_RIGHT (to %p) stops the deleting', async (nextField) => {
+  test.each([null, 'other', ''])('right-to-left text: DPAD_RIGHT that leaves the field (to %p) stops the deleting', async (nextField) => {
     const field = makeFakeField({ text: 'abcd', caret: 1, rtl: true, nextField });
-    const err = await refusal(field);
-    expect(err.message).toMatch(/not seen empty/);
+    expect((await refusal(field)).message).toMatch(/not seen empty/);
     expect(field.inputs.slice(4).filter(([, b]) => b === 'BACKSPACE')).toEqual([]);
-    expect(field.state.text).toBe(nextField);
+    expect(field.state.next).toBe(nextField);
   });
 
   test('an engine that cannot press BACKSPACE fails with a hint naming the default engine', async () => {
@@ -153,5 +181,16 @@ describe('ios inputs', () => {
     await clear(field);
     expect(field.inputs.map(([m]) => m)).toEqual(['type', 'tap', 'type']);
     expect(field.state.text).toBe('');
+  });
+
+  test('a tap that empties the field itself (a trailing clear button) is followed by no typing', async () => {
+    const field = make({ text: 'abcd', caret: 1 });
+    const { tap } = field;
+    let emptied = false;
+    field.tap = async (at) => { await tap(at); emptied = true; };
+    const read = field.getFocusedField;
+    field.getFocusedField = async () => ({ ...(await read()), ...(emptied ? { value: '' } : {}) });
+    await expect(clear(field)).resolves.toEqual({ mechanism: 'type:backspace' });
+    expect(field.inputs.map(([m]) => m)).toEqual(['type', 'tap']);
   });
 });

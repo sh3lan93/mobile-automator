@@ -1,57 +1,69 @@
 'use strict';
 
-// A focused text field with a caret, standing in for the DeviceBridge methods
-// clear_text uses (#378). It reacts as the devices were probed to: BACKSPACE
-// and `\b` delete before the caret and do nothing at the start; DPAD_RIGHT
-// moves the caret and, past the end, moves focus to whatever is to the right;
-// a tap just inside the right edge puts the caret at the end.
+// A focused text field with a caret, and optionally a second field below it,
+// standing in for the DeviceBridge methods clear_text uses (#378). They react
+// as the devices were probed to: BACKSPACE and `\b` delete before the caret and
+// do nothing at the start; DPAD_RIGHT moves the caret and, past the end, moves
+// focus on; a tap just inside the right edge puts the caret at the end.
 //
 //   makeFakeField({ text, caret, platform, bounds, ... })
 //
 // - `text`: null means no focused text field. `caret` defaults to the end.
-// - `sticky`: deletions are ignored.
+// - `sticky`: deletions in the first field are ignored.
 // - `rtl`: DPAD_RIGHT at the start of the text leaves the field.
-// - `nextField`: the text of the field focus moves to on leaving this one
+// - `nextField`: the text of the field focus moves to on leaving the first one
 //   (null: nothing that is a text field).
-// - `loseFocusAfter`: focus is lost once this many inputs were sent.
+// - `moveFocusAfter`: focus moves on, once, after this many inputs.
+// - `boundsAfter`: the first field's bounds once any input was sent.
 //
-// `inputs` logs every input as [method, arg]; `state` is live.
+// `inputs` logs every input as [method, arg]; `state` is live: `text` and
+// `next` are what the two fields hold, `reads` counts getFocusedField calls.
 
 const BOUNDS = [16, 134, 386, 198];
+const NEXT_BOUNDS = [16, 1000, 386, 1064];
 
 function makeFakeField({
-  text = '', caret = null, platform = 'android', bounds = BOUNDS,
-  sticky = false, rtl = false, nextField = null, loseFocusAfter = Infinity,
+  text = '', caret = null, platform = 'android', bounds = BOUNDS, boundsAfter = null,
+  sticky = false, rtl = false, nextField = null, moveFocusAfter = Infinity,
 } = {}) {
   const inputs = [];
-  const state = { text, caret: caret === null && text !== null ? text.length : caret, reads: 0 };
+  const makeField = (value, at) => (value === null ? null : { text: value, caret: value.length, bounds: at });
+  const first = makeField(text, bounds);
+  if (first && caret !== null) first.caret = caret;
+  const second = makeField(nextField, NEXT_BOUNDS);
+  let focused = first;
+  let reads = 0;
 
   const leave = () => {
-    state.text = nextField;
-    state.caret = nextField === null ? null : nextField.length;
+    if (focused === first) focused = second;
   };
   const input = (...entry) => {
-    if (inputs.push(entry) >= loseFocusAfter) leave();
+    if (boundsAfter && first) first.bounds = boundsAfter;
+    if (inputs.push(entry) === moveFocusAfter) leave();
   };
   const deleteOne = () => {
-    if (sticky || state.text === null || state.caret === 0) return;
-    const size = [...state.text.slice(0, state.caret)].pop().length;
-    state.text = state.text.slice(0, state.caret - size) + state.text.slice(state.caret);
-    state.caret -= size;
+    if (!focused || focused.caret === 0 || (sticky && focused === first)) return;
+    const size = [...focused.text.slice(0, focused.caret)].pop().length;
+    focused.text = focused.text.slice(0, focused.caret - size) + focused.text.slice(focused.caret);
+    focused.caret -= size;
   };
   const right = () => {
-    if (state.text === null) return;
-    if (state.caret === state.text.length || (rtl && state.caret === 0)) leave();
-    else state.caret += [...state.text.slice(state.caret)][0].length;
+    if (!focused) return;
+    if (focused.caret === focused.text.length || (rtl && focused.caret === 0)) leave();
+    else focused.caret += [...focused.text.slice(focused.caret)][0].length;
   };
 
   return {
     inputs,
-    state,
+    state: {
+      get text() { return first && first.text; },
+      get next() { return second && second.text; },
+      get reads() { return reads; },
+    },
     getPlatform: async () => platform,
     getFocusedField: async () => {
-      state.reads += 1;
-      return state.text === null ? null : { value: state.text, bounds };
+      reads += 1;
+      return focused && { value: focused.text, bounds: focused.bounds };
     },
     pressButton: async (button) => {
       if (button === 'BACKSPACE') deleteOne();
@@ -67,10 +79,12 @@ function makeFakeField({
       input('type', keys);
     },
     tap: async ({ x, y }) => {
-      const [x1, y1, x2, y2] = bounds;
-      const inside = Number.isInteger(x) && Number.isInteger(y) && x >= x1 && x < x2 && y >= y1 && y < y2;
-      if (!inside) leave();
-      else if (state.text !== null) state.caret = x >= Math.floor((x1 + x2) / 2) ? state.text.length : 0;
+      if (focused) {
+        const [x1, y1, x2, y2] = focused.bounds;
+        const inside = Number.isInteger(x) && Number.isInteger(y) && x >= x1 && x < x2 && y >= y1 && y < y2;
+        if (!inside) leave();
+        else focused.caret = x >= Math.floor((x1 + x2) / 2) ? focused.text.length : 0;
+      }
       input('tap', { x, y });
     },
   };
