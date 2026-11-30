@@ -31,8 +31,9 @@ const beforeSwitch = (section) => section.split(SWITCH_BLOCK)[0].trim();
 // puts its Android limit in front of it.
 const checkText = (section) => beforeSwitch(section).split('\n\n').pop();
 
-// The first instruction after the switch command: verify it helped.
-const recheckText = (section) => section.split(SWITCH_BLOCK)[1].trim().split('. ')[0];
+// The first two sentences after the switch command: verify it helped, and
+// switch back when it did not.
+const recheckText = (section) => section.split(SWITCH_BLOCK)[1].trim().split('. ').slice(0, 2).join('. ');
 
 describe('setup guide — check the element list before switching the engine', () => {
   for (const mode of MODES) {
@@ -42,8 +43,10 @@ describe('setup guide — check the element list before switching the engine', (
       expect(check).toContain('`mauto elements`');
     });
 
-    it(`${mode} re-runs the check after switching`, () => {
-      expect(recheckText(engineSection(mode))).toContain('then run `mauto elements` again');
+    it(`${mode} re-runs the check after switching, and switches back when nothing improved`, () => {
+      const recheck = recheckText(engineSection(mode));
+      expect(recheck).toContain('then run `mauto elements` again');
+      expect(recheck).toMatch(/If nothing improved, switch back with `mauto config set engine mobilecli`/);
     });
   }
 

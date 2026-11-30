@@ -16,7 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   told the agent to set `engine: legacy` for any Flutter or Compose
   Multiplatform app on Android. It now gives the platform-agnostic guide's
   check: keep the default unless `mauto elements` misses a visible text-field
-  label or lists content from a hidden tab. `docs/guides/setup.md` and
+  label or lists content from a hidden tab. Both variants now also switch back
+  when the legacy engine does not help. `docs/guides/setup.md` and
   `TROUBLESHOOTING.md` say the same.
 
 ## [0.40.21]
