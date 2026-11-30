@@ -9,6 +9,8 @@
 //   android.*   Pixel 9 Pro emulator (API 36): showcase app (Compose), the
 //               launcher (a focused ViewGroup) and a Flutter debug build whose
 //               focused field the engine does not report
+//   ios-sim.uikit-*  native fields with a placeholder (Settings search, a new
+//               contact's first name), which the engine does not report as text
 //   ios-sim.web-unfocused  Safari with no field focused: every element in the
 //               page claims focus
 
@@ -38,6 +40,10 @@ describe('recorded element lists', () => {
   test.each([
     ['ios-sim.filled', { value: 'zzqq', bounds: [16, 134, 386, 198] }],
     ['ios-sim.empty', { value: '', bounds: [16, 134, 386, 199] }],
+    ['ios-sim.uikit-search-filled', { value: 'zzqq', bounds: [16, 484, 324, 522] }],
+    ['ios-sim.uikit-search-emptied', { value: '', bounds: [16, 484, 324, 522] }],
+    ['ios-sim.uikit-contact-filled', { value: 'zzqq', bounds: [36, 407, 366, 431] }],
+    ['ios-sim.uikit-contact-emptied', { value: '', bounds: [36, 407, 366, 431] }],
     ['ios-sim.no-focus', null],
     ['android.filled', { value: 'zzqq', bounds: [48, 372, 1232, 564] }],
     ['android.empty', { value: '', bounds: [48, 372, 1232, 564] }],
@@ -58,6 +64,8 @@ describe('recorded element lists', () => {
     expect(fs.readdirSync(FX).sort()).toEqual([
       'android.empty.txt', 'android.filled.txt', 'android.flutter.txt', 'android.launcher.txt',
       'ios-sim.empty.txt', 'ios-sim.filled.txt', 'ios-sim.no-focus.txt',
+      'ios-sim.uikit-contact-emptied.txt', 'ios-sim.uikit-contact-filled.txt',
+      'ios-sim.uikit-search-emptied.txt', 'ios-sim.uikit-search-filled.txt',
       'ios-sim.web-unfocused.txt',
     ]);
   });
