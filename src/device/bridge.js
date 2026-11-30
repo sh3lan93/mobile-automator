@@ -1,6 +1,6 @@
 'use strict';
 
-const { normalize, parseElements } = require('./element-model');
+const { normalize, parseElements, focusedField } = require('./element-model');
 const { deviceRecords, normalizeDevices, isIosSimulator } = require('./device-model');
 const { normalizeCrashes, CrashListUnverifiableError } = require('./crash-model');
 const { resolveSingleDevice } = require('./device-resolver');
@@ -43,9 +43,18 @@ class DeviceBridge {
   // format:"json" is required from mobile-mcp 1.0.5, which defaults this tool
   // to a line-per-element text format parseElements cannot read (#199). 0.0.55
   // ignores the unknown key (its zod schema is non-strict), so it is safe on both.
+  async _rawElements() {
+    return parseElements(await this._call('mobile_list_elements_on_screen', { format: 'json' }));
+  }
+
   async listElements() {
-    const result = await this._call('mobile_list_elements_on_screen', { format: 'json' });
-    return normalize(parseElements(result));
+    return normalize(await this._rawElements());
+  }
+
+  // The focused text field as { value, bounds }, value '' when it is empty, or
+  // null when the engine reports none (#378).
+  async getFocusedField() {
+    return focusedField(await this._rawElements());
   }
 
   async screenshot(destPath) {
