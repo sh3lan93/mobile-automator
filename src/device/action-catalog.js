@@ -109,6 +109,7 @@ const ACTION_CATALOG = {
   dismiss_keyboard: { requiresTarget: false, resolution: 'semantic', verb: 'press' },
   grant_permission: { requiresTarget: false, resolution: 'semantic', verb: 'press' },
   deny_permission: { requiresTarget: false, resolution: 'semantic', verb: 'press' },
+  clear_text: { requiresTarget: false, resolution: 'semantic', verb: 'press' },
 
   // --- composed (agent builds from existing verbs; no dedicated verb) -----
   scroll_to_element: { requiresTarget: true, resolution: 'composed' },

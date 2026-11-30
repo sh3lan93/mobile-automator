@@ -18,12 +18,13 @@ Keep each entry to one terse fact. Do not record run outcomes here — those are
 
 ## Portable Scenario Principle
 
-This guide produces portable scenarios. The same scenario JSON runs on either supported mobile platform unchanged — generate once, replay anywhere. Do not mention any specific platform name in scenario content. When the user describes a step that has a platform-shaped affordance (back navigation, keyboard dismissal, permission dialogs), record it as the corresponding **semantic action**; the executor resolves the per-platform mechanics at replay time. The four semantic actions are:
+This guide produces portable scenarios. The same scenario JSON runs on either supported mobile platform unchanged — generate once, replay anywhere. Do not mention any specific platform name in scenario content. When the user describes a step that has a platform-shaped affordance (back navigation, keyboard dismissal, permission dialogs), record it as the corresponding **semantic action**; the executor resolves the per-platform mechanics at replay time. The semantic actions are:
 
 - `press_back` — go back / dismiss the current screen.
 - `dismiss_keyboard` — close the on-screen keyboard.
 - `grant_permission` — allow a permission prompt (optional `permission_name` if specific).
 - `deny_permission` — refuse a permission prompt.
+- `clear_text` — empty the focused text field.
 
 ## Persona: QA Recorder
 
@@ -112,6 +113,7 @@ Translate user language to action types and `mauto` verbs:
 | **"dismiss keyboard", "close keyboard"** | **`dismiss_keyboard`** | **`mauto press dismiss_keyboard`** | **Semantic — resolved by the executor.** |
 | **"allow permission", "grant the permission"** | **`grant_permission`** | **`mauto press grant_permission`** | **Semantic — set optional `permission_name` if specific.** |
 | **"deny permission", "don't allow"** | **`deny_permission`** | **`mauto press deny_permission`** | **Semantic.** |
+| **"clear the field", "replace the text"** | **`clear_text`** | **`mauto press clear_text`** | **Semantic. Empties the focused text field: `tap` the field first; to replace its text, follow with `type`. It reports ok only after seeing the field empty. If it fails, tell the user and do not record the step; some self-drawn fields report no focus to the default engine, and the legacy engine has no delete key on some platforms.** |
 | "navigate to [tab]" | `tap` | `mauto elements` to find the tab, then `mauto tap --at <x,y>` | |
 | "open URL", "open deep link", "navigate to URL" | `open_url` | `mauto open-url <url>` | |
 | "wait until visible" | `wait_for_element` | Poll `mauto elements` until present | Set `wait_config.type: "element_visible"` |

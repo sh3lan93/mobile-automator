@@ -238,6 +238,7 @@ Translate user language to `mauto` verbs and schema actions:
 | "long press", "hold" | `long_press` | `mauto long-press --at <x,y>` | Resolve coords from `mauto elements` |
 | "double tap", "double click" | `double_tap` | `mauto double-tap --at <x,y>` | Resolve coords from `mauto elements` |
 | "enter", "type", "input" | `type` | `mauto type <text>` | |
+| "clear the field", "replace the text" | `clear_text` | `mauto press clear_text` | Empties the focused text field: `tap` the field first; to replace its text, follow with `type`. It reports ok only after seeing the field empty. If it fails, tell the user and do not record the step. It fails on Android for a Flutter field on the default engine, and for any field holding text on the legacy engine |
 | "swipe" | `swipe` | `mauto swipe --direction <dir>` | Direction is up/down/left/right |
 | "scroll to", "scroll until visible", "scroll down to find" | `scroll_to_element` | `mauto swipe --direction <dir>` (repeated) | Target is the element to scroll to |
 | "go back", "press back" | `press_button` | `mauto press <button>` | Use the back button |
