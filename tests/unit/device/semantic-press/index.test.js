@@ -20,7 +20,7 @@ describe('selectResolver', () => {
 });
 
 describe('isSemanticAction', () => {
-  test('recognizes all four semantic tokens', () => {
+  test('recognizes every semantic token', () => {
     for (const a of SEMANTIC_ACTIONS) expect(isSemanticAction(a)).toBe(true);
   });
   test('rejects hardware buttons', () => {
