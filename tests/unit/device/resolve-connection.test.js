@@ -409,6 +409,24 @@ describe('resolve-connection', () => {
         ).rejects.toMatchObject({ hint: 'Plug in a phone.' });
       });
 
+      // #387: a connect timeout's hint says how to wait longer; the log says what
+      // the engine was doing meanwhile. The user needs both.
+      test('a connect timeout keeps its own hint and gains the log', async () => {
+        const log = fakeLog();
+        const err = Object.assign(new Error('slow'), { code: 'ENGINE_CONNECT_TIMEOUT', hint: 'Wait longer.' });
+        await expect(
+          resolveDeviceConnection({ ...opts, openLog: log.openLog, createCall: failCall(err) })
+        ).rejects.toMatchObject({ code: 'ENGINE_CONNECT_TIMEOUT', hint: `Wait longer. ${daemonLogHint(root)}` });
+      });
+
+      test('a connect timeout with no log keeps its own hint alone', async () => {
+        const err = Object.assign(new Error('slow'), { code: 'ENGINE_CONNECT_TIMEOUT', hint: 'Wait longer.' });
+        const createCall = async () => { throw err; };
+        await expect(
+          resolveDeviceConnection({ ...opts, openLog: () => IGNORED, createCall })
+        ).rejects.toMatchObject({ hint: 'Wait longer.' });
+      });
+
       // The log could not be opened, so nothing was captured to point at.
       test('an unopenable log discards the output and adds no hint', async () => {
         const seen = [];

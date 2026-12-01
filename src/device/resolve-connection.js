@@ -23,7 +23,8 @@
 // Every one-shot's engine is a direct child of the verb, so its stderr is sent
 // to the workspace's daemon.log rather than the verb's own (#385). When it went
 // there, a connect failure without its own hint gets one naming that log (also
-// #163: after a failed spawn, the log is the only record of why). With
+// #163: after a failed spawn, the log is the only record of why), and a connect
+// timeout gets it after its own. With
 // autostart:false there is no workspace (#188), so the output is discarded and
 // nothing is created.
 //
@@ -144,8 +145,13 @@ async function resolveDeviceConnection({
       const { call, close } = await createCall({ device, engine, stderr: log.stderr });
       return { bridge: new DeviceBridge({ call, device }), close, source: 'oneshot' };
     } catch (err) {
-      // Never clobber a more specific hint, nor name a log nothing reached.
-      if (log.stderr !== 'ignore' && !err.hint) err.hint = daemonLogHint(projectRoot);
+      // Never clobber a more specific hint, nor name a log nothing reached. A
+      // connect timeout's hint only says how to wait longer (#387), so it gets
+      // the log as well: what the engine did meanwhile is written there.
+      if (log.stderr !== 'ignore') {
+        if (!err.hint) err.hint = daemonLogHint(projectRoot);
+        else if (err.code === 'ENGINE_CONNECT_TIMEOUT') err.hint = `${err.hint} ${daemonLogHint(projectRoot)}`;
+      }
       throw err;
     } finally {
       // The engine holds its own dup.
