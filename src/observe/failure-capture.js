@@ -47,9 +47,17 @@ const { runTracePath } = require('./paths');
 // step's own screenshot — a second capture would only duplicate it.
 const CAPTURED_KINDS = new Set(['device', 'timeout']);
 
-function isCapturable(result) {
+// `run` photographs its own failing step (src/run/step.js), so a capture here
+// would only duplicate it, and would ask an engine that just timed out (#387)
+// for one more call.
+const CAPTURE_EXEMPT_VERBS = new Set(['run']);
+
+function isCapturable(result, verb) {
   return Boolean(
-    result && result.envelope && result.envelope.ok === false && CAPTURED_KINDS.has(result.exitKind)
+    !CAPTURE_EXEMPT_VERBS.has(verb) &&
+      result && result.envelope &&
+      result.envelope.ok === false &&
+      CAPTURED_KINDS.has(result.exitKind)
   );
 }
 
@@ -105,7 +113,7 @@ async function captureOnFailure({
   let tracePath = null;
   try {
     tracePath = runTracePath(projectRoot, runId, env);
-    if (!isCapturable(result)) return null;
+    if (!isCapturable(result, verb)) return null;
     if (!tracePath) return null;
     // The same permission the file sink requires (see sinks/file.js): an
     // observability artifact may not create .mobile-automator/ where no
@@ -122,7 +130,8 @@ async function captureOnFailure({
     const dest = safeWorkspaceDest(projectRoot, failureShotPath(projectRoot, runId, verb), { fs });
     // Bounded by the layers below, not here: the daemon fails a call at
     // DAEMON_CALL_TIMEOUT_MS and the client gives up on a reply at its own
-    // timeout, so this cannot wait forever. A third bound would be a third
+    // timeout (a one-shot call has its own too), each times
+    // MAUTO_TIMEOUT_SCALE, so this cannot wait forever. A third bound would be a third
     // policy to keep in step with the other two.
     const saved = (await bridge.screenshot(dest)) || dest;
 

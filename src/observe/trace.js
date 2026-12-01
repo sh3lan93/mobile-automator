@@ -19,11 +19,20 @@ const { MAX_LOG_BYTES } = require('../util/log-rotate');
 const { userDir } = require('../workspace/safe-fs');
 const { isTypedRefusal } = require('../output/typed-refusal');
 
-// A device failure in the envelope's own taxonomy. `deviceFail` (src/output/device-fail.js) is
-// the ONLY producer of these two kinds, so counting them needs no list of which
-// verbs are device verbs — a list that would have to be maintained by hand
-// alongside connectBridge and would be wrong the first time someone forgot.
+// A device failure in the envelope's own taxonomy. Only a device verb ends with
+// one of these two kinds (deviceFail, src/output/device-fail.js), so counting
+// them needs no list of which verbs are device verbs — a list that would have to
+// be maintained by hand alongside connectBridge and would be wrong the first
+// time someone forgot.
 const DEVICE_FAILURE_KINDS = new Set(['device', 'timeout']);
+
+// The exception: `run` also ends `timeout` as the outcome of many calls (#387).
+// That is not one more call that failed, and the runner records its own attempts,
+// so counting it would have finalize report them as under-reported.
+function isDeviceFailure(e) {
+  if (e.event !== 'verb.end' || e.ok !== false || !DEVICE_FAILURE_KINDS.has(e.error_kind)) return false;
+  return !(e.verb === 'run' && e.error_kind === 'timeout');
+}
 
 // How many run traces .logs/ keeps. See the plan's bounded-measurement analysis:
 // a trace is capped individually, but the DIRECTORY is one file per run forever.
@@ -104,9 +113,7 @@ function deriveRun(trace) {
   if (!trace || !Array.isArray(trace.events) || trace.events.length === 0) return null;
 
   const truncated = Boolean(trace.truncated);
-  const device_failures = trace.events.filter(
-    (e) => e.event === 'verb.end' && e.ok === false && DEVICE_FAILURE_KINDS.has(e.error_kind)
-  ).length;
+  const device_failures = trace.events.filter(isDeviceFailure).length;
   const failure_screenshots = trace.events
     .filter((e) => e.event === 'screenshot.on_failure' && typeof e.path === 'string')
     .map((e) => e.path);
