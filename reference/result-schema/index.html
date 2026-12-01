@@ -2077,7 +2077,7 @@
 </tr>
 </tbody>
 </table>
-<p>Skipped steps count for nothing. A run that is already red stays red whatever an agent later decides about its pending assertions. <code>finalize</code> exits <code>6</code> for <code>failed</code> and <code>error</code>, and <code>7</code> for <code>incomplete</code>.</p>
+<p>Skipped steps count for nothing. A run that is already red stays red whatever an agent later decides about its pending assertions. <code>finalize</code> exits <code>6</code> for <code>failed</code> and <code>error</code>, and <code>7</code> for <code>incomplete</code>. <code>mauto run</code> exits <code>2</code> (<code>timeout</code>) instead of <code>6</code> when every failure in the file is an engine timeout of that run.</p>
 <h3 id="executor-object">executor Object<a class="headerlink" href="#executor-object" title="Permanent link">&para;</a></h3>
 <p><code>mauto result finalize</code> writes <code>executor</code> the first time it finalizes a run, and every later finalize keeps it, so an agent completing a run that <code>mauto run</code> started never rewrites it as its own. The only change a later finalize makes is to fill in the scenario fields when the first one recorded none.</p>
 <table>
@@ -2248,7 +2248,7 @@
 <td><code>status</code></td>
 <td>string</td>
 <td>Yes</td>
-<td>Step execution status: <code>"passed"</code>, <code>"failed"</code>, <code>"skipped"</code>, or <code>"error"</code></td>
+<td>Step execution status: <code>"passed"</code>, <code>"failed"</code>, <code>"skipped"</code>, or <code>"error"</code>. <code>mauto run</code> records <code>"error"</code> for a step the device engine did not answer in time, or one it was on when the run aborted: neither is a verdict about the app</td>
 </tr>
 <tr>
 <td><code>screenshot</code></td>

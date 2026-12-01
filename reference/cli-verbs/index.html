@@ -1044,6 +1044,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Device session verbs">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#slow-hosts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Slow hosts
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1613,6 +1630,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Device session verbs">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#slow-hosts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Slow hosts
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1718,7 +1752,7 @@
 <td><code>2</code></td>
 </tr>
 <tr>
-<td>Device call timed out (may have partially executed)</td>
+<td>Device call timed out (may have partially executed), or a <code>run</code> whose only failures are such timeouts</td>
 <td><code>timeout</code></td>
 <td><code>2</code></td>
 </tr>
@@ -1738,7 +1772,7 @@
 <td><code>5</code></td>
 </tr>
 <tr>
-<td>Test failed: a failed <code>assert</code>, or <code>run</code> or <code>result finalize</code> of a failed or errored run</td>
+<td>Test failed: a failed <code>assert</code>, a <code>run</code> with a failure that is not an engine timeout, or <code>result finalize</code> of a failed or errored run</td>
 <td><code>test_failed</code></td>
 <td><code>6</code></td>
 </tr>
@@ -1754,7 +1788,7 @@
 </tr>
 </tbody>
 </table>
-<p>Exit <code>6</code> means the tooling worked and the app under test did not: the failure envelope still carries the verdict or the full result in <code>data</code>, so read it the same way you would a success. Exits <code>1</code>–<code>5</code> mean <code>mauto</code> itself, the device, or your input is the problem.</p>
+<p>Exit <code>6</code> means the tooling worked and the app under test did not: the failure envelope still carries the verdict or the full result in <code>data</code>, so read it the same way you would a success. Exits <code>1</code>–<code>5</code> mean <code>mauto</code> itself, the device, or your input is the problem. They are not a verdict about the app, even when the envelope carries a run's <code>data</code> (a <code>run</code> that timed out, or one whose JUnit report could not be written).</p>
 <hr />
 <h2 id="device-action-verbs">Device action verbs<a class="headerlink" href="#device-action-verbs" title="Permanent link">&para;</a></h2>
 <p>These verbs drive the screen. Each accepts <code>--device &lt;id&gt;</code> to target a specific device.</p>
@@ -1875,7 +1909,7 @@ mauto<span class="w"> </span><span class="nb">type</span><span class="w"> </span
 </tr>
 <tr>
 <td><code>mauto run &lt;scenario&gt; [--device &lt;id&gt; --run-id &lt;id&gt; --timeout-ms &lt;ms&gt; --update-references --judge &lt;none&gt; --junit &lt;path&gt; --app-version &lt;v&gt; --environment &lt;v&gt;]</code></td>
-<td>Replay a scenario unattended, in one invocation: the precondition device actions, every step, and every assertion the CLI can decide, then finalize the <a href="../result-schema/">result file</a>. <code>--run-id</code> names the run (minted as <code>run_YYYYMMDD_HHMMSS</code> when omitted); <code>--timeout-ms</code> caps how long any one step waits; <code>--update-references</code> records each <code>screenshot_match</code> capture as its reference screenshot instead of comparing; <code>--judge</code> says who decides the agent-judged assertions (only <code>none</code> is accepted, and it is the default); <code>--junit</code> also writes the run as a JUnit XML report (the file's directory must exist); <code>--app-version</code> and <code>--environment</code> are recorded in the result's <a href="../result-schema/#metadata-object"><code>metadata</code></a> (<code>unknown</code> when omitted), beside the device model and OS level the run reads from the device. Returns <code>{run_id, scenario_id, status, result_path, duration_seconds, steps, assertions, failed_step, failures, pending, junit_path, executor}</code>. Exits <code>0</code> passed, <code>6</code> <code>test_failed</code>, <code>7</code> <code>incomplete</code></td>
+<td>Replay a scenario unattended, in one invocation: the precondition device actions, every step, and every assertion the CLI can decide, then finalize the <a href="../result-schema/">result file</a>. <code>--run-id</code> names the run (minted as <code>run_YYYYMMDD_HHMMSS</code> when omitted); <code>--timeout-ms</code> caps how long any one step waits; <code>--update-references</code> records each <code>screenshot_match</code> capture as its reference screenshot instead of comparing; <code>--judge</code> says who decides the agent-judged assertions (only <code>none</code> is accepted, and it is the default); <code>--junit</code> also writes the run as a JUnit XML report (the file's directory must exist); <code>--app-version</code> and <code>--environment</code> are recorded in the result's <a href="../result-schema/#metadata-object"><code>metadata</code></a> (<code>unknown</code> when omitted), beside the device model and OS level the run reads from the device. Returns <code>{run_id, scenario_id, status, result_path, duration_seconds, steps, assertions, failed_step, failures, pending, junit_path, executor}</code>. Exits <code>0</code> passed, <code>6</code> <code>test_failed</code>, <code>7</code> <code>incomplete</code>, <code>2</code> <code>timeout</code> (the device engine did not answer in time: no verdict)</td>
 </tr>
 <tr>
 <td><code>mauto assert &lt;type&gt; [--target --expected --operator --count --pattern --variable --permission --device --reference &lt;path&gt; --tolerance &lt;n&gt; --mask &lt;x,y,w,h \| element description&gt;… --update-references]</code></td>
@@ -1902,13 +1936,19 @@ mauto<span class="w"> </span><span class="nb">type</span><span class="w"> </span
 <div class="admonition note">
 <p class="admonition-title"><code>run</code> outcomes and exit codes</p>
 <p><code>mauto run &lt;scenario&gt;</code> needs a workspace and no agent. It makes every refusal before touching a device: an unknown <code>--judge</code>, a <code>--timeout-ms</code> that is not a positive integer, a <code>--junit</code> path whose directory does not exist (or that names a directory), an invalid run id, and a scenario that is unreadable, schema-invalid, or fails <code>validate --strict</code> (for example one with an unsupported action) all fail with <code>invalid_input</code> (exit <code>3</code>).</p>
-<p>A run that reaches the device ends one of three ways, each with the same <code>data</code> keys and a finalized result file at <code>data.result_path</code>:</p>
+<p>A run that reaches the device ends one of four ways, each with the same <code>data</code> keys and a finalized result file at <code>data.result_path</code>:</p>
 <ul>
 <li><strong>Passed</strong> (<code>ok: true</code>, exit <code>0</code>): every step ran and every assertion passed; <code>data.status</code> is <code>passed</code>.</li>
-<li><strong><code>test_failed</code></strong> (exit <code>6</code>): a step or an assertion failed; <code>data.status</code> is <code>failed</code> or <code>error</code>. The runner stops at a failed step. <code>data.failed_step</code> is the first failed step (<code>null</code> when only an assertion failed) and <code>data.failures</code> lists each failed step and assertion with its message.</li>
-<li><strong><code>incomplete</code></strong> (exit <code>7</code>): nothing failed, but something still needs an agent: an <a href="../assertions/#mechanical-vs-agent-judged-assertions">agent-judged assertion</a>, a <code>screenshot_match</code> whose reference screenshot does not exist yet, or a step the runner cannot perform by itself. <code>data.pending</code> lists the undecided assertions as <code>{assertion_id, step_id, type}</code>, and the <code>hint</code> prints the commands that complete the run. In CI there is no agent, so treat <code>7</code> as not passed.</li>
+<li><strong><code>test_failed</code></strong> (exit <code>6</code>): a step or an assertion failed, and at least one failure is not an engine timeout; <code>data.status</code> is <code>failed</code> or <code>error</code>. The runner stops at a failed step. <code>data.failed_step</code> is the first failed step (<code>null</code> when only an assertion failed) and <code>data.failures</code> lists each failed step and assertion with its message.</li>
+<li>
+<p><strong><code>incomplete</code></strong> (exit <code>7</code>): nothing failed, but something still needs an agent: an <a href="../assertions/#mechanical-vs-agent-judged-assertions">agent-judged assertion</a>, a <code>screenshot_match</code> whose reference screenshot does not exist yet, or a step the runner cannot perform by itself. <code>data.pending</code> lists the undecided assertions as <code>{assertion_id, step_id, type}</code>, and the <code>hint</code> prints the commands that complete the run. In CI there is no agent, so treat <code>7</code> as not passed.</p>
+</li>
+<li>
+<p><strong><code>timeout</code></strong> (exit <code>2</code>): the device engine did not answer a call in time, and nothing else failed. This is not a verdict about the app. The runner stops at a step that timed out and records it <code>error</code>. An assertion that timed out is recorded <code>failed</code>, with a message that starts <code>assertion errored:</code>. So <code>data.status</code> is <code>error</code> or <code>failed</code>: read <code>error.kind</code> first. The call is not cancelled, so the step may have partly run. Run the scenario again under a new run id. On a slow host, set <a href="#slow-hosts"><code>MAUTO_TIMEOUT_SCALE</code></a>. <code>data.pending</code> can list assertions too; judge nothing until the run has a verdict.</p>
+</li>
 </ul>
-<p><code>data.steps</code> counts <code>{total, passed, failed, error, skipped, needs_agent}</code> and <code>data.assertions</code> counts <code>{total, passed, failed, needs_agent}</code>. With <code>--junit</code>, the report is written for all three outcomes and <code>data.junit_path</code> names it; a <code>needs_agent</code> assertion is a <code>&lt;skipped&gt;</code> test case. If only the report cannot be written, the run fails with <code>environment</code> (exit <code>5</code>) and still carries the run's <code>data</code>. Any other failure (<code>device</code>, exit <code>2</code>) is not a verdict about the app. See the <a href="../../faq/#how-do-i-integrate-with-cicd">CI recipe</a>.</p>
+<p>Any failure that is not an engine timeout makes the run <code>test_failed</code>, so a timeout never hides an app failure. That includes a failure an earlier run recorded under the same run id. <code>result finalize</code> on a timed-out run still exits <code>6</code>. A wait step that lapses (<code>timed out after N ms</code>) is an app failure, not an engine timeout. An engine that dies during a call also still ends the run <code>test_failed</code>.</p>
+<p><code>data.steps</code> counts <code>{total, passed, failed, error, skipped, needs_agent}</code> and <code>data.assertions</code> counts <code>{total, passed, failed, needs_agent}</code>. With <code>--junit</code>, the report is written for all four outcomes and <code>data.junit_path</code> names it; a <code>needs_agent</code> assertion is a <code>&lt;skipped&gt;</code> test case. If only the report cannot be written, the run fails with <code>environment</code> (exit <code>5</code>) and still carries the run's <code>data</code>. A timeout before the first step, while reading the device, also exits <code>2</code> (<code>timeout</code>), without the run's <code>data</code>: nothing ran and no result is written. It is an ordinary device failure, so <code>data</code> can carry the crash check's <code>crashes</code> and <code>unattributed</code>. Any other failure (<code>device</code>, exit <code>2</code>) is not a verdict about the app. See the <a href="../../faq/#how-do-i-integrate-with-cicd">CI recipe</a>.</p>
 </div>
 <div class="admonition note">
 <p class="admonition-title"><code>validate</code> and replay warnings</p>
@@ -2102,11 +2142,11 @@ mauto<span class="w"> </span><span class="nb">type</span><span class="w"> </span
 </tr>
 <tr>
 <td><code>mauto session status</code></td>
-<td>Report <code>{ running, reason, in_flight, device, log_path, engine, engine_source, resolved_engine, resolved_engine_source }</code> — <code>log_path</code> is reported whether or not a daemon is up; <code>reason</code> is <code>engine_exited</code> when a reachable daemon's device engine has died (it is shutting down and the next verb starts a fresh one), otherwise <code>null</code>. <code>engine</code> is the running daemon's device engine (<code>null</code> when none is up); <code>resolved_engine</code> is what the workspace <code>engine</code> key (or an exported <code>MOBILEMCP_LEGACY_ROBOT</code>) asks for — when they differ, the next device verb restarts the session on <code>resolved_engine</code></td>
+<td>Report <code>{ running, reason, in_flight, device, log_path, engine, engine_source, resolved_engine, resolved_engine_source, timeout_scale, resolved_timeout_scale }</code> — <code>log_path</code> is reported whether or not a daemon is up; <code>reason</code> is <code>engine_exited</code> when a reachable daemon's device engine has died (it is shutting down and the next verb starts a fresh one), otherwise <code>null</code>. <code>engine</code> is the running daemon's device engine (<code>null</code> when none is up); <code>resolved_engine</code> is what the workspace <code>engine</code> key (or an exported <code>MOBILEMCP_LEGACY_ROBOT</code>) asks for — when they differ, the next device verb restarts the session on <code>resolved_engine</code>. <code>timeout_scale</code> is the running daemon's <a href="#slow-hosts">timeout scale</a> (<code>null</code> when none is up); <code>resolved_timeout_scale</code> is what this environment asks for. When they differ, run <code>mauto session end</code> to apply the new one</td>
 </tr>
 <tr>
 <td><code>mauto session end</code></td>
-<td>Stop the daemon and wait until it has exited. A daemon still alive 35s after acknowledging is terminated (<code>forced: true</code>). Fails with <code>kind: device</code> and the <code>pid</code> if the daemon cannot be stopped</td>
+<td>Stop the daemon and wait until it has exited. A daemon still alive 35s after acknowledging (longer under a <a href="#slow-hosts">timeout scale</a>) is terminated (<code>forced: true</code>). Fails with <code>kind: device</code> and the <code>pid</code> if the daemon cannot be stopped</td>
 </tr>
 <tr>
 <td><code>mauto devices</code></td>
@@ -2122,6 +2162,45 @@ mauto<span class="w"> </span><span class="nb">type</span><span class="w"> </span
 </tr>
 </tbody>
 </table>
+<h3 id="slow-hosts">Slow hosts<a class="headerlink" href="#slow-hosts" title="Permanent link">&para;</a></h3>
+<p>On a host where the device engine is slow, such as a hosted iOS CI runner, set <code>MAUTO_TIMEOUT_SCALE</code> to a number from <code>1</code> to <code>10</code> (decimals allowed). It multiplies how long <code>mauto</code> waits for the engine to start and to answer a call:</p>
+<table>
+<thead>
+<tr>
+<th>Wait</th>
+<th>Default</th>
+<th>With <code>MAUTO_TIMEOUT_SCALE=3</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Engine start</td>
+<td>10 s</td>
+<td>30 s</td>
+</tr>
+<tr>
+<td>Session daemon start</td>
+<td>15 s</td>
+<td>45 s</td>
+</tr>
+<tr>
+<td>One device call through the session daemon</td>
+<td>25 s (the verb gives up at 30 s)</td>
+<td>75 s (90 s)</td>
+</tr>
+<tr>
+<td>One device call on a one-shot connection</td>
+<td>60 s</td>
+<td>180 s</td>
+</tr>
+<tr>
+<td><code>mauto session end</code></td>
+<td>35 s</td>
+<td>85 s</td>
+</tr>
+</tbody>
+</table>
+<p>Absent or invalid means <code>1</code>. It does not change a scenario's own waits (<code>wait_config</code>, <code>--timeout-ms</code>). A running session daemon keeps the scale it started with, so run <code>mauto session end</code> after changing it.</p>
 <hr />
 <h2 id="telemetry-verbs">Telemetry verbs<a class="headerlink" href="#telemetry-verbs" title="Permanent link">&para;</a></h2>
 <p>Anonymous usage telemetry, off by default. See

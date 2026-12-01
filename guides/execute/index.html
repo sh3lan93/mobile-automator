@@ -2435,6 +2435,12 @@
 <td>Nothing failed, but something needs an agent: an agent-judged assertion, a <code>screenshot_match</code> with no baseline yet, or a step the runner cannot perform</td>
 <td>The agent judges what is pending, records each verdict with <code>mauto result add-assertion</code>, and finalizes again</td>
 </tr>
+<tr>
+<td><code>timeout</code></td>
+<td><code>2</code></td>
+<td>The device engine did not answer in time and nothing else failed: not a verdict about your app, although <code>data.status</code> reads <code>error</code> or <code>failed</code></td>
+<td>The agent says so and runs the scenario again under a new run id, or raises <a href="../../reference/cli-verbs/#slow-hosts"><code>MAUTO_TIMEOUT_SCALE</code></a></td>
+</tr>
 </tbody>
 </table>
 <p>Any other failure is a tool, input or device error, not a verdict about your app. A scenario that contains an unsupported action is refused before any device work; the agent replays that one step by step instead.</p>
@@ -2738,7 +2744,7 @@ data was wiped.</p>
 <tr>
 <td><code>error</code></td>
 <td>Execution couldn't continue</td>
-<td>Crash, element not found, timeout</td>
+<td>Device engine did not answer in time</td>
 </tr>
 </tbody>
 </table>
@@ -2885,7 +2891,7 @@ data was wiped.</p>
 - App launch: 15 seconds
 - Loading indicators: 30 seconds</p>
 <p><strong>If timeout is exceeded:</strong>
-- Step status: <code>failed</code> or <code>error</code>
+- Step status: <code>failed</code> (it is <code>error</code> only when the device engine itself did not answer)
 - Error message: "Timeout waiting for element"
 - Observation: "Consider adding retry_policy or increasing timeout"</p>
 <p><strong>Customizing timeouts:</strong></p>

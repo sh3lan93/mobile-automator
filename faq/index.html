@@ -3019,13 +3019,18 @@ mauto<span class="w"> </span>run<span class="w"> </span><span class="s2">"</span
 <td>Job fails; there is no agent in CI to finish the run, so <code>7</code> is not a pass</td>
 </tr>
 <tr>
+<td><code>2</code></td>
+<td><code>timeout</code>: the device engine did not answer in time and nothing else failed. Not a verdict about your app. (<code>2</code> is also <code>device</code>: no device could be driven)</td>
+<td>Job fails; run the scenario again, or on a slow runner set <a href="../reference/cli-verbs/#slow-hosts"><code>MAUTO_TIMEOUT_SCALE</code></a></td>
+</tr>
+<tr>
 <td>anything else</td>
 <td>A tool, device, input or environment error, not a verdict about your app (see <a href="../reference/cli-verbs/#error-kinds-and-exit-codes">error kinds and exit codes</a>)</td>
 <td>Job fails</td>
 </tr>
 </tbody>
 </table>
-<p>No separate status parsing is needed: the result file and the JUnit report are written for exit <code>0</code>, <code>6</code> and <code>7</code> alike, and the JSON envelope on stdout carries the same summary (<code>data.status</code>, <code>data.failures</code>, <code>data.pending</code>).</p>
+<p>No separate status parsing is needed: the result file and the JUnit report are written for exit <code>0</code>, <code>6</code> and <code>7</code> alike, and for an engine timeout (<code>2</code>) once the first step started. The JSON envelope on stdout carries the same summary (<code>data.status</code>, <code>data.failures</code>, <code>data.pending</code>). After a timeout <code>data.status</code> reads <code>error</code> or <code>failed</code>, so tell it apart by the exit code or <code>error.kind</code>.</p>
 <p><strong>Keeping a CI scenario deterministic:</strong> a scenario whose assertions are all <a href="../reference/assertions/#mechanical-vs-agent-judged-assertions">mechanical types</a> never ends <code>incomplete</code>. Agent-judged types (for example <code>visual_state</code> or <code>toast_visible</code>) are left <code>needs_agent</code>, which ends the run <code>incomplete</code>; keep them out of CI scenarios, or run those scenarios through your agent instead. <code>screenshot_match</code> is deterministic once its baseline exists: record it locally with <code>mauto run &lt;scenario&gt; --update-references</code> when the screen is known to be correct, and commit the images under <code>.mobile-automator/screenshots/reference/</code>. Workspaces created by <code>mauto setup</code> 0.40.3 or later track <code>screenshots/reference/</code> and still ignore the rest of <code>screenshots/</code>. For an older workspace, re-run <code>mauto setup</code>: it upgrades a <code>.gitignore</code> you never edited and keeps the workspace's mode (since 0.40.10; on earlier versions pass the mode you use, <code>--mode &lt;aware|agnostic&gt;</code>). If you edited that file, replace <code>screenshots/</code> with <code>screenshots/*</code> and <code>!screenshots/reference/</code> yourself.</p>
 <p><strong>CI/CD tips:</strong>
 - Boot an emulator/simulator (or connect a device) and install your app before <code>mauto run</code>
@@ -3092,7 +3097,7 @@ mauto<span class="w"> </span>run<span class="w"> </span><span class="s2">"</span
 <span class="w">            </span><span class="no">.mobile-automator/results/</span>
 <span class="w">          </span><span class="nt">if-no-files-found</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">warn</span>
 </code></pre></div>
-<p>The job fails when <code>mauto run</code> exits non-zero (<code>6</code> for a failed test, <code>7</code> for an incomplete run; see the exit codes above), and <code>if: always()</code> keeps the upload step running in that case, which is when you need the report.</p>
+<p>The job fails when <code>mauto run</code> exits non-zero (<code>6</code> for a failed test, <code>7</code> for an incomplete run, <code>2</code> for an engine timeout; see the exit codes above), and <code>if: always()</code> keeps the upload step running in that case, which is when you need the report.</p>
 <p><strong>iOS:</strong> use a <code>macos-latest</code> runner instead of the emulator step: build your <code>.app</code> for the simulator, boot one with <code>xcrun simctl boot "&lt;simulator name&gt;"</code>, install the app with <code>xcrun simctl install booted &lt;path to .app&gt;</code>, then run the same <code>mauto validate --strict</code> and <code>mauto run … --junit</code> commands as plain <code>run:</code> steps.</p>
 <hr />
 <h2 id="performance-optimization">Performance &amp; Optimization<a class="headerlink" href="#performance-optimization" title="Permanent link">&para;</a></h2>
