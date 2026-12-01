@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.41.2]
+
+### 🐛 Fixed
+
+- **The device engine's log no longer appears on a verb's stderr**
+  ([#385](https://github.com/sh3lan93/mobile-automator/issues/385)). A verb that
+  connected one-shot, for example because `--device` was not the one the running
+  session is pinned to, printed the engine's log lines on its own stderr. They
+  now go to `.mobile-automator/.session/daemon.log` under a
+  `=== mauto one-shot … ===` banner. Without a workspace they are discarded. When
+  the engine fails to connect, the hint names that log.
+
 ## [0.41.1]
 
 ### 🐛 Fixed

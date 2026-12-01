@@ -323,19 +323,26 @@ mauto session status                          # reports log_path and session_id
 tail -50 .mobile-automator/.session/daemon.log # raw daemon + mobile-mcp output
 ```
 
-The log is appended across spawns and rotates to `daemon.log.1` once it passes
-1 MiB, so a crash loop cannot fill the disk.
+The log is appended across spawns. When a daemon starts and the log has reached
+1 MiB, it rotates to `daemon.log.1`, so a crash loop cannot fill the disk.
+
+The log also holds the engine output of one-shot connections, such as a verb
+whose `--device` is not the one the running session is pinned to. Each writer
+starts with a banner: `=== mauto daemon <time> pid=<pid> ===` for a daemon and
+`=== mauto one-shot <time> pid=<pid> ===` for a one-shot verb. A one-shot never
+rotates the log, because a running daemon may still be writing to it. Without a
+workspace there is no log, and a one-shot's engine output is discarded.
 
 **There are two log artifacts, and they answer different questions.**
 `.session/daemon.log` is raw process output — the daemon's own stderr plus the
-mobile-mcp engine's own stderr (its tool invocations and device tooling) — meant for a human to read top to
-bottom. `.logs/daemon.ndjson` is one JSON object per line, carrying per-call
+mobile-mcp engine's own stderr (its tool invocations and device tooling), from
+the daemon and from one-shot verbs — meant for a human to read top to bottom. `.logs/daemon.ndjson` is one JSON object per line, carrying per-call
 latencies, timeout counts, mobile-mcp error kinds, and the daemon's lifecycle
 events (`daemon.start`, `daemon.lock_conflict`, `daemon.connect_failure`,
 `daemon.listen_failure`, `daemon.engine_exit`, `daemon.stop`, `daemon.crash`). It answers "how long
 do taps take on this device", "how often does mobile-mcp time out" and "did the
-daemon die and respawn mid-run" — none of which the raw log can. Both are
-bounded at 1 MiB with a single `.1` generation.
+daemon die and respawn mid-run" — none of which the raw log can. Both
+rotate at 1 MiB with a single `.1` generation.
 
 ```bash
 # What did the daemon do, most recent last?

@@ -71,6 +71,8 @@ describe('bin/mauto-session-daemon start failure', () => {
     });
 
     expect(r.status).toBe(1);
+    // The banner opens the process's output (#163).
+    expect(r.stderr).toMatch(new RegExp(`^\\n=== mauto daemon \\S+Z pid=${r.pid} ===\\n`));
     expect(r.stderr).toContain(
       `mauto-session-daemon: Refusing to use session socket directory ${sockDir}: other users can access it (not_private).\n` +
         "mauto-session-daemon: hint: Other users could reach the device session's socket through it."

@@ -164,6 +164,21 @@ describe('createCall lifecycle (#156)', () => {
     expect(made.transport.params.args).toEqual(['fake-entry.js']);
   });
 
+  // #385: a one-shot sends the engine's stderr to the workspace log. Omitted (the
+  // daemon), it stays unset, so the SDK's 'inherit' default keeps it on the
+  // daemon's own stderr, which is daemon.log.
+  test.each([[9], ['ignore']])('stderr %p reaches the transport', async (stderr) => {
+    const { sdk, made } = fakeSdk();
+    await createCall({ sdk, server, stderr, reaper: fakeReaper() });
+    expect(made.transport.params.stderr).toBe(stderr);
+  });
+
+  test('stderr omitted is not set on the transport', async () => {
+    const { sdk, made } = fakeSdk();
+    await createCall({ sdk, server, reaper: fakeReaper() });
+    expect(made.transport.params).not.toHaveProperty('stderr');
+  });
+
   // #213: pinned at the spawn seam, not only on the pure helper — this is the
   // env the engine process actually receives.
   test('the engine is spawned with its telemetry disabled by default', async () => {

@@ -161,6 +161,11 @@ function pidTracking(Transport) {
 // daemon's long-lived child and `ps` shows its argv to every user on the host.
 // Null keeps the absolute entry and the inherited cwd.
 //
+// `stderr` (#385): where the engine writes its log, an fd or 'ignore'. A
+// one-shot passes the workspace log's, because its engine is the verb's own
+// child. Null leaves the SDK's 'inherit': the daemon passes nothing, and its
+// stderr already is daemon.log.
+//
 // `sdk`, `server` and `reaper` are test seams: production passes none of them.
 // tests/unit/device/mobile-mcp-client-lifecycle.test.js drives this against a
 // fake SDK; tests/integration/engine-lifecycle.test.js against the real SDK and
@@ -169,6 +174,7 @@ async function createCall({
   device,
   engine = null,
   projectRoot = null,
+  stderr = null,
   connectTimeoutMs = CONNECT_TIMEOUT_MS,
   onEngineExit = null,
   sdk = { Client, StdioClientTransport },
@@ -186,6 +192,7 @@ async function createCall({
     args,
     env: buildEngineEnv({ device, engine, projectRoot }),
     ...(projectRoot ? { cwd: projectRoot } : {}),
+    ...(stderr !== null ? { stderr } : {}),
   });
 
   const client = new sdk.Client({ name: 'mauto', version: '0.1.0' }, { capabilities: {} });

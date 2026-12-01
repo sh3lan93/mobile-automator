@@ -10,6 +10,7 @@ const {
   deviceMatches,
 } = require('../../../src/device/resolve-connection');
 const paths = require('../../../src/device/session-paths');
+const { IGNORED, daemonLogHint } = require('../../../src/device/session-log');
 
 function tmpRoot() {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-resolve-'));
@@ -133,7 +134,7 @@ describe('resolve-connection', () => {
       const createCall = async (opts) => { seen = opts; return { call: async () => {}, close: async () => {} }; };
       const client = fakeClient({ alive: false });
       await resolveDeviceConnection({ device: 'A', projectRoot: root, autostart: false, client, createCall, resolveEngine: legacy });
-      expect(seen).toEqual({ device: 'A', engine: 'legacy' });
+      expect(seen).toEqual({ device: 'A', engine: 'legacy', stderr: 'ignore' });
     });
 
     test('spawn-then-daemon passes the engine and its source to spawnDaemon', async () => {
@@ -205,7 +206,7 @@ describe('resolve-connection', () => {
       const r = await resolveDeviceConnection({ device: 'A', projectRoot: root, client, spawn, createCall, end, resolveEngine: legacy });
       expect(r.source).toBe('oneshot');
       expect(spawned).toBe(0);
-      expect(seen).toEqual({ device: 'A', engine: 'legacy' });
+      expect(seen).toEqual({ device: 'A', engine: 'legacy', stderr: expect.any(Number) });
     });
 
     test('device AND engine mismatch -> one-shot on the requested engine, the daemon is left alone', async () => {
@@ -217,7 +218,7 @@ describe('resolve-connection', () => {
       const client = fakeClient({ alive: true, conn: fakeDaemonConn() });
       const r = await resolveDeviceConnection({ device: 'B', projectRoot: root, client, createCall, end, resolveEngine: legacy });
       expect(r.source).toBe('oneshot');
-      expect(seen).toEqual({ device: 'B', engine: 'legacy' });
+      expect(seen).toEqual({ device: 'B', engine: 'legacy', stderr: expect.any(Number) });
     });
   });
 
@@ -285,60 +286,6 @@ describe('resolve-connection', () => {
     expect(state.closed).toBe(1); // one-shot close tears the transport down
   });
 
-  // --- #163: a failed spawn must point the user at the daemon log ---------
-  //
-  // Transparent autostart is the COMMON path (most users never type
-  // `mauto session start`), and until now a dead daemon fell through to the
-  // one-shot silently. The signal rides err.hint because that is the channel
-  // deviceFail() (src/output/device-fail.js) already surfaces on every device verb.
-  test('(d) spawn failed + one-shot throws -> the error carries a hint naming the daemon log', async () => {
-    const root = tmpRoot();
-    const client = fakeClient({ alive: false, conn: null });
-    const spawn = { spawnDaemon: async () => false };
-    const createCall = async () => { throw new Error('no device'); };
-
-    await expect(
-      resolveDeviceConnection({ device: null, projectRoot: root, client, spawn, createCall })
-    ).rejects.toMatchObject({
-      message: 'no device',
-      hint: expect.stringContaining(paths.logFilePath(root)),
-    });
-  });
-
-  test('(d) spawn failed -> an error that already carries its own hint keeps it', async () => {
-    const root = tmpRoot();
-    const client = fakeClient({ alive: false, conn: null });
-    const spawn = { spawnDaemon: async () => false };
-    const createCall = async () => {
-      const err = new Error('no device');
-      err.hint = 'Plug in a phone.';
-      throw err;
-    };
-
-    await expect(
-      resolveDeviceConnection({ device: null, projectRoot: root, client, spawn, createCall })
-    ).rejects.toMatchObject({ hint: 'Plug in a phone.' });
-  });
-
-  // The daemon started fine here — it just wasn't reachable in time. Its log
-  // has nothing to say about the one-shot's failure, so pointing at it would
-  // be a false lead.
-  test('spawn succeeded but the daemon connect yielded null -> no daemon-log hint on a one-shot failure', async () => {
-    const root = tmpRoot();
-    const client = fakeClient({ alive: false, conn: null }); // tryConnect -> null
-    const spawn = { spawnDaemon: async () => true };
-    const createCall = async () => { throw new Error('no device'); };
-
-    let thrown = null;
-    try {
-      await resolveDeviceConnection({ device: null, projectRoot: root, client, spawn, createCall });
-    } catch (err) {
-      thrown = err;
-    }
-    expect(thrown).not.toBeNull();
-    expect(thrown.hint).toBeUndefined();
-  });
-
   test('autostart:false -> straight one-shot, never spawns', async () => {
     const root = tmpRoot();
     const client = fakeClient({ alive: false, conn: null });
@@ -349,5 +296,173 @@ describe('resolve-connection', () => {
     const r = await resolveDeviceConnection({ device: null, projectRoot: root, autostart: false, client, spawn, createCall });
     expect(r.source).toBe('oneshot');
     expect(spawned).toBe(0);
+  });
+
+  // --- #385: a one-shot's engine writes to the workspace log, not the verb ---
+  describe('one-shot engine output (#385)', () => {
+    const FD = 41;
+
+    // A fake log that records its lifecycle in `events`.
+    function fakeLog({ stderr = FD } = {}) {
+      const events = [];
+      const opened = [];
+      return {
+        events,
+        opened,
+        openLog: (root, opts) => {
+          opened.push([root, opts]);
+          return {
+            stderr,
+            write: (text) => events.push(['write', text]),
+            close: () => events.push(['close']),
+          };
+        },
+      };
+    }
+
+    const okCall = (log, seen) => async (opts) => {
+      seen.push(opts);
+      log.events.push(['createCall']);
+      return { call: async () => {}, close: async () => {} };
+    };
+    const failCall = (err) => async () => { throw err; };
+
+    // Every way a verb with a workspace ends up one-shot.
+    const BRANCHES = {
+      'device-pin mismatch': (root) => {
+        writeHandle(root, 'A');
+        return { device: 'B', client: fakeClient({ alive: true }) };
+      },
+      'unpinned daemon, verb names a device': (root) => {
+        writeHandle(root, null);
+        return { device: 'B', client: fakeClient({ alive: true }) };
+      },
+      'stale engine that will not end': (root) => {
+        writeHandle(root, 'A');
+        return {
+          device: 'A',
+          client: fakeClient({ alive: true }),
+          resolveEngine: () => ({ engine: 'legacy', source: 'config' }),
+          end: async () => ({ outcome: 'survived', pid: 1 }),
+        };
+      },
+      'stale engine ended, respawn failed': (root) => {
+        writeHandle(root, 'A');
+        return {
+          device: 'A',
+          client: fakeClient({ alive: true }),
+          resolveEngine: () => ({ engine: 'legacy', source: 'config' }),
+          end: async () => ({ outcome: 'stopped', pid: 1 }),
+          spawn: { spawnDaemon: async () => false },
+        };
+      },
+      'spawn failed': () => ({
+        client: fakeClient({ alive: false }),
+        spawn: { spawnDaemon: async () => false },
+      }),
+      'spawned daemon unreachable': () => ({
+        client: fakeClient({ alive: false }),
+        spawn: { spawnDaemon: async () => true },
+      }),
+    };
+
+    describe.each(Object.keys(BRANCHES))('%s', (name) => {
+      let root;
+      let opts;
+      beforeEach(() => {
+        root = tmpRoot();
+        opts = { projectRoot: root, ...BRANCHES[name](root) };
+      });
+
+      test('hands the log fd to createCall under a banner, then closes the log', async () => {
+        const log = fakeLog();
+        const seen = [];
+        const r = await resolveDeviceConnection({ ...opts, openLog: log.openLog, createCall: okCall(log, seen) });
+        expect(r.source).toBe('oneshot');
+        expect(seen).toHaveLength(1);
+        expect(seen[0].stderr).toBe(FD);
+        expect(log.events.map(([e]) => e)).toEqual(['write', 'createCall', 'close']);
+        expect(log.events[0][1]).toMatch(
+          new RegExp(`^\\n=== mauto one-shot \\d{4}-\\d\\d-\\d\\dT[\\d:.]+Z pid=${process.pid} ===\\n$`)
+        );
+      });
+
+      test('opens the workspace log without rotating it', async () => {
+        const log = fakeLog();
+        await resolveDeviceConnection({ ...opts, openLog: log.openLog, createCall: okCall(log, []) });
+        expect(log.opened).toEqual([[root, { maxBytes: Infinity }]]);
+      });
+
+      test('closes the log and adds the log hint when createCall throws', async () => {
+        const log = fakeLog();
+        await expect(
+          resolveDeviceConnection({ ...opts, openLog: log.openLog, createCall: failCall(new Error('engine died')) })
+        ).rejects.toMatchObject({ message: 'engine died', hint: daemonLogHint(root) });
+        expect(log.events.map(([e]) => e)).toEqual(['write', 'close']);
+      });
+
+      test('a more specific hint is kept', async () => {
+        const log = fakeLog();
+        const err = Object.assign(new Error('no device'), { hint: 'Plug in a phone.' });
+        await expect(
+          resolveDeviceConnection({ ...opts, openLog: log.openLog, createCall: failCall(err) })
+        ).rejects.toMatchObject({ hint: 'Plug in a phone.' });
+      });
+
+      // The log could not be opened, so nothing was captured to point at.
+      test('an unopenable log discards the output and adds no hint', async () => {
+        const seen = [];
+        const createCall = async (o) => { seen.push(o); throw new Error('engine died'); };
+        const thrown = await resolveDeviceConnection({ ...opts, openLog: () => IGNORED, createCall }).catch((e) => e);
+        expect(seen[0].stderr).toBe('ignore');
+        expect(thrown.message).toBe('engine died');
+        expect(thrown.hint).toBeUndefined();
+      });
+    });
+
+    test('by default the log is the real daemon.log of the workspace', async () => {
+      const root = tmpRoot();
+      const createCall = async ({ stderr }) => {
+        fs.writeSync(stderr, 'engine says hi\n');
+        return { call: async () => {}, close: async () => {} };
+      };
+      await resolveDeviceConnection({ projectRoot: root, client: fakeClient(), spawn: { spawnDaemon: async () => false }, createCall });
+      expect(fs.readFileSync(paths.logFilePath(root), 'utf8')).toMatch(/=== mauto one-shot .* ===\nengine says hi\n$/);
+    });
+
+    // autostart:false means no workspace was discovered (#188).
+    test('autostart:false opens no log, discards the output and creates nothing', async () => {
+      const root = tmpRoot();
+      const openLog = jest.fn();
+      const seen = [];
+      const createCall = async (o) => { seen.push(o); throw new Error('engine died'); };
+      const thrown = await resolveDeviceConnection({ projectRoot: root, autostart: false, client: fakeClient(), openLog, createCall }).catch((e) => e);
+      expect(openLog).not.toHaveBeenCalled();
+      expect(seen[0].stderr).toBe('ignore');
+      expect(thrown.hint).toBeUndefined();
+      expect(fs.readdirSync(root)).toEqual([]);
+    });
+
+    test('autostart:false with the default log creates nothing either', async () => {
+      const root = tmpRoot();
+      const createCall = async () => ({ call: async () => {}, close: async () => {} });
+      await resolveDeviceConnection({ projectRoot: root, autostart: false, client: fakeClient(), createCall });
+      expect(fs.readdirSync(root)).toEqual([]);
+    });
+
+    test('a daemon-backed connection opens no log', async () => {
+      const openLog = jest.fn();
+      const reused = tmpRoot();
+      writeHandle(reused, 'A');
+      const a = await resolveDeviceConnection({ device: 'A', projectRoot: reused, client: fakeClient({ alive: true, conn: fakeDaemonConn() }), openLog });
+      const c = await resolveDeviceConnection({
+        projectRoot: tmpRoot(),
+        client: fakeClient({ alive: false, conn: fakeDaemonConn() }),
+        spawn: { spawnDaemon: async () => true },
+        openLog,
+      });
+      expect([a.source, c.source]).toEqual(['daemon', 'daemon']);
+      expect(openLog).not.toHaveBeenCalled();
+    });
   });
 });

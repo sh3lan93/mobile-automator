@@ -18,9 +18,14 @@
 //   (c) autostart && no reachable daemon
 //         -> spawn a daemon, then connect daemon-backed (no-op close).
 //   (d) spawn failed, or autostart:false
-//         -> one-shot fallback via the real createCall (real close). When the
-//            spawn is what failed, a thrown one-shot error is decorated with a
-//            hint naming the daemon log so the crash stays findable (#163).
+//         -> one-shot fallback via the real createCall (real close).
+//
+// Every one-shot's engine is a direct child of the verb, so its stderr is sent
+// to the workspace's daemon.log rather than the verb's own (#385). When it went
+// there, a connect failure without its own hint gets one naming that log (also
+// #163: after a failed spawn, the log is the only record of why). With
+// autostart:false there is no workspace (#188), so the output is discarded and
+// nothing is created.
 //
 // Everything device-touching is injected so the whole matrix is unit-testable
 // with a fake daemon + fake createCall + fake spawn.
@@ -28,7 +33,7 @@
 const { DeviceBridge } = require('./bridge');
 const { readHandle } = require('./session-handle');
 const sessionClient = require('./session-client');
-const { daemonLogHint } = require('./session-log');
+const { IGNORED, daemonLogHint, logBanner, openDaemonLog } = require('./session-log');
 const sessionSpawn = require('./session-spawn');
 const { readEngine, DEFAULT_ENGINE, handleEngine } = require('./engine');
 const { endSession, ENDED_OUTCOMES } = require('./session-end');
@@ -121,30 +126,30 @@ async function resolveDeviceConnection({
   // (projectRoot, { client }), so the seam defaults to it directly, no wrapper.
   // The restart inherits its refusal to lie about pids that will not die.
   end = endSession,
+  // Opens the workspace log a one-shot's engine writes to (#385).
+  openLog = openDaemonLog,
 } = {}) {
   // Resolved once per verb, and used by every path below: the one-shot, the
   // spawned daemon, and the staleness check against a live one.
   const { engine, source: engineSource } = resolveEngine(projectRoot);
 
+  // The hint rides err.hint because deviceFail() (src/output/device-fail.js)
+  // already surfaces it on every device verb, so acquireConnection's
+  // deliberately narrow contract is untouched (#163).
   const oneShot = async () => {
-    const { call, close } = await createCall({ device, engine });
-    return { bridge: new DeviceBridge({ call, device }), close, source: 'oneshot' };
-  };
-
-  // (d) explicit one-shot, or spawn failed / unreachable. When the SPAWN is
-  // what failed, the daemon's log is the only record of why, and transparent
-  // autostart is the common path — most users never type `mauto session start`,
-  // so without this the log stays invisible to almost everyone. The signal
-  // rides err.hint because deviceFail() (src/output/device-fail.js) already surfaces it on every
-  // device verb, so acquireConnection's deliberately narrow contract is
-  // untouched (#163).
-  const oneShotWithLogHint = async (afterFailedSpawn) => {
+    // Never rotated here: after a pin mismatch a live daemon holds the file.
+    const log = autostart ? openLog(projectRoot, { maxBytes: Infinity }) : IGNORED;
     try {
-      return await oneShot();
+      log.write(logBanner('one-shot'));
+      const { call, close } = await createCall({ device, engine, stderr: log.stderr });
+      return { bridge: new DeviceBridge({ call, device }), close, source: 'oneshot' };
     } catch (err) {
-      // Never clobber a more specific hint the transport already attached.
-      if (afterFailedSpawn && !err.hint) err.hint = daemonLogHint(projectRoot);
+      // Never clobber a more specific hint, nor name a log nothing reached.
+      if (log.stderr !== 'ignore' && !err.hint) err.hint = daemonLogHint(projectRoot);
       throw err;
+    } finally {
+      // The engine holds its own dup.
+      log.close();
     }
   };
 
@@ -171,12 +176,10 @@ async function resolveDeviceConnection({
   };
 
   // Spawn a daemon on the resolved engine, then connect to it. Resolves the
-  // connection, null when the daemon came up but was unreachable, or false when
-  // the spawn itself failed.
+  // connection, or null when the spawn failed or the daemon was unreachable.
   const spawnThenConnect = async (spawnDevice) => {
     const started = await spawn.spawnDaemon({ projectRoot, device: spawnDevice, idleMs, engine, engineSource });
-    if (!started) return false;
-    return daemonBacked();
+    return started ? daemonBacked() : null;
   };
 
   const alive = await client.isAlive(projectRoot);
@@ -209,7 +212,7 @@ async function resolveDeviceConnection({
       if (!ENDED_OUTCOMES.has(outcome)) return oneShot();
       const conn = await spawnThenConnect(device || handleDevice);
       if (conn) return conn;
-      return oneShotWithLogHint(conn === false);
+      return oneShot();
     } else {
       // (b) device-pin mismatch: never silently reuse the wrong device. Also a
       // stale engine with autostart off: never reuse the wrong robot either.
@@ -224,17 +227,14 @@ async function resolveDeviceConnection({
     requestedDevice: device,
     autostart,
   });
-  let spawnFailed = false;
   if (strategy === 'spawn-then-daemon') {
     // (c) spawn a daemon, then connect daemon-backed.
     const conn = await spawnThenConnect(device);
     if (conn) return conn;
-    // null: spawn worked; the daemon just wasn't reachable. Its log has nothing
-    // to say about a subsequent one-shot failure, so no hint — fall through.
-    spawnFailed = conn === false;
   }
 
-  return oneShotWithLogHint(spawnFailed);
+  // (d) explicit one-shot, or the spawn failed / the daemon was unreachable.
+  return oneShot();
 }
 
 module.exports = {
