@@ -111,7 +111,7 @@ function emitBootstrap() {
     ['screenshot', 'save a screenshot to a path'],
     ['assert', 'evaluate an assertion against the current screen'],
     ['validate', 'validate a scenario file against the scenario schema'],
-    ['run', `replay a scenario unattended and finalize its result (exit ${EXIT.OK} passed, ${EXIT.TEST_FAILED} test_failed, ${EXIT.INCOMPLETE} incomplete)`],
+    ['run', `replay a scenario unattended and finalize its result (exit ${EXIT.OK} passed, ${EXIT.TEST_FAILED} test_failed, ${EXIT.INCOMPLETE} incomplete, ${EXIT.DEVICE} no verdict: an engine timeout or a device failure)`],
     ['result', 'record step results and finalize a run'],
     ['setup', 'scaffold the workspace and write a config'],
     ['config', 'get/set values in the workspace config'],

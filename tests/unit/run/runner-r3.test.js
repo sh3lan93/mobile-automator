@@ -31,7 +31,7 @@ async function exec(sc, bridge, extra = {}) {
   });
   const file = JSON.parse(fs.readFileSync(store.file, 'utf8'));
   const finalized = store.finalize();
-  return { ...outcome, file, finalized };
+  return { ...outcome, failures: outcome.failures.map((f) => f.message), file, finalized };
 }
 
 const scenarioOf = (steps, extra = {}) => ({

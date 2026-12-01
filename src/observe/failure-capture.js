@@ -122,7 +122,8 @@ async function captureOnFailure({
     const dest = safeWorkspaceDest(projectRoot, failureShotPath(projectRoot, runId, verb), { fs });
     // Bounded by the layers below, not here: the daemon fails a call at
     // DAEMON_CALL_TIMEOUT_MS and the client gives up on a reply at its own
-    // timeout, so this cannot wait forever. A third bound would be a third
+    // timeout (a one-shot call has its own too), each times
+    // MAUTO_TIMEOUT_SCALE, so this cannot wait forever. A third bound would be a third
     // policy to keep in step with the other two.
     const saved = (await bridge.screenshot(dest)) || dest;
 

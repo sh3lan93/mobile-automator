@@ -6,7 +6,7 @@ const path = require('path');
 
 const { emitGuide } = require('../../../src/guide/emitter');
 const { SEMANTIC_ACTIONS } = require('../../../src/device/semantic-press');
-const { EXIT } = require('../../../src/output/envelope');
+const { EXIT, exitCodeFor } = require('../../../src/output/envelope');
 const { RUN_DATA_KEYS } = require('../../../src/run/summary');
 
 function tmpProject(config) {
@@ -238,7 +238,7 @@ describe('execute guide — starts with mauto run', () => {
         expect(out).toContain('--junit <path>');
       });
 
-      it('branches on the three outcomes by their real names and exit codes', () => {
+      it('branches on the outcomes by their real names and exit codes', () => {
         const start = out.indexOf('### 2. Replay with mauto run');
         const section = out.slice(start, out.indexOf('### 3. Handle needs_agent'));
         // The codes and the data keys are the runner's own (EXIT,
@@ -248,6 +248,19 @@ describe('execute guide — starts with mauto run', () => {
         expect(section).toMatch(new RegExp(`\`test_failed\`[^\\n]*\`${EXIT.TEST_FAILED}\``));
         expect(section).toMatch(new RegExp(`\`incomplete\`[^\\n]*\`${EXIT.INCOMPLETE}\``));
         expect(section).toContain(RUN_DATA_KEYS.map((k) => `\`${k}\``).join(', '));
+      });
+
+      // #387: the engine did not answer, so the app was not judged.
+      it('treats an engine timeout as no verdict, told apart by error.kind', () => {
+        const section = out.slice(out.indexOf('### 2. Replay with mauto run'), out.indexOf('### 3. Handle needs_agent'));
+        const bullet = section.split('\n').find((l) => l.startsWith('- **`timeout`**'));
+        expect(bullet).toBeDefined();
+        expect(bullet).toContain('`error.kind: "timeout"`');
+        expect(bullet).toContain(`exit code \`${exitCodeFor('timeout')}\``);
+        expect(bullet).toMatch(/not a verdict/);
+        expect(bullet).toMatch(/new run id/);
+        expect(bullet).toContain('MAUTO_TIMEOUT_SCALE');
+        expect(section).toMatch(/`data\.status` is `failed` or `error`[^\n]*read `error\.kind` first/);
       });
 
       it('completes an incomplete run with the hinted commands', () => {
@@ -290,6 +303,14 @@ describe('execute guide — starts with mauto run', () => {
       });
     });
   }
+});
+
+it('both guides list the same outcomes in the same words', () => {
+  const outcomes = (mode) => {
+    const out = emitGuide('execute', { mode });
+    return out.slice(out.indexOf('- **Passed**'), out.indexOf('### 3. Handle needs_agent'));
+  };
+  expect(outcomes('platform-aware')).toBe(outcomes('platform-agnostic'));
 });
 
 describe('execute invariants — start with mauto run', () => {

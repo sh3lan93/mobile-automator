@@ -29,9 +29,19 @@ const net = require('net');
 
 const { connectPinned } = require('./session-dir');
 const { FrameParser, helloRequest, verifyHello } = require('./session-protocol');
+const { timeoutError } = require('./device-call');
+const { sessionTimeoutScale } = require('./session-handle');
+const { scaleMs } = require('./timeout-scale');
 
+// How long a verb waits for a call's reply. Above the daemon's own per-call
+// bound (session-daemon.js), which must answer first.
 const DEFAULT_TIMEOUT_MS = 30000;
+// The probes do not scale (#387): they ask the daemon, never the engine.
 const HELLO_TIMEOUT_MS = 2000;
+
+// The effective wait for a call's reply. `scale` is sessionTimeoutScale's, so it
+// covers the daemon's scale as well as ours.
+const requestTimeoutMs = (scale) => scaleMs(DEFAULT_TIMEOUT_MS, scale);
 
 // Resolve `socket` once connected, or null if it fails to connect.
 function awaitConnect(socket) {
@@ -105,12 +115,16 @@ function wrapSocket(socket) {
     if (!closed) failAll(new Error('session daemon connection closed'));
   });
 
-  function request(frame, { timeoutMs = DEFAULT_TIMEOUT_MS } = {}) {
+  // `timeoutMs` has no default: a call's depends on the daemon it is sent to.
+  function request(frame, { timeoutMs }) {
     const id = nextId++;
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         pending.delete(id);
-        reject(new Error('session daemon request timed out'));
+        // Only a call reaches the device, so only a call may have partially
+        // executed (#387).
+        const message = 'session daemon request timed out';
+        reject(frame.type === 'call' ? timeoutError(message) : new Error(message));
       }, timeoutMs);
       if (typeof timer.unref === 'function') timer.unref();
       pending.set(id, {
@@ -127,8 +141,8 @@ function wrapSocket(socket) {
     });
   }
 
-  async function call(tool, args = {}) {
-    const res = await request({ type: 'call', tool, args });
+  async function call(tool, args, { timeoutMs }) {
+    const res = await request({ type: 'call', tool, args }, { timeoutMs });
     if (!res.ok) {
       // Carry the daemon's kind/hint (e.g. kind:'timeout' + partial-execution
       // hint) so the CLI can surface them instead of defaulting to 'device'.
@@ -154,11 +168,14 @@ function wrapSocket(socket) {
 }
 
 // Returns { call, close } against a live daemon, or null when unreachable.
-async function tryConnect(projectRoot, socketDeps) {
+// `ownScale` is this verb's MAUTO_TIMEOUT_SCALE (production passes none). The
+// daemon's is read only now that it has answered, so its handle exists.
+async function tryConnect(projectRoot, socketDeps, { ownScale } = {}) {
   const client = await connectVerified(projectRoot, socketDeps);
   if (!client) return null;
+  const timeoutMs = requestTimeoutMs(sessionTimeoutScale(projectRoot, { own: ownScale }));
   const { call, close } = client;
-  return { call, close };
+  return { call: (tool, args = {}) => call(tool, args, { timeoutMs }), close };
 }
 
 // Liveness probe: connect + ping. Returns the handle device on success, false
@@ -219,4 +236,12 @@ async function getSessionStatus(projectRoot, socketDeps) {
   }
 }
 
-module.exports = { tryConnect, isAlive, requestShutdown, getSessionStatus, DEFAULT_TIMEOUT_MS, HELLO_TIMEOUT_MS };
+module.exports = {
+  tryConnect,
+  isAlive,
+  requestShutdown,
+  getSessionStatus,
+  requestTimeoutMs,
+  DEFAULT_TIMEOUT_MS,
+  HELLO_TIMEOUT_MS,
+};

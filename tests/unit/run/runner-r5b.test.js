@@ -12,8 +12,8 @@ const path = require('path');
 
 const { ResultStore } = require('../../../src/result/store');
 const { finalizeRun } = require('../../../src/cli');
-const { handleRun } = require('../../../src/run/handle');
 const { workspaceDir } = require('../../../src/workspace/layout');
+const { replay } = require('../../helpers/replay');
 const { makeFakeBridge, makeFakeClock, el } = require('../../helpers/fake-bridge');
 const { solidPng, quadrantPng, writePng } = require('../../helpers/png');
 
@@ -44,7 +44,7 @@ function prepared(sc) {
   return { scenario: sc, runId: RUN_ID, file, sha256 };
 }
 
-const run = (bridge, sc, extra = {}) => handleRun(
+const run = (bridge, sc, extra = {}) => replay(
   {
     bridge,
     resultStoreFactory: (args) => new ResultStore(args),

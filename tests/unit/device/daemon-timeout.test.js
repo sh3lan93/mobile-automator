@@ -43,6 +43,7 @@ describe('session-daemon per-call timeout (#149)', () => {
       projectRoot: root,
       idleMs: 0,
       createCall,
+      timeoutScale: 1,
       // Resolves immediately → the timeout always wins the race.
       scheduleTimeout: async () => {},
     });
@@ -62,6 +63,25 @@ describe('session-daemon per-call timeout (#149)', () => {
     // in_flight returned to 0 after the timeout reply went out.
     expect(await sessionClient.getSessionStatus(root, socketDeps())).toEqual({ running: true, reason: null, in_flight: 0, device: null });
 
+    await conn.close();
+    await daemon.stop();
+  });
+
+  // #387
+  test('the bound scales with the daemon', async () => {
+    const root = tmpRoot();
+    const { createCall } = hangingCreateCall();
+    const scheduled = [];
+    const daemon = await startDaemon({ socketDeps: socketDeps(),
+      projectRoot: root,
+      idleMs: 0,
+      createCall,
+      timeoutScale: 3,
+      scheduleTimeout: async (ms) => { scheduled.push(ms); },
+    });
+    const conn = await sessionClient.tryConnect(root, socketDeps());
+    await expect(conn.call('mobile_press_button', {})).rejects.toThrow(/within 75000ms/);
+    expect(scheduled).toEqual([75000]);
     await conn.close();
     await daemon.stop();
   });

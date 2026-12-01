@@ -7,6 +7,59 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.42.0]
+
+### 🔧 Changed
+
+- **A `mauto run` the device engine timed out on exits 2 (`timeout`), not 6
+  (`test_failed`)** ([#387](https://github.com/sh3lan93/mobile-automator/issues/387)).
+  A timeout is not a verdict about the app. It applies only when every failure in
+  the result is an engine call timeout; with any other failure the run stays
+  `test_failed`. The envelope keeps the same `data`, the result file is finalized
+  and the JUnit report is written. A step that timed out is now recorded `error`;
+  a timed-out assertion is still recorded `failed`, so read `error.kind`, not
+  `data.status`. A timeout while reading the device before the first step, which
+  was `internal` (exit 1), is `timeout` (exit 2) too: nothing ran, so it is an
+  ordinary device failure with the crash check and the failure screenshot, and
+  without the run's `data`. **This changes exit codes
+  CI may key on:**
+  - CI that fails on any non-zero exit: no change.
+  - CI that treats 6 as "the app is broken" and other codes as infrastructure: an
+    engine timeout moves from 6 to 2.
+  - CI that retries or alerts only on 6: it misses engine timeouts until it also
+    handles 2.
+  - Code that expects no `data` on exit 2: a run that timed out has `data`. A
+    failure to connect still has none.
+  - Result files: no schema change. The timed-out step, and the run, read `error`
+    instead of `failed`.
+  - JUnit: still one `<failure>` for the step; its type is `step_error`.
+  - `result finalize` on such a run: still exit 6.
+  - One-shot verbs (`mauto tap`, …) on a one-shot connection: still exit 2;
+    `error.kind` is `timeout` instead of `device`.
+  - Copies of `showcase-app/ci/replay.sh`: such a scenario is classed
+    `mauto_error` instead of `failed`, and is still re-run once.
+
+  Not changed: `optional` and `on_failure: skip` still skip, `retry_policy` still
+  retries, and a wait step that lapses or an engine that dies during a call is
+  still exit 6.
+
+### ✨ Added
+
+- **`MAUTO_TIMEOUT_SCALE` makes `mauto` wait longer on a slow host**
+  ([#387](https://github.com/sh3lan93/mobile-automator/issues/387)). A number from
+  1 to 10 that multiplies how long `mauto` waits for the device engine to start
+  and to answer. Absent or invalid means 1. A running session keeps the scale it
+  started with until `mauto session end`; `session status` reports `timeout_scale`
+  and `resolved_timeout_scale`. The showcase replay workflow sets it to 3 for iOS.
+
+### 🐛 Fixed
+
+- **A device call that times out reads the same on every connection**
+  ([#387](https://github.com/sh3lan93/mobile-automator/issues/387)). On a one-shot
+  connection it was a plain `device` error; it is now `error.kind: "timeout"` with
+  the "may have partially executed" hint, as through the session daemon. A timeout
+  while connecting names `MAUTO_TIMEOUT_SCALE` in its hint.
+
 ## [0.41.2]
 
 ### 🐛 Fixed

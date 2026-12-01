@@ -88,6 +88,61 @@ describe('session-daemon', () => {
     await daemon.stop();
   });
 
+  // #387: the scale a daemon runs at is recorded, so a later verb can wait for it.
+  test('records timeout_scale in the handle and passes it to createCall', async () => {
+    const root = tmpRoot();
+    let seen = null;
+    const daemon = await startDaemon({ socketDeps: socketDeps(),
+      projectRoot: root,
+      timeoutScale: 3,
+      idleMs: 0,
+      createCall: async (opts) => {
+        seen = opts;
+        return { call: async () => ({}), close: async () => {} };
+      },
+    });
+    expect(seen.timeoutScale).toBe(3);
+    expect(JSON.parse(fs.readFileSync(paths.handlePath(root), 'utf8')).timeout_scale).toBe(3);
+    await daemon.stop();
+  });
+
+  test('takes its scale from the environment by default', async () => {
+    const root = tmpRoot();
+    const saved = process.env.MAUTO_TIMEOUT_SCALE;
+    process.env.MAUTO_TIMEOUT_SCALE = '1.5';
+    try {
+      const { createCall } = makeFakeCreateCall();
+      const daemon = await startDaemon({ socketDeps: socketDeps(), projectRoot: root, idleMs: 0, createCall });
+      expect(JSON.parse(fs.readFileSync(paths.handlePath(root), 'utf8')).timeout_scale).toBe(1.5);
+      await daemon.stop();
+    } finally {
+      if (saved === undefined) delete process.env.MAUTO_TIMEOUT_SCALE;
+      else process.env.MAUTO_TIMEOUT_SCALE = saved;
+    }
+  });
+
+  // #387: a client reads the scale from the handle after it connects, so no
+  // client may connect before the handle exists. The daemon writes it in the
+  // turn it starts listening, before it can answer a hello. This polls the
+  // socket from before the start and looks for the handle at the first answer.
+  test('never answers a client before its handle exists', async () => {
+    const root = tmpRoot();
+    const { createCall } = makeFakeCreateCall();
+    const starting = startDaemon({ socketDeps: socketDeps(), projectRoot: root, timeoutScale: 3, idleMs: 0, createCall });
+    let settled = false;
+    starting.then(() => { settled = true; }, () => { settled = true; });
+    let conn = null;
+    while (!conn && !settled) {
+      conn = await sessionClient.tryConnect(root, socketDeps());
+      if (!conn) await new Promise((r) => setImmediate(r));
+    }
+    const handleExisted = fs.existsSync(paths.handlePath(root));
+    const daemon = await starting;
+    if (conn) await conn.close();
+    await daemon.stop();
+    expect(handleExisted).toBe(true);
+  });
+
   // #251: the engine is recorded in the handle exactly like the device pin, so
   // a verb resolving a different engine can tell the live daemon is stale.
   test('passes engine to createCall and records engine + engine_source in the handle', async () => {

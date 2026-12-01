@@ -11,7 +11,7 @@
 // passed down rather than kept on ctx, because only the runner knows the
 // scenario's assertions.
 
-const { runOne, RECORDED_STATUS } = require('./step');
+const { runOne, recordedStatus, isTimedOutOutcome } = require('./step');
 const { handlerFor } = require('./actions');
 
 const hasSubSteps = (step) => Array.isArray(step.sub_steps) && step.sub_steps.length > 0;
@@ -69,12 +69,14 @@ async function runNode(step, perform, ctx, afterStep) {
     for (const child of step.sub_steps) {
       const done = await runNode(child, handlerFor(child.action), ctx, afterStep);
       settle(child, done, ctx);
-      await afterStep(child.id);
+      // A sub-step the engine timed out on left a screen nobody established, so
+      // its assertions would only blame the app for it (#387).
+      if (!isTimedOutOutcome(done.outcome)) await afterStep(child.id);
       record.sub_steps_executed.push(entryOf(done.record));
       const { kind } = done.outcome;
       if (kind === 'failed' || kind === 'needs_agent') {
         node.outcome = done.outcome;
-        record.status = RECORDED_STATUS[kind];
+        record.status = recordedStatus(done.outcome);
         record.error_message = `sub-step ${child.id}: ${done.record.error_message}`;
         if (kind === 'needs_agent') record.needs_agent = true;
         ctx.state.setStatus(step.id, record.status);

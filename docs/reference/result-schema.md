@@ -74,7 +74,7 @@ When `mauto result finalize` is run without `--status`, the status is derived fr
 | An assertion with status `needs_agent`, or a step with `needs_agent: true` | `incomplete` |
 | Anything else, including no steps and no assertions | `passed` |
 
-Skipped steps count for nothing. A run that is already red stays red whatever an agent later decides about its pending assertions. `finalize` exits `6` for `failed` and `error`, and `7` for `incomplete`.
+Skipped steps count for nothing. A run that is already red stays red whatever an agent later decides about its pending assertions. `finalize` exits `6` for `failed` and `error`, and `7` for `incomplete`. `mauto run` exits `2` (`timeout`) instead of `6` when every failure in the file is an engine timeout of that run.
 
 ### executor Object
 
@@ -130,7 +130,7 @@ Each step execution object captures what happened during that test step:
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `step_id` | string | Yes | Step identifier. Snake_case string (e.g., "tap_login"). |
-| `status` | string | Yes | Step execution status: `"passed"`, `"failed"`, `"skipped"`, or `"error"` |
+| `status` | string | Yes | Step execution status: `"passed"`, `"failed"`, `"skipped"`, or `"error"`. `mauto run` records `"error"` for a step the device engine did not answer in time, or one it was on when the run aborted: neither is a verdict about the app |
 | `screenshot` | string \| null | No | Path to captured screenshot for this step (relative to results directory) |
 | `error_message` | string \| null | No | Error details if step failed |
 | `retried` | boolean | No | Whether this step was retried due to suspected flakiness (default: false) |

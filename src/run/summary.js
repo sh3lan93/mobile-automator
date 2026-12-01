@@ -1,7 +1,8 @@
 'use strict';
 
 // The `data` of every `mauto run` envelope (replay R6, #282) — exit 0, 6 and
-// 7, and the environment failure of a JUnit write — frozen: exactly
+// 7, the engine timeout of exit 2 (#387), and the environment failure of a
+// JUnit write — frozen: exactly
 // RUN_DATA_KEYS, in that order. A CI job parses it, so a key is never added,
 // dropped or renamed without a deliberate change here and in its test.
 // `measurements` deliberately stays out: it lives in the result file.

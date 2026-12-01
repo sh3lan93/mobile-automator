@@ -6,7 +6,6 @@ const { ok, fail } = require('../output/envelope');
 const { buildExecutor } = require('../result/executor');
 const { completeMetadata } = require('../result/metadata');
 const { incompleteEnvelope } = require('../result/pending-hint');
-const { PLATFORM_UNKNOWN } = require('../device/bridge');
 const { deviceMetadata } = require('../device/device-metadata');
 const { realClock } = require('./clock');
 const { runScenario } = require('./runner');
@@ -17,20 +16,21 @@ const { toJUnit } = require('../result/junit');
 const { atomicOutputWrite } = require('../util/atomic');
 const { typedFail } = require('../output/typed-fail');
 const { isTypedRefusal } = require('../output/typed-refusal');
+const { isTimeoutError } = require('../device/device-call');
+const { isFailingStep, isFailingAssertion } = require('../result/outcome');
 const configManager = require('../config/manager');
 
-// The record of the device the run drives, for the executor's platform and the
-// result's metadata (#389). Null only when the bridge itself says it cannot
-// report the platform (its PLATFORM_UNKNOWN failure) — the steps will fail on
-// their own if the device is truly gone — and the run's hints then say so. Any
-// other error propagates.
-async function deviceOf(bridge) {
-  try {
-    return await bridge.getDeviceInfo();
-  } catch (err) {
-    if (err && err.code === PLATFORM_UNKNOWN) return null;
-    throw err;
-  }
+// Whether every failure this run recorded is an engine call timeout (#387): the
+// engine stopped answering, so nothing was decided about the app.
+const allTimedOut = (failures) => failures.length > 0 && failures.every((f) => isTimeoutError(f.error));
+
+// Whether an earlier run under the same id left a failing entry in the store,
+// asked before this one records anything. Any such entry denies the timeout
+// outcome, even an `error`: the file cannot prove that one was a timeout, and a
+// timeout must never hide an app failure.
+function hasEarlierFailure(store) {
+  const { steps, assertions } = store.recorded();
+  return steps.some(isFailingStep) || assertions.some(isFailingAssertion);
 }
 
 // `mauto run` (replay PRD #271, slice R1 #278): replay a scenario in-process
@@ -38,12 +38,15 @@ async function deviceOf(bridge) {
 // same finalizeRun `mauto result finalize` uses — injected by src/cli.js,
 // which owns it, so this module never requires the CLI. No --status: the
 // store derives it from the recorded steps and assertions, and the exit code
-// is keyed on that derived status, as finalize's is. `prepared` is what
+// is keyed on that derived status, as finalize's is, but for a run the engine
+// timed out on (allTimedOut). `prepared` is what
 // prepareRun resolved before any device work — the loaded scenario, its file
 // and sha256, and the run id — plus the device id the CLI resolved (null when
-// mobile-mcp auto-selects). The result records them as its executor (#275).
+// mobile-mcp auto-selects) and the device's record (lookUpDevice; null when the
+// platform is unknown). The result records them as its executor (#275).
+// Every envelope it returns carries the run's frozen data (runData).
 // `cwd` is the directory a relative scenario path is resolved against.
-async function handleRun(
+async function replayAndFinalize(
   {
     bridge, resultStoreFactory, memoryStoreFactory, projectRoot, finalizeRun,
     cwd = process.cwd(), trace = NO_TRACE, clock = realClock,
@@ -53,7 +56,7 @@ async function handleRun(
     writeFile = atomicOutputWrite,
   },
   {
-    scenario, runId, file, sha256, deviceId = null, timeoutMs = null, updateReferences = false, junitPath = null,
+    scenario, runId, file, sha256, deviceId = null, device = null, timeoutMs = null, updateReferences = false, junitPath = null,
     appVersion, environment,
   }
 ) {
@@ -62,7 +65,6 @@ async function handleRun(
   // --timeout-ms as a cap on every per-step wait.
   const settings = runSettings(loadConfig(projectRoot), { timeoutMs });
   const store = resultStoreFactory({ runId, scenarioId, projectRoot });
-  const device = await deviceOf(bridge);
   const executor = buildExecutor({
     kind: 'runner',
     projectRoot,
@@ -83,6 +85,7 @@ async function handleRun(
     { runId, scenarioId, metadata, executor }
   );
 
+  const earlierFailure = hasEarlierFailure(store);
   let outcome;
   try {
     outcome = await runScenario({
@@ -116,7 +119,7 @@ async function handleRun(
     projectRoot,
     resultFile: finalized.file,
     failedStep: outcome.failedStep,
-    failures: outcome.failures,
+    failures: outcome.failures.map((f) => f.message),
   };
 
   // --junit: the report `mauto result export --format junit` would render for
@@ -162,11 +165,33 @@ async function handleRun(
       exitKind: 'incomplete',
     };
   }
-  const hint = [...hints, `See data.failures; the result is saved to ${resultPath}.`].join(' ');
+  const saved = `See data.failures; the result is saved to ${resultPath}.`;
+  // Exit 2, not 6: the engine did not answer, so the app was not judged.
+  if (allTimedOut(outcome.failures) && !earlierFailure) {
+    return {
+      envelope: fail(
+        'timeout',
+        `run ${runId} has no verdict: the device engine did not answer in time`,
+        [...hints, outcome.failures[0].error.hint, saved].filter(Boolean).join(' '),
+        data
+      ),
+      exitKind: 'timeout',
+    };
+  }
+  const hint = [...hints, saved].join(' ');
   return {
     envelope: fail('test_failed', `run ${runId} ${result.status}`, hint, data),
     exitKind: 'test_failed',
   };
+}
+
+// Every result handleRun returns is what a whole run came to, and says so: it is
+// not one device call that failed, even when its kind is `timeout` (#387). So the
+// CLI neither probes for a crash (which would add a key to the frozen data) nor
+// photographs the screen again (src/run/step.js already did), and the run trace
+// does not count it as a failed call.
+async function handleRun(deps, input) {
+  return { ...(await replayAndFinalize(deps, input)), runOutcome: true };
 }
 
 module.exports = { handleRun };

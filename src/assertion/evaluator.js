@@ -58,6 +58,10 @@ const MECHANICAL_TYPES = new Set([
 // these, so every other assertion costs no extra device call.
 const SCREEN_SIZE_TYPES = new Set(['element_fully_visible', 'screen_title']);
 
+// The mechanical types that compare against `ctx.previous`, the screen before the
+// step they follow. `mauto run` reads that screen only for these.
+const PREVIOUS_SCREEN_TYPES = new Set(['text_changed']);
+
 // A title sits in the top quarter of the screen.
 const TITLE_BAND = 0.25;
 
@@ -388,4 +392,4 @@ function evaluate(assertion = {}, ctx = {}) {
 // and `mauto assert` can never disagree about what a target string means
 // (#94). The real-device E2E harness had its own copy of that resolver until
 // replay R7 (#283); it now calls `mauto run`.
-module.exports = { MECHANICAL_TYPES, REFERENCE_SCREENSHOT_TYPES, SCREEN_SIZE_TYPES, evaluate, matches, findFirst, textOf, compare };
+module.exports = { MECHANICAL_TYPES, REFERENCE_SCREENSHOT_TYPES, SCREEN_SIZE_TYPES, PREVIOUS_SCREEN_TYPES, evaluate, matches, findFirst, textOf, compare };

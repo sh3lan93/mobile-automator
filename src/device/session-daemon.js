@@ -26,11 +26,12 @@ const net = require('net');
 const paths = require('./session-paths');
 const { FrameParser, answerHello } = require('./session-protocol');
 const { newSessionId } = require('./session-id');
-const { makeDeviceCall } = require('./device-call');
+const { makeDeviceCall, isTimeoutError } = require('./device-call');
 const { safeObserve: guardObserve } = require('../observe/recorder');
 const { FLUSH_INTERVAL_MS } = require('../observe/flush');
 const { pidIdentity, readPidFile } = require('./process-identity');
 const { DEFAULT_ENGINE } = require('./engine');
+const { resolveTimeoutScale, scaleMs } = require('./timeout-scale');
 const { ensureSessionDirs, listenOwnerOnly } = require('./session-dir');
 const { ensureSalt } = require('./session-salt');
 const { createWorkspaceFile } = require('../workspace/safe-fs');
@@ -45,7 +46,12 @@ const DEFAULT_IDLE_MS = 5 * 60 * 1000;
 // false-failure and prompt a retry → double-execution on the device). The
 // structural invariant CLIENT_TIMEOUT > DAEMON_CALL_TIMEOUT is pinned by
 // tests/unit/device/timeout-invariant.test.js.
+// Both sides scale together (#387), and the client waits by the larger of its
+// own scale and this daemon's (session-handle.js sessionTimeoutScale).
 const DAEMON_CALL_TIMEOUT_MS = 25000;
+
+// The effective bound, at a MAUTO_TIMEOUT_SCALE.
+const daemonCallTimeoutMs = (scale) => scaleMs(DAEMON_CALL_TIMEOUT_MS, scale);
 
 // Resolves after `ms` without keeping the process alive. Injectable so tests
 // can drive the timeout path without waiting 25s.
@@ -118,6 +124,10 @@ async function startDaemon({
   // tests that omit it run no real engine at all.
   engine = DEFAULT_ENGINE,
   engineSource = null,
+  // The scale this daemon's bounds run at, for its whole life (#387). Read once,
+  // here, so the bound it applies and the scale its handle records are one
+  // value.
+  timeoutScale = resolveTimeoutScale(),
   idleMs = DEFAULT_IDLE_MS,
   createCall = defaultCreateCall,
   onUndeliverable = null,
@@ -307,7 +317,7 @@ async function startDaemon({
   try {
     // projectRoot lets the engine run from the root with root-relative paths in
     // its argv and MOBILECLI_PATH, so `ps` never shows the project path (#236).
-    ({ call, close } = await createCall({ device, engine, projectRoot, onEngineExit }));
+    ({ call, close } = await createCall({ device, engine, projectRoot, timeoutScale, onEngineExit }));
   } catch (err) {
     // #156's core symptom: mobile-mcp never came up, and until now the only
     // trace was a 15s readiness timeout in the spawning verb.
@@ -348,7 +358,7 @@ async function startDaemon({
   const invoke = makeDeviceCall(call, {
     scheduleTimeout,
     observe: safeObserve,
-    timeoutMs: DAEMON_CALL_TIMEOUT_MS,
+    timeoutMs: daemonCallTimeoutMs(timeoutScale),
     nextCallId: () => (callSeq += 1),
   });
 
@@ -681,7 +691,7 @@ async function startDaemon({
             // engine-invented kind that exitCodeFor does not enumerate (turning
             // a device failure's exit 2 into exit 1) and would emit "kind":null
             // for a falsy rejection. daemon-timeout.test.js pins both.
-            const timedOut = Boolean(err && err.kind === 'timeout');
+            const timedOut = isTimeoutError(err);
             await reply({
               id: req.id,
               ok: false,
@@ -771,6 +781,10 @@ async function startDaemon({
     device: device || null,
     engine,
     engine_source: engineSource,
+    // What a client waits by (session-handle.js sessionTimeoutScale). Nothing
+    // may be awaited between listen() and this write: a client that connected
+    // in that gap would find no scale and give up before this daemon does.
+    timeout_scale: timeoutScale,
     socket: socketPath,
     started_at: new Date().toISOString(),
     idle_ms: idleMs,
@@ -821,5 +835,6 @@ module.exports = {
   startDaemon,
   cleanStale,
   DAEMON_CALL_TIMEOUT_MS,
+  daemonCallTimeoutMs,
   DEFAULT_IDLE_MS,
 };

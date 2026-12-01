@@ -9,7 +9,7 @@ jest.mock('../../../src/device/session-salt', () => ({
   readSalt: () => 'a'.repeat(64),
 }));
 
-const { spawnDaemon, DAEMON_BIN } = require('../../../src/device/session-spawn');
+const { spawnDaemon, scaledReadyTimeoutMs, DAEMON_BIN } = require('../../../src/device/session-spawn');
 const { IGNORED } = require('../../../src/device/session-log');
 const paths = require('../../../src/device/session-paths');
 
@@ -126,6 +126,52 @@ describe('session-spawn', () => {
       readyTimeoutMs: 30,
     });
     expect(ok).toBe(false);
+  });
+
+  // #387: the window and the bounds inside the child are one scale.
+  test.each([
+    [{ timeoutScale: 3 }, scaledReadyTimeoutMs(3), '3'],
+    [{ timeoutScale: 1 }, scaledReadyTimeoutMs(1), '1'],
+  ])('%p: the readiness window scales and the daemon gets the same scale', async (opts, windowMs, inherited) => {
+    const log = fakeLog();
+    let env = null;
+    let now = 0;
+    const clock = jest.spyOn(Date, 'now').mockImplementation(() => now);
+    try {
+      const polledAt = [];
+      await spawnDaemon({
+        projectRoot: '/proj',
+        ...opts,
+        spawn: (cmd, args, o) => { env = o.env; return { ...fakeChild(), exitCode: null, signalCode: null }; },
+        openLog: () => log,
+        isAlive: async () => { polledAt.push(now); now += 1000; return false; },
+        terminate: async () => 'dead',
+        pollMs: 1,
+      });
+      expect(polledAt[polledAt.length - 1]).toBe(windowMs - 1000);
+    } finally {
+      clock.mockRestore();
+    }
+    expect(env.MAUTO_TIMEOUT_SCALE).toBe(inherited);
+    expect(log.writes.join('')).toContain(`not ready after ${windowMs}ms`);
+  });
+
+  test('the scale comes from the environment, and the daemon inherits it', async () => {
+    const saved = process.env.MAUTO_TIMEOUT_SCALE;
+    process.env.MAUTO_TIMEOUT_SCALE = '2.5';
+    try {
+      let env = null;
+      await spawnDaemon({
+        projectRoot: '/proj',
+        spawn: (cmd, args, o) => { env = o.env; return fakeChild(); },
+        isAlive: async () => true,
+        pollMs: 1,
+      });
+      expect(env.MAUTO_TIMEOUT_SCALE).toBe('2.5');
+    } finally {
+      if (saved === undefined) delete process.env.MAUTO_TIMEOUT_SCALE;
+      else process.env.MAUTO_TIMEOUT_SCALE = saved;
+    }
   });
 
   test('omits device env when no device pinned', async () => {

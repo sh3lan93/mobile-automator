@@ -6,6 +6,7 @@ const path = require('path');
 const {
   MECHANICAL_TYPES,
   SCREEN_SIZE_TYPES,
+  PREVIOUS_SCREEN_TYPES,
   evaluate,
 } = require('../../../src/assertion/evaluator');
 const { normalize, parseElements } = require('../../../src/device/element-model');
@@ -48,6 +49,11 @@ describe('MECHANICAL_TYPES', () => {
     expect(MECHANICAL_TYPES.has('alert_present')).toBe(false);
     expect(MECHANICAL_TYPES.has('alert_text')).toBe(false);
     expect(MECHANICAL_TYPES.has('color_style')).toBe(false);
+  });
+
+  test('PREVIOUS_SCREEN_TYPES are the mechanical types that compare against the screen before', () => {
+    expect([...PREVIOUS_SCREEN_TYPES]).toEqual(['text_changed']);
+    for (const t of PREVIOUS_SCREEN_TYPES) expect(MECHANICAL_TYPES.has(t)).toBe(true);
   });
 
   test('SCREEN_SIZE_TYPES are the mechanical types that need the screen size', () => {

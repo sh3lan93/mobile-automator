@@ -61,7 +61,7 @@ async function exec(sc, bridge, extra = {}) {
   // The run status is not the runner's to decide: finalize derives it from
   // the records (deriveRunStatus), exactly as finalizeRun does for `mauto run`.
   const finalized = store.finalize();
-  return { outcome: r, ...r, file, finalized, traced, store };
+  return { outcome: r, ...r, failures: r.failures.map((f) => f.message), file, finalized, traced, store };
 }
 
 describe('runScenario', () => {

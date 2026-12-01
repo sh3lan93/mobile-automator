@@ -100,8 +100,8 @@ Use the emulator's id from `mauto devices`, for example `Pixel_9_Pro` (an emulat
 
 No agent is involved: `mauto run` replays the scenario by itself and prints one JSON envelope. In it:
 
-- `data.status` is `passed`, `failed` or `incomplete`.
-- The exit code is 0 when the run passed, 6 when a check failed (`test_failed`), and 7 when the run is incomplete because a step needed an agent. The shipped scenarios never need one.
+- `data.status` is `passed`, `failed`, `error` or `incomplete`.
+- The exit code is 0 when the run passed, 6 when a check failed (`test_failed`), and 7 when the run is incomplete because a step needed an agent. The shipped scenarios never need one. It is 2 (`timeout`) when the device engine did not answer in time and nothing else failed: not a verdict, so run the scenario again.
 - `data.result_path` is the result file, under `.mobile-automator/results/`.
 - On a failing step the runner saves a screenshot of the screen as `step_<id>_failure.png` under `.mobile-automator/screenshots/<scenario_id>/<run_id>/`, and `data.failed_step` and `data.failures` say what broke.
 
@@ -168,9 +168,9 @@ To use it for your own app:
 | `failed` | 6 | The app or the scenario is broken |
 | `outage` | 6, and `REPLAY_PROBE` failed | A service the app depends on is down |
 | `needs_agent` | 7 | A step or assertion needs an agent |
-| `mauto_error` | any other | mauto, the engine or the device failed |
+| `mauto_error` | any other | mauto, the engine or the device failed; an engine timeout (exit 2) is here |
 
-Any exit code but 0 and 7 is run once more; set `REPLAY_RETRIES: '0'` to turn that off. The results are a table in the run's summary, and the JUnit reports, logs and failure screenshots are uploaded as artifacts.
+Any exit code but 0 and 7 is run once more; set `REPLAY_RETRIES: '0'` to turn that off. The iOS replay also sets `MAUTO_TIMEOUT_SCALE: '3'`, so mauto waits longer on a slow hosted runner before it reports a timeout. The results are a table in the run's summary, and the JUnit reports, logs and failure screenshots are uploaded as artifacts.
 
 ### When something gets stuck
 

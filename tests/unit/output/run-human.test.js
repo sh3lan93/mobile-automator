@@ -57,6 +57,26 @@ test('a failed run: the error line first, then the failed step, failures, junit 
   ].join('\n'));
 });
 
+test('a run the engine timed out on never says the app failed (#387)', () => {
+  const envelope = fail('timeout', 'run run_20261115_120000 has no verdict: the device engine did not answer in time', 'See data.failures.', data({
+    status: 'failed',
+    steps: { total: 2, passed: 1, failed: 0, error: 1, skipped: 0, needs_agent: 0 },
+    failed_step: 'tap_more',
+    failures: ['step tap_more (tap): no answer'],
+  }));
+  expect(renderRunHuman(envelope)).toBe([
+    'error [timeout]: run run_20261115_120000 has no verdict: the device engine did not answer in time',
+    'run run_20261115_120000 (demo): no verdict in 12.4s (recorded as failed)',
+    'steps: 2 total, 1 passed, 0 failed, 1 error, 0 skipped, 0 needs agent',
+    'assertions: 1 total, 1 passed, 0 failed, 0 needs agent',
+    'stopped at step: tap_more',
+    'engine timeouts:',
+    '  - step tap_more (tap): no answer',
+    'result: .mobile-automator/results/run_20261115_120000.json',
+    'hint: See data.failures.',
+  ].join('\n'));
+});
+
 test('an incomplete run lists what is pending', () => {
   const envelope = fail('incomplete', 'run run_20261115_120000 incomplete: 2 assertion(s) need agent judgment', 'do this\nthen that', data({
     status: 'incomplete',

@@ -15,10 +15,14 @@ const sessionLog = require('./session-log');
 const paths = require('./session-paths');
 const sessionSalt = require('./session-salt');
 const reaper = require('./process-reaper');
+const { TIMEOUT_SCALE_ENV, resolveTimeoutScale, scaleMs } = require('./timeout-scale');
 
 const DAEMON_BIN = path.join(__dirname, '..', '..', 'bin', 'mauto-session-daemon.js');
 const DEFAULT_READY_TIMEOUT_MS = 15000;
 const DEFAULT_POLL_MS = 100;
+
+// The effective readiness window, at a MAUTO_TIMEOUT_SCALE.
+const scaledReadyTimeoutMs = (scale) => scaleMs(DEFAULT_READY_TIMEOUT_MS, scale);
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -35,7 +39,8 @@ async function spawnDaemon({
   engine = null,
   engineSource = null,
   spawn = childProcess.spawn,
-  readyTimeoutMs = DEFAULT_READY_TIMEOUT_MS,
+  timeoutScale = resolveTimeoutScale(),
+  readyTimeoutMs = scaledReadyTimeoutMs(timeoutScale),
   pollMs = DEFAULT_POLL_MS,
   isAlive = sessionClient.isAlive,
   openLog = sessionLog.openDaemonLog,
@@ -57,6 +62,9 @@ async function spawnDaemon({
   delete env.MAUTO_SESSION_ENGINE;
   delete env.MAUTO_SESSION_ENGINE_SOURCE;
   if (engine) env.MAUTO_SESSION_ENGINE = engine;
+  // The child gets the scale this window was derived from (#387): a daemon at a
+  // larger one would be killed while its own connect bound is still running.
+  env[TIMEOUT_SCALE_ENV] = String(timeoutScale);
   if (engine && engineSource) env.MAUTO_SESSION_ENGINE_SOURCE = engineSource;
 
   // Must precede the spawn: the fd has to exist before the child can inherit it.
@@ -100,7 +108,7 @@ async function spawnDaemon({
     // A spawn that fails to exec (EMFILE, EACCES, ENOENT on the bin) emits an
     // 'error' event instead of throwing. Without a listener that error would
     // crash the one-shot verb process; with it we bail out of the readiness
-    // poll immediately instead of waiting out the full 15s window for a child
+    // poll immediately instead of waiting out the full window for a child
     // that can never come up. No 'exit' short-circuit here: a loser exiting
     // ELOCKED is expected, and the winner may still come up within the window.
     //
@@ -146,4 +154,4 @@ async function spawnDaemon({
   }
 }
 
-module.exports = { spawnDaemon, DAEMON_BIN, DEFAULT_READY_TIMEOUT_MS };
+module.exports = { spawnDaemon, scaledReadyTimeoutMs, DAEMON_BIN, DEFAULT_READY_TIMEOUT_MS };

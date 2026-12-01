@@ -11,7 +11,7 @@ const path = require('path');
 
 const { ResultStore } = require('../../../src/result/store');
 const { finalizeRun } = require('../../../src/cli');
-const { handleRun } = require('../../../src/run/handle');
+const { replay } = require('../../helpers/replay');
 const { makeFakeBridge, makeFakeClock, el } = require('../../helpers/fake-bridge');
 
 const RUN_ID = 'run_20261111_110000';
@@ -57,10 +57,19 @@ const resultFile = () => JSON.parse(fs.readFileSync(path.join(root, '.mobile-aut
 
 test('a passing run is finalized once and reported ok', async () => {
   const d = deps((args) => new ResultStore(args));
-  const r = await handleRun(d, prepared(scenario));
+  const r = await replay(d, prepared(scenario));
   expect(r.exitKind).toBe('ok');
   expect(d.finalizeRun).toHaveBeenCalledTimes(1);
   expect(resultFile().status).toBe('passed');
+});
+
+test.each([
+  ['ok', scenario, {}],
+  ['test_failed', { ...scenario, steps: [{ ...scenario.steps[0], target: 'Nope' }] }, {}],
+  ['environment', scenario, { junitPath: 'r.xml' }],
+])('every result says it is a run outcome: %s (#387)', async (kind, sc, input) => {
+  const d = { ...deps((args) => new ResultStore(args)), writeFile: () => { throw new Error('disk full'); } };
+  expect(await replay(d, { ...prepared(sc), ...input })).toMatchObject({ exitKind: kind, runOutcome: true });
 });
 
 test('a store whose addAssertion throws: the run is still finalized, and the original error propagates', async () => {
@@ -70,7 +79,7 @@ test('a store whose addAssertion throws: the run is still finalized, and the ori
     store.addAssertion = () => { throw boom; };
     return store;
   });
-  await expect(handleRun(d, prepared(scenario))).rejects.toBe(boom);
+  await expect(replay(d, prepared(scenario))).rejects.toBe(boom);
   expect(d.finalizeRun).toHaveBeenCalledTimes(1);
   const file = resultFile();
   expect(file).not.toHaveProperty('_in_progress');
@@ -90,7 +99,7 @@ test('a finalize that also throws does not mask the original error', async () =>
     },
     jest.fn(() => { throw new Error('finalize broke too'); })
   );
-  await expect(handleRun(d, prepared(scenario))).rejects.toBe(boom);
+  await expect(replay(d, prepared(scenario))).rejects.toBe(boom);
   expect(d.finalizeRun).toHaveBeenCalledTimes(1);
 });
 
@@ -106,7 +115,7 @@ describe('provenance and the incomplete run (#275)', () => {
   test('the executor is the runner, with the device, the platform and the scenario path + sha256', async () => {
     const d = deps((args) => new ResultStore(args));
     const p = prepared(scenario);
-    const r = await handleRun(d, p);
+    const r = await replay(d, p);
     expect(r.exitKind).toBe('ok');
     expect(r.envelope.data.pending).toEqual([]);
     expect(r.envelope.data.executor).toMatchObject({
@@ -122,7 +131,7 @@ describe('provenance and the incomplete run (#275)', () => {
   test('a scenario outside the project root is recorded by its absolute path', async () => {
     const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-handle-outside-'));
     try {
-      const r = await handleRun(deps((args) => new ResultStore(args)), prepared(scenario, 'x.json', outside));
+      const r = await replay(deps((args) => new ResultStore(args)), prepared(scenario, 'x.json', outside));
       expect(r.envelope.data.executor.scenario_path).toBe(path.join(outside, 'x.json'));
     } finally {
       fs.rmSync(outside, { recursive: true, force: true });
@@ -133,7 +142,7 @@ describe('provenance and the incomplete run (#275)', () => {
     const sub = path.join(root, 'sub');
     fs.mkdirSync(sub);
     const p = prepared(scenario);
-    const r = await handleRun({ ...deps((args) => new ResultStore(args)), cwd: sub }, { ...p, file: path.join('..', 'demo.json') });
+    const r = await replay({ ...deps((args) => new ResultStore(args)), cwd: sub }, { ...p, file: path.join('..', 'demo.json') });
     expect(r.envelope.data.executor.scenario_path).toBe('demo.json');
   });
 
@@ -141,7 +150,7 @@ describe('provenance and the incomplete run (#275)', () => {
     const d = deps((args) => new ResultStore(args));
     const unknown = Object.assign(new Error('Cannot determine the platform of device "x".'), { code: 'platform_unknown' });
     d.bridge = makeFakeBridge({ elements: [[el('More')]], methods: { getDeviceInfo: () => { throw unknown; } } });
-    const r = await handleRun(d, prepared(scenario));
+    const r = await replay(d, prepared(scenario));
     expect(r.exitKind).toBe('ok');
     expect(r.envelope.data.executor.platform).toBeNull();
     expect(r.envelope.hint).toContain('platform unknown: the bridge could not report it');
@@ -151,12 +160,12 @@ describe('provenance and the incomplete run (#275)', () => {
   test('any other device-lookup failure propagates instead of becoming a null platform', async () => {
     const d = deps((args) => new ResultStore(args));
     d.bridge = makeFakeBridge({ elements: [[el('More')]], methods: { getDeviceInfo: () => { throw new Error('no device'); } } });
-    await expect(handleRun(d, prepared(scenario))).rejects.toThrow('no device');
+    await expect(replay(d, prepared(scenario))).rejects.toThrow('no device');
   });
 
   test('a Tier-2 assertion nobody judged: incomplete (exit kind), data.pending, and the commands that complete it', async () => {
     const d = deps((args) => new ResultStore(args));
-    const r = await handleRun(d, prepared(tier2));
+    const r = await replay(d, prepared(tier2));
     expect(r.exitKind).toBe('incomplete');
     expect(r.envelope.ok).toBe(false);
     expect(r.envelope.error).toMatchObject({ kind: 'incomplete', message: `run ${RUN_ID} incomplete: 1 assertion(s) need agent judgment` });
@@ -173,7 +182,7 @@ describe('provenance and the incomplete run (#275)', () => {
   test('a step that needs an agent: incomplete (exit kind), and the hint says what to do by hand', async () => {
     const d = deps((args) => new ResultStore(args));
     const needsHand = { ...scenario, steps: [{ id: 'wifi_off', action: 'disable_wifi', description: 'd' }], assertions: [] };
-    const r = await handleRun(d, prepared(needsHand));
+    const r = await replay(d, prepared(needsHand));
     expect(r.exitKind).toBe('incomplete');
     expect(r.envelope.error).toMatchObject({ kind: 'incomplete', message: `run ${RUN_ID} incomplete` });
     expect(r.envelope.data).toMatchObject({ status: 'incomplete', failed_step: null, failures: [], pending: [] });
@@ -200,7 +209,7 @@ describe('provenance and the incomplete run (#275)', () => {
       assertions: [],
     };
     d.bridge = makeFakeBridge({ elements: [[el('More')]] });
-    const r = await handleRun(d, prepared(nested));
+    const r = await replay(d, prepared(nested));
     expect(r.exitKind).toBe('incomplete');
     expect(r.envelope.hint).toContain('Pending step offline: sub-step wifi_off: disable_wifi cannot be run by mauto');
     expect(r.envelope.hint).toContain(
@@ -231,7 +240,7 @@ describe('provenance and the incomplete run (#275)', () => {
         tier2.assertions[1],
       ],
     };
-    const r = await handleRun(d, prepared(failing));
+    const r = await replay(d, prepared(failing));
     expect(r.exitKind).toBe('test_failed');
     expect(r.envelope.data.status).toBe('failed');
     expect(r.envelope.data.pending).toEqual([{ assertion_id: 'looks', step_id: 'tap_more', type: 'visual_state' }]);
@@ -259,7 +268,7 @@ describe('result metadata (#389)', () => {
     ['failed', fails, 'test_failed'],
     ['incomplete', pends, 'incomplete'],
   ])('a %s run records the device and the flags, in a schema-valid file', async (_label, sc, exitKind) => {
-    const r = await handleRun(deps(fileStore), { ...prepared(sc), ...flags });
+    const r = await replay(deps(fileStore), { ...prepared(sc), ...flags });
     expect(r.exitKind).toBe(exitKind);
     expect(resultFile().metadata).toEqual(filled);
     expect(validate(resultFile())).toBe(true);
@@ -271,7 +280,7 @@ describe('result metadata (#389)', () => {
       store.addAssertion = () => { throw new Error('disk full'); };
       return store;
     });
-    await expect(handleRun(d, { ...prepared(scenario), ...flags })).rejects.toThrow('disk full');
+    await expect(replay(d, { ...prepared(scenario), ...flags })).rejects.toThrow('disk full');
     expect(resultFile().metadata).toEqual(filled);
   });
 
@@ -279,7 +288,7 @@ describe('result metadata (#389)', () => {
   test('the runner supplies every metadata field, and has a source for each', async () => {
     const { METADATA_FIELDS } = require('../../../src/result/metadata');
     const d = deps(fileStore);
-    await handleRun(d, { ...prepared(scenario), ...flags });
+    await replay(d, { ...prepared(scenario), ...flags });
     const { metadata } = d.finalizeRun.mock.calls[0][1];
     expect(Object.keys(metadata)).toEqual([...METADATA_FIELDS]);
     expect(METADATA_FIELDS.filter((field) => metadata[field] === 'unknown')).toEqual([]);
@@ -287,21 +296,21 @@ describe('result metadata (#389)', () => {
 
   test('an iOS device records its model and OS version', async () => {
     const d = { ...deps(fileStore), bridge: makeFakeBridge({ elements: [[el('More')]], platform: 'ios' }) };
-    const r = await handleRun(d, prepared(scenario));
+    const r = await replay(d, prepared(scenario));
     expect(r.envelope.data.executor.platform).toBe('ios');
     expect(resultFile().metadata).toMatchObject({ device_model: 'iPhone 15', api_level: '17.0' });
   });
 
   test('the platform and the metadata come from one device lookup', async () => {
     const d = deps(fileStore);
-    await handleRun(d, prepared(scenario));
+    await replay(d, prepared(scenario));
     expect(d.bridge.of('getDeviceInfo')).toHaveLength(1);
     expect(d.bridge.of('getPlatform')).toHaveLength(0);
   });
 
   test('omitted flags are unknown, never the scenario\'s design-time metadata', async () => {
     const d = deps(fileStore);
-    await handleRun(d, prepared({ ...scenario, metadata: { app_version: '9.9', environment: 'design' } }));
+    await replay(d, prepared({ ...scenario, metadata: { app_version: '9.9', environment: 'design' } }));
     expect(d.finalizeRun.mock.calls[0][1].metadata).toEqual({
       app_version: 'unknown', device_model: 'Pixel 9 Pro', api_level: '36', environment: 'unknown',
     });
@@ -309,10 +318,10 @@ describe('result metadata (#389)', () => {
   });
 
   test('a reused run id: metadata is all the latest run\'s, the executor and earlier steps stay the first run\'s', async () => {
-    await handleRun(deps(fileStore), { ...prepared(scenario), ...flags });
+    await replay(deps(fileStore), { ...prepared(scenario), ...flags });
     const { executor, steps_executed: steps } = resultFile();
     const d = { ...deps(fileStore), bridge: makeFakeBridge({ elements: [[el('More')]], platform: 'ios' }) };
-    await handleRun(d, { ...prepared(scenario), deviceId: 'sim-1', appVersion: '2.0' });
+    await replay(d, { ...prepared(scenario), deviceId: 'sim-1', appVersion: '2.0' });
     const file = resultFile();
     expect(file.metadata).toEqual({
       app_version: '2.0', device_model: 'iPhone 15', api_level: '17.0', environment: 'unknown', timestamp: expect.any(String),
@@ -323,17 +332,17 @@ describe('result metadata (#389)', () => {
   });
 
   test('a reused run id on an unknown device clears the first run\'s device and flags', async () => {
-    await handleRun(deps(fileStore), { ...prepared(scenario), ...flags });
+    await replay(deps(fileStore), { ...prepared(scenario), ...flags });
     const unknown = Object.assign(new Error('x'), { code: 'platform_unknown' });
     const d = { ...deps(fileStore), bridge: makeFakeBridge({ elements: [[el('More')]], methods: { getDeviceInfo: () => { throw unknown; } } }) };
-    await handleRun(d, { ...prepared(scenario), appVersion: '' });
+    await replay(d, { ...prepared(scenario), appVersion: '' });
     expect(resultFile().metadata).toMatchObject({
       app_version: 'unknown', device_model: 'unknown', api_level: 'unknown', environment: 'unknown',
     });
   });
 
   test('the JUnit report carries it as properties', async () => {
-    await handleRun(deps(fileStore), { ...prepared(scenario), ...flags });
+    await replay(deps(fileStore), { ...prepared(scenario), ...flags });
     const { xml } = toJUnit([resultFile()]);
     for (const [name, value] of [['app_version', '1.2.3'], ['device_model', 'Pixel 9 Pro'], ['api_level', '36'], ['environment', 'staging']]) {
       expect(xml).toContain(`<property name="metadata.${name}" value="${value}"/>`);
@@ -352,7 +361,7 @@ describe('result metadata (#389)', () => {
     ));
     const real = new DeviceBridge({ call: async () => listing, device });
     const d = { ...deps(fileStore), bridge: makeFakeBridge({ elements: [[el('More')]], methods: { getDeviceInfo: () => real.getDeviceInfo() } }) };
-    await handleRun(d, prepared(scenario));
+    await replay(d, prepared(scenario));
     expect(resultFile().metadata).toMatchObject({ device_model: model, api_level: level });
   });
 });
@@ -364,7 +373,7 @@ describe('the frozen data shape (#282)', () => {
   ];
 
   test('a passed run carries exactly the frozen keys, with counts from the result file', async () => {
-    const r = await handleRun(deps((args) => new ResultStore(args)), prepared(scenario));
+    const r = await replay(deps((args) => new ResultStore(args)), prepared(scenario));
     expect(r.exitKind).toBe('ok');
     expect(Object.keys(r.envelope.data)).toEqual(KEYS);
     expect(r.envelope.data).not.toHaveProperty('measurements');
@@ -376,7 +385,7 @@ describe('the frozen data shape (#282)', () => {
 
   test('a failed run carries exactly the frozen keys', async () => {
     const failing = { ...scenario, steps: [{ id: 'tap_x', action: 'tap', description: 'd', target: 'Nope' }], assertions: [] };
-    const r = await handleRun(deps((args) => new ResultStore(args)), prepared(failing));
+    const r = await replay(deps((args) => new ResultStore(args)), prepared(failing));
     expect(r.exitKind).toBe('test_failed');
     expect(Object.keys(r.envelope.data)).toEqual(KEYS);
     expect(r.envelope.data.steps).toMatchObject({ total: 1, failed: 1 });
@@ -385,7 +394,7 @@ describe('the frozen data shape (#282)', () => {
 
   test('an incomplete run carries exactly the frozen keys; a needs_agent step counts once', async () => {
     const needsHand = { ...scenario, steps: [{ id: 'wifi_off', action: 'disable_wifi', description: 'd' }], assertions: [] };
-    const r = await handleRun(deps((args) => new ResultStore(args)), prepared(needsHand));
+    const r = await replay(deps((args) => new ResultStore(args)), prepared(needsHand));
     expect(r.exitKind).toBe('incomplete');
     expect(Object.keys(r.envelope.data)).toEqual(KEYS);
     expect(r.envelope.data.steps).toEqual({ total: 1, passed: 0, failed: 0, error: 0, skipped: 0, needs_agent: 1 });
@@ -401,7 +410,7 @@ describe('--junit (#282)', () => {
     ['failed', failing, 'test_failed'],
   ])('a %s run writes the report mauto result export would render, and names it', async (_label, sc, exitKind) => {
     const junitPath = path.join(root, 'report.xml');
-    const r = await handleRun(deps((args) => new ResultStore(args)), { ...prepared(sc), junitPath });
+    const r = await replay(deps((args) => new ResultStore(args)), { ...prepared(sc), junitPath });
     expect(r.exitKind).toBe(exitKind);
     expect(r.envelope.data.junit_path).toBe(junitPath);
     expect(fs.readFileSync(junitPath, 'utf8')).toBe(toJUnit([resultFile()]).xml);
@@ -415,7 +424,7 @@ describe('--junit (#282)', () => {
     // The parent turns into a file after prepareRun checked it.
     fs.writeFileSync(path.join(elsewhere, 'gone'), 'x');
     const d = deps((args) => new ResultStore(args));
-    const r = await handleRun(d, { ...prepared(scenario), junitPath });
+    const r = await replay(d, { ...prepared(scenario), junitPath });
     expect(r.exitKind).toBe('environment');
     expect(r.envelope.ok).toBe(false);
     expect(r.envelope.error.message).toMatch(new RegExp(`^could not write the JUnit report to ${junitPath.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}: `));
@@ -428,7 +437,7 @@ describe('--junit (#282)', () => {
 
   test('the writer is injectable; its failure overrides a test_failed exit too', async () => {
     const d = { ...deps((args) => new ResultStore(args)), writeFile: () => { throw new Error('EACCES'); } };
-    const r = await handleRun(d, { ...prepared(failing), junitPath: path.join(root, 'r.xml') });
+    const r = await replay(d, { ...prepared(failing), junitPath: path.join(root, 'r.xml') });
     expect(r.exitKind).toBe('environment');
     expect(r.envelope.error.message).toBe(`could not write the JUnit report to ${path.join(root, 'r.xml')}: EACCES`);
     expect(r.envelope.data.status).toBe('failed');
@@ -437,7 +446,7 @@ describe('--junit (#282)', () => {
   test('the writer is called with the project root, the path and the report', async () => {
     const writeFile = jest.fn();
     const junitPath = path.join(root, 'r.xml');
-    await handleRun({ ...deps((args) => new ResultStore(args)), writeFile }, { ...prepared(scenario), junitPath });
+    await replay({ ...deps((args) => new ResultStore(args)), writeFile }, { ...prepared(scenario), junitPath });
     expect(writeFile).toHaveBeenCalledTimes(1);
     expect(writeFile).toHaveBeenCalledWith(root, junitPath, toJUnit([resultFile()]).xml);
   });
@@ -462,7 +471,7 @@ describe('--junit (#282)', () => {
       const junitPath = path.join(ws, 'reports', 'r.xml');
       const d = deps((args) => new ResultStore(args));
 
-      const r = await handleRun(d, { ...prepared(scenario), junitPath });
+      const r = await replay(d, { ...prepared(scenario), junitPath });
 
       expect(r.exitKind).toBe('environment');
       expect(r.envelope.ok).toBe(false);
@@ -482,7 +491,7 @@ describe('--junit (#282)', () => {
 
     test('a clean workspace path is written', async () => {
       const junitPath = path.join(root, '.mobile-automator', 'reports', 'r.xml');
-      const r = await handleRun(deps((args) => new ResultStore(args)), { ...prepared(scenario), junitPath });
+      const r = await replay(deps((args) => new ResultStore(args)), { ...prepared(scenario), junitPath });
       expect(r.exitKind).toBe('ok');
       expect(r.envelope.data.junit_path).toBe(junitPath);
       expect(fs.readFileSync(junitPath, 'utf8')).toBe(toJUnit([resultFile()]).xml);

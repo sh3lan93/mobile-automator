@@ -530,9 +530,10 @@ The recipe assumes the `.mobile-automator/` workspace (`config.json` and `scenar
 | `0` | `passed`: every step ran and every assertion passed | Job passes |
 | `6` | `test_failed`: a step or an assertion failed; the app under test is the problem | Job fails |
 | `7` | `incomplete`: nothing failed, but an assertion still needs an agent's verdict, or a `screenshot_match` has no baseline yet | Job fails; there is no agent in CI to finish the run, so `7` is not a pass |
+| `2` | `timeout`: the device engine did not answer in time and nothing else failed. Not a verdict about your app. (`2` is also `device`: no device could be driven) | Job fails; run the scenario again, or on a slow runner set [`MAUTO_TIMEOUT_SCALE`](reference/cli-verbs.md#slow-hosts) |
 | anything else | A tool, device, input or environment error, not a verdict about your app (see [error kinds and exit codes](reference/cli-verbs.md#error-kinds-and-exit-codes)) | Job fails |
 
-No separate status parsing is needed: the result file and the JUnit report are written for exit `0`, `6` and `7` alike, and the JSON envelope on stdout carries the same summary (`data.status`, `data.failures`, `data.pending`).
+No separate status parsing is needed: the result file and the JUnit report are written for exit `0`, `6` and `7` alike, and for an engine timeout (`2`) once the first step started. The JSON envelope on stdout carries the same summary (`data.status`, `data.failures`, `data.pending`). After a timeout `data.status` reads `error` or `failed`, so tell it apart by the exit code or `error.kind`.
 
 **Keeping a CI scenario deterministic:** a scenario whose assertions are all [mechanical types](reference/assertions.md#mechanical-vs-agent-judged-assertions) never ends `incomplete`. Agent-judged types (for example `visual_state` or `toast_visible`) are left `needs_agent`, which ends the run `incomplete`; keep them out of CI scenarios, or run those scenarios through your agent instead. `screenshot_match` is deterministic once its baseline exists: record it locally with `mauto run <scenario> --update-references` when the screen is known to be correct, and commit the images under `.mobile-automator/screenshots/reference/`. Workspaces created by `mauto setup` 0.40.3 or later track `screenshots/reference/` and still ignore the rest of `screenshots/`. For an older workspace, re-run `mauto setup`: it upgrades a `.gitignore` you never edited and keeps the workspace's mode (since 0.40.10; on earlier versions pass the mode you use, `--mode <aware|agnostic>`). If you edited that file, replace `screenshots/` with `screenshots/*` and `!screenshots/reference/` yourself.
 
@@ -606,7 +607,7 @@ jobs:
           if-no-files-found: warn
 ```
 
-The job fails when `mauto run` exits non-zero (`6` for a failed test, `7` for an incomplete run; see the exit codes above), and `if: always()` keeps the upload step running in that case, which is when you need the report.
+The job fails when `mauto run` exits non-zero (`6` for a failed test, `7` for an incomplete run, `2` for an engine timeout; see the exit codes above), and `if: always()` keeps the upload step running in that case, which is when you need the report.
 
 **iOS:** use a `macos-latest` runner instead of the emulator step: build your `.app` for the simulator, boot one with `xcrun simctl boot "<simulator name>"`, install the app with `xcrun simctl install booted <path to .app>`, then run the same `mauto validate --strict` and `mauto run … --junit` commands as plain `run:` steps.
 

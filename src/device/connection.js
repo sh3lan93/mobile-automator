@@ -18,6 +18,7 @@
 const { resolveDeviceConnection } = require('./resolve-connection');
 const { readHandle, readSessionId } = require('./session-handle');
 const { readEngine, handleEngine } = require('./engine');
+const { handleTimeoutScale, resolveTimeoutScale } = require('./timeout-scale');
 const { daemonLogHint } = require('./session-log');
 const paths = require('./session-paths');
 const sessionClient = require('./session-client');
@@ -69,9 +70,14 @@ function isSessionAlive(projectRoot, { client = sessionClient } = {}) {
 // resolved_engine/resolved_engine_source are what this workspace resolves now —
 // what the next spawn would use — and are always present. When they differ the
 // daemon is stale and the next device verb restarts it.
+//
+// The timeout scale (#387) is reported the same two ways: timeout_scale is the
+// live daemon's (null when not running; 1 for a handle without one),
+// resolved_timeout_scale this environment's. They may differ until `session
+// end`: no verb restarts a daemon for its scale.
 async function sessionStatus(
   projectRoot,
-  { client = sessionClient, resolveEngine = readEngine } = {}
+  { client = sessionClient, resolveEngine = readEngine, resolveScale = resolveTimeoutScale } = {}
 ) {
   const status = await client.getSessionStatus(projectRoot);
   const running = !!(status && status.running);
@@ -96,6 +102,8 @@ async function sessionStatus(
     engine_source: (handle && handle.engine_source) || null,
     resolved_engine: resolved.engine,
     resolved_engine_source: resolved.source,
+    timeout_scale: running ? handleTimeoutScale(handle) : null,
+    resolved_timeout_scale: resolveScale(),
   };
 }
 

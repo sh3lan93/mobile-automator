@@ -154,6 +154,12 @@ const EVENT_FIELDS = {
   // Integer our own telemetry endpoint returns; never a caller-supplied value.
   http_status: sendable(integer({ min: 100, max: 599 }), 'integer HTTP status from our own telemetry endpoint'),
 
+  // --- local only: read back from the run trace on this machine ----------
+  // Set by finish() from the result (src/run/handle.js) on a verb.end that
+  // reports what a whole `mauto run` came to, so src/observe/trace.js does not
+  // count it as one more failed device call.
+  run_outcome: { sends: false, why: 'boolean for the local run trace; no use to telemetry' },
+
   // --- local only: every one of these can carry user content -------------
   run_id: { sends: false, why: 'agent-chosen; routinely names an unreleased feature' },
   scenario_id: { sends: false, why: "names the user's feature under test" },

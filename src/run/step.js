@@ -4,6 +4,7 @@ const path = require('path');
 
 const { workspaceDir } = require('../workspace/layout');
 const { safeWorkspaceDest } = require('../workspace/safe-fs');
+const { isTimeoutError } = require('../device/device-call');
 const { evaluateCondition } = require('./condition');
 const { substituteStep } = require('./variables');
 
@@ -18,6 +19,16 @@ const DEFAULT_RETRY_ATTEMPTS = 2;
 const RECORDED_STATUS = Object.freeze({
   passed: 'passed', failed: 'failed', skipped: 'skipped', needs_agent: 'skipped',
 });
+
+// Whether an outcome is a failure the engine timed out on: it did not answer, so
+// nothing was decided about the app (#387). The one test for it, over the typed
+// error; a recorded status is derived from this, never the reverse.
+const isTimedOutOutcome = ({ kind, error }) => kind === 'failed' && isTimeoutError(error);
+
+// The status an outcome is recorded with: `error` for one that timed out.
+function recordedStatus(outcome) {
+  return isTimedOutOutcome(outcome) ? 'error' : RECORDED_STATUS[outcome.kind];
+}
 
 // Run one step's action under its retry policy. Fatal errors stop at once.
 // A NeedsAgentError is neither retried nor a failure: it is its own kind.
@@ -104,9 +115,11 @@ async function runOne(step, parent, perform) {
     // The screen before the step, for a text_changed assertion that follows.
     if (ctx.state.wantsSnapshot(step.id)) {
       try {
-        ctx.state.remember(step.id, await ctx.bridge.listElements());
-      } catch {
-        // Best effort: without it the assertion says it has nothing to compare.
+        ctx.state.rememberBefore(step.id, { elements: await ctx.bridge.listElements() });
+      } catch (err) {
+        // Best effort: without it the assertion says it has nothing to compare,
+        // or why when the engine did not answer.
+        if (isTimeoutError(err)) ctx.state.rememberBefore(step.id, { error: err });
       }
     }
     outcome = await attempt(step, ctx, perform);
@@ -125,7 +138,7 @@ async function runOne(step, parent, perform) {
 
   const record = {
     step_id: step.id,
-    status: RECORDED_STATUS[outcome.kind],
+    status: recordedStatus(outcome),
     attempts: outcome.attempts,
     screenshot: shot,
     error_message: outcome.error ? outcome.error.message : null,
@@ -136,4 +149,4 @@ async function runOne(step, parent, perform) {
   return { record, outcome, notes };
 }
 
-module.exports = { runOne, RECORDED_STATUS, DEFAULT_BACKOFF_MS, DEFAULT_RETRY_ATTEMPTS };
+module.exports = { runOne, recordedStatus, isTimedOutOutcome, DEFAULT_BACKOFF_MS, DEFAULT_RETRY_ATTEMPTS };

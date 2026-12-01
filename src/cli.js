@@ -54,6 +54,7 @@ const observeTransport = require('./observe/transport');
 const { makeFlusher } = require('./observe/flush');
 const { prepareRun } = require('./run/prepare');
 const { handleRun } = require('./run/handle');
+const { lookUpDevice } = require('./run/device');
 const { renderRunHuman } = require('./output/run-human');
 const { neutraliseControls } = require('./output/neutralise');
 const { realClock } = require('./run/clock');
@@ -2166,20 +2167,25 @@ function buildProgram(deps = {}) {
       // asked about. Probe before screenshot: the probe has its own short,
       // gated deadline and must not sit behind the screenshot's device round
       // trip.
-      await probeCrashes({
-        bridge,
-        envelope: r.envelope,
-        verb: emitters.getVerb(),
-        projectRoot,
-        watermark: sessionWatermark(projectRoot),
-      });
-      await captureOnFailure({
-        bridge,
-        result: r,
-        projectRoot,
-        runId: emitters.getRunId(),
-        verb: emitters.getVerb(),
-      });
+      //
+      // A run's outcome gets neither: it is not a device call that failed (see
+      // handleRun, src/run/handle.js).
+      if (!r.runOutcome) {
+        await probeCrashes({
+          bridge,
+          envelope: r.envelope,
+          verb: emitters.getVerb(),
+          projectRoot,
+          watermark: sessionWatermark(projectRoot),
+        });
+        await captureOnFailure({
+          bridge,
+          result: r,
+          projectRoot,
+          runId: emitters.getRunId(),
+          verb: emitters.getVerb(),
+        });
+      }
       emit(r, humanFlag());
     } finally {
       if (typeof close === 'function') await close();
@@ -2248,20 +2254,25 @@ function buildProgram(deps = {}) {
       const deviceId = resolveVerbDevice(opts.device);
       // Every envelope handleRun returns carries the run's frozen data, so
       // each one renders as the run summary under --human. A refusal above, a
-      // connect failure or a thrown error take the generic render.
-      return connectBridge(deviceId, async (bridge) => ({
-        ...(await handleRun(
-          {
-            bridge, resultStoreFactory, memoryStoreFactory, projectRoot, finalizeRun, clock, cwd,
-            trace: makeRunTrace({ projectRoot, runId: prepared.runId }),
-          },
-          {
-            ...prepared, deviceId, updateReferences: opts.updateReferences === true,
-            appVersion: opts.appVersion, environment: opts.environment,
-          }
-        )),
-        renderHuman: renderRunHuman,
-      }));
+      // connect or device-lookup failure or a thrown error take the generic
+      // render.
+      return connectBridge(deviceId, async (bridge) => {
+        const { device, failure } = await lookUpDevice(bridge);
+        if (failure) return failure;
+        return {
+          ...(await handleRun(
+            {
+              bridge, resultStoreFactory, memoryStoreFactory, projectRoot, finalizeRun, clock, cwd,
+              trace: makeRunTrace({ projectRoot, runId: prepared.runId }),
+            },
+            {
+              ...prepared, deviceId, device, updateReferences: opts.updateReferences === true,
+              appVersion: opts.appVersion, environment: opts.environment,
+            }
+          )),
+          renderHuman: renderRunHuman,
+        };
+      });
     })));
 
   program
@@ -2829,7 +2840,7 @@ function makeEmitters({ projectRoot = process.cwd() } = {}) {
   // needed). A Date.now() stamped at require time would measure from whenever
   // cli.js was loaded, which is not process start for anything that requires it
   // first (a test harness, bin/mauto.js's own guards).
-  function finish({ text = '', exitKind, ok: succeeded, errorKind, exitCode = exitCodeFor(exitKind) }) {
+  function finish({ text = '', exitKind, ok: succeeded, errorKind, runOutcome, exitCode = exitCodeFor(exitKind) }) {
     // The flag-resolved id when a command parsed, the environment otherwise: a
     // parse failure reaches no preAction hook and so has no flag, but it is
     // still part of the run and is exactly the class of failure (#146) this
@@ -2861,6 +2872,8 @@ function makeEmitters({ projectRoot = process.cwd() } = {}) {
       session_id: resolvedSessionId || undefined,
       ok: succeeded,
       error_kind: errorKind,
+      // Absent on every verb.end but a run's outcome (handleRun).
+      run_outcome: runOutcome,
       exit_code: exitCode,
       dur_ms: Math.round(process.uptime() * 1000),
     };
@@ -2898,7 +2911,8 @@ function makeEmitters({ projectRoot = process.cwd() } = {}) {
     getRunId: () => resolvedRunId,
     getVerb: () => resolvedVerb,
 
-    emit: ({ envelope, exitKind, renderHuman }, human) => finish(fromEnvelope(envelope, exitKind, human, renderHuman)),
+    emit: ({ envelope, exitKind, renderHuman, runOutcome }, human) =>
+      finish({ ...fromEnvelope(envelope, exitKind, human, renderHuman), runOutcome }),
 
     // Raw content (markdown / JSON schema / text) with no envelope
     // wrapping. Used by the guide/schema/bootstrap/memory show success paths.

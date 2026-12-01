@@ -12,6 +12,9 @@
 //   noisy            stay-up that first writes a line to stderr, as mobile-mcp
 //                    logs there (#385)
 //   stay-up          completes the handshake and stays up until closed
+//   slow-tool        stay-up that never answers a tool call (#387)
+//   tool-error-32001 stay-up that answers every tool call with a JSON-RPC error
+//                    whose code is the SDK's own RequestTimeout (#387)
 //
 // An optional second argument is a file to write this process's pid to, so a
 // test can prove the engine is gone rather than assume it.
@@ -33,6 +36,14 @@ if (mode === 'never-init' || mode === 'wedged') {
   const server = new Server({ name: 'mauto-fixture', version: '0.0.0' }, { capabilities: {} });
   if (mode === 'exit-after-init') {
     server.oninitialized = () => setTimeout(() => process.exit(0), 50);
+  }
+  if (mode === 'slow-tool' || mode === 'tool-error-32001') {
+    const { CallToolRequestSchema, McpError, ErrorCode } = require('@modelcontextprotocol/sdk/types.js');
+    server.registerCapabilities({ tools: {} });
+    server.setRequestHandler(CallToolRequestSchema, () => {
+      if (mode === 'slow-tool') return new Promise(() => {});
+      throw new McpError(ErrorCode.RequestTimeout, 'the server says so', { timeout: 1 });
+    });
   }
   server.connect(new StdioServerTransport());
 }

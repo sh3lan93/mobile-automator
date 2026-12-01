@@ -34,15 +34,15 @@ The `error.kind` on a failure envelope maps to a process exit code:
 | Internal error | `internal` | `1` |
 | Partial success | `partial` | `1` |
 | Device / engine failure | `device` | `2` |
-| Device call timed out (may have partially executed) | `timeout` | `2` |
+| Device call timed out (may have partially executed), or a `run` whose only failures are such timeouts | `timeout` | `2` |
 | Invalid input | `invalid_input` | `3` |
 | Target not found | `target_not_found` | `4` |
 | Environment problem | `environment` | `5` |
-| Test failed: a failed `assert`, or `run` or `result finalize` of a failed or errored run | `test_failed` | `6` |
+| Test failed: a failed `assert`, a `run` with a failure that is not an engine timeout, or `result finalize` of a failed or errored run | `test_failed` | `6` |
 | Run incomplete: `run` or `result finalize` of a run where nothing failed but something still needs the agent's verdict | `incomplete` | `7` |
 | Cancelled | `cancel` | `130` |
 
-Exit `6` means the tooling worked and the app under test did not: the failure envelope still carries the verdict or the full result in `data`, so read it the same way you would a success. Exits `1`–`5` mean `mauto` itself, the device, or your input is the problem.
+Exit `6` means the tooling worked and the app under test did not: the failure envelope still carries the verdict or the full result in `data`, so read it the same way you would a success. Exits `1`–`5` mean `mauto` itself, the device, or your input is the problem. They are not a verdict about the app, even when the envelope carries a run's `data` (a `run` that timed out, or one whose JUnit report could not be written).
 
 ---
 
@@ -113,7 +113,7 @@ Used to author scenario JSON, evaluate assertions, and assemble result files.
 | Verb | Description |
 |------|-------------|
 | `mauto validate <file> [--strict]` | Validate a scenario JSON file against the [scenario schema](schema.md); warns (or, with `--strict`, fails) on actions that cannot replay unattended and on broken references (duplicate step ids, dangling `after_step` or condition `step_id`, steps with no `target`, undeclared variables), and warns on `launch_app` steps that leave `cold` unset and on waits with no `wait_config` |
-| `mauto run <scenario> [--device <id> --run-id <id> --timeout-ms <ms> --update-references --judge <none> --junit <path> --app-version <v> --environment <v>]` | Replay a scenario unattended, in one invocation: the precondition device actions, every step, and every assertion the CLI can decide, then finalize the [result file](result-schema.md). `--run-id` names the run (minted as `run_YYYYMMDD_HHMMSS` when omitted); `--timeout-ms` caps how long any one step waits; `--update-references` records each `screenshot_match` capture as its reference screenshot instead of comparing; `--judge` says who decides the agent-judged assertions (only `none` is accepted, and it is the default); `--junit` also writes the run as a JUnit XML report (the file's directory must exist); `--app-version` and `--environment` are recorded in the result's [`metadata`](result-schema.md#metadata-object) (`unknown` when omitted), beside the device model and OS level the run reads from the device. Returns `{run_id, scenario_id, status, result_path, duration_seconds, steps, assertions, failed_step, failures, pending, junit_path, executor}`. Exits `0` passed, `6` `test_failed`, `7` `incomplete` |
+| `mauto run <scenario> [--device <id> --run-id <id> --timeout-ms <ms> --update-references --judge <none> --junit <path> --app-version <v> --environment <v>]` | Replay a scenario unattended, in one invocation: the precondition device actions, every step, and every assertion the CLI can decide, then finalize the [result file](result-schema.md). `--run-id` names the run (minted as `run_YYYYMMDD_HHMMSS` when omitted); `--timeout-ms` caps how long any one step waits; `--update-references` records each `screenshot_match` capture as its reference screenshot instead of comparing; `--judge` says who decides the agent-judged assertions (only `none` is accepted, and it is the default); `--junit` also writes the run as a JUnit XML report (the file's directory must exist); `--app-version` and `--environment` are recorded in the result's [`metadata`](result-schema.md#metadata-object) (`unknown` when omitted), beside the device model and OS level the run reads from the device. Returns `{run_id, scenario_id, status, result_path, duration_seconds, steps, assertions, failed_step, failures, pending, junit_path, executor}`. Exits `0` passed, `6` `test_failed`, `7` `incomplete`, `2` `timeout` (the device engine did not answer in time: no verdict) |
 | `mauto assert <type> [--target --expected --operator --count --pattern --variable --permission --device --reference <path> --tolerance <n> --mask <x,y,w,h \| element description>… --update-references]` | Evaluate an assertion; mechanical types are decided by the CLI over the element list, `screenshot_match` is decided by the CLI against a [reference screenshot](assertions.md#screenshot_match), and the remaining visual types are deferred to the agent. A failed verdict exits `6` (`test_failed`) with the verdict in `data` |
 | `mauto result add-step --run-id --step-id --status [--scenario-id --attempts --screenshot --error-message --observation <type>:<message> --capture <name>=<value>]` | Append a step result to a run; `--observation` and `--capture` are repeatable. A record for a `--step-id` that `mauto run` left `needs_agent` replaces that pending record in place and adds a `state_context` observation saying what the runner left to the agent; any other record appends. For a parent step left pending by one of its sub-steps, record the parent, not the sub-step. `--status` accepts `pass | fail | skipped | error` (and `passed`, `failed`, `skip`) and rejects anything else with `invalid_input` (exit `3`) |
 | `mauto result add-assertion --run-id --step-id --type --pass <true\|false\|pending> [--judge <agent\|none> --scenario-id --assertion-id --message --expected --actual --reference-screenshot <path> --actual-screenshot <path> --similarity-score <0..1>]` | Record an assertion verdict against a step. `--reference-screenshot`, `--actual-screenshot` and `--similarity-score` record a `screenshot_match` comparison; `mauto assert screenshot_match` prints the exact command in its `hint`. `--pass pending` records the assertion as `needs_agent` (no verdict yet). `--judge` records who decided: `agent` with a `true`/`false` verdict, `none` with `pending` (implied when omitted). `--judge agent` with `pending` and `--judge none` with a verdict fail with `invalid_input` (exit `3`). A verdict for an `--assertion-id` that is `needs_agent` replaces it in place; `pending` for an id already decided fails with `invalid_input` |
@@ -123,13 +123,17 @@ Used to author scenario JSON, evaluate assertions, and assemble result files.
 !!! note "`run` outcomes and exit codes"
     `mauto run <scenario>` needs a workspace and no agent. It makes every refusal before touching a device: an unknown `--judge`, a `--timeout-ms` that is not a positive integer, a `--junit` path whose directory does not exist (or that names a directory), an invalid run id, and a scenario that is unreadable, schema-invalid, or fails `validate --strict` (for example one with an unsupported action) all fail with `invalid_input` (exit `3`).
 
-    A run that reaches the device ends one of three ways, each with the same `data` keys and a finalized result file at `data.result_path`:
+    A run that reaches the device ends one of four ways, each with the same `data` keys and a finalized result file at `data.result_path`:
 
     - **Passed** (`ok: true`, exit `0`): every step ran and every assertion passed; `data.status` is `passed`.
-    - **`test_failed`** (exit `6`): a step or an assertion failed; `data.status` is `failed` or `error`. The runner stops at a failed step. `data.failed_step` is the first failed step (`null` when only an assertion failed) and `data.failures` lists each failed step and assertion with its message.
+    - **`test_failed`** (exit `6`): a step or an assertion failed, and at least one failure is not an engine timeout; `data.status` is `failed` or `error`. The runner stops at a failed step. `data.failed_step` is the first failed step (`null` when only an assertion failed) and `data.failures` lists each failed step and assertion with its message.
     - **`incomplete`** (exit `7`): nothing failed, but something still needs an agent: an [agent-judged assertion](assertions.md#mechanical-vs-agent-judged-assertions), a `screenshot_match` whose reference screenshot does not exist yet, or a step the runner cannot perform by itself. `data.pending` lists the undecided assertions as `{assertion_id, step_id, type}`, and the `hint` prints the commands that complete the run. In CI there is no agent, so treat `7` as not passed.
 
-    `data.steps` counts `{total, passed, failed, error, skipped, needs_agent}` and `data.assertions` counts `{total, passed, failed, needs_agent}`. With `--junit`, the report is written for all three outcomes and `data.junit_path` names it; a `needs_agent` assertion is a `<skipped>` test case. If only the report cannot be written, the run fails with `environment` (exit `5`) and still carries the run's `data`. Any other failure (`device`, exit `2`) is not a verdict about the app. See the [CI recipe](../faq.md#how-do-i-integrate-with-cicd).
+    - **`timeout`** (exit `2`): the device engine did not answer a call in time, and nothing else failed. This is not a verdict about the app. The runner stops at a step that timed out and records it `error`. An assertion that timed out is recorded `failed`, with a message that starts `assertion errored:`. So `data.status` is `error` or `failed`: read `error.kind` first. The call is not cancelled, so the step may have partly run. Run the scenario again under a new run id. On a slow host, set [`MAUTO_TIMEOUT_SCALE`](#slow-hosts). `data.pending` can list assertions too; judge nothing until the run has a verdict.
+
+    Any failure that is not an engine timeout makes the run `test_failed`, so a timeout never hides an app failure. That includes a failure an earlier run recorded under the same run id. `result finalize` on a timed-out run still exits `6`. A wait step that lapses (`timed out after N ms`) is an app failure, not an engine timeout. An engine that dies during a call also still ends the run `test_failed`.
+
+    `data.steps` counts `{total, passed, failed, error, skipped, needs_agent}` and `data.assertions` counts `{total, passed, failed, needs_agent}`. With `--junit`, the report is written for all four outcomes and `data.junit_path` names it; a `needs_agent` assertion is a `<skipped>` test case. If only the report cannot be written, the run fails with `environment` (exit `5`) and still carries the run's `data`. A timeout before the first step, while reading the device, also exits `2` (`timeout`), without the run's `data`: nothing ran and no result is written. It is an ordinary device failure, so `data` can carry the crash check's `crashes` and `unattributed`. Any other failure (`device`, exit `2`) is not a verdict about the app. See the [CI recipe](../faq.md#how-do-i-integrate-with-cicd).
 
 !!! note "`validate` and replay warnings"
     Schema-valid is not the same as replayable, so `validate` also reports replay warnings in `data.warnings`, with a summarising `hint`. A scenario with nothing to report gets the bare `{"valid": true}`.
@@ -226,11 +230,25 @@ Device verbs are backed by a single persistent mobile-mcp session daemon. These 
 | Verb | Description |
 |------|-------------|
 | `mauto session start [--device <id>] [--idle <ms>]` | Start the persistent session daemon (idempotent; returns `already_running: true` if alive) |
-| `mauto session status` | Report `{ running, reason, in_flight, device, log_path, engine, engine_source, resolved_engine, resolved_engine_source }` — `log_path` is reported whether or not a daemon is up; `reason` is `engine_exited` when a reachable daemon's device engine has died (it is shutting down and the next verb starts a fresh one), otherwise `null`. `engine` is the running daemon's device engine (`null` when none is up); `resolved_engine` is what the workspace `engine` key (or an exported `MOBILEMCP_LEGACY_ROBOT`) asks for — when they differ, the next device verb restarts the session on `resolved_engine` |
-| `mauto session end` | Stop the daemon and wait until it has exited. A daemon still alive 35s after acknowledging is terminated (`forced: true`). Fails with `kind: device` and the `pid` if the daemon cannot be stopped |
+| `mauto session status` | Report `{ running, reason, in_flight, device, log_path, engine, engine_source, resolved_engine, resolved_engine_source, timeout_scale, resolved_timeout_scale }` — `log_path` is reported whether or not a daemon is up; `reason` is `engine_exited` when a reachable daemon's device engine has died (it is shutting down and the next verb starts a fresh one), otherwise `null`. `engine` is the running daemon's device engine (`null` when none is up); `resolved_engine` is what the workspace `engine` key (or an exported `MOBILEMCP_LEGACY_ROBOT`) asks for — when they differ, the next device verb restarts the session on `resolved_engine`. `timeout_scale` is the running daemon's [timeout scale](#slow-hosts) (`null` when none is up); `resolved_timeout_scale` is what this environment asks for. When they differ, run `mauto session end` to apply the new one |
+| `mauto session end` | Stop the daemon and wait until it has exited. A daemon still alive 35s after acknowledging (longer under a [timeout scale](#slow-hosts)) is terminated (`forced: true`). Fails with `kind: device` and the `pid` if the daemon cannot be stopped |
 | `mauto devices` | List connected devices/simulators (id / name / platform / state) |
 | `mauto devices use <id>` | Validate the id against the live list, then persist the selection |
 | `mauto devices clear` | Remove the persisted selection |
+
+### Slow hosts
+
+On a host where the device engine is slow, such as a hosted iOS CI runner, set `MAUTO_TIMEOUT_SCALE` to a number from `1` to `10` (decimals allowed). It multiplies how long `mauto` waits for the engine to start and to answer a call:
+
+| Wait | Default | With `MAUTO_TIMEOUT_SCALE=3` |
+|------|---------|------------------------------|
+| Engine start | 10 s | 30 s |
+| Session daemon start | 15 s | 45 s |
+| One device call through the session daemon | 25 s (the verb gives up at 30 s) | 75 s (90 s) |
+| One device call on a one-shot connection | 60 s | 180 s |
+| `mauto session end` | 35 s | 85 s |
+
+Absent or invalid means `1`. It does not change a scenario's own waits (`wait_config`, `--timeout-ms`). A running session daemon keeps the scale it started with, so run `mauto session end` after changing it.
 
 ---
 
