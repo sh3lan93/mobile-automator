@@ -6,18 +6,22 @@
 // Returns { bridge, close, source } where source is 'daemon' | 'oneshot'.
 //
 // Branches (in order):
-//   (a) daemon live AND its device pin matches the requested device
-//         -> daemon-backed bridge; close() is a NO-OP (must NOT tear the
-//            shared daemon down — other verbs depend on it).
-//   (b) device-pin MISMATCH (daemon bound to A, verb asks for B)
-//         -> one-shot connection for this call (do not silently reuse A).
+//   (a) daemon live AND it fits the requested device: its pin is that device,
+//       or it has no pin and honours a device named per call (#396)
+//         -> daemon-backed bridge, sending the named device on every call;
+//            close() is a NO-OP (must NOT tear the shared daemon down — other
+//            verbs depend on it). Serving a named device never pins a daemon.
+//   (b) device MISMATCH (daemon pinned to A, verb asks for B; or an unpinned
+//       daemon from before #396, which would ignore the name)
+//         -> one-shot connection for this call (do not silently reuse it).
 //   (b') device pin fits but the daemon runs a different ENGINE than the one
 //         this workspace resolves (#251) -> the daemon is stale: end it, then
 //         spawn on the requested engine (keeping its device pin) and connect
 //         daemon-backed. If it cannot be ended, one-shot instead.
 //   (c) autostart && no reachable daemon
 //         -> spawn a daemon, then connect daemon-backed (no-op close).
-//   (d) spawn failed, or autostart:false
+//   (d) spawn failed, or autostart:false, or the daemon reached is not one that
+//       fits (a concurrent verb's won the spawn)
 //         -> one-shot fallback via the real createCall (real close).
 //
 // Every one-shot's engine is a direct child of the verb, so its stderr is sent
@@ -32,7 +36,8 @@
 // with a fake daemon + fake createCall + fake spawn.
 
 const { DeviceBridge } = require('./bridge');
-const { readHandle } = require('./session-handle');
+const { readHandle, handleServesNamedDevice } = require('./session-handle');
+const { injectDeviceArg } = require('./tool-args');
 const sessionClient = require('./session-client');
 const { IGNORED, daemonLogHint, logBanner, openDaemonLog } = require('./session-log');
 const sessionSpawn = require('./session-spawn');
@@ -43,25 +48,24 @@ function defaultCreateCall(opts) {
   return require('./mobile-mcp-client').createCall(opts);
 }
 
-// Read the live daemon's pinned device from its handle, or null. A null pin
-// means the daemon serves whatever device mobile-mcp selected (matches any
-// request that doesn't pin a specific device).
+// What the live daemon's handle says about the device it drives: its pin (null:
+// none, it drives whatever device mobile-mcp selected) and whether it honours a
+// device named per call.
 //
 // Reading and parsing the handle belongs to session-handle.js, which owns that
 // file and is already total (absent/unreadable/malformed all mean "no
-// session"). This is the projection onto the one field this module cares about,
-// not a second reader of the same JSON.
-function readHandleDevice(projectRoot) {
-  const handle = readHandle(projectRoot);
-  return (handle && handle.device) || null;
+// session"). This is the projection onto the fields deviceMatches compares.
+function handleDeviceFacts(handle) {
+  return { handleDevice: (handle && handle.device) || null, perCallDevice: handleServesNamedDevice(handle) };
 }
 
 // Does a daemon pinned to `handleDevice` satisfy a request for `requested`?
 // - request without --device  -> reuse any live daemon.
-// - request with --device     -> only reuse when the pins are equal.
-function deviceMatches(requested, handleDevice) {
+// - request with --device     -> reuse a daemon pinned to it, or an unpinned one
+//                                that honours a device named per call (#396).
+function deviceMatches(requested, handleDevice, perCallDevice = false) {
   if (!requested) return true;
-  return requested === handleDevice;
+  return handleDevice ? requested === handleDevice : perCallDevice;
 }
 
 // Does a daemon running `runningEngine` satisfy a request for `requested`?
@@ -85,8 +89,8 @@ function engineMatches(requested, runningEngine) {
 //                           engine, then connect
 //
 // Device before engine, deliberately. A device-pin mismatch stays 'oneshot'
-// even when the engines differ too: a restart would respawn the session pinned
-// to the REQUESTED device, which is exactly the silent repin (b) refuses. The
+// even when the engines differ too: to serve the requested device a restart would
+// have to repin the session, which is exactly the silent repin (b) refuses. The
 // one-shot already runs on the requested engine, so this call is correct; the
 // stale daemon is restarted by the next verb whose device fits it. Only when
 // the device fits is a different engine reason enough to replace the daemon —
@@ -101,10 +105,11 @@ function chooseConnectionStrategy({
   handleDevice,
   requestedDevice,
   autostart,
+  perCallDevice = false,
   runningEngine = null,
   requestedEngine = null,
 }) {
-  if (alive && !deviceMatches(requestedDevice, handleDevice)) return 'oneshot';
+  if (alive && !deviceMatches(requestedDevice, handleDevice, perCallDevice)) return 'oneshot';
   if (alive && engineMatches(requestedEngine, runningEngine)) return 'daemon';
   if (alive) return autostart ? 'restart-then-daemon' : 'oneshot';
   if (autostart) return 'spawn-then-daemon';
@@ -162,14 +167,23 @@ async function resolveDeviceConnection({
   const daemonBacked = async () => {
     const conn = await client.tryConnect(projectRoot);
     if (!conn) return null;
+    // Checked again now that the peer is known: it may not be the daemon the
+    // strategy was chosen for (replaced since, or another verb's spawn won). The
+    // handle is its own, written before it answers anyone (session-daemon.js).
+    const { handleDevice, perCallDevice } = handleDeviceFacts(readHandle(projectRoot));
+    if (!deviceMatches(device, handleDevice, perCallDevice)) {
+      await conn.close();
+      return null;
+    }
     // The verb's `device` may be null while the daemon is pinned to a device;
     // fall back to the live handle's pin so getPlatform() resolves correctly.
-    const pinned = device || readHandleDevice(projectRoot);
+    const pinned = device || handleDevice;
+    const call = (tool, args) => conn.call(tool, injectDeviceArg(tool, args, device));
     // close() is a no-op AND we must release our socket so the daemon's idle
     // timer can fire — wrap close to end the underlying socket but never stop
     // the shared daemon.
     return {
-      bridge: new DeviceBridge({ call: conn.call, device: pinned }),
+      bridge: new DeviceBridge({ call, device: pinned }),
       close: async () => {
         try {
           await conn.close();
@@ -192,12 +206,13 @@ async function resolveDeviceConnection({
 
   if (alive) {
     const handle = readHandle(projectRoot);
-    const handleDevice = (handle && handle.device) || null;
+    const { handleDevice, perCallDevice } = handleDeviceFacts(handle);
     const strategy = chooseConnectionStrategy({
       alive: true,
       handleDevice,
       requestedDevice: device,
       autostart,
+      perCallDevice,
       // engine.js's canonical projection — the same decoder `session status`
       // reads the handle through — never the raw field, which a hand-edited or
       // half-written handle can corrupt into a "stale" verdict status denies.
@@ -208,19 +223,20 @@ async function resolveDeviceConnection({
       // (a) reuse the live daemon.
       const conn = await daemonBacked();
       if (conn) return conn;
-      // Race: daemon vanished between isAlive and connect — fall through and
-      // re-decide as if no daemon were alive.
+      // Race: between isAlive and connect the daemon vanished, or one that does
+      // not fit took its place — fall through as if no daemon were alive. A live
+      // one keeps the lock, so that ends one-shot.
     } else if (strategy === 'restart-then-daemon') {
-      // (b') stale engine. The respawn keeps the daemon's device pin when the
-      // verb named none: the user pinned it (`session start --device`), and an
-      // engine switch is no reason to forget that.
+      // (b') stale engine. The respawn keeps the daemon's device pin, or its
+      // having none: the user chose it (`session start`), and neither an engine
+      // switch nor the device one verb names is a reason to change that.
       const { outcome } = await end(projectRoot, { client });
       if (!ENDED_OUTCOMES.has(outcome)) return oneShot();
-      const conn = await spawnThenConnect(device || handleDevice);
+      const conn = await spawnThenConnect(handleDevice);
       if (conn) return conn;
       return oneShot();
     } else {
-      // (b) device-pin mismatch: never silently reuse the wrong device. Also a
+      // (b) device mismatch: never silently reuse the wrong device. Also a
       // stale engine with autostart off: never reuse the wrong robot either.
       return oneShot();
     }
@@ -248,5 +264,4 @@ module.exports = {
   chooseConnectionStrategy,
   deviceMatches,
   engineMatches,
-  readHandleDevice,
 };

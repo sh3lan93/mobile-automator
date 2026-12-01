@@ -7,6 +7,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.43.0]
+
+### 🔧 Changed
+
+- **An unpinned session serves a verb that names a device**
+  ([#396](https://github.com/sh3lan93/mobile-automator/issues/396)). `mauto devices`
+  starts a session with no device pin, and every later verb that named a device,
+  with `--device` or through `devices use`, ignored it and started its own engine.
+  Such a verb now uses the session: each call carries the device, and the session
+  stays unpinned. What that changes for those verbs:
+  - One device call is bounded at 25 s instead of 60 s (both scale with
+    `MAUTO_TIMEOUT_SCALE`).
+  - The engine's environment is the session's, so `MOBILEMCP_*` changes need
+    `mauto session end`.
+  - Verbs driving two devices at once share one engine, whose calls wait for each
+    other. For independent engines, use a workspace per device.
+  - A session on a stale `engine` is restarted, still unpinned, instead of bypassed.
+
+  Not changed: a session pinned to one device never serves another,
+  `session start --device` against a running unpinned session still fails, a verb
+  that names no device behaves as before, and a session started by an older mauto
+  keeps the one-shot until it ends.
+- `devices clear` and `session start --device` no longer call an unpinned session
+  "pinned to auto". Only the text changed.
+
+### 🐛 Fixed
+
+- **Two verbs starting at once could drive one device**
+  ([#396](https://github.com/sh3lan93/mobile-automator/issues/396)). When another
+  verb's session, on another device, came up first, the second verb used it and drove
+  that device. It now checks the pin again once connected and runs one-shot on its
+  own device, and a pinned session refuses a call that names another device.
+
 ## [0.42.0]
 
 ### 🔧 Changed

@@ -1543,7 +1543,7 @@ async function handleSessionStart(
   }
 
   if (await connection.isSessionAlive(projectRoot, { client })) {
-    // A live daemon is already pinned to whatever device it was started with.
+    // A live daemon keeps the pin it was started with, or its having none.
     // Echoing back the *requested* device without comparing the handle pin is
     // how #148 lied to the agent: `session start --device B` against a daemon
     // pinned to A reported already_running:true, device:B while every verb
@@ -1555,8 +1555,12 @@ async function handleSessionStart(
       return {
         envelope: fail(
           'device',
-          `a device session is already running, pinned to ${pinned || 'auto'} — not ${device}`,
-          `Run \`mauto session end\` first, then \`mauto session start --device ${device}\` to repin. Omit --device to reuse the running session.`,
+          pinned
+            ? `a device session is already running, pinned to ${pinned} — not ${device}`
+            : `a device session is already running and is not pinned to a device, so it cannot be started pinned to ${device}`,
+          pinned
+            ? `Run \`mauto session end\` first, then \`mauto session start --device ${device}\` to repin. Omit --device to reuse the running session.`
+            : `Omit --device to reuse the running session; a verb can name the device (\`--device ${device}\`). To pin the session, run \`mauto session end\` first, then \`mauto session start --device ${device}\`.`,
           { started: false, already_running: true, pinned, requested: device }
         ),
         exitKind: 'device',
@@ -1750,9 +1754,10 @@ async function handleDevicesClear({
   const previous = store.read(projectRoot);
   store.clear(projectRoot);
   // Clearing selection.json only forgets the *persisted* choice; a running
-  // daemon keeps serving the device it was started with (its handle pin is
-  // the truth, and rewriting the handle would lie between file and reality).
-  // Surface that so the agent knows `mauto session end` is required to switch.
+  // daemon keeps the pin it was started with (its handle pin is the truth, and
+  // rewriting the handle would lie between file and reality). Surface that so
+  // the agent knows `mauto session end` is required to switch; an unpinned one
+  // serves whatever device a verb names (#396).
   const alive = await isAlive(projectRoot);
   if (!alive) {
     return { envelope: ok({ cleared: previous || null }), exitKind: 'ok' };
@@ -1762,7 +1767,9 @@ async function handleDevicesClear({
   return {
     envelope: ok(
       { cleared: previous || null, daemon_still_pinned: pinned },
-      `a running device session is still pinned to ${pinned || 'auto'} — run \`mauto session end\` to switch devices`
+      pinned
+        ? `a running device session is still pinned to ${pinned} — run \`mauto session end\` to switch devices`
+        : 'the running device session is not pinned to a device — a verb can name one with `--device <id>`'
     ),
     exitKind: 'ok',
   };

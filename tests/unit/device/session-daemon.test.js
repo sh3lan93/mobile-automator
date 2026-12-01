@@ -6,6 +6,7 @@ const path = require('path');
 
 const { startDaemon, cleanStale } = require('../../../src/device/session-daemon');
 const sessionClient = require('../../../src/device/session-client');
+const { readHandle, handleServesNamedDevice } = require('../../../src/device/session-handle');
 const paths = require('../../../src/device/session-paths');
 const { sessionProof } = require('../../../src/device/session-protocol');
 const { ensureSalt, readSalt } = require('../../../src/device/session-salt');
@@ -166,6 +167,16 @@ describe('session-daemon', () => {
     expect(handle.engine).toBe('legacy');
     expect(handle.engine_source).toBe('config');
     await daemon.stop();
+  });
+
+  // #396: without the marker a verb that names a device never uses this daemon.
+  test('records in its handle that a call may name its own device', async () => {
+    const root = tmpRoot();
+    const { createCall } = makeFakeCreateCall();
+    const daemon = await startDaemon({ socketDeps: socketDeps(), projectRoot: root, idleMs: 0, createCall });
+    const serves = handleServesNamedDevice(readHandle(root));
+    await daemon.stop();
+    expect(serves).toBe(true);
   });
 
   test('writes handle + pidfile on listen and removes them on stop', async () => {

@@ -328,7 +328,9 @@ The log is appended across spawns. When a daemon starts and the log has reached
 1 MiB, it rotates to `daemon.log.1`, so a crash loop cannot fill the disk.
 
 The log also holds the engine output of one-shot connections, such as a verb
-whose `--device` is not the one the running session is pinned to. Each writer
+whose `--device` is not the one the running session is pinned to, or one that
+names a device while an unpinned session from before mauto 0.43.0 is still
+running (`mauto session end` replaces it). Each writer
 starts with a banner: `=== mauto daemon <time> pid=<pid> ===` for a daemon and
 `=== mauto one-shot <time> pid=<pid> ===` for a one-shot verb. A one-shot never
 rotates the log, because a running daemon may still be writing to it. Without a

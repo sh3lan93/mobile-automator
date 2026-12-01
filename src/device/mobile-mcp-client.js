@@ -293,12 +293,14 @@ function connectError(err, timeoutMs) {
 }
 
 // Pure orchestration over a low-level rawCall(toolName, args) => Promise<parsed>.
-// Threads a concrete device id into every tool call except the discovery verb,
-// lazily auto-discovering a single device when none was pinned (cached after
-// the first resolution). Extracted from createCall so it is unit-testable
-// without spawning mobile-mcp.
+// Threads a concrete device id into every tool call except the discovery verb:
+// the pin; else the device the call itself names (#396); else a single device
+// auto-discovered lazily (cached after the first resolution). A pinned
+// connection refuses a call that names another device: the verb chose its daemon
+// before it connected, and a different one may have answered. Extracted from
+// createCall so it is unit-testable without spawning mobile-mcp.
 function makeCall({ rawCall, device = null }) {
-  let resolvedPromise = device != null ? Promise.resolve(device) : null;
+  let resolvedPromise = null;
   function ensureDevice() {
     if (!resolvedPromise) {
       resolvedPromise = rawCall('mobile_list_available_devices', {})
@@ -315,19 +317,24 @@ function makeCall({ rawCall, device = null }) {
     if (toolName === 'mobile_list_available_devices') {
       return rawCall(toolName, args);
     }
+    const named = args.device;
+    if (device != null && named != null && named !== device) {
+      throw new Error(`this device connection is pinned to ${device}, not ${named}; nothing was sent to either device`);
+    }
+    const chosen = device ?? named;
     // The auto-resolved device can go stale (disconnected, a new one appears);
     // the cached id then fails every call with `Device "X" not found` until the
     // daemon restarts. Retry ONCE by busting the cache and re-resolving — but
-    // only for an auto-resolved device (device === null): a user-pinned daemon
-    // must never silently switch devices.
+    // only for an auto-resolved device (nothing chosen): a device the user
+    // pinned or named must never silently be switched.
     let retried = false;
     for (;;) {
-      const deviceId = await ensureDevice();
+      const deviceId = chosen ?? (await ensureDevice());
       try {
         return await rawCall(toolName, injectDeviceArg(toolName, args, deviceId));
       } catch (err) {
         const staleAutoResolved =
-          device == null && !retried && /Device .+ not found/i.test(err && err.message);
+          chosen == null && !retried && /Device .+ not found/i.test(err && err.message);
         if (!staleAutoResolved) throw err;
         retried = true;
         resolvedPromise = null;

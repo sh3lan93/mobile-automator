@@ -134,6 +134,59 @@ describe('makeCall stale auto-resolved device re-resolution', () => {
   });
 });
 
+// #396: a call may name its own device, which is how an unpinned daemon serves a
+// verb that names one.
+describe('makeCall with a device named per call', () => {
+  const tapped = (calls) => calls.filter((c) => c.tool === 'tap').map((c) => c.args.device);
+  const listed = (calls) => calls.filter((c) => c.tool === 'mobile_list_available_devices');
+
+  test('an unpinned connection drives the named device without listing', async () => {
+    const { rawCall, calls } = rawWith([{ id: 'A' }, { id: 'B' }]);
+    const { call } = makeCall({ rawCall });
+    await call('tap', { x: 1, device: 'A' });
+    await call('tap', { x: 1, device: 'B' });
+    await call('tap', { x: 1, device: 'A' });
+    expect(tapped(calls)).toEqual(['A', 'B', 'A']);
+    expect(listed(calls)).toHaveLength(0);
+  });
+
+  test('a named call does not become the auto-resolved device', async () => {
+    const { rawCall, calls } = rawWith([{ id: 'A' }]);
+    const { call } = makeCall({ rawCall });
+    await call('tap', { device: 'B' });
+    await call('tap', {});
+    await call('tap', { device: 'B' });
+    expect(tapped(calls)).toEqual(['B', 'A', 'B']);
+  });
+
+  test('a named device that is gone fails: it is never re-resolved', async () => {
+    const calls = [];
+    const rawCall = async (tool, args) => {
+      calls.push({ tool, args });
+      if (tool === 'mobile_list_available_devices') return [{ id: 'A' }];
+      throw new Error(`Device "${args.device}" not found`);
+    };
+    const { call } = makeCall({ rawCall });
+    await expect(call('tap', { device: 'B' })).rejects.toThrow('Device "B" not found');
+    expect(tapped(calls)).toEqual(['B']);
+    expect(listed(calls)).toHaveLength(0);
+  });
+
+  test('a pinned connection refuses a call naming another device, before the engine', async () => {
+    const { rawCall, calls } = rawWith([{ id: 'A' }, { id: 'B' }]);
+    const { call } = makeCall({ rawCall, device: 'A' });
+    await expect(call('tap', { device: 'B' })).rejects.toThrow(/pinned to A.*not B/);
+    expect(calls).toEqual([]);
+  });
+
+  test('a pinned connection accepts a call naming its own device', async () => {
+    const { rawCall, calls } = rawWith([]);
+    const { call } = makeCall({ rawCall, device: 'A' });
+    await call('tap', { device: 'A' });
+    expect(tapped(calls)).toEqual(['A']);
+  });
+});
+
 describe('parseToolResult error surfacing', () => {
   test('throws with the mobile-mcp message when isError is set', () => {
     const res = { isError: true, content: [{ type: 'text', text: 'Error: boom' }] };
