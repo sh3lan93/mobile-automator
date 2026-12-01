@@ -279,6 +279,20 @@ describe('a flag and its value in one argument -> hint names the cause (#390)', 
       AT_MISSING,
       `${joinedValue('--at\n1,2', '--at')} ${TAP_USAGE}`,
     ],
+    // Only the copy before `--` is a joined flag (#401).
+    [
+      'joined token repeated as a literal after `--`',
+      ['tap', '--at 1,2', '--', '--at 1,2'],
+      AT_MISSING,
+      `${joinedValue('--at 1,2', '--at')} ${TAP_USAGE}`,
+    ],
+    // Commander takes this `--` as the value of --device, so it separates nothing.
+    [
+      'joined token after a `--` that is an option value',
+      ['tap', '--device', '--', '--at 1,2'],
+      AT_MISSING,
+      `${joinedValue('--at 1,2', '--at')} ${TAP_USAGE}`,
+    ],
     // Every leftover is looked at, not only the first flag-like one (#400).
     [
       'joined token after an unknown flag',
@@ -319,8 +333,21 @@ describe('a flag and its value in one argument -> hint names the cause (#390)', 
     ['literal after `--`', ['tap', '--', '--at 1,2'], TAP_USAGE],
     ['literal after a flag and `--`', ['tap', '--device', 'X', '--', '--at 1,2'], TAP_USAGE],
     ['literal after an unknown flag and `--`', ['tap', '--bogus', '--', '--at 1,2'], TAP_USAGE],
+    ['literal between two `--`', ['tap', '--bogus', '--', '--at 1,2', '--', 'x'], TAP_USAGE],
     // The flag is an option's value before `--` and a literal after it.
     ['literal flag without whitespace', ['tap', '--device', '--at', '--', '--at'], TAP_USAGE],
+    // The same text is an option's value before `--` (#401).
+    ['literal whose text is also an option value', ['tap', '--device', '--at 1,2', '--', '--at 1,2'], TAP_USAGE],
+    [
+      'literal whose text is also an option value, after an unknown flag',
+      ['tap', '--bogus', '--device', '--at 1,2', '--', '--at 1,2'],
+      TAP_USAGE,
+    ],
+    [
+      'literal whose text is also an option value, on a nested verb',
+      ['result', 'add-step', '--step-id', '--run-id X', '--', '--run-id X'],
+      'Usage: mauto result add-step [options]',
+    ],
     ['operand with whitespace that is not a flag', ['tap', 'at 1,2'], TAP_USAGE],
   ])('%s keeps the usage-only hint', async (_label, argv, hint) => {
     expect((await parseFailure(argv)).hint).toBe(hint);

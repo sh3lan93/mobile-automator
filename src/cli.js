@@ -134,23 +134,38 @@ function usageLine(cmd) {
   return `Usage: ${names.join(' ')} ${usage}`.trim();
 }
 
-// A sentence for the first registered flag that arrived in one argument with
-// the text after it (`"--device Pixel_9_Pro"`), or null (#390). Commander holds
-// such a token as a leftover in `cmd.args` and reports it as unknown, or reports
-// the required option it should have been as missing. Other leftovers, such as
-// an unrelated unknown flag, can come before it (#400).
-function joinedFlagHint(cmd) {
-  let root = cmd;
-  while (root.parent) root = root.parent;
-  const separator = root.rawArgs.indexOf('--');
+// A Command that remembers what its parse left over as unknown. Commander merges
+// that list with the operands in `cmd.args` and drops a `--` that comes before
+// any unknown flag, so `cmd.args` cannot tell a flag from a literal; the two
+// lists can (#401). A dash-prefixed token is an operand only after a dropped
+// `--`, and once a flag is unknown, commander keeps the literal `--` in `unknown`.
+// `parseOptions` is public in commander's typings; what this relies on is that
+// commander's own parser calls it.
+class LeftoverCommand extends Command {
+  createCommand(name) {
+    return new LeftoverCommand(name);
+  }
 
-  for (const token of cmd.args) {
+  parseOptions(argv) {
+    const parsed = super.parseOptions(argv);
+    this.unknownLeftovers = parsed.unknown;
+    return parsed;
+  }
+}
+
+// A sentence for the first registered flag that arrived in one argument with
+// the text after it (`"--device Pixel_9_Pro"`), or null (#390). Commander leaves
+// such a token over and reports it as unknown, or reports the required option it
+// should have been as missing. Other leftovers, such as an unrelated unknown
+// flag, can come before it (#400). Text after `--` is never a flag (#401).
+function joinedFlagHint(cmd) {
+  const leftovers = cmd.unknownLeftovers || [];
+  const separator = leftovers.indexOf('--');
+  const flags = separator === -1 ? leftovers : leftovers.slice(0, separator);
+
+  for (const token of flags) {
     const [, flag] = token.match(/^(-\S*)\s/) || [];
     if (!flag) continue;
-
-    // `cmd.args` also holds operands passed after `--`, with the separator
-    // dropped. Those are text, not flags, so the token must occur before it.
-    if (separator !== -1 && !root.rawArgs.slice(0, separator).includes(token)) continue;
 
     let option;
     for (let c = cmd; c && !option; c = c.parent) option = c.options.find((o) => o.is(flag));
@@ -2009,7 +2024,7 @@ function buildProgram(deps = {}) {
     clock = realClock,
   } = deps;
 
-  const program = new Command();
+  const program = new LeftoverCommand();
   program
     .name('mauto')
     .description('Platform-agnostic mobile automation CLI')
