@@ -85,10 +85,10 @@ describe('guide/emitter', () => {
 
     // `mauto run` is where execution starts (#284); a verb missing from the
     // map is undiscoverable by an agent that reads only the bootstrap.
-    it('lists the unattended runner with its three outcome exit codes', () => {
+    it('lists the unattended runner with its four outcome exit codes', () => {
       const line = emitBootstrap().split('\n').find((l) => l.startsWith('- `mauto run` — '));
       expect(line).toBeDefined();
-      expect(line).toContain(`exit ${EXIT.OK} passed, ${EXIT.TEST_FAILED} test_failed, ${EXIT.INCOMPLETE} incomplete`);
+      expect(line).toContain(`exit ${EXIT.OK} passed, ${EXIT.TEST_FAILED} test_failed, ${EXIT.INCOMPLETE} incomplete, ${EXIT.DEVICE} no verdict: an engine timeout or a device failure)`);
     });
 
     it('states the invariants', () => {
