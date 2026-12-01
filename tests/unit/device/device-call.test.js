@@ -8,7 +8,7 @@
 // throwing call, a falsy rejection, an unknown tool that also times out) that
 // were unreachable through a Unix socket at nesting depth 6.
 
-const { makeDeviceCall, timeoutError, callTimeoutError } = require('../../../src/device/device-call');
+const { makeDeviceCall, timeoutError, callTimeoutError, isTimeoutError } = require('../../../src/device/device-call');
 const { SLOW_HOST_HINT } = require('../../../src/device/timeout-scale');
 
 // Collector shaped like the daemon's `observe`.
@@ -154,6 +154,14 @@ describe('the typed timeout error', () => {
     expect(err.hint).toMatch(/may have partially executed/);
     expect(err.hint).toContain(SLOW_HOST_HINT);
     expect(err.hint).toContain('mauto session end');
+  });
+
+  test('isTimeoutError goes by the kind alone, never the message', () => {
+    expect(isTimeoutError(callTimeoutError('mobile_launch_app', 1))).toBe(true);
+    expect(isTimeoutError(Object.assign(new Error('x'), { kind: 'timeout' }))).toBe(true);
+    for (const other of [null, undefined, 'timeout', new Error('mcp: Request timed out'), Object.assign(new Error('x'), { kind: 'device' })]) {
+      expect(isTimeoutError(other)).toBe(false);
+    }
   });
 
   test('callTimeoutError names the tool and the bound', () => {

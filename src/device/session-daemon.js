@@ -26,7 +26,7 @@ const net = require('net');
 const paths = require('./session-paths');
 const { FrameParser, answerHello } = require('./session-protocol');
 const { newSessionId } = require('./session-id');
-const { makeDeviceCall } = require('./device-call');
+const { makeDeviceCall, isTimeoutError } = require('./device-call');
 const { safeObserve: guardObserve } = require('../observe/recorder');
 const { FLUSH_INTERVAL_MS } = require('../observe/flush');
 const { pidIdentity, readPidFile } = require('./process-identity');
@@ -691,7 +691,7 @@ async function startDaemon({
             // engine-invented kind that exitCodeFor does not enumerate (turning
             // a device failure's exit 2 into exit 1) and would emit "kind":null
             // for a falsy rejection. daemon-timeout.test.js pins both.
-            const timedOut = Boolean(err && err.kind === 'timeout');
+            const timedOut = isTimeoutError(err);
             await reply({
               id: req.id,
               ok: false,

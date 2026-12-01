@@ -52,6 +52,11 @@ function timeoutError(message) {
   return e;
 }
 
+// Whether an error is one of those: the only test for it, for the same reason.
+function isTimeoutError(err) {
+  return Boolean(err && err.kind === 'timeout');
+}
+
 function callTimeoutError(tool, timeoutMs) {
   return timeoutError(`${tool}: the mobile-mcp call did not respond within ${timeoutMs}ms`);
 }
@@ -151,7 +156,7 @@ function makeDeviceCall(call, { scheduleTimeout, observe, timeoutMs, nextCallId 
         ok: false,
         // The envelope's own taxonomy, reused verbatim: a non-timeout failure
         // is exactly what client/deviceFail turns into kind 'device'.
-        error_kind: err && err.kind === 'timeout' ? 'timeout' : 'device',
+        error_kind: isTimeoutError(err) ? 'timeout' : 'device',
         dur_ms: Date.now() - started,
         // sends:false — an engine message can embed element labels, typed text
         // and filesystem paths. `err &&` because a caller can reject with a
@@ -164,4 +169,4 @@ function makeDeviceCall(call, { scheduleTimeout, observe, timeoutMs, nextCallId 
   };
 }
 
-module.exports = { makeDeviceCall, timeoutError, callTimeoutError };
+module.exports = { makeDeviceCall, timeoutError, callTimeoutError, isTimeoutError };
