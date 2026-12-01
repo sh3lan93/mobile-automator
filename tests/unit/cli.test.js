@@ -2222,8 +2222,10 @@ describe('cli handlers', () => {
       );
       expect(exitKind).toBe('device');
       expect(envelope.ok).toBe(false);
-      expect(envelope.error.message).toContain('auto');
+      expect(envelope.error.message).toBe('a device session is already running and is not pinned to a device, so it cannot be started pinned to B');
       expect(envelope.hint).toContain('session end');
+      expect(envelope.hint).toContain('--device B');
+      expect(envelope.data).toEqual({ started: false, already_running: true, pinned: null, requested: 'B' });
     });
 
     test('reuses a live daemon when no device is requested, whatever its pin', async () => {
@@ -2560,6 +2562,8 @@ describe('cli handlers', () => {
       });
       expect(envelope.data.cleared).toBeNull();
       expect(envelope.data.daemon_still_pinned).toBeNull();
+      // #396: an unpinned session serves any device a verb names.
+      expect(envelope.hint).toBe('the running device session is not pinned to a device — a verb can name one with `--device <id>`');
     });
 
     test('omits daemon_still_pinned when no daemon is running', async () => {
