@@ -6,14 +6,17 @@ const {
   createCall,
   resolveServerEntry,
   CONNECT_TIMEOUT_MS,
+  ONE_SHOT_CALL_TIMEOUT_MS,
   ENGINE_REAP_MAX_MS,
 } = require('../../../src/device/mobile-mcp-client');
+const { callTimeoutError } = require('../../../src/device/device-call');
+const { SLOW_HOST_HINT } = require('../../../src/device/timeout-scale');
 
 // Fake SDK. The fake Client mirrors the real one where it matters: connect()
 // calls transport.start(), honours options.timeout by rejecting with
 // McpError(RequestTimeout), and runs its own close() on failure — which, like
 // the real StdioClientTransport, clears the pid before the child is gone.
-function fakeSdk({ connect = 'ok', pid = 4321 } = {}) {
+function fakeSdk({ connect = 'ok', pid = 4321, callTool = null } = {}) {
   const made = {};
   class StdioClientTransport {
     constructor(params) {
@@ -55,7 +58,9 @@ function fakeSdk({ connect = 'ok', pid = 4321 } = {}) {
       await this.transport.close();
       if (this.onclose) this.onclose();
     }
-    async callTool() {
+    async callTool(params, resultSchema, options) {
+      made.callToolArgs = [params, resultSchema, options];
+      if (callTool) return callTool(params, options);
       return { content: [{ type: 'text', text: '{"ok":1}' }] };
     }
   }
@@ -88,7 +93,7 @@ describe('createCall lifecycle (#156)', () => {
 
   test('defaults the connect timeout to CONNECT_TIMEOUT_MS', async () => {
     const { sdk, made } = fakeSdk();
-    await createCall({ sdk, server, reaper: fakeReaper() });
+    await createCall({ sdk, server, reaper: fakeReaper(), timeoutScale: 1 });
     expect(made.connectOptions).toEqual({ timeout: CONNECT_TIMEOUT_MS });
     expect(CONNECT_TIMEOUT_MS).toBe(10000);
   });
@@ -99,6 +104,21 @@ describe('createCall lifecycle (#156)', () => {
     expect(err.code).toBe('ENGINE_CONNECT_TIMEOUT');
     expect(err.message).toBe('mobile-mcp did not finish initializing within 500ms');
     expect(err.cause).toBeInstanceOf(McpError);
+  });
+
+  // #387: the bound scales with the host, and the error says how.
+  test('the connect timeout scales, and its error names the scaled bound and the variable', async () => {
+    const { sdk, made } = fakeSdk({ connect: 'timeout' });
+    const err = await createCall({ sdk, server, reaper: fakeReaper(), timeoutScale: 3 }).catch((e) => e);
+    expect(made.connectOptions).toEqual({ timeout: 30000 });
+    expect(err.message).toContain('within 30000ms');
+    expect(err.hint).toBe(SLOW_HOST_HINT);
+  });
+
+  test('a connect failure that is not a timeout gets no scale hint', async () => {
+    const { sdk } = fakeSdk({ connect: 'boom' });
+    const err = await createCall({ sdk, server, reaper: fakeReaper() }).catch((e) => e);
+    expect(err.hint).toBeUndefined();
   });
 
   test('a failed connect checks the engine pid captured at start; an engine already gone is not signalled', async () => {
@@ -195,6 +215,63 @@ describe('createCall lifecycle (#156)', () => {
         else process.env[k] = saved[k];
       }
     }
+  });
+});
+
+// #387: a one-shot's calls are bounded here; a daemon bounds its own, earlier.
+describe('createCall per-call bound (#387)', () => {
+  const opts = { server, device: 'emulator-5554', reaper: fakeReaper() };
+  const localTimeout = (_params, { timeout }) => {
+    throw new McpError(ErrorCode.RequestTimeout, 'Request timed out', { timeout });
+  };
+
+  test.each([[1, ONE_SHOT_CALL_TIMEOUT_MS], [3, 180000]])('at scale %p callTool gets %p ms', async (timeoutScale, timeout) => {
+    const { sdk, made } = fakeSdk();
+    const { call } = await createCall({ ...opts, sdk, timeoutScale });
+    await call('mobile_press_button', { button: 'BACK' });
+    expect(made.callToolArgs).toEqual([
+      { name: 'mobile_press_button', arguments: { button: 'BACK', device: 'emulator-5554' } },
+      undefined, // the SDK's own result schema
+      { timeout },
+    ]);
+  });
+
+  test('the scale comes from the environment by default', async () => {
+    const saved = process.env.MAUTO_TIMEOUT_SCALE;
+    process.env.MAUTO_TIMEOUT_SCALE = '2';
+    try {
+      const { sdk, made } = fakeSdk();
+      const { call } = await createCall({ ...opts, sdk });
+      await call('mobile_press_button', {});
+      expect(made.connectOptions).toEqual({ timeout: 20000 });
+      expect(made.callToolArgs[2]).toEqual({ timeout: 120000 });
+    } finally {
+      if (saved === undefined) delete process.env.MAUTO_TIMEOUT_SCALE;
+      else process.env.MAUTO_TIMEOUT_SCALE = saved;
+    }
+  });
+
+  test("an expired call is the daemon's typed timeout error, with the SDK's as its cause", async () => {
+    const { sdk } = fakeSdk({ callTool: localTimeout });
+    const { call } = await createCall({ ...opts, sdk, callTimeoutMs: 77 });
+    const err = await call('mobile_launch_app', {}).catch((e) => e);
+    expect(err.kind).toBe('timeout');
+    expect(err.hint).toBe(callTimeoutError('x', 1).hint);
+    expect(err.message).toBe('mobile_launch_app: the mobile-mcp call did not respond within 77ms');
+    expect(err.cause).toBeInstanceOf(McpError);
+  });
+
+  test.each([
+    ['another McpError', () => new McpError(ErrorCode.ConnectionClosed, 'Connection closed')],
+    ['the same code sent by the engine', () => new McpError(ErrorCode.RequestTimeout, 'theirs')],
+    ['an error whose text says it timed out', () => new Error('Request timed out')],
+  ])('%s passes through untouched', async (_name, make) => {
+    const thrown = make();
+    const { sdk } = fakeSdk({ callTool: () => { throw thrown; } });
+    const { call } = await createCall({ ...opts, sdk });
+    const err = await call('mobile_launch_app', {}).catch((e) => e);
+    expect(err).toBe(thrown);
+    expect(err.kind).toBeUndefined();
   });
 });
 

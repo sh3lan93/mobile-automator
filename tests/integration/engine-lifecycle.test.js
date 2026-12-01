@@ -63,3 +63,38 @@ test('our own close() does not fire onEngineExit', async () => {
   await new Promise((r) => setTimeout(r, 200));
   expect(exits).toHaveLength(0);
 });
+
+// #387: the per-call bound, against the real SDK. The unit tests' fake SDK
+// rejects the way we believe a timed-out request rejects; this is what it does.
+test('a tool call the engine never answers fails with the typed timeout error', async () => {
+  const { call, close } = await createCall({
+    server: server('slow-tool'),
+    device: 'emulator-5554',
+    callTimeoutMs: 300,
+  });
+  try {
+    const err = await call('mobile_launch_app', {}).catch((e) => e);
+    expect(err).toMatchObject({
+      kind: 'timeout',
+      message: 'mobile_launch_app: the mobile-mcp call did not respond within 300ms',
+      hint: expect.stringMatching(/may have partially executed/),
+    });
+  } finally {
+    await close();
+  }
+});
+
+test('an error the engine itself sends with the same code is not a timeout', async () => {
+  const { call, close } = await createCall({
+    server: server('tool-error-32001'),
+    device: 'emulator-5554',
+    callTimeoutMs: 5000,
+  });
+  try {
+    const err = await call('mobile_launch_app', {}).catch((e) => e);
+    expect(err.message).toMatch(/the server says so/);
+    expect(err.kind).toBeUndefined();
+  } finally {
+    await close();
+  }
+});

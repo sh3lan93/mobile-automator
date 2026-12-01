@@ -8,7 +8,8 @@
 // throwing call, a falsy rejection, an unknown tool that also times out) that
 // were unreachable through a Unix socket at nesting depth 6.
 
-const { makeDeviceCall } = require('../../../src/device/device-call');
+const { makeDeviceCall, timeoutError, callTimeoutError } = require('../../../src/device/device-call');
+const { SLOW_HOST_HINT } = require('../../../src/device/timeout-scale');
 
 // Collector shaped like the daemon's `observe`.
 function collector() {
@@ -140,6 +141,25 @@ describe('makeDeviceCall: happy-path events', () => {
     // a session_id, so this is the ordinary case, not a contrived one.
     expect(observe.named('call.start').map((e) => e.call_id)).toEqual([1, 2]);
     expect(observe.named('call.end').map((e) => e.call_id)).toEqual([2, 1]);
+  });
+});
+
+// #387: one construction for every path that gives up on a call.
+describe('the typed timeout error', () => {
+  test('carries the kind, the partial-execution hint and how to wait longer', () => {
+    const err = timeoutError('gave up');
+    expect(err).toBeInstanceOf(Error);
+    expect(err.message).toBe('gave up');
+    expect(err.kind).toBe('timeout');
+    expect(err.hint).toMatch(/may have partially executed/);
+    expect(err.hint).toContain(SLOW_HOST_HINT);
+    expect(err.hint).toContain('mauto session end');
+  });
+
+  test('callTimeoutError names the tool and the bound', () => {
+    const err = callTimeoutError('mobile_launch_app', 75000);
+    expect(err.message).toBe('mobile_launch_app: the mobile-mcp call did not respond within 75000ms');
+    expect(err.hint).toBe(timeoutError('x').hint);
   });
 });
 

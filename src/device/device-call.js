@@ -30,6 +30,31 @@
 // validation below.
 
 const { isKnownTool } = require('./mobile-mcp-tools');
+const { SLOW_HOST_HINT } = require('./timeout-scale');
+
+// The typed error for "we stopped waiting for this device call" (#387), built
+// here for every path that can give up on one: this module's own bound (the
+// daemon), the one-shot's (mobile-mcp-client.js) and the socket client's
+// (session-client.js). One construction, so a caller can rely on `kind` and
+// nothing has to recognise a timeout by its message text.
+//
+// The hint says the action may have happened because the call is not
+// cancelled, only abandoned. It ends with the scale rule a daemon makes
+// surprising: the variable is read when the daemon starts.
+const TIMEOUT_HINT =
+  'the action may have partially executed on the device — verify state before retrying. ' +
+  `${SLOW_HOST_HINT} A running session keeps the value it started with, so run \`mauto session end\` first.`;
+
+function timeoutError(message) {
+  const e = new Error(message);
+  e.kind = 'timeout';
+  e.hint = TIMEOUT_HINT;
+  return e;
+}
+
+function callTimeoutError(tool, timeoutMs) {
+  return timeoutError(`${tool}: the mobile-mcp call did not respond within ${timeoutMs}ms`);
+}
 
 function makeDeviceCall(call, { scheduleTimeout, observe, timeoutMs, nextCallId } = {}) {
   // Validate at CONSTRUCTION, loudly, rather than defaulting. A default here
@@ -102,10 +127,7 @@ function makeDeviceCall(call, { scheduleTimeout, observe, timeoutMs, nextCallId 
           // exactly the moment a human needs to know. This is safe precisely
           // because it lands in `message`, which is sends:false in the event
           // catalog and never leaves the machine.
-          const e = new Error(`${tool}: the mobile-mcp call did not respond within ${timeoutMs}ms`);
-          e.kind = 'timeout';
-          e.hint = 'the action may have partially executed on the device — verify state before retrying';
-          throw e;
+          throw callTimeoutError(tool, timeoutMs);
         }),
       ]);
       observe({
@@ -142,4 +164,4 @@ function makeDeviceCall(call, { scheduleTimeout, observe, timeoutMs, nextCallId 
   };
 }
 
-module.exports = { makeDeviceCall };
+module.exports = { makeDeviceCall, timeoutError, callTimeoutError };

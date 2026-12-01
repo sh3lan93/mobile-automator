@@ -9,6 +9,8 @@ const { normalizeDevices } = require('./device-model');
 const { resolveEngineTelemetry } = require('../observe/telemetry');
 const { ErrorCode } = require('@modelcontextprotocol/sdk/types.js');
 const { argvPath } = require('./session-paths');
+const { callTimeoutError } = require('./device-call');
+const { SLOW_HOST_HINT, resolveTimeoutScale, scaleMs } = require('./timeout-scale');
 
 // Bound on mobile-mcp's MCP initialize handshake (#156). Measured at ~200ms on
 // mobile-mcp 1.0.5 — initialize touches no device — so 10s is ~50x headroom.
@@ -17,9 +19,20 @@ const { argvPath } = require('./session-paths');
 // CONNECT_TIMEOUT_MS + ENGINE_REAP_MAX_MS, plus headroom for the daemon's own
 // boot, MUST stay below session-spawn's DEFAULT_READY_TIMEOUT_MS — or the
 // daemon is killed instead of failing with its own daemon.connect_failure.
-// Pinned by tests/unit/device/timeout-invariant.test.js.
+// Pinned by tests/unit/device/timeout-invariant.test.js, at every scale.
 // (The SDK's own default is 60s, which is longer than the window watching it.)
 const CONNECT_TIMEOUT_MS = 10000;
+
+// Bound on one tool call (#387): how long a one-shot waits for the engine.
+// Stated rather than left to the SDK's default of the same value, so that it
+// scales. A daemon's calls pass through here too, but its own shorter bound
+// (session-daemon.js) must always expire first, so that a timeout there is
+// recorded and answered by the daemon. Pinned by the same test.
+const ONE_SHOT_CALL_TIMEOUT_MS = 60000;
+
+// The effective bounds, at a MAUTO_TIMEOUT_SCALE.
+const scaledConnectTimeoutMs = (scale) => scaleMs(CONNECT_TIMEOUT_MS, scale);
+const oneShotCallTimeoutMs = (scale) => scaleMs(ONE_SHOT_CALL_TIMEOUT_MS, scale);
 
 // A failed connect terminates the engine at once rather than waiting out the
 // SDK's fire-and-forget close (stdin end → 2s → SIGTERM → 2s → SIGKILL): an
@@ -166,6 +179,9 @@ function pidTracking(Transport) {
 // child. Null leaves the SDK's 'inherit': the daemon passes nothing, and its
 // stderr already is daemon.log.
 //
+// `timeoutScale` (#387): the daemon passes the scale it records in its handle; a
+// one-shot takes its environment's. The two bounds derive from it.
+//
 // `sdk`, `server` and `reaper` are test seams: production passes none of them.
 // tests/unit/device/mobile-mcp-client-lifecycle.test.js drives this against a
 // fake SDK; tests/integration/engine-lifecycle.test.js against the real SDK and
@@ -175,7 +191,9 @@ async function createCall({
   engine = null,
   projectRoot = null,
   stderr = null,
-  connectTimeoutMs = CONNECT_TIMEOUT_MS,
+  timeoutScale = resolveTimeoutScale(),
+  connectTimeoutMs = scaledConnectTimeoutMs(timeoutScale),
+  callTimeoutMs = oneShotCallTimeoutMs(timeoutScale),
   onEngineExit = null,
   sdk = { Client, StdioClientTransport },
   server = null,
@@ -217,7 +235,16 @@ async function createCall({
   }
 
   async function rawCall(toolName, toolArgs = {}) {
-    const res = await client.callTool({ name: toolName, arguments: toolArgs });
+    let res;
+    try {
+      // undefined keeps the SDK's own result schema.
+      res = await client.callTool({ name: toolName, arguments: toolArgs }, undefined, { timeout: callTimeoutMs });
+    } catch (err) {
+      if (!isLocalTimeout(err, callTimeoutMs)) throw err;
+      const e = callTimeoutError(toolName, callTimeoutMs);
+      e.cause = err;
+      throw e;
+    }
     return parseToolResult(res);
   }
   const { call } = makeCall({ rawCall, device });
@@ -245,12 +272,22 @@ async function reapEngine(pid, reaper) {
   await reaper.terminate(pid, { group: false, graceMs: ENGINE_KILL_GRACE_MS });
 }
 
+// Did the SDK's own timer for a request bounded at `timeoutMs` expire? The code
+// alone does not say so: the SDK gives an error the engine SENT the engine's
+// code, which can be the same number. The SDK's own timeout also carries the
+// bound it applied as data. tests/integration/engine-lifecycle.test.js pins
+// both against the real SDK.
+function isLocalTimeout(err, timeoutMs) {
+  return Boolean(err && err.code === ErrorCode.RequestTimeout && err.data && err.data.timeout === timeoutMs);
+}
+
 // A timed-out initialize becomes an error that names the bound; anything else
 // (spawn ENOENT, a protocol mismatch) passes through untouched.
 function connectError(err, timeoutMs) {
   if (!(err && err.code === ErrorCode.RequestTimeout)) return err;
   const e = new Error(`mobile-mcp did not finish initializing within ${timeoutMs}ms`);
   e.code = 'ENGINE_CONNECT_TIMEOUT';
+  e.hint = SLOW_HOST_HINT;
   e.cause = err;
   return e;
 }
@@ -360,6 +397,9 @@ module.exports = {
   parseToolResult,
   resolveServerEntry,
   CONNECT_TIMEOUT_MS,
+  ONE_SHOT_CALL_TIMEOUT_MS,
+  scaledConnectTimeoutMs,
+  oneShotCallTimeoutMs,
   ENGINE_REAP_MAX_MS,
   buildEngineEnv,
 };
