@@ -43,6 +43,7 @@ describe('session-daemon per-call timeout (#149)', () => {
       projectRoot: root,
       idleMs: 0,
       createCall,
+      timeoutScale: 1,
       // Resolves immediately → the timeout always wins the race.
       scheduleTimeout: async () => {},
     });

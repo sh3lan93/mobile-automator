@@ -2241,6 +2241,7 @@ describe('cli handlers', () => {
   });
 
   describe('handleSessionStatus', () => {
+    const { resolveTimeoutScale } = require('../../src/device/timeout-scale');
     const defaultEngine = () => ({ engine: 'mobilecli', source: 'default' });
 
     test('reports running:true with in_flight and device from the client', async () => {
@@ -2255,7 +2256,7 @@ describe('cli handlers', () => {
         log_path: sessionPaths.logFilePath('/x'), session_id: null,
         engine: 'mobilecli', engine_source: null,
         resolved_engine: 'mobilecli', resolved_engine_source: 'default',
-        timeout_scale: 1, resolved_timeout_scale: 1,
+        timeout_scale: 1, resolved_timeout_scale: resolveTimeoutScale(),
       });
     });
 
@@ -2272,7 +2273,7 @@ describe('cli handlers', () => {
         log_path: sessionPaths.logFilePath('/x'), session_id: null,
         engine: null, engine_source: null,
         resolved_engine: 'mobilecli', resolved_engine_source: 'default',
-        timeout_scale: null, resolved_timeout_scale: 1,
+        timeout_scale: null, resolved_timeout_scale: resolveTimeoutScale(),
       });
     });
 
