@@ -333,6 +333,7 @@ describe('a flag and its value in one argument -> hint names the cause (#390)', 
     ['literal after `--`', ['tap', '--', '--at 1,2'], TAP_USAGE],
     ['literal after a flag and `--`', ['tap', '--device', 'X', '--', '--at 1,2'], TAP_USAGE],
     ['literal after an unknown flag and `--`', ['tap', '--bogus', '--', '--at 1,2'], TAP_USAGE],
+    ['literal between two `--`', ['tap', '--bogus', '--', '--at 1,2', '--', 'x'], TAP_USAGE],
     // The flag is an option's value before `--` and a literal after it.
     ['literal flag without whitespace', ['tap', '--device', '--at', '--', '--at'], TAP_USAGE],
     // The same text is an option's value before `--` (#401).
