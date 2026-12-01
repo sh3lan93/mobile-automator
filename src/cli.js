@@ -134,30 +134,34 @@ function usageLine(cmd) {
   return `Usage: ${names.join(' ')} ${usage}`.trim();
 }
 
-// A sentence for a registered flag that arrived in one argument with the text
-// after it (`"--device Pixel_9_Pro"`), or null (#390). Commander holds such a
-// token as a leftover in `cmd.args` and reports it as unknown, or reports the
-// required option it should have been as missing.
+// A sentence for the first registered flag that arrived in one argument with
+// the text after it (`"--device Pixel_9_Pro"`), or null (#390). Commander holds
+// such a token as a leftover in `cmd.args` and reports it as unknown, or reports
+// the required option it should have been as missing. Other leftovers, such as
+// an unrelated unknown flag, can come before it (#400).
 function joinedFlagHint(cmd) {
-  const token = cmd.args.find((arg) => arg.length > 1 && arg.startsWith('-'));
-  const [, flag] = (token && token.match(/^(\S+)\s/)) || [];
-  if (!flag) return null;
-
-  // `cmd.args` also holds operands passed after `--`, with the separator
-  // dropped. Those are text, not flags, so the token must occur before it.
   let root = cmd;
   while (root.parent) root = root.parent;
   const separator = root.rawArgs.indexOf('--');
-  if (separator !== -1 && !root.rawArgs.slice(0, separator).includes(token)) return null;
 
-  let option;
-  for (let c = cmd; c && !option; c = c.parent) option = c.options.find((o) => o.is(flag));
-  if (!option) return null;
+  for (const token of cmd.args) {
+    const [, flag] = token.match(/^(-\S*)\s/) || [];
+    if (!flag) continue;
 
-  const remedy = option.required || option.optional
-    ? `pass \`${flag}\` and its value separately`
-    : `\`${flag}\` takes no value, so pass each word as its own argument`;
-  return `\`${token}\` arrived as one argument; ${remedy} (zsh does not split unquoted variables).`;
+    // `cmd.args` also holds operands passed after `--`, with the separator
+    // dropped. Those are text, not flags, so the token must occur before it.
+    if (separator !== -1 && !root.rawArgs.slice(0, separator).includes(token)) continue;
+
+    let option;
+    for (let c = cmd; c && !option; c = c.parent) option = c.options.find((o) => o.is(flag));
+    if (!option) continue;
+
+    const remedy = option.required || option.optional
+      ? `pass \`${flag}\` and its value separately`
+      : `\`${flag}\` takes no value, so pass each word as its own argument`;
+    return `\`${token}\` arrived as one argument; ${remedy} (zsh does not split unquoted variables).`;
+  }
+  return null;
 }
 
 // The only two commander codes a joined flag causes. Any other failure has

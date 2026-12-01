@@ -279,6 +279,31 @@ describe('a flag and its value in one argument -> hint names the cause (#390)', 
       AT_MISSING,
       `${joinedValue('--at\n1,2', '--at')} ${TAP_USAGE}`,
     ],
+    // Every leftover is looked at, not only the first flag-like one (#400).
+    [
+      'joined token after an unknown flag',
+      ['tap', '--bogus', '--at 1,2'],
+      AT_MISSING,
+      `${joinedValue('--at 1,2', '--at')} ${TAP_USAGE}`,
+    ],
+    [
+      'joined token after a misspelled joined one',
+      ['tap', '--devce X', '--at 1,2'],
+      AT_MISSING,
+      `${joinedValue('--at 1,2', '--at')} ${TAP_USAGE}`,
+    ],
+    [
+      'joined token after the unknown flag the message names',
+      ['tap', '--at', '1,2', '--bogus', '--device X'],
+      "error: unknown option '--bogus'",
+      `${joinedValue('--device X', '--device')} ${TAP_USAGE}`,
+    ],
+    [
+      'first of two joined tokens',
+      ['tap', '--at 1,2', '--device X'],
+      AT_MISSING,
+      `${joinedValue('--at 1,2', '--at')} ${TAP_USAGE}`,
+    ],
   ])('%s', async (_label, argv, message, hint) => {
     expect(await parseFailure(argv)).toEqual({ message, hint });
   });
@@ -293,6 +318,7 @@ describe('a flag and its value in one argument -> hint names the cause (#390)', 
     // Text after `--` is an operand, although commander drops the separator.
     ['literal after `--`', ['tap', '--', '--at 1,2'], TAP_USAGE],
     ['literal after a flag and `--`', ['tap', '--device', 'X', '--', '--at 1,2'], TAP_USAGE],
+    ['literal after an unknown flag and `--`', ['tap', '--bogus', '--', '--at 1,2'], TAP_USAGE],
     // The flag is an option's value before `--` and a literal after it.
     ['literal flag without whitespace', ['tap', '--device', '--at', '--', '--at'], TAP_USAGE],
     ['operand with whitespace that is not a flag', ['tap', 'at 1,2'], TAP_USAGE],
