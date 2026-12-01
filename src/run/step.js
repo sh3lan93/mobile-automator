@@ -20,11 +20,14 @@ const RECORDED_STATUS = Object.freeze({
   passed: 'passed', failed: 'failed', skipped: 'skipped', needs_agent: 'skipped',
 });
 
-// The status an outcome is recorded with. A failure that is an engine call
-// timeout is `error`: the engine did not answer, so nothing was decided about
-// the app (#387).
-function recordedStatus({ kind, error }) {
-  return kind === 'failed' && isTimeoutError(error) ? 'error' : RECORDED_STATUS[kind];
+// Whether an outcome is a failure the engine timed out on: it did not answer, so
+// nothing was decided about the app (#387). The one test for it, over the typed
+// error; a recorded status is derived from this, never the reverse.
+const isTimedOutOutcome = ({ kind, error }) => kind === 'failed' && isTimeoutError(error);
+
+// The status an outcome is recorded with: `error` for one that timed out.
+function recordedStatus(outcome) {
+  return isTimedOutOutcome(outcome) ? 'error' : RECORDED_STATUS[outcome.kind];
 }
 
 // Run one step's action under its retry policy. Fatal errors stop at once.
@@ -146,4 +149,4 @@ async function runOne(step, parent, perform) {
   return { record, outcome, notes };
 }
 
-module.exports = { runOne, recordedStatus, DEFAULT_BACKOFF_MS, DEFAULT_RETRY_ATTEMPTS };
+module.exports = { runOne, recordedStatus, isTimedOutOutcome, DEFAULT_BACKOFF_MS, DEFAULT_RETRY_ATTEMPTS };
