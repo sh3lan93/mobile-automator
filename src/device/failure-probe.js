@@ -82,11 +82,7 @@ const CRASH_PROBE_TIMEOUT_MS = 3000;
 // envelope — self-contradictory, and pointing at a different id than the one
 // the caller asked about. The probe exists to answer a question other verbs
 // can't; `crash` can already answer it directly.
-//
-// `run` is exempt because its `data` is frozen (src/run/summary.js), so the
-// probe has no key to add there, and because its timeout (#387) is the outcome
-// of a whole run on an engine too slow to answer one more call.
-const PROBE_EXEMPT_VERBS = new Set(['devices', 'crash', 'run']);
+const PROBE_EXEMPT_VERBS = new Set(['devices', 'crash']);
 
 // Failure kinds that can plausibly mean "the app died". invalid_input is a bad
 // flag, target_not_found/environment/internal never reached (or never

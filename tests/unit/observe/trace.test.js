@@ -174,12 +174,12 @@ describe('deriveRun', () => {
   });
 
   // Its timeout is the run's outcome (#387), and its steps already say so.
-  it('does not count a timed-out `run` as a device call that failed', () => {
+  it('does not count the outcome of a run as a device call that failed, but does count a `run` that timed out before it', () => {
     const root = logsRoot();
     const file = writeTrace(root, 'x', [
-      at('2026-09-05T10:00:00.000Z', { verb: 'run', ok: false, error_kind: 'timeout' }),
+      at('2026-09-05T10:00:00.000Z', { verb: 'run', ok: false, error_kind: 'timeout', run_outcome: true }),
       at('2026-09-05T10:00:05.000Z', { verb: 'tap', ok: false, error_kind: 'timeout' }),
-      at('2026-09-05T10:00:06.000Z', { verb: 'run', ok: false, error_kind: 'device' }),
+      at('2026-09-05T10:00:06.000Z', { verb: 'run', ok: false, error_kind: 'timeout' }),
     ]);
     expect(deriveRun(readTrace(file, { projectRoot: rootOf(file) })).device_failures).toBe(2);
   });

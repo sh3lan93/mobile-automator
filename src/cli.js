@@ -2167,20 +2167,25 @@ function buildProgram(deps = {}) {
       // asked about. Probe before screenshot: the probe has its own short,
       // gated deadline and must not sit behind the screenshot's device round
       // trip.
-      await probeCrashes({
-        bridge,
-        envelope: r.envelope,
-        verb: emitters.getVerb(),
-        projectRoot,
-        watermark: sessionWatermark(projectRoot),
-      });
-      await captureOnFailure({
-        bridge,
-        result: r,
-        projectRoot,
-        runId: emitters.getRunId(),
-        verb: emitters.getVerb(),
-      });
+      //
+      // A run's outcome gets neither: it is not a device call that failed (see
+      // handleRun, src/run/handle.js).
+      if (!r.runOutcome) {
+        await probeCrashes({
+          bridge,
+          envelope: r.envelope,
+          verb: emitters.getVerb(),
+          projectRoot,
+          watermark: sessionWatermark(projectRoot),
+        });
+        await captureOnFailure({
+          bridge,
+          result: r,
+          projectRoot,
+          runId: emitters.getRunId(),
+          verb: emitters.getVerb(),
+        });
+      }
       emit(r, humanFlag());
     } finally {
       if (typeof close === 'function') await close();
@@ -2835,7 +2840,7 @@ function makeEmitters({ projectRoot = process.cwd() } = {}) {
   // needed). A Date.now() stamped at require time would measure from whenever
   // cli.js was loaded, which is not process start for anything that requires it
   // first (a test harness, bin/mauto.js's own guards).
-  function finish({ text = '', exitKind, ok: succeeded, errorKind, exitCode = exitCodeFor(exitKind) }) {
+  function finish({ text = '', exitKind, ok: succeeded, errorKind, runOutcome, exitCode = exitCodeFor(exitKind) }) {
     // The flag-resolved id when a command parsed, the environment otherwise: a
     // parse failure reaches no preAction hook and so has no flag, but it is
     // still part of the run and is exactly the class of failure (#146) this
@@ -2867,6 +2872,8 @@ function makeEmitters({ projectRoot = process.cwd() } = {}) {
       session_id: resolvedSessionId || undefined,
       ok: succeeded,
       error_kind: errorKind,
+      // Absent on every verb.end but a run's outcome (handleRun).
+      run_outcome: runOutcome,
       exit_code: exitCode,
       dur_ms: Math.round(process.uptime() * 1000),
     };
@@ -2904,7 +2911,8 @@ function makeEmitters({ projectRoot = process.cwd() } = {}) {
     getRunId: () => resolvedRunId,
     getVerb: () => resolvedVerb,
 
-    emit: ({ envelope, exitKind, renderHuman }, human) => finish(fromEnvelope(envelope, exitKind, human, renderHuman)),
+    emit: ({ envelope, exitKind, renderHuman, runOutcome }, human) =>
+      finish({ ...fromEnvelope(envelope, exitKind, human, renderHuman), runOutcome }),
 
     // Raw content (markdown / JSON schema / text) with no envelope
     // wrapping. Used by the guide/schema/bootstrap/memory show success paths.

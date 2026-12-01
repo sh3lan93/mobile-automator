@@ -104,19 +104,6 @@ describe('screenshot on device failure', () => {
     expect(traceEvents(root, 'smoke')).toEqual([]);
   });
 
-  it('captures nothing for `run`, whose step already took its own screenshot (#387)', async () => {
-    const root = workspace();
-    for (const kind of ['timeout', 'device']) {
-      const bridge = fakeBridge();
-      const shot = await captureOnFailure({
-        bridge, result: failing(kind), projectRoot: root, runId: 'smoke', verb: 'run', env: ENV,
-      });
-      expect(shot).toBeNull();
-      expect(bridge.calls).toEqual([]);
-    }
-    expect(traceEvents(root, 'smoke')).toEqual([]);
-  });
-
   // No run id means no trace to reference the file from and no finalize to
   // collect it, so the PNG would be litter in a directory the user did not ask
   // us to fill. It also makes the run id the single switch for this slice.

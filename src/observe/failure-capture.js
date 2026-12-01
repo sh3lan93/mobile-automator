@@ -47,17 +47,9 @@ const { runTracePath } = require('./paths');
 // step's own screenshot — a second capture would only duplicate it.
 const CAPTURED_KINDS = new Set(['device', 'timeout']);
 
-// `run` photographs its own failing step (src/run/step.js), so a capture here
-// would only duplicate it, and would ask an engine that just timed out (#387)
-// for one more call.
-const CAPTURE_EXEMPT_VERBS = new Set(['run']);
-
-function isCapturable(result, verb) {
+function isCapturable(result) {
   return Boolean(
-    !CAPTURE_EXEMPT_VERBS.has(verb) &&
-      result && result.envelope &&
-      result.envelope.ok === false &&
-      CAPTURED_KINDS.has(result.exitKind)
+    result && result.envelope && result.envelope.ok === false && CAPTURED_KINDS.has(result.exitKind)
   );
 }
 
@@ -113,7 +105,7 @@ async function captureOnFailure({
   let tracePath = null;
   try {
     tracePath = runTracePath(projectRoot, runId, env);
-    if (!isCapturable(result, verb)) return null;
+    if (!isCapturable(result)) return null;
     if (!tracePath) return null;
     // The same permission the file sink requires (see sinks/file.js): an
     // observability artifact may not create .mobile-automator/ where no

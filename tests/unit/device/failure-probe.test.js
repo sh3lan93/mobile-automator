@@ -64,11 +64,6 @@ describe('shouldProbe', () => {
     expect(shouldProbe({ envelope: failEnv('timeout'), verb: 'crash' })).toBe(false);
   });
 
-  it('never fires for `run`, whose data is frozen and whose timeout is many calls, not one (#387)', () => {
-    expect(shouldProbe({ envelope: failEnv('timeout'), verb: 'run' })).toBe(false);
-    expect(shouldProbe({ envelope: failEnv('device'), verb: 'run' })).toBe(false);
-  });
-
   it('is total against a missing or malformed envelope', () => {
     expect(shouldProbe({ envelope: null, verb: 'tap' })).toBe(false);
     expect(shouldProbe({ envelope: undefined, verb: undefined })).toBe(false);

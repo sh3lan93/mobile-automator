@@ -26,12 +26,11 @@ const { isTypedRefusal } = require('../output/typed-refusal');
 // time someone forgot.
 const DEVICE_FAILURE_KINDS = new Set(['device', 'timeout']);
 
-// The exception: `run` also ends `timeout` as the outcome of many calls (#387).
-// That is not one more call that failed, and the runner records its own attempts,
-// so counting it would have finalize report them as under-reported.
+// Not one that is a run's outcome (`run_outcome`, #387): that is many calls, not
+// one more that failed, and the runner records its own attempts, so counting it
+// would have finalize report them as under-reported.
 function isDeviceFailure(e) {
-  if (e.event !== 'verb.end' || e.ok !== false || !DEVICE_FAILURE_KINDS.has(e.error_kind)) return false;
-  return !(e.verb === 'run' && e.error_kind === 'timeout');
+  return e.event === 'verb.end' && e.ok === false && DEVICE_FAILURE_KINDS.has(e.error_kind) && e.run_outcome !== true;
 }
 
 // How many run traces .logs/ keeps. See the plan's bounded-measurement analysis:

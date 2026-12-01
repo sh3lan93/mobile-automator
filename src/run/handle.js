@@ -46,7 +46,7 @@ function hasEarlierFailure(store) {
 // platform is unknown). The result records them as its executor (#275).
 // Every envelope it returns carries the run's frozen data (runData).
 // `cwd` is the directory a relative scenario path is resolved against.
-async function handleRun(
+async function replayAndFinalize(
   {
     bridge, resultStoreFactory, memoryStoreFactory, projectRoot, finalizeRun,
     cwd = process.cwd(), trace = NO_TRACE, clock = realClock,
@@ -183,6 +183,15 @@ async function handleRun(
     envelope: fail('test_failed', `run ${runId} ${result.status}`, hint, data),
     exitKind: 'test_failed',
   };
+}
+
+// Every result handleRun returns is what a whole run came to, and says so: it is
+// not one device call that failed, even when its kind is `timeout` (#387). So the
+// CLI neither probes for a crash (which would add a key to the frozen data) nor
+// photographs the screen again (src/run/step.js already did), and the run trace
+// does not count it as a failed call.
+async function handleRun(deps, input) {
+  return { ...(await replayAndFinalize(deps, input)), runOutcome: true };
 }
 
 module.exports = { handleRun };

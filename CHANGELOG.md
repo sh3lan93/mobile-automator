@@ -19,7 +19,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and the JUnit report is written. A step that timed out is now recorded `error`;
   a timed-out assertion is still recorded `failed`, so read `error.kind`, not
   `data.status`. A timeout while reading the device before the first step, which
-  was `internal` (exit 1), is `timeout` (exit 2) too. **This changes exit codes
+  was `internal` (exit 1), is `timeout` (exit 2) too: nothing ran, so it is an
+  ordinary device failure with the crash check and the failure screenshot, and
+  without the run's `data`. **This changes exit codes
   CI may key on:**
   - CI that fails on any non-zero exit: no change.
   - CI that treats 6 as "the app is broken" and other codes as infrastructure: an

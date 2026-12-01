@@ -37,7 +37,7 @@ The two paths also classify the same event differently: a daemon timeout carries
 - Any decided failure in the same run keeps exit 6. A timeout never hides an app failure.
 - Covers a step's action, its condition, its sub-steps, an assertion's observation, and the device lookup before the first step (today `internal`, exit 1). A timed-out assertion stays recorded `failed`, since the schema has no assertion `error`; then `data.status` is `failed` and `error.kind` is what says it is not a verdict.
 - Unchanged: `optional` / `on_failure: skip` still skip, `retry_policy` still retries. A wait that lapses (`timed out after N ms: target ...`) is an app failure and stays exit 6.
-- The crash probe and the failure capture skip `run`: the first would add keys to the frozen `data`, and the step already has its own screenshot.
+- The crash probe and the failure capture skip a run's outcome: the first would add keys to the frozen `data`, and the step already has its own screenshot. The run trace does not count it as a failed device call either. All three key on `runOutcome`, which `handleRun` sets on its results (`run_outcome` on `verb.end`, local only). A device lookup that timed out is not one: it is probed, photographed and counted like any device failure.
 - Not covered: engine death mid-call (connection closed). It stays exit 6.
 
 Backward compatibility:
@@ -71,8 +71,8 @@ Letting an unpinned daemon serve `--device X` changes what a pin means (#148) an
 | `src/device/device-call.js` | shared typed timeout error |
 | `src/device/mobile-mcp-client.js` | scaled connect; explicit per-call timeout; SDK `RequestTimeout` becomes the typed error; connect-timeout hint names the variable |
 | `src/device/session-{daemon,spawn,client,end}.js`, `connection.js` | scaled bounds, handle field, status fields |
-| `src/run/{step,tree,assertions,runner,handle}.js` | verdict |
-| `src/device/failure-probe.js`, `src/observe/failure-capture.js` | exempt `run` |
+| `src/run/{step,tree,state,assertions,runner,handle,device}.js` | verdict; `device.js` (new) is the lookup before the run |
+| `src/cli.js`, `src/observe/{trace,event}.js` | leave a run's outcome alone |
 | `.github/workflows/showcase-replay.yml` | `MAUTO_TIMEOUT_SCALE: 3` on the iOS replay; keep the re-run |
 | docs, execute guides, `TROUBLESHOOTING.md`, `CLAUDE.md`, changelogs | exit 2 on timeout, the variable |
 

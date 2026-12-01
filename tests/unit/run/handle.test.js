@@ -63,6 +63,15 @@ test('a passing run is finalized once and reported ok', async () => {
   expect(resultFile().status).toBe('passed');
 });
 
+test.each([
+  ['ok', scenario, {}],
+  ['test_failed', { ...scenario, steps: [{ ...scenario.steps[0], target: 'Nope' }] }, {}],
+  ['environment', scenario, { junitPath: 'r.xml' }],
+])('every result says it is a run outcome: %s (#387)', async (kind, sc, input) => {
+  const d = { ...deps((args) => new ResultStore(args)), writeFile: () => { throw new Error('disk full'); } };
+  expect(await replay(d, { ...prepared(sc), ...input })).toMatchObject({ exitKind: kind, runOutcome: true });
+});
+
 test('a store whose addAssertion throws: the run is still finalized, and the original error propagates', async () => {
   const boom = new Error('disk full');
   const d = deps((args) => {
