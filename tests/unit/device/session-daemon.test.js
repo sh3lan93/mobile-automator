@@ -129,14 +129,18 @@ describe('session-daemon', () => {
     const root = tmpRoot();
     const { createCall } = makeFakeCreateCall();
     const starting = startDaemon({ socketDeps: socketDeps(), projectRoot: root, timeoutScale: 3, idleMs: 0, createCall });
+    let settled = false;
+    starting.then(() => { settled = true; }, () => { settled = true; });
     let conn = null;
-    while (!conn) {
+    while (!conn && !settled) {
       conn = await sessionClient.tryConnect(root, socketDeps());
       if (!conn) await new Promise((r) => setImmediate(r));
     }
-    expect(fs.existsSync(paths.handlePath(root))).toBe(true);
-    await conn.close();
-    await (await starting).stop();
+    const handleExisted = fs.existsSync(paths.handlePath(root));
+    const daemon = await starting;
+    if (conn) await conn.close();
+    await daemon.stop();
+    expect(handleExisted).toBe(true);
   });
 
   // #251: the engine is recorded in the handle exactly like the device pin, so

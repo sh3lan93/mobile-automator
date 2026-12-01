@@ -264,11 +264,12 @@ describe('createCall per-call bound (#387)', () => {
   test.each([
     ['another McpError', () => new McpError(ErrorCode.ConnectionClosed, 'Connection closed')],
     ['the same code sent by the engine', () => new McpError(ErrorCode.RequestTimeout, 'theirs')],
+    ['another code carrying the same data', () => new McpError(ErrorCode.InternalError, 'theirs', { timeout: ONE_SHOT_CALL_TIMEOUT_MS })],
     ['an error whose text says it timed out', () => new Error('Request timed out')],
   ])('%s passes through untouched', async (_name, make) => {
     const thrown = make();
     const { sdk } = fakeSdk({ callTool: () => { throw thrown; } });
-    const { call } = await createCall({ ...opts, sdk });
+    const { call } = await createCall({ ...opts, sdk, timeoutScale: 1 });
     const err = await call('mobile_launch_app', {}).catch((e) => e);
     expect(err).toBe(thrown);
     expect(err.kind).toBeUndefined();
