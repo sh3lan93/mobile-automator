@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.43.2]
+
+### 🐛 Fixed
+
+- **The joined-flag hint tells a literal after `--` by its position**
+  ([#401](https://github.com/sh3lan93/mobile-automator/issues/401)). It searched
+  for the same text before `--`, so `mauto tap --device "--at 1,2" -- "--at 1,2"`
+  wrongly said the literal was a joined flag. It now gets only the usage line. And
+  `mauto tap --device -- "--at 1,2"`, where `--` is the value of `--device`, now
+  gets the sentence it missed. The message, kind and exit code are unchanged.
+
 ## [0.43.1]
 
 ### 🐛 Fixed
