@@ -122,6 +122,15 @@ describe('a run whose every failure is an engine timeout', () => {
     expect(stepOf('parent').sub_steps_executed).toMatchObject([{ step_id: 'child', status: 'error' }]);
   });
 
+  test("a timed-out sub-step's own assertions do not run, so they cannot blame the app", async () => {
+    const { r } = await run(
+      sc([tap('parent', { sub_steps: [tap('child')] })], [exists('gone', 'child', 'Gone')]),
+      { tap: (_a, n) => (n === 2 ? timeout() : null) }
+    );
+    expectTimeout(r, 'error');
+    expect(assertionOf('gone')).toBeUndefined();
+  });
+
   test("a nested sub-step's condition", async () => {
     const leaf = tap('leaf', { condition: { type: 'device_property', property: 'orientation', value: 'portrait' } });
     const { r } = await run(sc([tap('parent', { sub_steps: [tap('child', { sub_steps: [leaf] })] })]), { getOrientation: timeout });

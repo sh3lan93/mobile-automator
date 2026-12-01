@@ -69,7 +69,9 @@ async function runNode(step, perform, ctx, afterStep) {
     for (const child of step.sub_steps) {
       const done = await runNode(child, handlerFor(child.action), ctx, afterStep);
       settle(child, done, ctx);
-      await afterStep(child.id);
+      // A sub-step the engine timed out on left a screen nobody established, so
+      // its assertions would only blame the app for it (#387).
+      if (done.record.status !== 'error') await afterStep(child.id);
       record.sub_steps_executed.push(entryOf(done.record));
       const { kind } = done.outcome;
       if (kind === 'failed' || kind === 'needs_agent') {
