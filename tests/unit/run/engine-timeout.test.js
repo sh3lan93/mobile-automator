@@ -290,6 +290,11 @@ describe('a decided failure in the same run keeps test_failed', () => {
     expectTimeout(r, 'error');
   });
 
+  test('a run with no failure of its own is not a timeout, even when its result is red', async () => {
+    const { r } = await run(sc([tap('one')]), { tap: () => { openStore().addStep({ step_id: 'other', status: 'failed' }); } });
+    expectTestFailed(r, 'failed');
+  });
+
   test('a run that passes under an id an earlier timeout used is still red', async () => {
     await run(sc([tap('one')]), { tap: timeout });
     const { r } = await run(sc([tap('one')]));

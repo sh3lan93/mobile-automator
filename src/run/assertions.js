@@ -7,7 +7,6 @@ const { substituteAssertion } = require('./variables');
 const { decideReferenceScreenshot } = require('./reference-assertion');
 const { runArtifacts } = require('./screenshots');
 const { isTypedRefusal } = require('../output/typed-refusal');
-const { isTimeoutError } = require('../device/device-call');
 
 // A screenshot_match (#281) is decided by comparing a stable capture against
 // its reference image, not over the element list: the shared decision in
@@ -81,15 +80,14 @@ function verdictFor(resolved, ctx) {
 //   names a variable nothing captured.
 // `${name}` references in the assertion's string fields are replaced by the
 // run's captured values first.
-// Pushes a failure line only for a decided failure. An error that is an engine
-// call timeout is also pushed to `timeouts` (#387): the entry is recorded
-// `failed` like any errored assertion, and that list is what keeps it from
-// being read as a verdict.
+// Only a `failed` record is a failure of the run. One that errored carries its
+// error there: the record reads like any failed assertion, and that error is
+// what keeps an engine call timeout from being read as a verdict (#387).
 async function runAssertion(assertion, ctx) {
-  const { store, failures, timeouts, variables = {} } = ctx;
+  const { store, variables = {} } = ctx;
   let resolved = assertion;
   let body;
-  let timedOut = null;
+  let error = null;
   try {
     resolved = substituteAssertion(assertion, variables);
     body = await verdictFor(resolved, ctx);
@@ -100,14 +98,13 @@ async function runAssertion(assertion, ctx) {
     if (isTypedRefusal(err)) throw err;
     // An evaluator error is a failed assertion, attributed to no one. (A
     // screenshot_match has no expected field, so expectedOf is null for it.)
-    if (isTimeoutError(err)) timedOut = err;
+    error = err;
     body = { expected: expectedOf(resolved), status: 'failed', message: `assertion errored: ${err.message}` };
   }
 
   const record = { step_id: assertion.after_step, assertion_id: assertion.id, type: assertion.type, ...body };
   store.addAssertion(record);
-  if (timedOut) timeouts.push(timedOut);
-  if (record.status === 'failed') failures.push(`assertion ${assertion.id} (${assertion.type}): ${record.message}`);
+  if (record.status === 'failed') ctx.recordFailure(`assertion ${assertion.id} (${assertion.type}): ${record.message}`, error);
   return record.status === 'passed';
 }
 

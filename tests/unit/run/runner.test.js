@@ -61,7 +61,7 @@ async function exec(sc, bridge, extra = {}) {
   // The run status is not the runner's to decide: finalize derives it from
   // the records (deriveRunStatus), exactly as finalizeRun does for `mauto run`.
   const finalized = store.finalize();
-  return { outcome: r, ...r, file, finalized, traced, store };
+  return { outcome: r, ...r, failures: r.failures.map((f) => f.message), file, finalized, traced, store };
 }
 
 describe('runScenario', () => {
@@ -547,7 +547,7 @@ describe('runScenario', () => {
     const r = await exec(scenario([{ id: 'hide', action: 'dismiss_keyboard', description: 'd' }]), makeFakeBridge());
     expect(r.store.file).toBe(path.join(workspaceDir(projectRoot), 'results', `${RUN_ID}.json`));
     expect(r.file.run_id).toBe(RUN_ID);
-    expect(r.outcome).toEqual({ failures: [], failedStep: null, timeouts: [] });
+    expect(r.outcome).toEqual({ failures: [], failedStep: null });
     expect(r.finalized.status).toBe('passed');
   });
 });

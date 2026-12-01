@@ -19,7 +19,7 @@ const { typedFail } = require('../output/typed-fail');
 const { isTypedRefusal } = require('../output/typed-refusal');
 const { deviceFail } = require('../output/device-fail');
 const { isTimeoutError } = require('../device/device-call');
-const { failingCount } = require('../result/outcome');
+const { isFailingStep, isFailingAssertion } = require('../result/outcome');
 const configManager = require('../config/manager');
 
 // The record of the device the run drives, for the executor's platform and the
@@ -36,16 +36,17 @@ async function deviceOf(bridge) {
   }
 }
 
-// Whether the run ended without a verdict because the engine stopped answering
-// (#387): at least one of its failures is an engine call timeout, and no entry
-// in the finalized result fails for any other reason. `timeouts` has one error
-// per failing entry this run recorded for that reason, and an entry is never
-// replaced once decided, so a larger count means some other failure: this
-// run's, or one an earlier run under the same id left in the store. That one
-// counts even when it was a timeout itself: the file cannot prove it, and a
+// Whether every failure this run recorded is an engine call timeout (#387): the
+// engine stopped answering, so nothing was decided about the app.
+const allTimedOut = (failures) => failures.length > 0 && failures.every((f) => isTimeoutError(f.error));
+
+// Whether an earlier run under the same id left a failing entry in the store,
+// asked before this one records anything. Any such entry denies the timeout
+// outcome, even an `error`: the file cannot prove that one was a timeout, and a
 // timeout must never hide an app failure.
-function isTimedOut(result, timeouts) {
-  return timeouts.length > 0 && failingCount(result) === timeouts.length;
+function hasEarlierFailure(store) {
+  const { steps, assertions } = store.recorded();
+  return steps.some(isFailingStep) || assertions.some(isFailingAssertion);
 }
 
 // `mauto run` (replay PRD #271, slice R1 #278): replay a scenario in-process
@@ -54,7 +55,7 @@ function isTimedOut(result, timeouts) {
 // which owns it, so this module never requires the CLI. No --status: the
 // store derives it from the recorded steps and assertions, and the exit code
 // is keyed on that derived status, as finalize's is, but for a run the engine
-// timed out on (isTimedOut). `prepared` is what
+// timed out on (allTimedOut). `prepared` is what
 // prepareRun resolved before any device work — the loaded scenario, its file
 // and sha256, and the run id — plus the device id the CLI resolved (null when
 // mobile-mcp auto-selects). The result records them as its executor (#275).
@@ -106,6 +107,7 @@ async function handleRun(
     { runId, scenarioId, metadata, executor }
   );
 
+  const earlierFailure = hasEarlierFailure(store);
   let outcome;
   try {
     outcome = await runScenario({
@@ -139,7 +141,7 @@ async function handleRun(
     projectRoot,
     resultFile: finalized.file,
     failedStep: outcome.failedStep,
-    failures: outcome.failures,
+    failures: outcome.failures.map((f) => f.message),
   };
 
   // --junit: the report `mauto result export --format junit` would render for
@@ -187,12 +189,12 @@ async function handleRun(
   }
   const saved = `See data.failures; the result is saved to ${resultPath}.`;
   // Exit 2, not 6: the engine did not answer, so the app was not judged.
-  if (isTimedOut(result, outcome.timeouts)) {
+  if (allTimedOut(outcome.failures) && !earlierFailure) {
     return {
       envelope: fail(
         'timeout',
         `run ${runId} has no verdict: the device engine did not answer in time`,
-        [...hints, outcome.timeouts[0].hint, saved].filter(Boolean).join(' '),
+        [...hints, outcome.failures[0].error.hint, saved].filter(Boolean).join(' '),
         data
       ),
       exitKind: 'timeout',
