@@ -23,6 +23,7 @@ const realFs = require('fs');
 
 const { handlePath } = require('./session-paths');
 const { SESSION_ID_PATTERN } = require('./session-id');
+const { MAX_TIMEOUT_SCALE, handleTimeoutScale, resolveTimeoutScale } = require('./timeout-scale');
 const { readWorkspaceJsonOrNull } = require('../workspace/safe-fs');
 
 function readHandle(projectRoot, { fs = realFs } = {}) {
@@ -36,4 +37,26 @@ function readSessionId(projectRoot, { fs = realFs } = {}) {
   return typeof id === 'string' && SESSION_ID_PATTERN.test(id) ? id : null;
 }
 
-module.exports = { readHandle, readSessionId };
+// The scale to wait on this workspace's daemon with (#387): the larger of ours
+// and the one it started with. A daemon at scale 3 bounds a call at three times
+// its base; a verb whose environment says 1 would give up first, report a
+// failure, and invite the retry that runs the action twice (#149).
+//
+// Read it while the daemon is up: it writes the handle in the same turn it
+// starts listening, before it can answer anyone, and removes it in stop().
+//
+// Unlike readHandle this never throws. A refused path leaves the daemon's scale
+// unknown, and the safe answer then is the longest wait: `session end` needs
+// nothing else from the handle, and must neither fail on one it used not to
+// read nor decide early that a daemon is stuck.
+function sessionTimeoutScale(projectRoot, { own = resolveTimeoutScale(), fs = realFs } = {}) {
+  let running;
+  try {
+    running = handleTimeoutScale(readHandle(projectRoot, { fs }));
+  } catch (_) {
+    running = MAX_TIMEOUT_SCALE;
+  }
+  return Math.max(own, running);
+}
+
+module.exports = { readHandle, readSessionId, sessionTimeoutScale };

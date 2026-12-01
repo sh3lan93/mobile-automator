@@ -4,7 +4,8 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const { readHandle, readSessionId } = require('../../../src/device/session-handle');
+const { readHandle, readSessionId, sessionTimeoutScale } = require('../../../src/device/session-handle');
+const { MAX_TIMEOUT_SCALE } = require('../../../src/device/timeout-scale');
 const paths = require('../../../src/device/session-paths');
 
 function tmpRoot() {
@@ -71,6 +72,43 @@ describe('readSessionId', () => {
     const root = tmpRoot();
     writeHandle(root, { pid: 42, session_id: value });
     expect(readSessionId(root)).toBeNull();
+  });
+});
+
+// #387: how long to wait on this workspace's daemon.
+describe('sessionTimeoutScale', () => {
+  it.each([
+    [3, 1, 3], // the daemon is the more patient one: never give up before it
+    [1, 3, 3],
+    [3, 3, 3],
+  ])('daemon at %p, own %p: %p', (recorded, own, expected) => {
+    const root = tmpRoot();
+    writeHandle(root, { pid: 42, timeout_scale: recorded });
+    expect(sessionTimeoutScale(root, { own })).toBe(expected);
+  });
+
+  it('is our own scale when there is no handle, or an older daemon\'s', () => {
+    const root = tmpRoot();
+    expect(sessionTimeoutScale(root, { own: 2 })).toBe(2);
+    writeHandle(root, { pid: 42 });
+    expect(sessionTimeoutScale(root, { own: 2 })).toBe(2);
+  });
+
+  it('never exceeds the maximum, whatever the handle says', () => {
+    const root = tmpRoot();
+    writeHandle(root, { pid: 42, timeout_scale: 1e9 });
+    expect(sessionTimeoutScale(root, { own: 1 })).toBe(1);
+  });
+
+  // `session end` reads only this from the handle: a refused path must not stop
+  // it from ending the daemon, nor make it conclude early that one is stuck.
+  it('a refused handle does not throw: it is the longest wait', () => {
+    const root = fs.realpathSync(tmpRoot());
+    const outside = path.join(root, 'outside.json');
+    fs.writeFileSync(outside, JSON.stringify({ pid: 1, timeout_scale: 2 }));
+    fs.mkdirSync(paths.sessionDir(root), { recursive: true });
+    fs.symlinkSync(outside, paths.handlePath(root));
+    expect(sessionTimeoutScale(root, { own: 1 })).toBe(MAX_TIMEOUT_SCALE);
   });
 });
 

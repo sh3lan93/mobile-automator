@@ -66,6 +66,25 @@ describe('session-daemon per-call timeout (#149)', () => {
     await daemon.stop();
   });
 
+  // #387
+  test('the bound scales with the daemon', async () => {
+    const root = tmpRoot();
+    const { createCall } = hangingCreateCall();
+    const scheduled = [];
+    const daemon = await startDaemon({ socketDeps: socketDeps(),
+      projectRoot: root,
+      idleMs: 0,
+      createCall,
+      timeoutScale: 3,
+      scheduleTimeout: async (ms) => { scheduled.push(ms); },
+    });
+    const conn = await sessionClient.tryConnect(root, socketDeps());
+    await expect(conn.call('mobile_press_button', {})).rejects.toThrow(/within 75000ms/);
+    expect(scheduled).toEqual([75000]);
+    await conn.close();
+    await daemon.stop();
+  });
+
   test('a rejecting (non-timeout) call replies with message only — no kind, defaults to device', async () => {
     const root = tmpRoot();
     const createCall = async () => ({
