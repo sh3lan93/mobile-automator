@@ -2162,6 +2162,38 @@ mauto<span class="w"> </span><span class="nb">type</span><span class="w"> </span
 </tr>
 </tbody>
 </table>
+<p>Which connection a verb that names a device (<code>--device &lt;id&gt;</code>, or a <code>devices use</code> selection) gets:</p>
+<table>
+<thead>
+<tr>
+<th>Running session</th>
+<th>Connection</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>None</td>
+<td>A new session, pinned to the named device</td>
+</tr>
+<tr>
+<td>Not pinned (<code>session start</code> without <code>--device</code>, or started by a verb that named no device, such as <code>mauto devices</code>)</td>
+<td>The session. Each call names the device and the session stays unpinned</td>
+</tr>
+<tr>
+<td>Pinned to the named device</td>
+<td>The session</td>
+</tr>
+<tr>
+<td>Pinned to another device</td>
+<td>One-shot, on the named device. Run <code>mauto session end</code> to switch the session</td>
+</tr>
+<tr>
+<td>Not pinned, started by mauto before 0.43.0</td>
+<td>One-shot, until <code>mauto session end</code></td>
+</tr>
+</tbody>
+</table>
+<p>A verb that names no device uses the running session: its pin, or the only connected device when it is not pinned. Verbs on several devices at once through one session share its engine, so their calls wait for each other; for independent engines, use a workspace per device.</p>
 <h3 id="slow-hosts">Slow hosts<a class="headerlink" href="#slow-hosts" title="Permanent link">&para;</a></h3>
 <p>On a host where the device engine is slow, such as a hosted iOS CI runner, set <code>MAUTO_TIMEOUT_SCALE</code> to a number from <code>1</code> to <code>10</code> (decimals allowed). It multiplies how long <code>mauto</code> waits for the engine to start and to answer a call:</p>
 <table>
