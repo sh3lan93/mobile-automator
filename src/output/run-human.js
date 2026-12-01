@@ -3,12 +3,10 @@
 // `mauto run --human` (replay R6, #282): the run's envelope as a short summary
 // a person reads in a CI log. src/cli.js attaches it only to what handleRun
 // returns, and every such envelope carries the run's frozen data
-// (src/run/summary.js), except the one for a device lookup that timed out before
-// anything ran, which takes the generic render. A refusal, a connect failure or
-// a thrown error never reaches it and takes that render too. JSON output never
-// comes through here.
+// (src/run/summary.js); a refusal, a connect or device-lookup failure or a thrown
+// error never reaches it and takes the generic render. JSON output never comes
+// through here.
 
-const { render } = require('./envelope');
 const { neutraliseControls } = require('./neutralise');
 
 const secondsOf = (value) => `${Math.round((Number(value) || 0) * 10) / 10}s`;
@@ -20,7 +18,6 @@ function pendingLine({ assertion_id: id, type, step_id: step }) {
 
 function renderRunHuman(envelope) {
   const d = envelope.data;
-  if (!d) return render(envelope, { human: true });
   // A run the engine timed out on was not judged (#387), whatever status its
   // result was recorded with, so nothing below may read as the app failing.
   const noVerdict = !envelope.ok && envelope.error && envelope.error.kind === 'timeout';

@@ -6,7 +6,6 @@ const { ok, fail } = require('../output/envelope');
 const { buildExecutor } = require('../result/executor');
 const { completeMetadata } = require('../result/metadata');
 const { incompleteEnvelope } = require('../result/pending-hint');
-const { PLATFORM_UNKNOWN } = require('../device/bridge');
 const { deviceMetadata } = require('../device/device-metadata');
 const { realClock } = require('./clock');
 const { runScenario } = require('./runner');
@@ -17,24 +16,9 @@ const { toJUnit } = require('../result/junit');
 const { atomicOutputWrite } = require('../util/atomic');
 const { typedFail } = require('../output/typed-fail');
 const { isTypedRefusal } = require('../output/typed-refusal');
-const { deviceFail } = require('../output/device-fail');
 const { isTimeoutError } = require('../device/device-call');
 const { isFailingStep, isFailingAssertion } = require('../result/outcome');
 const configManager = require('../config/manager');
-
-// The record of the device the run drives, for the executor's platform and the
-// result's metadata (#389). Null only when the bridge itself says it cannot
-// report the platform (its PLATFORM_UNKNOWN failure) — the steps will fail on
-// their own if the device is truly gone — and the run's hints then say so. Any
-// other error propagates; handleRun reports a timeout itself.
-async function deviceOf(bridge) {
-  try {
-    return await bridge.getDeviceInfo();
-  } catch (err) {
-    if (err && err.code === PLATFORM_UNKNOWN) return null;
-    throw err;
-  }
-}
 
 // Whether every failure this run recorded is an engine call timeout (#387): the
 // engine stopped answering, so nothing was decided about the app.
@@ -58,7 +42,9 @@ function hasEarlierFailure(store) {
 // timed out on (allTimedOut). `prepared` is what
 // prepareRun resolved before any device work — the loaded scenario, its file
 // and sha256, and the run id — plus the device id the CLI resolved (null when
-// mobile-mcp auto-selects). The result records them as its executor (#275).
+// mobile-mcp auto-selects) and the device's record (lookUpDevice; null when the
+// platform is unknown). The result records them as its executor (#275).
+// Every envelope it returns carries the run's frozen data (runData).
 // `cwd` is the directory a relative scenario path is resolved against.
 async function handleRun(
   {
@@ -70,7 +56,7 @@ async function handleRun(
     writeFile = atomicOutputWrite,
   },
   {
-    scenario, runId, file, sha256, deviceId = null, timeoutMs = null, updateReferences = false, junitPath = null,
+    scenario, runId, file, sha256, deviceId = null, device = null, timeoutMs = null, updateReferences = false, junitPath = null,
     appVersion, environment,
   }
 ) {
@@ -79,14 +65,6 @@ async function handleRun(
   // --timeout-ms as a cap on every per-step wait.
   const settings = runSettings(loadConfig(projectRoot), { timeoutMs });
   const store = resultStoreFactory({ runId, scenarioId, projectRoot });
-  let device;
-  try {
-    device = await deviceOf(bridge);
-  } catch (err) {
-    // The engine did not answer, before anything ran or was recorded (#387).
-    if (isTimeoutError(err)) return deviceFail(err);
-    throw err;
-  }
   const executor = buildExecutor({
     kind: 'runner',
     projectRoot,

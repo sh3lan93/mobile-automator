@@ -77,11 +77,6 @@ test('a run the engine timed out on never says the app failed (#387)', () => {
   ].join('\n'));
 });
 
-test('an envelope with no run data takes the generic render', () => {
-  const envelope = fail('timeout', 'mobile_list_available_devices: no answer', 'wait');
-  expect(renderRunHuman(envelope)).toBe('error [timeout]: mobile_list_available_devices: no answer\nhint: wait');
-});
-
 test('an incomplete run lists what is pending', () => {
   const envelope = fail('incomplete', 'run run_20261115_120000 incomplete: 2 assertion(s) need agent judgment', 'do this\nthen that', data({
     status: 'incomplete',

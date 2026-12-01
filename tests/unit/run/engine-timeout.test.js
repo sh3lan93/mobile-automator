@@ -15,8 +15,8 @@ const { SemanticResolutionError } = require('../../../src/device/semantic-press'
 const { ResultStore } = require('../../../src/result/store');
 const { toJUnit } = require('../../../src/result/junit');
 const { finalizeRun } = require('../../../src/cli');
-const { handleRun } = require('../../../src/run/handle');
 const { RUN_DATA_KEYS } = require('../../../src/run/summary');
+const { replay } = require('../../helpers/replay');
 const { makeFakeBridge, makeFakeClock, el } = require('../../helpers/fake-bridge');
 
 const RUN_ID = 'run_20261201_110000';
@@ -49,7 +49,7 @@ async function run(scenario, methods = {}, { input = {}, deps = {}, elements = [
   const file = path.join(root, 'demo.json');
   fs.writeFileSync(file, JSON.stringify(scenario));
   const bridge = makeFakeBridge({ elements, methods });
-  const r = await handleRun(
+  const r = await replay(
     {
       bridge, resultStoreFactory: store, memoryStoreFactory: null, projectRoot: root, finalizeRun,
       clock: makeFakeClock(), ...deps,
@@ -376,8 +376,12 @@ describe('what is not an engine timeout stays as it was', () => {
 });
 
 describe('the device lookup before the first step', () => {
-  test('a timeout is the device envelope: kind timeout, the typed hint, no data, nothing recorded', async () => {
-    const { r, bridge } = await run(sc([tap('one')]), { getDeviceInfo: () => timeout('mobile_list_available_devices') });
+  test('a timeout is the device envelope: kind timeout, the typed hint, no data, nothing opened or recorded', async () => {
+    const resultStoreFactory = jest.fn(store);
+    const { r, bridge } = await run(
+      sc([tap('one')]), { getDeviceInfo: () => timeout('mobile_list_available_devices') }, { deps: { resultStoreFactory } }
+    );
+    expect(resultStoreFactory).not.toHaveBeenCalled();
     expect(r.exitKind).toBe('timeout');
     expect(r.envelope.error.kind).toBe('timeout');
     expect(r.envelope.hint).toBe(HINT);

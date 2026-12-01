@@ -340,6 +340,21 @@ describe('mauto run — a run', () => {
     expect(bridge.of('screenshot').map((c) => path.basename(c.args[0]))).toEqual(['step_tap_more_failure.png']);
   });
 
+  test.each([
+    ['timed out', 'timeout', 2, () => callTimeoutError('mobile_list_available_devices', 60000)],
+    ['failed any other way', 'internal', 1, () => new Error('no devices')],
+  ])('a device lookup that %s ends the verb %s before anything is recorded (#387)', async (_name, kind, code, error) => {
+    const bridge = makeFakeBridge({ methods: { getDeviceInfo: () => { throw error(); } } });
+    const stderr = jest.spyOn(process.stderr, 'write').mockImplementation(() => true);
+    const { r } = await runCli([writeScenario(scenario()), '--run-id', RUN_ID], { bridge });
+    stderr.mockRestore();
+    expect(r.exitKind).toBe(kind);
+    expect(exitCodeFor(r.exitKind)).toBe(code);
+    expect(r.envelope.error.kind).toBe(kind);
+    expect(bridge.of('listElements')).toEqual([]);
+    expect(fs.existsSync(path.join(root, '.mobile-automator', 'results'))).toBe(false);
+  });
+
   test('records the runner as the executor: the --device id, the platform, and the scenario\'s path and sha256 (#275)', async () => {
     const file = writeScenario(scenario());
     const { r, factory } = await runCli([file, '--run-id', RUN_ID, '--device', 'emulator-5554']);

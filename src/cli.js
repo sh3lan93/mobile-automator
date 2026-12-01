@@ -54,6 +54,7 @@ const observeTransport = require('./observe/transport');
 const { makeFlusher } = require('./observe/flush');
 const { prepareRun } = require('./run/prepare');
 const { handleRun } = require('./run/handle');
+const { lookUpDevice } = require('./run/device');
 const { renderRunHuman } = require('./output/run-human');
 const { neutraliseControls } = require('./output/neutralise');
 const { realClock } = require('./run/clock');
@@ -2246,23 +2247,27 @@ function buildProgram(deps = {}) {
       // Resolved here, not inside withBridge, so the executor records the
       // device the run connected to (null: mobile-mcp auto-selected one).
       const deviceId = resolveVerbDevice(opts.device);
-      // Every envelope handleRun returns renders through renderRunHuman under
-      // --human: the run summary, when it carries the run's frozen data, as all
-      // but a device lookup that timed out do. A refusal above, a
-      // connect failure or a thrown error take the generic render.
-      return connectBridge(deviceId, async (bridge) => ({
-        ...(await handleRun(
-          {
-            bridge, resultStoreFactory, memoryStoreFactory, projectRoot, finalizeRun, clock, cwd,
-            trace: makeRunTrace({ projectRoot, runId: prepared.runId }),
-          },
-          {
-            ...prepared, deviceId, updateReferences: opts.updateReferences === true,
-            appVersion: opts.appVersion, environment: opts.environment,
-          }
-        )),
-        renderHuman: renderRunHuman,
-      }));
+      // Every envelope handleRun returns carries the run's frozen data, so
+      // each one renders as the run summary under --human. A refusal above, a
+      // connect or device-lookup failure or a thrown error take the generic
+      // render.
+      return connectBridge(deviceId, async (bridge) => {
+        const { device, failure } = await lookUpDevice(bridge);
+        if (failure) return failure;
+        return {
+          ...(await handleRun(
+            {
+              bridge, resultStoreFactory, memoryStoreFactory, projectRoot, finalizeRun, clock, cwd,
+              trace: makeRunTrace({ projectRoot, runId: prepared.runId }),
+            },
+            {
+              ...prepared, deviceId, device, updateReferences: opts.updateReferences === true,
+              appVersion: opts.appVersion, environment: opts.environment,
+            }
+          )),
+          renderHuman: renderRunHuman,
+        };
+      });
     })));
 
   program
