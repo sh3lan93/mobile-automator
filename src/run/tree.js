@@ -11,7 +11,7 @@
 // passed down rather than kept on ctx, because only the runner knows the
 // scenario's assertions.
 
-const { runOne, RECORDED_STATUS } = require('./step');
+const { runOne, recordedStatus } = require('./step');
 const { handlerFor } = require('./actions');
 
 const hasSubSteps = (step) => Array.isArray(step.sub_steps) && step.sub_steps.length > 0;
@@ -74,7 +74,7 @@ async function runNode(step, perform, ctx, afterStep) {
       const { kind } = done.outcome;
       if (kind === 'failed' || kind === 'needs_agent') {
         node.outcome = done.outcome;
-        record.status = RECORDED_STATUS[kind];
+        record.status = recordedStatus(done.outcome);
         record.error_message = `sub-step ${child.id}: ${done.record.error_message}`;
         if (kind === 'needs_agent') record.needs_agent = true;
         ctx.state.setStatus(step.id, record.status);

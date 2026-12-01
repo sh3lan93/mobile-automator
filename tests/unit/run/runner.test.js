@@ -547,7 +547,7 @@ describe('runScenario', () => {
     const r = await exec(scenario([{ id: 'hide', action: 'dismiss_keyboard', description: 'd' }]), makeFakeBridge());
     expect(r.store.file).toBe(path.join(workspaceDir(projectRoot), 'results', `${RUN_ID}.json`));
     expect(r.file.run_id).toBe(RUN_ID);
-    expect(r.outcome).toEqual({ failures: [], failedStep: null });
+    expect(r.outcome).toEqual({ failures: [], failedStep: null, timeouts: [] });
     expect(r.finalized.status).toBe('passed');
   });
 });

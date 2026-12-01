@@ -18,6 +18,7 @@ const { preconditionHandlerFor } = require('./actions/preconditions');
 const { runAssertion } = require('./assertions');
 const { NO_TRACE } = require('./trace');
 const { makePollUntil } = require('./poll');
+const { isTimeoutError } = require('../device/device-call');
 
 // Best-effort: a store that cannot take this write must not replace the
 // error that is about to propagate.
@@ -35,6 +36,9 @@ async function runScenario({
   trace = NO_TRACE, settings, updateReferences = false,
 }) {
   const failures = [];
+  // The engine call timeouts among those failures (#387), as the errors they
+  // were: one per entry the store recorded failing because of one.
+  const timeouts = [];
   // `variables` is the run's captured values, which the assertions' evaluator
   // reads (value_matches_variable); `settings` the run's timings and limits.
   const variables = {};
@@ -44,7 +48,7 @@ async function runScenario({
   // What the run remembers of the steps already done (statuses, snapshots).
   const state = createRunState(assertions);
   const ctx = {
-    scenario, bridge, store, evaluator, catalog, projectRoot, runId, clock, trace, failures, settings, variables, pollUntil, state,
+    scenario, bridge, store, evaluator, catalog, projectRoot, runId, clock, trace, failures, timeouts, settings, variables, pollUntil, state,
     // `mauto run --update-references` (#281): every screenshot_match records
     // its capture as the baseline instead of comparing against one.
     updateReferences,
@@ -81,6 +85,7 @@ async function runScenario({
       if (outcome.kind === 'needs_agent') break;
       if (outcome.kind === 'failed') {
         failures.push(`step ${step.id} (${step.action}): ${record.error_message}`);
+        if (isTimeoutError(outcome.error)) timeouts.push(outcome.error);
         failedStep = step.id;
         // Later steps would run against a screen nobody predicted; their
         // failures would only bury this one.
@@ -98,7 +103,7 @@ async function runScenario({
   // No status: what a run's records add up to is defined once, by
   // deriveRunStatus (src/result/outcome.js), applied when finalizeRun
   // finalizes the store.
-  return { failures, failedStep };
+  return { failures, failedStep, timeouts };
 }
 
 module.exports = { runScenario };

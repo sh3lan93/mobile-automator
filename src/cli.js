@@ -2246,8 +2246,9 @@ function buildProgram(deps = {}) {
       // Resolved here, not inside withBridge, so the executor records the
       // device the run connected to (null: mobile-mcp auto-selected one).
       const deviceId = resolveVerbDevice(opts.device);
-      // Every envelope handleRun returns carries the run's frozen data, so
-      // each one renders as the run summary under --human. A refusal above, a
+      // Every envelope handleRun returns renders through renderRunHuman under
+      // --human: the run summary, when it carries the run's frozen data, as all
+      // but a device lookup that timed out do. A refusal above, a
       // connect failure or a thrown error take the generic render.
       return connectBridge(deviceId, async (bridge) => ({
         ...(await handleRun(

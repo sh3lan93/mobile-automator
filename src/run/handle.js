@@ -17,13 +17,16 @@ const { toJUnit } = require('../result/junit');
 const { atomicOutputWrite } = require('../util/atomic');
 const { typedFail } = require('../output/typed-fail');
 const { isTypedRefusal } = require('../output/typed-refusal');
+const { deviceFail } = require('../output/device-fail');
+const { isTimeoutError } = require('../device/device-call');
+const { failingCount } = require('../result/outcome');
 const configManager = require('../config/manager');
 
 // The record of the device the run drives, for the executor's platform and the
 // result's metadata (#389). Null only when the bridge itself says it cannot
 // report the platform (its PLATFORM_UNKNOWN failure) — the steps will fail on
 // their own if the device is truly gone — and the run's hints then say so. Any
-// other error propagates.
+// other error propagates; handleRun reports a timeout itself.
 async function deviceOf(bridge) {
   try {
     return await bridge.getDeviceInfo();
@@ -33,12 +36,25 @@ async function deviceOf(bridge) {
   }
 }
 
+// Whether the run ended without a verdict because the engine stopped answering
+// (#387): at least one of its failures is an engine call timeout, and no entry
+// in the finalized result fails for any other reason. `timeouts` has one error
+// per failing entry this run recorded for that reason, and an entry is never
+// replaced once decided, so a larger count means some other failure: this
+// run's, or one an earlier run under the same id left in the store. That one
+// counts even when it was a timeout itself: the file cannot prove it, and a
+// timeout must never hide an app failure.
+function isTimedOut(result, timeouts) {
+  return timeouts.length > 0 && failingCount(result) === timeouts.length;
+}
+
 // `mauto run` (replay PRD #271, slice R1 #278): replay a scenario in-process
 // against the one bridge connectBridge holds open, then finalize through the
 // same finalizeRun `mauto result finalize` uses — injected by src/cli.js,
 // which owns it, so this module never requires the CLI. No --status: the
 // store derives it from the recorded steps and assertions, and the exit code
-// is keyed on that derived status, as finalize's is. `prepared` is what
+// is keyed on that derived status, as finalize's is, but for a run the engine
+// timed out on (isTimedOut). `prepared` is what
 // prepareRun resolved before any device work — the loaded scenario, its file
 // and sha256, and the run id — plus the device id the CLI resolved (null when
 // mobile-mcp auto-selects). The result records them as its executor (#275).
@@ -62,7 +78,14 @@ async function handleRun(
   // --timeout-ms as a cap on every per-step wait.
   const settings = runSettings(loadConfig(projectRoot), { timeoutMs });
   const store = resultStoreFactory({ runId, scenarioId, projectRoot });
-  const device = await deviceOf(bridge);
+  let device;
+  try {
+    device = await deviceOf(bridge);
+  } catch (err) {
+    // The engine did not answer, before anything ran or was recorded (#387).
+    if (isTimeoutError(err)) return deviceFail(err);
+    throw err;
+  }
   const executor = buildExecutor({
     kind: 'runner',
     projectRoot,
@@ -162,7 +185,20 @@ async function handleRun(
       exitKind: 'incomplete',
     };
   }
-  const hint = [...hints, `See data.failures; the result is saved to ${resultPath}.`].join(' ');
+  const saved = `See data.failures; the result is saved to ${resultPath}.`;
+  // Exit 2, not 6: the engine did not answer, so the app was not judged.
+  if (isTimedOut(result, outcome.timeouts)) {
+    return {
+      envelope: fail(
+        'timeout',
+        `run ${runId} has no verdict: the device engine did not answer in time`,
+        [...hints, outcome.timeouts[0].hint, saved].filter(Boolean).join(' '),
+        data
+      ),
+      exitKind: 'timeout',
+    };
+  }
+  const hint = [...hints, saved].join(' ');
   return {
     envelope: fail('test_failed', `run ${runId} ${result.status}`, hint, data),
     exitKind: 'test_failed',

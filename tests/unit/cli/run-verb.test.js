@@ -13,6 +13,8 @@ const { buildProgram, handleRun } = require('../../../src/cli');
 const { exitCodeFor, render } = require('../../../src/output/envelope');
 const { runTracePath } = require('../../../src/observe/paths');
 const { readTrace } = require('../../../src/observe/trace');
+const { callTimeoutError } = require('../../../src/device/device-call');
+const { RUN_DATA_KEYS } = require('../../../src/run/summary');
 const { makeFakeBridge, makeFakeClock, homeElements } = require('../../helpers/fake-bridge');
 
 const RUN_ID = 'run_20261111_093000';
@@ -320,6 +322,24 @@ describe('mauto run — a run', () => {
     expect(shots).toEqual(['step_tap_x_failure.png']);
   });
 
+  test('an engine timeout is exit 2 with the frozen data, no crash check and only the runner\'s screenshot (#387)', async () => {
+    const bridge = makeFakeBridge({
+      elements: [homeElements()],
+      methods: { tap: () => { throw callTimeoutError('mobile_click_on_screen_at_coordinates', 60000); }, listCrashes: () => [] },
+    });
+    // With a session handle the probe has something to attribute against, so
+    // only the exemption keeps it out of `data`.
+    const session = path.join(root, '.mobile-automator', '.session');
+    fs.mkdirSync(session);
+    fs.writeFileSync(path.join(session, 'session.json'), JSON.stringify({ started_at: new Date(0).toISOString() }));
+    const { r } = await runCli([writeScenario(scenario()), '--run-id', RUN_ID], { bridge });
+    expect(r.exitKind).toBe('timeout');
+    expect(exitCodeFor(r.exitKind)).toBe(2);
+    expect(Object.keys(r.envelope.data)).toEqual([...RUN_DATA_KEYS]);
+    expect(bridge.of('listCrashes')).toEqual([]);
+    expect(bridge.of('screenshot').map((c) => path.basename(c.args[0]))).toEqual(['step_tap_more_failure.png']);
+  });
+
   test('records the runner as the executor: the --device id, the platform, and the scenario\'s path and sha256 (#275)', async () => {
     const file = writeScenario(scenario());
     const { r, factory } = await runCli([file, '--run-id', RUN_ID, '--device', 'emulator-5554']);
@@ -404,11 +424,11 @@ describe('mauto run --human (#282)', () => {
   // What `emit(r, human)` receives, rendered the way the CLI's emitters
   // render it: a handler's own renderHuman under --human, else the generic
   // render. Exit codes come from the exit kind, as finish() maps them.
-  async function printed(args) {
+  async function printed(args, methods = {}) {
     const emitted = [];
     await buildProgram({
       projectRoot: root,
-      deviceBridgeFactory: async () => ({ bridge: makeFakeBridge({ elements: [homeElements()] }), close: async () => {} }),
+      deviceBridgeFactory: async () => ({ bridge: makeFakeBridge({ elements: [homeElements()], methods }), close: async () => {} }),
       emit: (r, human) => emitted.push({ r, human }),
       clock: makeFakeClock(),
       platform: 'darwin',
@@ -432,6 +452,14 @@ describe('mauto run --human (#282)', () => {
     expect(envelope.ok).toBe(true);
     expect(envelope).not.toHaveProperty('renderHuman');
     expect(Object.keys(envelope.data)).toContain('steps');
+  });
+
+  test('a device lookup the engine timed out on, with no run data, takes the generic render (#387)', async () => {
+    const { text, exits } = await printed(['--human', 'run', writeScenario(scenario()), '--run-id', RUN_ID], {
+      getDeviceInfo: () => { throw callTimeoutError('mobile_list_available_devices', 60000); },
+    });
+    expect(exits).toEqual([2]);
+    expect(text).toMatch(/^error \[timeout\]: mobile_list_available_devices: .*\nhint: /);
   });
 
   test('a refusal falls back to the generic render', async () => {

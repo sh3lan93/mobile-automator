@@ -11,6 +11,7 @@
 // hand-edited files, so a null or non-object entry is simply not failing.
 
 const { hasUnrecorded } = require('./scenario-check');
+const { asArray } = require('../util/as-array');
 
 const statusOf = (entry) => (entry !== null && typeof entry === 'object' ? entry.status : undefined);
 
@@ -53,6 +54,11 @@ function deriveRunStatus(steps = [], assertions = [], unrecorded = null) {
   return 'passed';
 }
 
+// How many entries of a result file fail, by those predicates.
+function failingCount({ steps_executed: steps, assertion_results: assertions }) {
+  return asArray(steps).filter(isFailingStep).length + asArray(assertions).filter(isFailingAssertion).length;
+}
+
 module.exports = {
   isPassedStep,
   isSkippedStep,
@@ -64,4 +70,5 @@ module.exports = {
   isPendingAssertion,
   isPendingStep,
   deriveRunStatus,
+  failingCount,
 };
