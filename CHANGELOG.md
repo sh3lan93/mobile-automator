@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.43.1]
+
+### 🐛 Fixed
+
+- **The joined-flag hint also finds a joined flag that follows another unknown
+  flag** ([#400](https://github.com/sh3lan93/mobile-automator/issues/400)).
+  `mauto tap --bogus "--at 1,2"` got only the usage line, because the hint looked
+  at the first leftover flag alone. It now names the first one that is a registered
+  flag. The message, kind and exit code are unchanged.
+
 ## [0.43.0]
 
 ### 🔧 Changed
