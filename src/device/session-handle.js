@@ -37,6 +37,13 @@ function readSessionId(projectRoot, { fs = realFs } = {}) {
   return typeof id === 'string' && SESSION_ID_PATTERN.test(id) ? id : null;
 }
 
+// Does the daemon that wrote this handle drive the device a call names (#396)?
+// An older one overrides it with its own, and so would drive the wrong device:
+// anything but an explicit true is one of those. The only decoder.
+function handleServesNamedDevice(handle) {
+  return Boolean(handle && handle.per_call_device === true);
+}
+
 // The scale to wait on this workspace's daemon with (#387): the larger of ours
 // and the one it started with. A daemon at scale 3 bounds a call at three times
 // its base; a verb whose environment says 1 would give up first, report a
@@ -59,4 +66,4 @@ function sessionTimeoutScale(projectRoot, { own = resolveTimeoutScale(), fs = re
   return Math.max(own, running);
 }
 
-module.exports = { readHandle, readSessionId, sessionTimeoutScale };
+module.exports = { readHandle, readSessionId, handleServesNamedDevice, sessionTimeoutScale };

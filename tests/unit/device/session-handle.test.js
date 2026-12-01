@@ -4,7 +4,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const { readHandle, readSessionId, sessionTimeoutScale } = require('../../../src/device/session-handle');
+const { readHandle, readSessionId, handleServesNamedDevice, sessionTimeoutScale } = require('../../../src/device/session-handle');
 const { MAX_TIMEOUT_SCALE } = require('../../../src/device/timeout-scale');
 const paths = require('../../../src/device/session-paths');
 
@@ -72,6 +72,24 @@ describe('readSessionId', () => {
     const root = tmpRoot();
     writeHandle(root, { pid: 42, session_id: value });
     expect(readSessionId(root)).toBeNull();
+  });
+});
+
+// #396: an older daemon drops the device a call names, so only an explicit true
+// counts.
+describe('handleServesNamedDevice', () => {
+  it('is true for a handle that says so', () => {
+    expect(handleServesNamedDevice({ per_call_device: true })).toBe(true);
+  });
+
+  it.each([
+    ['no handle', null],
+    ["an older daemon's handle", { device: null, engine: 'mobilecli' }],
+    ['false', { per_call_device: false }],
+    ['a string', { per_call_device: 'true' }],
+    ['a number', { per_call_device: 1 }],
+  ])('is false for %s', (_label, handle) => {
+    expect(handleServesNamedDevice(handle)).toBe(false);
   });
 });
 
