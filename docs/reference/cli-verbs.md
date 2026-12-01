@@ -236,6 +236,18 @@ Device verbs are backed by a single persistent mobile-mcp session daemon. These 
 | `mauto devices use <id>` | Validate the id against the live list, then persist the selection |
 | `mauto devices clear` | Remove the persisted selection |
 
+Which connection a verb that names a device (`--device <id>`, or a `devices use` selection) gets:
+
+| Running session | Connection |
+|---|---|
+| None | A new session, pinned to the named device |
+| Not pinned (`session start` without `--device`, or started by a verb that named no device, such as `mauto devices`) | The session. Each call names the device and the session stays unpinned |
+| Pinned to the named device | The session |
+| Pinned to another device | One-shot, on the named device. Run `mauto session end` to switch the session |
+| Not pinned, started by mauto before 0.43.0 | One-shot, until `mauto session end` |
+
+A verb that names no device uses the running session: its pin, or the only connected device when it is not pinned. Verbs on several devices at once through one session share its engine, so their calls wait for each other; for independent engines, use a workspace per device.
+
 ### Slow hosts
 
 On a host where the device engine is slow, such as a hosted iOS CI runner, set `MAUTO_TIMEOUT_SCALE` to a number from `1` to `10` (decimals allowed). It multiplies how long `mauto` waits for the engine to start and to answer a call:
