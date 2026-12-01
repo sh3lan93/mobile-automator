@@ -313,7 +313,8 @@ registered that scheme — check the app's intent-filter (Android) or URL types
 ### ❌ "failed to start the device session daemon"
 
 Device verbs share one background daemon per workspace. When it cannot start,
-the verb waits out a 15s readiness window and then falls back to a one-shot
+the verb waits out a 15s readiness window (longer under
+[`MAUTO_TIMEOUT_SCALE`](docs/reference/cli-verbs.md#slow-hosts)) and then falls back to a one-shot
 connection — so the failure is often silent. The daemon writes everything it
 knows, including uncaught exceptions with stack traces and mobile-mcp's own
 output, to a log inside the workspace:
@@ -404,7 +405,8 @@ starts a fresh session. The cause is in the engine's own output in
 
 ### ❌ `session end` reported `forced: true`, or failed with a `pid`
 
-The daemon acknowledged the shutdown but was still alive 35 seconds later —
+The daemon acknowledged the shutdown but was still alive 35 seconds later
+(longer when the daemon runs with a timeout scale) —
 usually a device call that never returned, or an engine that would not exit.
 `forced: true` means mauto terminated it. A failure with `pid` means it could
 not be stopped (or could not be confirmed as this workspace's daemon, so it was
@@ -444,6 +446,44 @@ running — the engine is terminated before the error is reported. The
 structured record is `daemon.connect_failure` with
 `error_code: "ENGINE_CONNECT_TIMEOUT"`. Check `daemon.log` for the engine's
 own output.
+
+If the host is only slow (a hosted iOS CI runner, for example), wait longer:
+
+```bash
+mauto session end
+MAUTO_TIMEOUT_SCALE=3 mauto devices
+```
+
+The bound scales, so with `3` the message reads 30000ms. The scale is a number
+from 1 to 10; [the reference](docs/reference/cli-verbs.md#slow-hosts) lists every
+wait it stretches.
+
+### ❌ "the mobile-mcp call did not respond within …ms" (`error.kind: "timeout"`, exit 2)
+
+The engine was running but did not answer one device call in time: 25000ms
+through the session daemon, 60000ms on a one-shot connection, each times
+`MAUTO_TIMEOUT_SCALE`. `session daemon request timed out` is the same thing seen
+from the verb. The call is not cancelled, so the action may still happen: look
+at the screen before repeating it.
+
+- **A one-shot verb:** check the screen, then run it again.
+- **`mauto run`:** the run ends `error.kind: "timeout"`, exit 2, when nothing else
+  failed. That is not a verdict about the app, although `data.status` reads
+  `error` or `failed`. Run the scenario again under a new run id: under the old
+  one the earlier timeout stays recorded, and the run ends `test_failed`. If the
+  run also has a failure that is not a timeout, it stays `test_failed`, exit 6.
+- **It keeps happening:** the host is slow. Set the scale where `mauto` runs, and
+  end the session first, because a running daemon keeps the scale it started
+  with:
+
+  ```bash
+  mauto session end
+  export MAUTO_TIMEOUT_SCALE=3        # 1 to 10; anything else means 1
+  mauto session status                # timeout_scale, resolved_timeout_scale
+  ```
+
+A wait step that lapses (`timed out after N ms: …`) is not this: the engine
+answered, and the element was not there.
 
 ### ❌ "engine returned zero elements after a successful launch"
 
