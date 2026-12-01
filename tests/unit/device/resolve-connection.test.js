@@ -16,7 +16,7 @@ function tmpRoot() {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-resolve-'));
 }
 
-// Write a handle so readHandleDevice() reflects the daemon's device pin.
+// Write a handle so handleDeviceFacts() reflects the daemon's device pin.
 function writeHandle(root, device) {
   fs.mkdirSync(paths.sessionDir(root), { recursive: true });
   fs.writeFileSync(paths.handlePath(root), JSON.stringify({ device: device || null }));
@@ -60,7 +60,15 @@ describe('resolve-connection', () => {
     test('requested device must equal the daemon pin', () => {
       expect(deviceMatches('A', 'A')).toBe(true);
       expect(deviceMatches('B', 'A')).toBe(false);
+    });
+    // #396
+    test('an unpinned daemon fits a named device only if it honours one per call', () => {
+      expect(deviceMatches('A', null, true)).toBe(true);
+      expect(deviceMatches('A', null, false)).toBe(false);
       expect(deviceMatches('A', null)).toBe(false);
+    });
+    test('a pinned daemon never serves another device, whatever it honours', () => {
+      expect(deviceMatches('B', 'A', true)).toBe(false);
     });
   });
 
@@ -74,6 +82,18 @@ describe('resolve-connection', () => {
     test('live daemon + pin mismatch -> oneshot (regardless of autostart)', () => {
       expect(chooseConnectionStrategy({ alive: true, handleDevice: 'A', requestedDevice: 'B', autostart: true })).toBe('oneshot');
       expect(chooseConnectionStrategy({ alive: true, handleDevice: null, requestedDevice: 'B', autostart: false })).toBe('oneshot');
+    });
+    // #396: an unpinned daemon that honours a per-call device.
+    test('live unpinned daemon + named device -> daemon when it honours one, else oneshot', () => {
+      const named = { alive: true, handleDevice: null, requestedDevice: 'B', autostart: true };
+      expect(chooseConnectionStrategy({ ...named, perCallDevice: true })).toBe('daemon');
+      expect(chooseConnectionStrategy({ ...named, perCallDevice: false })).toBe('oneshot');
+      expect(chooseConnectionStrategy({ ...named, handleDevice: 'A', perCallDevice: true })).toBe('oneshot');
+    });
+    test('live unpinned daemon + named device + stale engine -> restart-then-daemon', () => {
+      const stale = { alive: true, handleDevice: null, requestedDevice: 'B', autostart: true, perCallDevice: true, runningEngine: 'mobilecli', requestedEngine: 'legacy' };
+      expect(chooseConnectionStrategy(stale)).toBe('restart-then-daemon');
+      expect(chooseConnectionStrategy({ ...stale, perCallDevice: false })).toBe('oneshot');
     });
     test('no daemon + autostart -> spawn-then-daemon', () => {
       expect(chooseConnectionStrategy({ alive: false, handleDevice: null, requestedDevice: 'A', autostart: true })).toBe('spawn-then-daemon');
@@ -296,6 +316,107 @@ describe('resolve-connection', () => {
     const r = await resolveDeviceConnection({ device: null, projectRoot: root, autostart: false, client, spawn, createCall });
     expect(r.source).toBe('oneshot');
     expect(spawned).toBe(0);
+  });
+
+  // --- #396: a verb that names a device, against an unpinned daemon --------
+  describe('named device, unpinned daemon (#396)', () => {
+    const unpinned = { device: null, per_call_device: true };
+
+    function writeHandleObj(root, obj) {
+      fs.mkdirSync(paths.sessionDir(root), { recursive: true });
+      fs.writeFileSync(paths.handlePath(root), JSON.stringify(obj));
+    }
+
+    // Records what reaches the daemon, and which paths ran.
+    function harness({ alive = true, onConnect = () => {} } = {}) {
+      const sent = [];
+      const conn = { ...fakeDaemonConn(), call: async (tool, args) => { sent.push({ tool, args }); return []; } };
+      const state = { oneShots: [], spawns: [] };
+      const client = { ...fakeClient({ alive, conn }), async tryConnect() { onConnect(); return conn; } };
+      return {
+        sent,
+        conn,
+        state,
+        deps: {
+          client,
+          spawn: { spawnDaemon: async (a) => { state.spawns.push(a); return true; } },
+          createCall: async (o) => { state.oneShots.push(o.device); return { call: async () => {}, close: async () => {} }; },
+          openLog: () => IGNORED,
+          resolveEngine: () => ({ engine: 'mobilecli', source: 'default' }),
+        },
+      };
+    }
+
+    test('the daemon serves it, and every call carries the device', async () => {
+      const root = tmpRoot();
+      writeHandleObj(root, unpinned);
+      const h = harness();
+      const r = await resolveDeviceConnection({ device: 'B', projectRoot: root, ...h.deps });
+      await r.bridge.listDevices();
+      await r.bridge.listElements();
+      expect(r.source).toBe('daemon');
+      expect(h.sent).toEqual([
+        { tool: 'mobile_list_available_devices', args: {} },
+        { tool: 'mobile_list_elements_on_screen', args: { format: 'json', device: 'B' } },
+      ]);
+    });
+
+    test('a verb that names none sends none', async () => {
+      const root = tmpRoot();
+      writeHandleObj(root, unpinned);
+      const h = harness();
+      const r = await resolveDeviceConnection({ projectRoot: root, ...h.deps });
+      await r.bridge.listElements();
+      expect(h.sent).toEqual([{ tool: 'mobile_list_elements_on_screen', args: { format: 'json' } }]);
+    });
+
+    test.each([
+      ["an older daemon's handle", { device: null }],
+      ['a malformed marker', { device: null, per_call_device: 'yes' }],
+      ['no handle', null],
+    ])('%s -> one-shot', async (_label, handle) => {
+      const root = tmpRoot();
+      if (handle) writeHandleObj(root, handle);
+      const h = harness();
+      const r = await resolveDeviceConnection({ device: 'B', projectRoot: root, ...h.deps });
+      expect(r.source).toBe('oneshot');
+      expect(h.state.oneShots).toEqual(['B']);
+    });
+
+    // The daemon the verb chose was replaced before it connected.
+    test('a daemon pinned to another device by the time it connects -> one-shot, socket released', async () => {
+      const root = tmpRoot();
+      writeHandleObj(root, unpinned);
+      const h = harness({ onConnect: () => writeHandleObj(root, { device: 'A', per_call_device: true }) });
+      const r = await resolveDeviceConnection({ device: 'B', projectRoot: root, ...h.deps });
+      expect(r.source).toBe('oneshot');
+      expect(h.state.oneShots).toEqual(['B']);
+      expect(h.sent).toEqual([]);
+      expect(h.conn.state.closed).toBeGreaterThan(0);
+    });
+
+    // Two verbs start cold and the other one's daemon wins the spawn.
+    test('a concurrent verb\'s daemon answering after the spawn -> one-shot', async () => {
+      const root = tmpRoot();
+      const h = harness({ alive: false, onConnect: () => writeHandleObj(root, { device: 'A', per_call_device: true }) });
+      const r = await resolveDeviceConnection({ device: 'B', projectRoot: root, ...h.deps });
+      expect(h.state.spawns).toHaveLength(1);
+      expect(r.source).toBe('oneshot');
+      expect(h.state.oneShots).toEqual(['B']);
+    });
+
+    test('a stale-engine restart keeps the session unpinned', async () => {
+      const root = tmpRoot();
+      writeHandleObj(root, unpinned);
+      const h = harness();
+      const r = await resolveDeviceConnection({
+        device: 'B', projectRoot: root, ...h.deps,
+        resolveEngine: () => ({ engine: 'legacy', source: 'config' }),
+        end: async () => ({ outcome: 'stopped', pid: 1 }),
+      });
+      expect(h.state.spawns.map((a) => a.device)).toEqual([null]);
+      expect(r.source).toBe('daemon');
+    });
   });
 
   // --- #385: a one-shot's engine writes to the workspace log, not the verb ---
