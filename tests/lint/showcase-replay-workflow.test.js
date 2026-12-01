@@ -53,6 +53,10 @@
 //  14. The emulator step sets a device `profile`: without one the AVD is
 //      320x640, where the app's top bar hides the "Popular films" title every
 //      scenario waits for, so every Android replay fails at its first wait.
+//  15. The iOS replay step stretches the engine's timeouts (#387): a hosted
+//      macOS runner can take longer than the unscaled bounds to answer. Only
+//      that step: anywhere else it would hide a slow Android emulator. The
+//      value must be one mauto accepts, or it is silently unscaled.
 
 const fs = require('fs');
 const path = require('path');
@@ -60,6 +64,7 @@ const path = require('path');
 const { REPO_ROOT } = require('./docs-corpus');
 const { loadWorkflow, asList, executedScripts, isAlways } = require('./workflow-guard');
 const { EXIT } = require('../../src/output/envelope');
+const { TIMEOUT_SCALE_ENV, MIN_TIMEOUT_SCALE, resolveTimeoutScale } = require('../../src/device/timeout-scale');
 
 const WORKFLOW = '.github/workflows/showcase-replay.yml';
 const REQUIRED_FILE = '.github/required-checks.json';
@@ -309,5 +314,13 @@ describe('showcase replay workflow (#313)', () => {
     const emulator = (jobs.android.steps || []).filter((s) => /^reactivecircus\/android-emulator-runner@/.test(String(s.uses || '')));
     expect(emulator).toHaveLength(1);
     expect(String((emulator[0].with || {}).profile || '').trim()).not.toBe('');
+  });
+
+  test("15. only the iOS replay step scales the engine's timeouts", () => {
+    const set = leaves(wf).filter((l) => l.path[l.path.length - 1] === TIMEOUT_SCALE_ENV);
+    expect(set).toHaveLength(1);
+    const step = jobs.ios.steps.findIndex((s) => executedScripts([s]).some((x) => x.includes('ci/replay.sh')));
+    expect(set[0].path).toEqual(['jobs', 'ios', 'steps', step, 'env', TIMEOUT_SCALE_ENV]);
+    expect(resolveTimeoutScale({ [TIMEOUT_SCALE_ENV]: set[0].value })).toBeGreaterThan(MIN_TIMEOUT_SCALE);
   });
 });

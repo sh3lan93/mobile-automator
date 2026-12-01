@@ -198,7 +198,8 @@ async function main() {
       const junitPath = path.join(junitDir, `${runId}.xml`);
       // A failed run (test_failed, exit 6) and an incomplete one (exit 7: a
       // step needed an agent) are answers, not tool errors; anything else —
-      // including a JUnit write failure (environment) — throws.
+      // including an engine timeout (exit 2, no verdict) and a JUnit write
+      // failure (environment) — throws.
       const data = await mauto.run(['run', scenarioPaths.get(id), '--run-id', runId, '--junit', junitPath], {
         acceptKinds: ['test_failed', 'incomplete'],
       });
