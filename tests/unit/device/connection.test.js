@@ -60,7 +60,7 @@ describe('connection', () => {
 
     test('merges the daemon-reported status with the workspace log path', async () => {
       const client = { getSessionStatus: async () => ({ running: true, in_flight: 2, device: 'A' }) };
-      expect(await sessionStatus('/x', { client, resolveEngine })).toEqual({
+      expect(await sessionStatus('/x', { client, resolveEngine, resolveScale: () => 1 })).toEqual({
         running: true,
         reason: null,
         in_flight: 2,
@@ -72,6 +72,8 @@ describe('connection', () => {
         engine_source: null,
         resolved_engine: 'mobilecli',
         resolved_engine_source: 'default',
+        timeout_scale: 1,
+        resolved_timeout_scale: 1,
       });
     });
 
@@ -89,6 +91,35 @@ describe('connection', () => {
         resolved_engine: 'legacy',
         resolved_engine_source: 'config',
       });
+    });
+
+    // #387: exactly as for the engine, the daemon's scale and this environment's.
+    test.each([
+      [{ timeout_scale: 3 }, 3],
+      [{}, 1], // a daemon older than the field
+    ])('reports timeout_scale from the handle %p of a running daemon', async (fields, expected) => {
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-conn-status-'));
+      fs.mkdirSync(paths.sessionDir(root), { recursive: true });
+      fs.writeFileSync(paths.handlePath(root), JSON.stringify({ pid: 1, ...fields }));
+      const client = { getSessionStatus: async () => ({ running: true, in_flight: 0, device: null }) };
+      const s = await sessionStatus(root, { client, resolveEngine, resolveScale: () => 2 });
+      expect(s).toMatchObject({ timeout_scale: expected, resolved_timeout_scale: 2 });
+    });
+
+    test('reports timeout_scale null when not running, and the resolved scale from the environment', async () => {
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-conn-status-'));
+      fs.mkdirSync(paths.sessionDir(root), { recursive: true });
+      fs.writeFileSync(paths.handlePath(root), JSON.stringify({ pid: 1, timeout_scale: 3 }));
+      const client = { getSessionStatus: async () => ({ running: false, in_flight: null, device: null }) };
+      const saved = process.env.MAUTO_TIMEOUT_SCALE;
+      process.env.MAUTO_TIMEOUT_SCALE = '5';
+      try {
+        const s = await sessionStatus(root, { client, resolveEngine });
+        expect(s).toMatchObject({ timeout_scale: null, resolved_timeout_scale: 5 });
+      } finally {
+        if (saved === undefined) delete process.env.MAUTO_TIMEOUT_SCALE;
+        else process.env.MAUTO_TIMEOUT_SCALE = saved;
+      }
     });
 
     test('reports engine null when not running, but still the resolved engine', async () => {
@@ -111,7 +142,7 @@ describe('connection', () => {
     // makes the log worth reading. Computing it locally keeps it available.
     test('reports log_path even when no daemon is running (a dead daemon cannot tell us where its log is)', async () => {
       const client = { getSessionStatus: async () => ({ running: false, in_flight: null, device: null }) };
-      expect(await sessionStatus('/x', { client, resolveEngine })).toEqual({
+      expect(await sessionStatus('/x', { client, resolveEngine, resolveScale: () => 1 })).toEqual({
         running: false,
         reason: null,
         in_flight: null,
@@ -122,6 +153,8 @@ describe('connection', () => {
         engine_source: null,
         resolved_engine: 'mobilecli',
         resolved_engine_source: 'default',
+        timeout_scale: null,
+        resolved_timeout_scale: 1,
       });
     });
 
