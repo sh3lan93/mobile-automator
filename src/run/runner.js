@@ -56,7 +56,7 @@ async function runScenario({
   // The assertions that follow a step, once it (and its sub_steps) is done.
   const afterStep = async (stepId) => {
     for (const assertion of assertions.filter((a) => a.after_step === stepId)) {
-      await runAssertion(assertion, ctx, state.snapshotOf(stepId));
+      await runAssertion(assertion, ctx);
     }
   };
   // The first step that failed, if any.

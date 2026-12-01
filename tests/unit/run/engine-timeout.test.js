@@ -192,6 +192,19 @@ describe('a run whose every failure is an engine timeout', () => {
     expect(assertionOf('chg').message).toMatch(/^assertion errored: .*did not respond/);
   });
 
+  test('that lost screen is only the comparison\'s: an element_exists after the same step still decides', async () => {
+    const changed = { id: 'chg', after_step: 'one', type: 'text_changed', description: 'd', element_description: 'More' };
+    const after = (...assertions) => run(sc([tap('one')], assertions), { listElements: (_a, n) => (n === 1 ? timeout() : [el('More')]) });
+    const { r, data } = await after(exists('yes', 'one'), changed);
+    expectTimeout(r, 'failed');
+    expect(assertionOf('yes').status).toBe('passed');
+    expect(data.failures).toHaveLength(1);
+    fs.rmSync(resultPath());
+    const { r: decided } = await after(changed, exists('no', 'one', 'Nope'));
+    expectTestFailed(decided, 'failed');
+    expect(assertionOf('no').message).not.toMatch(/errored/);
+  });
+
   test('a pending assertion beside it: the run is the timeout', async () => {
     const looks = { id: 'looks', after_step: 'one', type: 'visual_state', description: 'd', expected_visual_state: 'loaded' };
     const { r, data } = await run(sc([tap('one'), tap('two')], [looks]), { tap: (_a, n) => (n === 2 ? timeout() : null) });
@@ -318,6 +331,15 @@ describe('what is not an engine timeout stays as it was', () => {
   test('an engine error, whatever its message says', async () => {
     const { r } = await run(sc([tap('one')]), { tap: () => { throw new Error('MCP error -32001: Request timed out'); } });
     expectTestFailed(r, 'failed');
+  });
+
+  test('the screen before a step, lost to another error: text_changed says it has nothing to compare', async () => {
+    const changed = { id: 'chg', after_step: 'one', type: 'text_changed', description: 'd', element_description: 'More' };
+    const { r } = await run(sc([tap('one')], [changed]), {
+      listElements: (_a, n) => { if (n === 1) throw new Error('refused'); return [el('More')]; },
+    });
+    expectTestFailed(r, 'failed');
+    expect(assertionOf('chg').message).toBe("No previous snapshot to compare 'More' against.");
   });
 
   test('an error of another kind', async () => {

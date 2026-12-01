@@ -35,12 +35,11 @@ async function referenceVerdict(resolved, ctx) {
 }
 
 // The evaluator's answer for every other type, as the verdict to record, over
-// what observe() reads off the device; a device that cannot report it errors
-// the assertion (a failure, see runAssertion).
-async function evaluatorVerdict(resolved, ctx, previous) {
-  const { bridge, evaluator, variables = {} } = ctx;
-  const lost = resolved.type === 'text_changed' && ctx.state ? ctx.state.lostSnapshotOf(resolved.after_step) : null;
-  if (lost) throw lost;
+// what observe() reads off the device and the screen the run kept for it; one
+// the device could not report errors the assertion (a failure, see runAssertion).
+async function evaluatorVerdict(resolved, ctx) {
+  const { bridge, evaluator, state, variables = {} } = ctx;
+  const previous = state.previousFor(resolved);
   const { elements, screenSize } = await observe(bridge, resolved.type);
   const answer = evaluator.evaluate(toEvaluatorInput(resolved), { elements, variables, previous, screenSize });
   const expected = expectedOf(resolved);
@@ -63,10 +62,10 @@ async function evaluatorVerdict(resolved, ctx, previous) {
 
 // The record body for one (substituted) assertion: `expected` plus the
 // verdict and its provenance. The one place a type picks its decision.
-function verdictFor(resolved, ctx, previous) {
+function verdictFor(resolved, ctx) {
   return REFERENCE_SCREENSHOT_TYPES.has(resolved.type)
     ? referenceVerdict(resolved, ctx)
-    : evaluatorVerdict(resolved, ctx, previous);
+    : evaluatorVerdict(resolved, ctx);
 }
 
 // Decide one scenario assertion against the current screen and record the
@@ -81,20 +80,19 @@ function verdictFor(resolved, ctx, previous) {
 // - an evaluator error is a failed assertion, and so is a `${name}` that
 //   names a variable nothing captured.
 // `${name}` references in the assertion's string fields are replaced by the
-// run's captured values first. `previous` is the screen before the step the
-// assertion follows (what text_changed compares against), when one was taken.
+// run's captured values first.
 // Pushes a failure line only for a decided failure. An error that is an engine
 // call timeout is also pushed to `timeouts` (#387): the entry is recorded
 // `failed` like any errored assertion, and that list is what keeps it from
 // being read as a verdict.
-async function runAssertion(assertion, ctx, previous = null) {
+async function runAssertion(assertion, ctx) {
   const { store, failures, timeouts, variables = {} } = ctx;
   let resolved = assertion;
   let body;
   let timedOut = null;
   try {
     resolved = substituteAssertion(assertion, variables);
-    body = await verdictFor(resolved, ctx, previous);
+    body = await verdictFor(resolved, ctx);
   } catch (err) {
     // A refused path (a committed link to a baseline, #363) is the checkout's
     // fault, not the screen's: it ends the run environment, as every other

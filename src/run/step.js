@@ -115,11 +115,11 @@ async function runOne(step, parent, perform) {
     // The screen before the step, for a text_changed assertion that follows.
     if (ctx.state.wantsSnapshot(step.id)) {
       try {
-        ctx.state.remember(step.id, await ctx.bridge.listElements());
+        ctx.state.rememberBefore(step.id, { elements: await ctx.bridge.listElements() });
       } catch (err) {
         // Best effort: without it the assertion says it has nothing to compare,
         // or why when the engine did not answer.
-        if (isTimeoutError(err)) ctx.state.snapshotLost(step.id, err);
+        if (isTimeoutError(err)) ctx.state.rememberBefore(step.id, { error: err });
       }
     }
     outcome = await attempt(step, ctx, perform);
