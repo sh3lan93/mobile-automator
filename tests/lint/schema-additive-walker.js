@@ -29,7 +29,8 @@
 // children — the real field subschemas — are not, and are checked as usual.
 const PROPERTY_BAG_KEYS = new Set(['properties', 'patternProperties']);
 
-//
+const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+
 // An array whose elements are schema objects (`oneOf`/`anyOf`/`allOf`, tuple
 // `items`) is walked index by index: baseline[i] pairs with current[i] at
 // `.../oneOf/0`, and a missing current element is a dropped node. Matching is
@@ -37,8 +38,6 @@ const PROPERTY_BAG_KEYS = new Set(['properties', 'patternProperties']);
 // is accepted, since reordering a frozen schema's branches is not casual work.
 // Arrays of non-objects (`enum`, `required`, a `type` list) are not walked;
 // the checks below read them off their parent node.
-const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
-
 function* walk(base, cur, pointer = '', skip = false) {
   if (!isObject(base)) return;
   if (!skip) yield { pointer: pointer || '/', base, cur };
