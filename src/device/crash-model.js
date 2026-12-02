@@ -1,6 +1,7 @@
 'use strict';
 
 const { pathSegmentRefusal } = require('../util/path-segment');
+const { hasControlChars } = require('../output/neutralise');
 
 // Agnostic crash-report model, in the shape of device-model.js / element-model.js.
 //
@@ -141,12 +142,10 @@ class CrashListUnverifiableError extends Error {
 // (the usual file-name limit). Spaces, `:`, `.`, `_` and non-ASCII letters are
 // all in real report names, so they pass.
 const CRASH_ID_MAX_BYTES = 255;
-// eslint-disable-next-line no-control-regex
-const CONTROL_CHARS = /[\u0000-\u001f\u007f-\u009f]/;
 
 function crashIdRefusal(id) {
   if (typeof id !== 'string') return 'not a string';
-  if (CONTROL_CHARS.test(id)) return 'contains a control character';
+  if (hasControlChars(id)) return 'contains a control character';
   const notSegment = pathSegmentRefusal(id);
   if (notSegment) return notSegment;
   if (id.startsWith('-')) return 'starts with a dash';
