@@ -96,7 +96,7 @@ Each promise has a test that fails the build when a change breaks it. The baseli
 | `mauto run` `data` keys | [`tests/unit/run/summary.test.js`](https://github.com/sh3lan93/mobile-automator/blob/main/tests/unit/run/summary.test.js) and [`tests/lint/docs-run-contract.test.js`](https://github.com/sh3lan93/mobile-automator/blob/main/tests/lint/docs-run-contract.test.js) |
 | Latest and prerelease flags | [`tests/lint/release-gate.test.js`](https://github.com/sh3lan93/mobile-automator/blob/main/tests/lint/release-gate.test.js), over [`scripts/release-flags.js`](https://github.com/sh3lan93/mobile-automator/blob/main/scripts/release-flags.js) |
 
-The three schema guards share one walker, [`tests/lint/schema-additive-walker.js`](https://github.com/sh3lan93/mobile-automator/blob/main/tests/lint/schema-additive-walker.js). It compares the two schemas node by node at the same path and does not resolve `$ref`. A field narrowed inside a definition is caught, but a field whose `$ref` is pointed at a different definition is not. That case is left to review.
+The three schema guards share one walker, [`tests/lint/schema-additive-walker.js`](https://github.com/sh3lan93/mobile-automator/blob/main/tests/lint/schema-additive-walker.js). It compares the two schemas node by node at the same path, walks `oneOf`/`anyOf`/`allOf` branches by position (so reordering a combinator's branches also reports as a change), and does not resolve `$ref`. A field narrowed inside a definition is caught, but a field whose `$ref` is pointed at a different definition is not. That case is left to review.
 
 ## Related references
 

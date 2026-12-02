@@ -29,18 +29,32 @@
 // children — the real field subschemas — are not, and are checked as usual.
 const PROPERTY_BAG_KEYS = new Set(['properties', 'patternProperties']);
 
+//
+// An array whose elements are schema objects (`oneOf`/`anyOf`/`allOf`, tuple
+// `items`) is walked index by index: baseline[i] pairs with current[i] at
+// `.../oneOf/0`, and a missing current element is a dropped node. Matching is
+// positional, so reordering a combinator's branches reports as a change; that
+// is accepted, since reordering a frozen schema's branches is not casual work.
+// Arrays of non-objects (`enum`, `required`, a `type` list) are not walked;
+// the checks below read them off their parent node.
+const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+
 function* walk(base, cur, pointer = '', skip = false) {
-  if (base === null || typeof base !== 'object' || Array.isArray(base)) return;
+  if (!isObject(base)) return;
   if (!skip) yield { pointer: pointer || '/', base, cur };
   for (const key of Object.keys(base)) {
     const child = base[key];
-    if (child === null || typeof child !== 'object' || Array.isArray(child)) continue;
-    yield* walk(
-      child,
-      cur && typeof cur === 'object' ? cur[key] : undefined,
-      `${pointer}/${key}`,
-      PROPERTY_BAG_KEYS.has(key)
-    );
+    const curChild = cur && typeof cur === 'object' ? cur[key] : undefined;
+    if (Array.isArray(child)) {
+      const curArray = Array.isArray(curChild) ? curChild : [];
+      for (let i = 0; i < child.length; i++) {
+        if (!isObject(child[i])) continue;
+        yield* walk(child[i], curArray[i], `${pointer}/${key}/${i}`);
+      }
+      continue;
+    }
+    if (!isObject(child)) continue;
+    yield* walk(child, curChild, `${pointer}/${key}`, PROPERTY_BAG_KEYS.has(key));
   }
 }
 

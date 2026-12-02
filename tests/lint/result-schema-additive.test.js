@@ -86,6 +86,49 @@ describe('walk() does not misread a field literally named "type" as this node\'s
   });
 });
 
+// Pins the combinator walk with a synthetic fixture, kept beside the
+// properties-bag cases so the walker's own tests live in one place. Before the
+// fix, walk() skipped every array-valued child, so each case below reported [].
+describe('walk() descends into oneOf/anyOf/allOf branches positionally', () => {
+  const withBranches = {
+    type: 'array',
+    items: {
+      oneOf: [
+        { type: 'object', required: ['name'], properties: { name: { type: 'string' } } },
+        { type: 'object', required: ['x'], properties: { x: { type: 'number' } } },
+      ],
+    },
+  };
+  const copy = () => JSON.parse(JSON.stringify(withBranches));
+
+  it('reports nothing for an unchanged schema', () => {
+    const violations = additiveViolations(withBranches, copy(), OPTIONS);
+    for (const list of Object.values(violations)) expect(list).toEqual([]);
+  });
+
+  it('reports a dropped branch as a dropped node', () => {
+    const cur = copy();
+    cur.items.oneOf.pop();
+    expect(additiveViolations(withBranches, cur, OPTIONS)['dropped nodes']).toContain('/items/oneOf/1');
+  });
+
+  it('reports a type narrowed inside a branch', () => {
+    const cur = copy();
+    cur.items.oneOf[0].properties.name.type = 'integer';
+    expect(additiveViolations(withBranches, cur, OPTIONS)['narrowed types']).toEqual([
+      '/items/oneOf/0/properties/name/type: string',
+    ]);
+  });
+
+  it('reports a new required key inside a branch', () => {
+    const cur = copy();
+    cur.items.oneOf[1].required.push('y');
+    expect(additiveViolations(withBranches, cur, OPTIONS)['changed required lists']).toEqual([
+      '/items/oneOf/1/required: ["x"] -> ["x","y"]',
+    ]);
+  });
+});
+
 describe.each(BASELINES)('result schema is additive over %s', (_label, BASELINE) => {
   const violations = additiveViolations(BASELINE, CURRENT, OPTIONS);
 
