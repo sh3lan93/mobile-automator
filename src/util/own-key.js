@@ -14,7 +14,8 @@
 // `hasOwnProperty` (`.call` or method form) in src/.
 //
 // A dotted path (`config set app.android_package …`) is split only by
-// pathSegments, which refuses the segments that reach a prototype. A walker
+// pathSegments, which refuses the segments forbiddenSegment names: the ones
+// that reach a prototype. A walker
 // that wrote through `__proto__` would pollute Object.prototype for the rest of
 // the process; the same lint test fails on a `.split('.')` walk elsewhere.
 
@@ -35,13 +36,20 @@ class ForbiddenSegmentError extends Error {
   }
 }
 
-// The segments of a dotted key. Throws ForbiddenSegmentError when any is
-// `__proto__`, `constructor` or `prototype`.
-function pathSegments(key) {
-  const segments = String(key).split('.');
-  const bad = segments.find((s) => FORBIDDEN_SEGMENTS.includes(s));
-  if (bad !== undefined) throw new ForbiddenSegmentError(bad);
-  return segments;
+// The first segment of a dotted key that is `__proto__`, `constructor` or
+// `prototype`, or null when there is none. The one rule for a forbidden key:
+// pathSegments throws on it, and the CLI boundary refuses it.
+function forbiddenSegment(key) {
+  const bad = String(key).split('.').find((s) => FORBIDDEN_SEGMENTS.includes(s));
+  return bad === undefined ? null : bad;
 }
 
-module.exports = { ownValue, pathSegments, FORBIDDEN_SEGMENTS, ForbiddenSegmentError };
+// The segments of a dotted key. Throws ForbiddenSegmentError when any is
+// forbidden (see forbiddenSegment).
+function pathSegments(key) {
+  const bad = forbiddenSegment(key);
+  if (bad !== null) throw new ForbiddenSegmentError(bad);
+  return String(key).split('.');
+}
+
+module.exports = { ownValue, forbiddenSegment, pathSegments, FORBIDDEN_SEGMENTS, ForbiddenSegmentError };

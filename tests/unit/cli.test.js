@@ -1866,7 +1866,25 @@ describe('cli handlers', () => {
         expect(r.exitKind).toBe('invalid_input');
         expect(r.envelope.error.kind).toBe('invalid_input');
         expect(r.envelope.hint).toBe(PROTO_HINT);
+        expect(r.envelope.error.message).toBe(
+          'invalid config key "__proto__": "__proto__" is not allowed as a key segment'
+        );
       });
+
+      // An inherited Object.prototype member is not a config key: it reads
+      // exactly like a key that was never set.
+      test.each(['toString', 'hasOwnProperty', 'app.toString', 'app.android_package.length'])(
+        'get %s reads like a never-set key',
+        (key) => {
+          const { projectRoot } = seeded();
+          handleConfigSet({ projectRoot }, 'app.android_package', 'com.example');
+          const missing = handleConfigGet({ projectRoot }, 'never_set');
+          const r = handleConfigGet({ projectRoot }, key);
+          expect(r.exitKind).toBe(missing.exitKind);
+          expect(r.envelope.data.value).toBeUndefined();
+          expect(JSON.stringify(r.envelope)).toBe(JSON.stringify(missing.envelope).replace('"never_set"', JSON.stringify(key)));
+        }
+      );
     });
 
     // #251: device ids differ between engines (AVD name vs adb serial), so a

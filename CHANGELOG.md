@@ -21,8 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   set __proto__.mode …` also polluted `Object.prototype` and then failed
   `internal`; `config get` and `config set` now refuse a `__proto__`,
   `constructor` or `prototype` key segment as `invalid_input` before anything is
-  read or written. A lint guard keeps new lookups and dotted-path walks on the
-  shared own-key helpers.
+  read or written, and `config get toString` (or any other inherited name)
+  reads like a key that was never set instead of returning ok with an inherited
+  member. A lint guard keeps new lookups and dotted-path walks on the shared
+  own-key helpers.
 
 ## [0.43.2]
 

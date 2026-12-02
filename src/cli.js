@@ -63,7 +63,7 @@ const { makeRunTrace } = require('./run/trace');
 const { parsePositiveInt } = require('./util/parse-positive-int');
 const { findWorkspaceRoot, foundRoot: foundRootOf, workspaceFailure } = require('./workspace/discover');
 const { UnsafePathError, userDest } = require('./workspace/safe-fs');
-const { ownValue, pathSegments, ForbiddenSegmentError } = require('./util/own-key');
+const { ownValue, forbiddenSegment, ForbiddenSegmentError } = require('./util/own-key');
 const { crashOutTarget, writeCrashReport } = require('./workspace/output-roots');
 
 // Commander throws (via exitOverride) for two very different reasons, and the
@@ -1097,20 +1097,16 @@ function handleSetup({ projectRoot, workspace, env = process.env }, opts = {}) {
 // segment is refused before anything reads, coerces or writes it (#342): the
 // walker would otherwise reach Object.prototype. Null for an acceptable key.
 function forbiddenConfigKey(key) {
-  try {
-    pathSegments(key);
-    return null;
-  } catch (err) {
-    if (!(err instanceof ForbiddenSegmentError)) throw err;
-    return {
-      envelope: fail(
-        'invalid_input',
-        `invalid config key "${key}": ${err.message}`,
-        '`__proto__`, `constructor` and `prototype` are not config keys'
-      ),
-      exitKind: 'invalid_input',
-    };
-  }
+  const bad = forbiddenSegment(key);
+  if (bad === null) return null;
+  return {
+    envelope: fail(
+      'invalid_input',
+      `invalid config key "${key}": ${new ForbiddenSegmentError(bad).message}`,
+      '`__proto__`, `constructor` and `prototype` are not config keys'
+    ),
+    exitKind: 'invalid_input',
+  };
 }
 
 function handleConfigGet({ projectRoot }, key) {
