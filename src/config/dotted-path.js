@@ -5,9 +5,10 @@
 // coerce.js (#342). It walks own properties only: an inherited member
 // (`toString`, `hasOwnProperty`) never answers a read and is never written
 // through. Keys are split by pathSegments, which throws ForbiddenSegmentError
-// on `__proto__`, `constructor` or `prototype`; the CLI refuses those first,
-// and this stays as defense in depth, since assigning a last segment
-// `__proto__` on a plain object would set its prototype.
+// on `__proto__`, `constructor` or `prototype`. That throw is the only
+// refusal: `config get`/`config set` only map it to `invalid_input`. Never
+// bypass it here: assigning a last segment `__proto__` on a plain object
+// would set its prototype.
 
 const { pathSegments } = require('../util/own-key');
 
