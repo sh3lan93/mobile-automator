@@ -34,6 +34,7 @@ const { workspaceDir } = require('../workspace/layout');
 const { safeWorkspaceDest, readUserFile } = require('../workspace/safe-fs');
 const { atomicProjectWrite } = require('../util/atomic');
 const { isTypedRefusal } = require('../output/typed-refusal');
+const { pathSegmentRefusal } = require('../util/path-segment');
 
 // A screenshot PNG is a few MB; a file far past that was not captured by mauto.
 const PNG_MAX_BYTES = 64 * 1024 * 1024;
@@ -50,10 +51,10 @@ function readPng(projectRoot, file) {
   return PNG.sync.read(readPngBytes(projectRoot, file));
 }
 
-// One path segment: no separator, not `.`/`..`, not empty.
+// One path segment (src/util/path-segment.js).
 function segment(kind, value) {
   const s = String(value === undefined || value === null ? '' : value);
-  if (s === '' || s === '.' || s === '..' || /[/\\]/.test(s) || s.includes('\0')) {
+  if (pathSegmentRefusal(s)) {
     throw new Error(`${kind} "${s}" must be a single path segment to name a reference screenshot`);
   }
   return s;

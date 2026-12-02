@@ -1,5 +1,7 @@
 'use strict';
 
+const { pathSegmentRefusal } = require('../util/path-segment');
+
 // Agnostic crash-report model, in the shape of device-model.js / element-model.js.
 //
 // It exists because the engine's payload is not mauto's contract. mobile-mcp's
@@ -144,10 +146,9 @@ const CONTROL_CHARS = /[\u0000-\u001f\u007f-\u009f]/;
 
 function crashIdRefusal(id) {
   if (typeof id !== 'string') return 'not a string';
-  if (id === '') return 'empty';
-  if (/[/\\]/.test(id)) return 'contains a path separator';
-  if (id === '.' || id === '..') return 'a dot path segment';
   if (CONTROL_CHARS.test(id)) return 'contains a control character';
+  const notSegment = pathSegmentRefusal(id);
+  if (notSegment) return notSegment;
   if (id.startsWith('-')) return 'starts with a dash';
   if (Buffer.byteLength(id, 'utf8') > CRASH_ID_MAX_BYTES) return `longer than ${CRASH_ID_MAX_BYTES} bytes`;
   return null;
