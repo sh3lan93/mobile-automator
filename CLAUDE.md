@@ -27,6 +27,8 @@ Two catalogs are the source of truth for whether a capability reaches the device
 
 When you add an action or a result field, add its catalog entry in the same change. Do not hand-restate these counts in prose; derive them.
 
+The 1.0 stability promise is `docs/reference/stability.md`: what is frozen, the one breaking-change rule, the deprecation path and the guard behind each surface. A change to a frozen surface that the guards reject is a major, not a baseline edit.
+
 ## Placeholder contract
 
 Guide content in `src/guide/content/<topic>.<aware|agnostic>.md` carries `{{placeholder}}` tokens filled by `src/guide/placeholders.js` (`interpolate`) from `.mobile-automator/config.json` at emit time. Unset placeholders render per slot kind rather than emitting a bare token, and the emitted output is guarded so nothing `{{`-shaped survives (#143). Lint guards in `tests/lint/` enforce: no surviving `{{placeholders}}`, no leaked `mobile_*` tool names, agnostic files name no OS, skill invariants stay placeholder-free, and skill frontmatter stays valid.
