@@ -150,6 +150,46 @@ describe('handleCrashGet', () => {
   });
 });
 
+// #371: the id reaches the engine, which reads an iOS-simulator report by that
+// name from a directory; an id that is not one report name is refused before
+// any device call or file write.
+describe('handleCrashGet refuses an id that is not a report name (#371)', () => {
+  function spyBridge() {
+    const calls = [];
+    return { calls, getCrash: async (id) => { calls.push(id); return 'report'; } };
+  }
+
+  it.each([['../../etc/passwd'], ['/abs'], ['..'], ['-x'], ['']])('%p', async (id) => {
+    const bridge = spyBridge();
+    const r = await handleCrashGet({ deviceBridge: bridge }, id);
+    expect(r.exitKind).toBe('invalid_input');
+    expect(r.envelope.ok).toBe(false);
+    expect(r.envelope.error.kind).toBe('invalid_input');
+    expect(r.envelope.error.message).toMatch(/is not a report name/);
+    expect(r.envelope.hint).toMatch(/mauto crash list/);
+    expect(bridge.calls).toEqual([]);
+  });
+
+  it('refuses before --out is touched: no device call, no file', async () => {
+    const root = tmpRoot();
+    const dest = path.join(root, 'crash.txt');
+    const bridge = spyBridge();
+    const r = await handleCrashGet({ deviceBridge: bridge, projectRoot: root, cwd: root }, 'a/b', { out: dest });
+    expect(r.exitKind).toBe('invalid_input');
+    expect(bridge.calls).toEqual([]);
+    expect(fs.existsSync(dest)).toBe(false);
+  });
+
+  it('never puts a raw control character in the message', async () => {
+    const bridge = spyBridge();
+    const r = await handleCrashGet({ deviceBridge: bridge }, 'a\u001b[2J\n\u007f\u009bb');
+    expect(r.exitKind).toBe('invalid_input');
+    // eslint-disable-next-line no-control-regex
+    expect(r.envelope.error.message).not.toMatch(/[\u0000-\u001f\u007f-\u009f]/);
+    expect(bridge.calls).toEqual([]);
+  });
+});
+
 // #347: --out is a path the user (or an agent) chose, and the checkout is
 // untrusted: a cloned repo can commit a link anywhere in it. Outside the
 // workspace the report may land only where the engine lets itself write (the

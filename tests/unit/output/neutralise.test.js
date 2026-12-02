@@ -3,7 +3,7 @@
 // neutraliseControls (#349): device-sourced text must never put a raw terminal
 // control character on a human's terminal.
 
-const { neutraliseControls } = require('../../../src/output/neutralise');
+const { neutraliseControls, hasControlChars } = require('../../../src/output/neutralise');
 
 describe('neutraliseControls', () => {
   test.each([
@@ -55,5 +55,18 @@ describe('neutraliseControls', () => {
   test('leaves plain text and non-control Unicode untouched', () => {
     const s = 'Café 🚀 a b ÿ   plain [ok]';
     expect(neutraliseControls(s)).toBe(s);
+  });
+});
+
+describe('hasControlChars', () => {
+  it.each([['\u0000'], ['\t'], ['\n'], ['\r'], ['\u001b'], ['\u007f'], ['\u0085'], ['\u009f']])(
+    'finds %j',
+    (c) => {
+      expect(hasControlChars(`a${c}b`)).toBe(true);
+    }
+  );
+
+  it.each([['plain'], ['My App-2026 é.ips'], ['\u00a0'], ['\u2028']])('finds none in %j', (s) => {
+    expect(hasControlChars(s)).toBe(false);
   });
 });
