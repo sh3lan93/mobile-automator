@@ -40,6 +40,7 @@ const path = require('path');
 
 const { atomicUserLeafWrite } = require('../util/atomic');
 const { isPlainObject } = require('../util/is-plain-object');
+const { ownValue } = require('../util/own-key');
 const { realOrResolved } = require('../util/real-or-resolved');
 const { readOwnedLeaf } = require('../workspace/safe-fs');
 
@@ -88,7 +89,7 @@ function hasLocalConsent(projectRoot, { env = process.env, homedir = os.homedir,
     // (it was deleted, say) falls back to its absolute path, which simply
     // matches no record written while it existed.
     const key = realOrResolved(projectRoot);
-    return Object.hasOwn(doc.projects, key) && doc.projects[key] === true;
+    return ownValue(doc.projects, key) === true;
   } catch (_) {
     return false;
   }

@@ -99,13 +99,13 @@ const VERDICT_STATUSES = { true: 'passed', false: 'failed', pending: 'needs_agen
 const JUDGES = ['agent', 'none'];
 
 function parseAssertionVerdict(passRaw, judgeRaw) {
-  if (!Object.hasOwn(VERDICT_STATUSES, passRaw)) {
+  const status = ownValue(VERDICT_STATUSES, passRaw);
+  if (!status) {
     return { error: `--pass must be true | false | pending (got "${passRaw}")` };
   }
   if (judgeRaw !== undefined && !JUDGES.includes(judgeRaw)) {
     return { error: `--judge must be ${JUDGES.join(' | ')} (got "${judgeRaw}")` };
   }
-  const status = ownValue(VERDICT_STATUSES, passRaw);
   if (status === 'needs_agent') {
     if (judgeRaw === 'agent') return { error: '--judge agent needs a verdict: use --pass true or --pass false' };
     return { value: { status, judge: { by: 'none' } } };
