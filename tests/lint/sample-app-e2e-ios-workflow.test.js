@@ -21,13 +21,20 @@
 //   d. the job does not run on a macOS label (`macos-…`).
 //   e. the job's check name (matrix-expanded) is in
 //      `.github/required-checks.json`.
-//   f. MAUTO_BIN does not come from `npm pack` + an install into a prefix:
-//      the leg tests the shipped tarball, not npm latest or the checkout.
+//   f. in this leg or the Android leg, MAUTO_BIN does not come from
+//      `scripts/install-packed-mauto.sh` (the repo's one pack-and-install,
+//      shared with scripts/pack-smoke.sh) before the E2E step, or a step
+//      installs mauto globally: the legs test the shipped tarball, not npm
+//      latest or the checkout.
 //   g. the E2E step's env does not set `E2E_ENGINE: mobilecli` (the legacy
 //      engine covers Android and real iOS devices, not simulators).
 //   h. the artifact upload step loses `if: always()`.
 //   i. the simulator install step does not install the `Runner.app` the
 //      build step produces.
+//   j. the simulator selection (the `UDID=` jq program through `bootstatus`)
+//      differs from showcase-replay.yml's iOS job. That workflow is written to
+//      be copied whole into other repos, so it cannot call a shared script;
+//      the two copies are pinned equal here instead.
 
 const fs = require('fs');
 const path = require('path');
@@ -47,7 +54,10 @@ const { loadPolicy } = require('../../scripts/apply-ruleset');
 const WORKFLOW = '.github/workflows/sample-app-e2e-ios.yml';
 const GUARD = 'tests/lint/sample-app-e2e-ios-workflow.test.js';
 const REQUIRED_FILE = '.github/required-checks.json';
+const ANDROID_WORKFLOW = '.github/workflows/sample-app-e2e-android.yml';
+const SHOWCASE_WORKFLOW = '.github/workflows/showcase-replay.yml';
 const E2E_RUN = 'node sample-app/scripts/run-e2e.mjs';
+const INSTALL_SCRIPT = './scripts/install-packed-mauto.sh';
 const BUILD_CMD = /^\s*flutter build ios --simulator --debug\s*$/m;
 // What `flutter build ios --simulator --debug` writes, relative to its working directory.
 const BUILD_OUTPUT = 'build/ios/iphonesimulator/Runner.app';
@@ -96,16 +106,24 @@ describe('sample-app E2E iOS workflow (#404)', () => {
     expect(names.filter((n) => checks.includes(n))).toEqual([]);
   });
 
-  test('f. MAUTO_BIN is the packed tarball installed into a prefix', () => {
-    const e2eIndex = steps.indexOf(e2eStep);
-    const packs = executedScripts(steps.slice(0, e2eIndex)).filter(
+  test.each([WORKFLOW, ANDROID_WORKFLOW])('f. %s takes MAUTO_BIN from the one pack-and-install script', (file) => {
+    // The Android leg runs the E2E inside the emulator action's `with.script`,
+    // so the E2E step is found through executedScripts, not `run:` alone.
+    const runsE2e = (step) => executedScripts([step]).some((sc) => sc.includes(E2E_RUN));
+    const legJob = Object.values(loadWorkflow(file).jobs || {}).find((j) => (j.steps || []).some(runsE2e));
+    expect(legJob).toBeDefined();
+    const legSteps = legJob.steps;
+    const before = legSteps.slice(0, legSteps.findIndex(runsE2e));
+    const installs = executedScripts(before).filter(
       (s) =>
-        /\bnpm pack\b/.test(s) &&
-        /\bnpm install\b[^\n]*--prefix\b/.test(s) &&
-        /MAUTO_BIN=[^\n]*>>\s*"?\$GITHUB_ENV"?/.test(s),
+        s.split('\n').some((l) => new RegExp(`^\\s*MAUTO_BIN="\\$\\(${INSTALL_SCRIPT.replace(/\./g, '\\.')}\\s`).test(l)) &&
+        /^\s*echo "MAUTO_BIN=\$MAUTO_BIN" >> "\$GITHUB_ENV"\s*$/m.test(s),
     );
-    expect(packs).toHaveLength(1);
-    expect(executedScripts(steps).join('\n')).not.toMatch(/npm (i|install) -g\b/);
+    expect(installs).toHaveLength(1);
+    const all = executedScripts(legSteps).join('\n');
+    expect(all).not.toMatch(/npm (i|install) -g\b/);
+    expect(all).not.toMatch(/\bnpm pack\b/);
+    expect(fs.existsSync(path.join(REPO_ROOT, INSTALL_SCRIPT))).toBe(true);
   });
 
   test('g. the E2E step selects the mobilecli engine', () => {
@@ -135,5 +153,20 @@ describe('sample-app E2E iOS workflow (#404)', () => {
     );
     expect(installIndex).toBeGreaterThan(steps.indexOf(build));
     expect(installIndex).toBeLessThan(steps.indexOf(e2eStep));
+  });
+
+  test('j. the simulator selection is the same text as showcase-replay.yml\'s', () => {
+    const selection = (steps_) => {
+      const script = executedScripts(steps_).find((sc) => /xcrun simctl bootstatus/.test(sc));
+      expect(script).toBeDefined();
+      const lines = script.split('\n');
+      const from = lines.findIndex((l) => /^\s*UDID="\$\(xcrun simctl list/.test(l));
+      const to = lines.findIndex((l) => /xcrun simctl bootstatus/.test(l));
+      expect(from).toBeGreaterThanOrEqual(0);
+      expect(to).toBeGreaterThan(from);
+      return lines.slice(from, to + 1).map((l) => l.trim());
+    };
+    const showcase = loadWorkflow(SHOWCASE_WORKFLOW).jobs.ios.steps;
+    expect(selection(steps)).toEqual(selection(showcase));
   });
 });
