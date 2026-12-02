@@ -37,8 +37,7 @@ class ForbiddenSegmentError extends Error {
 }
 
 // The first segment of a dotted key that is `__proto__`, `constructor` or
-// `prototype`, or null when there is none. The one rule for a forbidden key:
-// pathSegments throws on it, and the CLI boundary refuses it.
+// `prototype`, or null when there is none.
 function forbiddenSegment(key) {
   const bad = String(key).split('.').find((s) => FORBIDDEN_SEGMENTS.includes(s));
   return bad === undefined ? null : bad;
@@ -52,4 +51,4 @@ function pathSegments(key) {
   return String(key).split('.');
 }
 
-module.exports = { ownValue, forbiddenSegment, pathSegments, FORBIDDEN_SEGMENTS, ForbiddenSegmentError };
+module.exports = { ownValue, pathSegments, FORBIDDEN_SEGMENTS, ForbiddenSegmentError };

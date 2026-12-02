@@ -63,7 +63,7 @@ const { makeRunTrace } = require('./run/trace');
 const { parsePositiveInt } = require('./util/parse-positive-int');
 const { findWorkspaceRoot, foundRoot: foundRootOf, workspaceFailure } = require('./workspace/discover');
 const { UnsafePathError, userDest } = require('./workspace/safe-fs');
-const { ownValue, forbiddenSegment, ForbiddenSegmentError } = require('./util/own-key');
+const { ownValue, ForbiddenSegmentError } = require('./util/own-key');
 const { crashOutTarget, writeCrashReport } = require('./workspace/output-roots');
 
 // Commander throws (via exitOverride) for two very different reasons, and the
@@ -1093,35 +1093,38 @@ function handleSetup({ projectRoot, workspace, env = process.env }, opts = {}) {
   };
 }
 
-// A config key naming `__proto__`, `constructor` or `prototype` as any
-// segment is refused before anything reads, coerces or writes it (#342): the
-// walker would otherwise reach Object.prototype. Null for an acceptable key.
-function forbiddenConfigKey(key) {
-  const bad = forbiddenSegment(key);
-  if (bad === null) return null;
-  return {
-    envelope: fail(
-      'invalid_input',
-      `invalid config key "${key}": ${new ForbiddenSegmentError(bad).message}`,
-      '`__proto__`, `constructor` and `prototype` are not config keys'
-    ),
-    exitKind: 'invalid_input',
+// A config key naming `__proto__`, `constructor` or `prototype` as any segment
+// is refused (#342). The refusal is pathSegments' own: every config reader,
+// coercer and writer splits the key through it, which throws before anything
+// is read, coerced or written. Here it only becomes the `invalid_input`
+// envelope, for `config get` and `config set` alike.
+function refusingForbiddenKey(handler) {
+  return (ctx, key, ...rest) => {
+    try {
+      return handler(ctx, key, ...rest);
+    } catch (err) {
+      if (!(err instanceof ForbiddenSegmentError)) throw err;
+      return {
+        envelope: fail(
+          'invalid_input',
+          `invalid config key "${key}": ${err.message}`,
+          '`__proto__`, `constructor` and `prototype` are not config keys'
+        ),
+        exitKind: 'invalid_input',
+      };
+    }
   };
 }
 
-function handleConfigGet({ projectRoot }, key) {
-  const refused = forbiddenConfigKey(key);
-  if (refused) return refused;
+const handleConfigGet = refusingForbiddenKey(({ projectRoot }, key) => {
   const value = configManager.get(projectRoot, key);
   return { envelope: ok({ key, value }), exitKind: 'ok' };
-}
+});
 
 // Coerce the raw CLI string into the type config_schema.json declares for this
 // key, then validate that one key before writing. Per-key (not whole-document)
 // so unrelated pre-existing drift never blocks an otherwise-valid write.
-function handleConfigSet({ projectRoot, env = process.env, store = selectionStore }, key, rawValue) {
-  const refused = forbiddenConfigKey(key);
-  if (refused) return refused;
+const handleConfigSet = refusingForbiddenKey(({ projectRoot, env = process.env, store = selectionStore }, key, rawValue) => {
   const value = coerceValue(key, rawValue);
   const { valid, errors } = validateAt(key, value);
   if (!valid) {
@@ -1138,7 +1141,7 @@ function handleConfigSet({ projectRoot, env = process.env, store = selectionStor
   if (key === 'telemetry.enabled') return setTelemetryKey({ projectRoot, env }, value);
   configManager.set(projectRoot, key, value);
   return { envelope: ok({ key, value }, null), exitKind: 'ok' };
-}
+});
 
 // #251: switching the engine invalidates device ids — the default robot lists
 // Android emulators by AVD name, the legacy one by adb serial — so a persisted

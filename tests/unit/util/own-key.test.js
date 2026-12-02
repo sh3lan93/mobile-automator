@@ -3,7 +3,6 @@
 const {
   ownValue,
   pathSegments,
-  forbiddenSegment,
   FORBIDDEN_SEGMENTS,
   ForbiddenSegmentError,
 } = require('../../../src/util/own-key');
@@ -38,28 +37,9 @@ describe('ownValue', () => {
 describe('module surface', () => {
   it('exports no membership wrapper: callers use Object.hasOwn directly', () => {
     expect(Object.keys(require('../../../src/util/own-key')).sort()).toEqual(
-      ['FORBIDDEN_SEGMENTS', 'ForbiddenSegmentError', 'forbiddenSegment', 'ownValue', 'pathSegments'],
+      ['FORBIDDEN_SEGMENTS', 'ForbiddenSegmentError', 'ownValue', 'pathSegments'],
     );
   });
-});
-
-describe('forbiddenSegment', () => {
-  it.each([
-    ['__proto__', '__proto__'],
-    ['__proto__.mode', '__proto__'],
-    ['constructor.prototype.x', 'constructor'],
-    ['app.prototype', 'prototype'],
-    ['a.b.constructor', 'constructor'],
-  ])('names the first forbidden segment of %s', (key, segment) => {
-    expect(forbiddenSegment(key)).toBe(segment);
-  });
-
-  it.each(['mode', 'app.android_package', 'toString', 'my_constructor.prototypes', '', 42])(
-    'is null for %j',
-    (key) => {
-      expect(forbiddenSegment(key)).toBeNull();
-    }
-  );
 });
 
 describe('pathSegments', () => {
@@ -68,6 +48,13 @@ describe('pathSegments', () => {
     expect(pathSegments('app.android_package')).toEqual(['app', 'android_package']);
     expect(pathSegments(42)).toEqual(['42']);
   });
+
+  it.each(['toString', 'my_constructor.prototypes', 'app.hasOwnProperty', ''])(
+    'accepts %j: only the three exact segments are forbidden',
+    (key) => {
+      expect(() => pathSegments(key)).not.toThrow();
+    }
+  );
 
   it('lists exactly the three forbidden segments, frozen', () => {
     expect([...FORBIDDEN_SEGMENTS].sort()).toEqual(['__proto__', 'constructor', 'prototype']);
