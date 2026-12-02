@@ -3,7 +3,12 @@
 const { classify, isJobFailure, outcomeMessage } = require('../../../sample-app/scripts/lib/known-failures');
 
 const knownFailures = {
-  golden_search_empty: { issue: 251, reason: 'engine drops TextField labels', failing_step: 'tap_search' },
+  golden_search_empty: {
+    issue: 251,
+    reason: 'engine drops TextField labels',
+    exit: 'drop when the pinned engine fixes upstream#534',
+    failing_step: 'tap_search',
+  },
 };
 
 describe('classify', () => {
@@ -118,6 +123,13 @@ describe('outcomeMessage', () => {
     expect(msg).toContain('known-failures.json');
     expect(msg).toMatch(/remove/i);
     expect(msg).toContain('#251');
+  });
+
+  // The entry's `exit` is the condition a maintainer checks before removing it
+  // (#373), so the XPASS that asks for the removal names it.
+  test('xpass names the entry\'s exit condition', () => {
+    const msg = outcomeMessage({ scenarioId: 'golden_search_empty', outcome: 'xpass', knownFailures });
+    expect(msg).toContain('drop when the pinned engine fixes upstream#534');
   });
 
   test('xfail names the tracking issue, reason and failure point', () => {

@@ -219,7 +219,8 @@ describe('E2E known failures — each pinned to an issue, a reason and a step', 
 
   // An excuse with no stated way out outlives its reason (#373). `exit` names
   // the condition that removes the entry — an upstream fix in the pinned
-  // engine, typically — so XPASS has somewhere to point.
+  // engine, typically — and the XPASS message quotes it
+  // (sample-app/scripts/lib/known-failures.js).
   test.each(Object.keys(known))('%s names its exit condition in a non-empty `exit`', (id) => {
     const entry = known[id];
     expect(typeof entry.exit).toBe('string');
