@@ -1,0 +1,108 @@
+name: Sample App E2E — iOS
+
+# The iOS-simulator leg of the sample-app real-device E2E (#404, 1.0 gate
+# #267): the same `sample-app/scripts/run-e2e.mjs` the Android leg runs,
+# driving the shipped mauto tarball against the Sample Shop app.
+#
+# Weekly, on demand, and on PRs that touch the app or this leg only — never on
+# `src/**` and never a required check (#404 decision). A macOS runner is slow
+# to start and to finish; #47 was closed over macOS cost. The repo is public,
+# so the minutes cost $0, but the wall-clock does not, so it runs only when the
+# iOS leg or the app changes. Guard:
+# tests/lint/sample-app-e2e-ios-workflow.test.js.
+
+on:
+  schedule:
+    - cron: '41 5 * * 1' # Mondays 05:41 UTC
+  workflow_dispatch: {}
+  pull_request:
+    paths:
+      - 'sample-app/**'
+      - '.github/workflows/sample-app-e2e-ios.yml'
+      - 'tests/lint/sample-app-e2e-ios-workflow.test.js'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sample-app-e2e-ios-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  smoke-ios:
+    # mobilecli only: the legacy engine covers Android and real iOS devices,
+    # not simulators (see .github/CLAUDE.md).
+    name: iOS simulator E2E via the shipped mauto CLI (mobilecli engine)
+    runs-on: macos-latest
+    timeout-minutes: 45
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.35.6'
+          channel: stable
+          cache: true
+
+      - name: Build the debug simulator app
+        working-directory: sample-app
+        run: |
+          flutter pub get
+          flutter build ios --simulator --debug
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install mauto dependencies
+        run: npm ci
+
+      # The E2E drives the SHIPPED CLI, so it runs the packed tarball installed
+      # into a fresh prefix, exactly as scripts/pack-smoke.sh does. mobilecli
+      # ships its binaries as optionalDependencies, so --ignore-scripts is safe.
+      - name: Pack and install the mauto tarball
+        run: |
+          TARBALL="$(npm pack --silent)"
+          npm install "$GITHUB_WORKSPACE/$TARBALL" --prefix "$RUNNER_TEMP/mauto-prefix" --no-save --ignore-scripts
+          MAUTO_BIN="$RUNNER_TEMP/mauto-prefix/node_modules/.bin/mauto"
+          "$MAUTO_BIN" --version
+          echo "MAUTO_BIN=$MAUTO_BIN" >> "$GITHUB_ENV"
+
+      # The newest available iPhone on the newest iOS runtime (the same
+      # selection as showcase-replay.yml).
+      - name: Boot an iPhone simulator and install the app
+        run: |
+          UDID="$(xcrun simctl list -j devices available | jq -er '
+            [ .devices | to_entries[]
+              | select(.key | test("SimRuntime\\.iOS-"))
+              | (.key | capture("iOS-(?<v>[0-9-]+)$").v | split("-") | map(tonumber)) as $v
+              | .value[] | select(.name | startswith("iPhone"))
+              | { v: $v, udid } ]
+            | sort_by(.v) | last | .udid')" || { echo "::error title=No iPhone simulator::no available iPhone simulator"; exit 1; }
+          xcrun simctl list devices | grep "$UDID"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" sample-app/build/ios/iphonesimulator/Runner.app
+
+      - name: Run E2E scenarios on the iOS simulator
+        env:
+          E2E_ARTIFACTS_DIR: ${{ runner.temp }}/e2e-artifacts
+          E2E_ENGINE: mobilecli
+          MOBILEMCP_DISABLE_TELEMETRY: '1'
+          MAUTO_TELEMETRY: '0'
+          # A hosted macOS runner can be slow to answer: wait up to 3x longer (#387).
+          MAUTO_TIMEOUT_SCALE: '3'
+        run: node sample-app/scripts/run-e2e.mjs
+
+      - name: Upload E2E artifacts
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-ios-artifacts
+          path: ${{ runner.temp }}/e2e-artifacts
+          if-no-files-found: warn
