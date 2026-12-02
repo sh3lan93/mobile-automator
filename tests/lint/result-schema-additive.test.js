@@ -19,6 +19,14 @@
 const fs = require('fs');
 const path = require('path');
 const Ajv = require('ajv');
+const {
+  walk,
+  droppedNodes,
+  removedEnumValues,
+  narrowedTypes,
+  changedRequired,
+  closedObjects,
+} = require('./schema-additive-walker');
 
 const BASELINE = JSON.parse(
   fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'result_schema_v2.0.json'), 'utf8')
@@ -27,57 +35,13 @@ const CURRENT = JSON.parse(
   fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'schemas', 'result_schema.json'), 'utf8')
 );
 
-// Walk both trees in lockstep, yielding one entry per OBJECT node the baseline
-// defines. `cur` is undefined wherever the current schema has dropped that node
-// — which every check below treats as a failure rather than as "nothing to
-// compare", because a silently absent node is the whole thing being prevented.
-//
-// Inside a `properties` or `patternProperties` bag, the keys are FIELD NAMES,
-// not schema keywords — so a field may legitimately be called `type`, `enum`,
-// `required`, or anything else that means something different one level up.
-// (`observations.items.properties.type` is one today: the observation's own
-// `regression`/`flakiness`/`state_context` discriminator.) Yielding the bag
-// itself as a checkable node would read that field's subschema as if it were
-// THIS node's `type`/`enum`/`required` keyword and report a narrowing that
-// never happened. So the bag is skipped as a node; its children — the real
-// field subschemas — are not, and are checked exactly as before.
-const PROPERTY_BAG_KEYS = new Set(['properties', 'patternProperties']);
-
-function* walk(base, cur, pointer = '', skip = false) {
-  if (base === null || typeof base !== 'object' || Array.isArray(base)) return;
-  if (!skip) yield { pointer: pointer || '/', base, cur };
-  for (const key of Object.keys(base)) {
-    const child = base[key];
-    if (child === null || typeof child !== 'object' || Array.isArray(child)) continue;
-    yield* walk(
-      child,
-      cur && typeof cur === 'object' ? cur[key] : undefined,
-      `${pointer}/${key}`,
-      PROPERTY_BAG_KEYS.has(key)
-    );
-  }
-}
-
-// A JSON Schema `type` is a string or an array of strings. Normalize so
-// "widened" and "narrowed" are set questions rather than two shapes.
-function typeSet(node) {
-  if (!node || node.type === undefined) return null;
-  return new Set(Array.isArray(node.type) ? node.type : [node.type]);
-}
-
+// The lockstep walker and every additivity check live in
+// tests/lint/schema-additive-walker.js, shared with the scenario and config
+// guards so the three cannot disagree on what "additive" means.
 const nodes = [...walk(BASELINE, CURRENT)];
 
-function narrowedTypes(walker, base, cur) {
-  const found = [];
-  for (const { pointer, base: b, cur: c } of walker(base, cur)) {
-    const before = typeSet(b);
-    if (!before || !c) continue;
-    const after = typeSet(c) || new Set();
-    for (const t of before) {
-      if (!after.has(t)) found.push(pointer);
-    }
-  }
-  return found;
+function narrowedWith(walker, base, cur) {
+  return narrowedTypes([...walker(base, cur)]);
 }
 
 // Pins the properties-bag fix above with a fixture that is deliberately NOT
@@ -107,12 +71,12 @@ describe('walk() does not misread a field literally named "type" as this node\'s
 
   it('the production walk() reports no narrowing for an unchanged schema with a "type" field', () => {
     const cur = JSON.parse(JSON.stringify(withTypeField));
-    expect(narrowedTypes(walk, withTypeField, cur)).toEqual([]);
+    expect(narrowedWith(walk, withTypeField, cur)).toEqual([]);
   });
 
   it('would report a false narrowing here if the properties-bag skip were ever removed', () => {
     const cur = JSON.parse(JSON.stringify(withTypeField));
-    expect(narrowedTypes(walkWithoutBagSkip, withTypeField, cur)).not.toEqual([]);
+    expect(narrowedWith(walkWithoutBagSkip, withTypeField, cur)).not.toEqual([]);
   });
 });
 
@@ -125,33 +89,15 @@ describe('result schema is additive over v2.0', () => {
   });
 
   it('every v2.0 node still exists at the same pointer', () => {
-    const dropped = nodes.filter((n) => n.cur === undefined).map((n) => n.pointer);
-    expect(dropped).toEqual([]);
+    expect(droppedNodes(nodes)).toEqual([]);
   });
 
   it('no v2.0 enum value was removed', () => {
-    const removed = [];
-    for (const { pointer, base, cur } of nodes) {
-      if (!Array.isArray(base.enum) || !cur) continue;
-      const current = Array.isArray(cur.enum) ? cur.enum : [];
-      for (const value of base.enum) {
-        if (!current.includes(value)) removed.push(`${pointer}/enum: ${value}`);
-      }
-    }
-    expect(removed).toEqual([]);
+    expect(removedEnumValues(nodes)).toEqual([]);
   });
 
   it('no v2.0 type was narrowed', () => {
-    const narrowed = [];
-    for (const { pointer, base, cur } of nodes) {
-      const before = typeSet(base);
-      if (!before || !cur) continue;
-      const after = typeSet(cur) || new Set();
-      for (const t of before) {
-        if (!after.has(t)) narrowed.push(`${pointer}/type: ${t}`);
-      }
-    }
-    expect(narrowed).toEqual([]);
+    expect(narrowedTypes(nodes)).toEqual([]);
   });
 
   // `required` is checked for EQUALITY, not containment, because the two
@@ -159,16 +105,11 @@ describe('result schema is additive over v2.0', () => {
   // retroactively invalidates every result file already on disk; shrinking it
   // lets a new file omit a field every consumer is entitled to assume is there.
   it('no required list grew or shrank', () => {
-    const changed = [];
-    for (const { pointer, base, cur } of nodes) {
-      if (!Array.isArray(base.required) || !cur) continue;
-      const before = [...base.required].sort();
-      const after = [...(cur.required || [])].sort();
-      if (JSON.stringify(before) !== JSON.stringify(after)) {
-        changed.push(`${pointer}/required: ${JSON.stringify(before)} -> ${JSON.stringify(after)}`);
-      }
-    }
-    expect(changed).toEqual([]);
+    expect(changedRequired(nodes, { allowShrink: false })).toEqual([]);
+  });
+
+  it('no object that accepted unknown keys now rejects them', () => {
+    expect(closedObjects(nodes)).toEqual([]);
   });
 
   it('still accepts schema_version "2.0"', () => {
