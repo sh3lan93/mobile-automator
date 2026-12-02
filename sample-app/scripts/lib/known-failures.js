@@ -6,8 +6,12 @@
 // known to fail for a tracked reason outside this repo's control (an engine
 // bug, typically), keyed by scenario id:
 //
-//   { "<id>": { "issue": <n>, "reason": "...", "failing_step": "<step id>",
-//               "engines": ["mobilecli"] } }
+//   { "<id>": { "issue": <n>, "reason": "...", "exit": "...",
+//               "failing_step": "<step id>", "engines": ["mobilecli"] } }
+//
+// `exit` names the condition that removes the entry (#373), typically an
+// upstream fix landing in the pinned engine. The harness does not read it;
+// tests/lint/e2e-agnostic.test.js requires it on every entry.
 //
 // `engines` is optional: absent, the entry applies on every engine; present,
 // only on the engines it names (values from the config schema's `engine` enum,

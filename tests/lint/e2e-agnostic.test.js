@@ -21,7 +21,8 @@
 //   5. every known failure is pinned to an issue, a reason, and the step it
 //      fails at — an entry that excuses "failed somewhere" hid a launch crash
 //      behind #251 on a real device — and an entry scoped to `engines` names
-//      only engines the config schema accepts;
+//      only engines the config schema accepts, and names its `exit`: the
+//      condition that removes it (#373);
 //   6. the golden gate is the scenario's `golden` tag — a `golden_` id prefix
 //      was a convention nobody declared anywhere, so a renamed scenario
 //      silently lost its golden: no missing-fixture failure, no comparison.
@@ -214,6 +215,15 @@ describe('E2E known failures — each pinned to an issue, a reason and a step', 
     expect(typeof entry.failing_step).toBe('string');
     const steps = byId.has(id) ? byId.get(id).steps.map((s) => s.id) : [];
     expect(steps).toContain(entry.failing_step);
+  });
+
+  // An excuse with no stated way out outlives its reason (#373). `exit` names
+  // the condition that removes the entry — an upstream fix in the pinned
+  // engine, typically — so XPASS has somewhere to point.
+  test.each(Object.keys(known))('%s names its exit condition in a non-empty `exit`', (id) => {
+    const entry = known[id];
+    expect(typeof entry.exit).toBe('string');
+    expect(entry.exit.trim()).not.toBe('');
   });
 
   // `engines` scopes an entry to the device engines it fails on (#251). The
