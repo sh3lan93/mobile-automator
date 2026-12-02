@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### ✨ Added
+
+- **The 1.0 stability promise**
+  ([#372](https://github.com/sh3lan93/mobile-automator/issues/372)).
+  [`docs/reference/stability.md`](https://sh3lan93.github.io/mobile-automator/reference/stability/)
+  lists what 1.0 freezes under semver (the command line with each option's
+  value arity, the envelope, the `error.kind` set and its exit codes, scenario
+  schema 2.0/2.1, the result schema, the workspace layout and `config.json`
+  keys), the one rule that makes a change breaking, the deprecation path, and
+  what is not covered. Each frozen surface now has a guard that fails the build
+  when a change removes, renames or narrows something: new 1.0 baselines for the
+  scenario, result and config schemas behind one shared additive walker, and
+  new guards for the CLI surface, the workspace layout and the error-kind map.
+
+### 🐛 Fixed
+
+- **A release candidate would have been marked Latest on GitHub**
+  ([#372](https://github.com/sh3lan93/mobile-automator/issues/372)). The
+  Release's prerelease check matched only `beta`, `alpha` and `0.`, so
+  `1.0.0-rc.1` would have shown as Latest, and Latest was otherwise picked by
+  date. Any `-` suffix or a 0.x version is now a prerelease, and a release is
+  Latest only when it is the highest release tag, so a 1.0.x fix cut after
+  1.1.0 does not take Latest.
+
 ## [0.43.4]
 
 ### 🐛 Fixed
