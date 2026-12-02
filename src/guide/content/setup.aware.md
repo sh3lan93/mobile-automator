@@ -82,7 +82,7 @@ Leave `engine` at its default unless the element list is wrong. With a device co
 mauto config set engine legacy
 ```
 
-Follow the `hint` the command prints, then run `mauto elements` again. If nothing improved, switch back with `mauto config set engine mobilecli` and tell the user what is still wrong. Flutter on Android is the confirmed case; the framework alone is not a reason to switch. The legacy engine hides inactive-tab content on every Android version tested, but recovers text-field labels only on recent ones (verified on Android 16 / API 36; not on API 33); if the tab content is fixed but a label stays missing on an older Android version, keep `legacy` and tell the user the label gap is the Android version. Switching either way clears any pinned device, because the engines name Android devices differently; re-select it with `mauto devices` and `mauto devices use <id>`.
+Follow the `hint` the command prints, then run `mauto elements` again. If nothing improved, switch back with `mauto config set engine mobilecli` and tell the user what is still wrong. Flutter on Android is the confirmed case; the framework alone is not a reason to switch. The legacy engine hides inactive-tab content on every Android version tested, but recovers text-field labels only from Android 16 / API 36 (not on API 35 or older; measured on API 33, 34 and 35); if the tab content is fixed but a label stays missing on an older Android version, keep `legacy` and tell the user the label gap is the Android version. Switching either way clears any pinned device, because the engines name Android devices differently; re-select it with `mauto devices` and `mauto devices use <id>`.
 
 ## 6. Confirm the config
 
