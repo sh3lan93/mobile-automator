@@ -79,4 +79,24 @@ adb shell pkill -f com.mobilenext.mobilecli.DeviceServer
 E2E_ENGINE=legacy MAUTO_BIN=$(command -v mauto) node sample-app/scripts/run-e2e.mjs
 ```
 
+### iOS
+
+The same harness also runs on an iPhone simulator in `.github/workflows/sample-app-e2e-ios.yml`: weekly, on demand, and on pull requests that touch `sample-app/` or that workflow. It is not a required check. It runs on the `mobilecli` engine only, because the legacy engine does not drive iOS simulators. The app id is `io.github.sh3lan93.mobileautomator.sampleShop` on both platforms, so the same scenarios launch on both. What iOS verification covers and what it does not: [iOS Support and Verification](https://sh3lan93.github.io/mobile-automator/reference/ios-verification/).
+
+To run it locally you need macOS with Xcode and CocoaPods. Build the app for the simulator, boot an iPhone simulator, and install the app on it:
+
+```bash
+cd sample-app && flutter build ios --simulator --debug
+xcrun simctl boot "iPhone 16"   # or any available iPhone: xcrun simctl list devices available
+xcrun simctl install booted build/ios/iphonesimulator/Runner.app
+```
+
+Then, from the repo root, run the harness as for Android (the packed tarball works the same way):
+
+```bash
+MAUTO_BIN=$(command -v mauto) node sample-app/scripts/run-e2e.mjs
+```
+
+Leave `E2E_ENGINE` unset or set it to `mobilecli`. Known-failure entries are scoped by engine, not by platform, so the `golden_search_empty` entry applies on iOS as well: a failure at `tap_search` is an XFAIL, and a pass is an XPASS that fails the run.
+
 The harness logic lives in `scripts/lib/` (CommonJS, unit-tested under `tests/unit/e2e-harness/`); `scripts/` has no `package.json` and no dependencies of its own.

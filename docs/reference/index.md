@@ -27,6 +27,7 @@ Complete reference for all schemas, assertion types, and automation tools used b
 **Drive and extend mobile-automator:**
 - [CLI Verbs](cli-verbs.md) — Every `mauto` verb and its JSON envelope
 - [Stability Promise](stability.md) — What 1.0 freezes, what counts as breaking, and the deprecation path
+- [iOS Support and Verification](ios-verification.md) — What is verified on iOS simulators, what is not, and the pre-1.0 manual checklist
 - [Memory](../concepts/memory.md) — Cross-session learning (run-history, app-knowledge, preferences)
 
 ### For Schema Developers
@@ -168,6 +169,14 @@ How mobile-automator learns across sessions: the auto-harvested `run-history` pl
 What 1.0 freezes under semantic versioning (the command line, the envelope, error kinds and exit codes, the scenario and result schemas, the workspace layout and `config.json` keys), the one rule that decides whether a change is breaking, and the deprecation path.
 
 **[Stability Promise →](stability.md)**
+
+---
+
+### iOS Support and Verification
+
+Which CI workflows drive an iOS simulator and which `mauto` they run, the iOS paths only recorded fixtures cover, and the manual pre-1.0 checklist. Real iOS devices are not verified.
+
+**[iOS Support and Verification →](ios-verification.md)**
 
 ---
 
