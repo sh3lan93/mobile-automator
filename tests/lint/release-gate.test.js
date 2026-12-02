@@ -9,6 +9,7 @@
 // build if that matrix drifts from test.yml, or if the ordering is quietly
 // undone.
 const { loadWorkflow, runs, findStep, asList } = require('./workflow-guard');
+const { releaseFlags } = require('../../scripts/release-flags');
 
 // The suite command test.yml's test job runs — the literal, not a synonym:
 // `npm test` and `npm run test:all` were both `jest` only by coincidence when
@@ -116,5 +117,61 @@ describe('release gate wiring (#186)', () => {
     expect(needs).toContain('publish-npm');
     expect(job.if).toBe(RELEASE_IF);
     expect(job['continue-on-error']).toBeUndefined();
+  });
+});
+
+// #372: the Release's prerelease flag and Latest marker. The old inline
+// expression checked only beta/alpha/0., so 1.0.0-rc.1 would have been marked
+// Latest, and make_latest was left at its `legacy` default (Latest by date).
+// Both now come from scripts/release-flags.js, run in the release job.
+describe('release prerelease and Latest flags (#372)', () => {
+  const FLAGS_RUN = 'node scripts/release-flags.js "$VERSION"';
+
+  const releaseSteps = () => release().release.steps;
+  const ghRelease = (steps = releaseSteps()) => {
+    const step = steps.find((s) => (s.uses || '').startsWith('softprops/action-gh-release'));
+    if (!step) throw new Error('no softprops/action-gh-release step in the release job');
+    return step;
+  };
+
+  test('the release job computes the flags from the resolved version, with tags checked out', () => {
+    const steps = releaseSteps();
+    const flags = findStep(steps, FLAGS_RUN);
+    expect(flags.id).toBe('release_flags');
+    expect(flags.env.VERSION).toBe('${{ needs.resolve.outputs.version }}');
+    expect(flags.if).toBeUndefined();
+    expect(flags['continue-on-error']).toBeUndefined();
+
+    // highestRelease() needs every tag: fetch-depth 0 fetches them.
+    const checkout = steps.find((s) => (s.uses || '').startsWith('actions/checkout'));
+    expect(checkout.with['fetch-depth']).toBe(0);
+    expect(steps.indexOf(checkout)).toBeLessThan(steps.indexOf(flags));
+    expect(steps.indexOf(flags)).toBeLessThan(steps.indexOf(ghRelease(steps)));
+  });
+
+  test('the Release takes prerelease and make_latest from the computed outputs', () => {
+    const w = ghRelease().with;
+    expect(w.prerelease).toBe('${{ steps.release_flags.outputs.prerelease }}');
+    // Never absent: the action's default, `legacy`, marks Latest by date.
+    expect(w.make_latest).toBe('${{ steps.release_flags.outputs.latest }}');
+  });
+
+  // [version, tags, prerelease, latest]. The tag being released already
+  // exists when release.yml runs, so every table row includes it.
+  test.each([
+    ['0.43.4', ['v0.43.3', 'v0.43.4'], true, false],
+    ['1.0.0-rc.1', ['v0.43.4', 'v1.0.0-rc.1'], true, false],
+    ['1.0.0', ['v0.43.4', 'v1.0.0-rc.1', 'v1.0.0'], false, true],
+    ['1.0.5', ['v1.0.4', 'v1.0.5', 'v1.1.0'], false, false],
+    // A pending rc of a higher version does not take Latest from a backport.
+    ['1.0.5', ['v1.0.5', 'v1.1.0-rc.1'], false, true],
+    ['1.0.10', ['v1.0.9', 'v1.0.10'], false, true],
+    ['2.0.0-beta.1', ['v1.9.0', 'v2.0.0-beta.1'], true, false],
+  ])('%s with %j: prerelease=%s latest=%s', (version, tags, prerelease, latest) => {
+    expect(releaseFlags(version, tags)).toEqual({ prerelease, latest });
+  });
+
+  test('an unparseable version throws rather than picking a flag', () => {
+    expect(() => releaseFlags('v1.0.0', [])).toThrow(/cannot parse/);
   });
 });
