@@ -3,16 +3,16 @@
   "commands": {
     "mauto": {
       "arguments": [],
-      "options": [
-        "--human",
-        "--version"
-      ]
+      "options": {
+        "--human": "none",
+        "--version": "none"
+      }
     },
     "mauto elements": {
       "arguments": [],
-      "options": [
-        "--device"
-      ]
+      "options": {
+        "--device": "<value>"
+      }
     },
     "mauto screenshot": {
       "arguments": [
@@ -22,9 +22,9 @@
           "variadic": false
         }
       ],
-      "options": [
-        "--device"
-      ]
+      "options": {
+        "--device": "<value>"
+      }
     },
     "mauto validate": {
       "arguments": [
@@ -34,9 +34,9 @@
           "variadic": false
         }
       ],
-      "options": [
-        "--strict"
-      ]
+      "options": {
+        "--strict": "none"
+      }
     },
     "mauto run": {
       "arguments": [
@@ -46,23 +46,23 @@
           "variadic": false
         }
       ],
-      "options": [
-        "--app-version",
-        "--device",
-        "--environment",
-        "--judge",
-        "--junit",
-        "--run-id",
-        "--timeout-ms",
-        "--update-references"
-      ]
+      "options": {
+        "--app-version": "<value>",
+        "--device": "<value>",
+        "--environment": "<value>",
+        "--judge": "<value>",
+        "--junit": "<value>",
+        "--run-id": "<value>",
+        "--timeout-ms": "<value>",
+        "--update-references": "none"
+      }
     },
     "mauto tap": {
       "arguments": [],
-      "options": [
-        "--at",
-        "--device"
-      ]
+      "options": {
+        "--at": "<value>",
+        "--device": "<value>"
+      }
     },
     "mauto type": {
       "arguments": [
@@ -72,16 +72,16 @@
           "variadic": false
         }
       ],
-      "options": [
-        "--device"
-      ]
+      "options": {
+        "--device": "<value>"
+      }
     },
     "mauto swipe": {
       "arguments": [],
-      "options": [
-        "--device",
-        "--direction"
-      ]
+      "options": {
+        "--device": "<value>",
+        "--direction": "<value>"
+      }
     },
     "mauto press": {
       "arguments": [
@@ -91,24 +91,24 @@
           "variadic": false
         }
       ],
-      "options": [
-        "--device"
-      ]
+      "options": {
+        "--device": "<value>"
+      }
     },
     "mauto long-press": {
       "arguments": [],
-      "options": [
-        "--at",
-        "--device",
-        "--duration"
-      ]
+      "options": {
+        "--at": "<value>",
+        "--device": "<value>",
+        "--duration": "<value>"
+      }
     },
     "mauto double-tap": {
       "arguments": [],
-      "options": [
-        "--at",
-        "--device"
-      ]
+      "options": {
+        "--at": "<value>",
+        "--device": "<value>"
+      }
     },
     "mauto launch": {
       "arguments": [
@@ -118,10 +118,10 @@
           "variadic": false
         }
       ],
-      "options": [
-        "--device",
-        "--resume"
-      ]
+      "options": {
+        "--device": "<value>",
+        "--resume": "none"
+      }
     },
     "mauto terminate": {
       "arguments": [
@@ -131,9 +131,9 @@
           "variadic": false
         }
       ],
-      "options": [
-        "--device"
-      ]
+      "options": {
+        "--device": "<value>"
+      }
     },
     "mauto install": {
       "arguments": [
@@ -143,9 +143,9 @@
           "variadic": false
         }
       ],
-      "options": [
-        "--device"
-      ]
+      "options": {
+        "--device": "<value>"
+      }
     },
     "mauto uninstall": {
       "arguments": [
@@ -155,9 +155,9 @@
           "variadic": false
         }
       ],
-      "options": [
-        "--device"
-      ]
+      "options": {
+        "--device": "<value>"
+      }
     },
     "mauto open-url": {
       "arguments": [
@@ -167,9 +167,9 @@
           "variadic": false
         }
       ],
-      "options": [
-        "--device"
-      ]
+      "options": {
+        "--device": "<value>"
+      }
     },
     "mauto orientation": {
       "arguments": [
@@ -179,9 +179,9 @@
           "variadic": false
         }
       ],
-      "options": [
-        "--device"
-      ]
+      "options": {
+        "--device": "<value>"
+      }
     },
     "mauto assert": {
       "arguments": [
@@ -191,102 +191,102 @@
           "variadic": false
         }
       ],
-      "options": [
-        "--count",
-        "--device",
-        "--expected",
-        "--mask",
-        "--operator",
-        "--pattern",
-        "--permission",
-        "--reference",
-        "--target",
-        "--tolerance",
-        "--update-references",
-        "--variable"
-      ]
+      "options": {
+        "--count": "<value>",
+        "--device": "<value>",
+        "--expected": "<value>",
+        "--mask": "<value>",
+        "--operator": "<value>",
+        "--pattern": "<value>",
+        "--permission": "<value>",
+        "--reference": "<value>",
+        "--target": "<value>",
+        "--tolerance": "<value>",
+        "--update-references": "none",
+        "--variable": "<value>"
+      }
     },
     "mauto result": {
       "arguments": [],
-      "options": []
+      "options": {}
     },
     "mauto result add-step": {
       "arguments": [],
-      "options": [
-        "--attempts",
-        "--capture",
-        "--error-message",
-        "--observation",
-        "--run-id",
-        "--scenario-id",
-        "--screenshot",
-        "--status",
-        "--step-id"
-      ]
+      "options": {
+        "--attempts": "<value>",
+        "--capture": "<value>",
+        "--error-message": "<value>",
+        "--observation": "<value>",
+        "--run-id": "<value>",
+        "--scenario-id": "<value>",
+        "--screenshot": "<value>",
+        "--status": "<value>",
+        "--step-id": "<value>"
+      }
     },
     "mauto result add-assertion": {
       "arguments": [],
-      "options": [
-        "--actual",
-        "--actual-screenshot",
-        "--assertion-id",
-        "--expected",
-        "--judge",
-        "--message",
-        "--pass",
-        "--reference-screenshot",
-        "--run-id",
-        "--scenario-id",
-        "--similarity-score",
-        "--step-id",
-        "--type"
-      ]
+      "options": {
+        "--actual": "<value>",
+        "--actual-screenshot": "<value>",
+        "--assertion-id": "<value>",
+        "--expected": "<value>",
+        "--judge": "<value>",
+        "--message": "<value>",
+        "--pass": "<value>",
+        "--reference-screenshot": "<value>",
+        "--run-id": "<value>",
+        "--scenario-id": "<value>",
+        "--similarity-score": "<value>",
+        "--step-id": "<value>",
+        "--type": "<value>"
+      }
     },
     "mauto result add-crash": {
       "arguments": [],
-      "options": [
-        "--crash-id",
-        "--crash-timestamp",
-        "--excerpt",
-        "--process",
-        "--report-path",
-        "--run-id",
-        "--scenario-id",
-        "--step-id"
-      ]
+      "options": {
+        "--crash-id": "<value>",
+        "--crash-timestamp": "<value>",
+        "--excerpt": "<value>",
+        "--process": "<value>",
+        "--report-path": "<value>",
+        "--run-id": "<value>",
+        "--scenario-id": "<value>",
+        "--step-id": "<value>"
+      }
     },
     "mauto result finalize": {
       "arguments": [],
-      "options": [
-        "--api-level",
-        "--app-version",
-        "--device-model",
-        "--duration",
-        "--environment",
-        "--run-id",
-        "--scenario",
-        "--scenario-id",
-        "--status",
-        "--summary"
-      ]
+      "options": {
+        "--api-level": "<value>",
+        "--app-version": "<value>",
+        "--device-model": "<value>",
+        "--duration": "<value>",
+        "--environment": "<value>",
+        "--run-id": "<value>",
+        "--scenario": "<value>",
+        "--scenario-id": "<value>",
+        "--status": "<value>",
+        "--summary": "<value>"
+      }
     },
     "mauto result export": {
       "arguments": [],
-      "options": [
-        "--format",
-        "--out",
-        "--run-id"
-      ]
+      "options": {
+        "--format": "<value>",
+        "--out": "<value>",
+        "--run-id": "<value>"
+      }
     },
     "mauto setup": {
       "arguments": [],
-      "options": [
-        "--mode"
-      ]
+      "options": {
+        "--mode": "<value>"
+      }
     },
     "mauto config": {
       "arguments": [],
-      "options": []
+      "options": {}
     },
     "mauto config get": {
       "arguments": [
@@ -296,7 +296,7 @@
           "variadic": false
         }
       ],
-      "options": []
+      "options": {}
     },
     "mauto config set": {
       "arguments": [
@@ -311,7 +311,7 @@
           "variadic": false
         }
       ],
-      "options": []
+      "options": {}
     },
     "mauto guide": {
       "arguments": [
@@ -321,7 +321,7 @@
           "variadic": false
         }
       ],
-      "options": []
+      "options": {}
     },
     "mauto schema": {
       "arguments": [
@@ -331,22 +331,22 @@
           "variadic": false
         }
       ],
-      "options": []
+      "options": {}
     },
     "mauto bootstrap": {
       "arguments": [],
-      "options": []
+      "options": {}
     },
     "mauto memory": {
       "arguments": [],
-      "options": []
+      "options": {}
     },
     "mauto memory show": {
       "arguments": [],
-      "options": [
-        "--kind",
-        "--scenario"
-      ]
+      "options": {
+        "--kind": "<value>",
+        "--scenario": "<value>"
+      }
     },
     "mauto memory add": {
       "arguments": [
@@ -356,49 +356,49 @@
           "variadic": false
         }
       ],
-      "options": [
-        "--kind"
-      ]
+      "options": {
+        "--kind": "<value>"
+      }
     },
     "mauto memory forget": {
       "arguments": [],
-      "options": [
-        "--kind",
-        "--match"
-      ]
+      "options": {
+        "--kind": "<value>",
+        "--match": "<value>"
+      }
     },
     "mauto init": {
       "arguments": [],
-      "options": [
-        "--agent"
-      ]
+      "options": {
+        "--agent": "<value>"
+      }
     },
     "mauto doctor": {
       "arguments": [],
-      "options": []
+      "options": {}
     },
     "mauto session": {
       "arguments": [],
-      "options": []
+      "options": {}
     },
     "mauto session start": {
       "arguments": [],
-      "options": [
-        "--device",
-        "--idle"
-      ]
+      "options": {
+        "--device": "<value>",
+        "--idle": "<value>"
+      }
     },
     "mauto session status": {
       "arguments": [],
-      "options": []
+      "options": {}
     },
     "mauto session end": {
       "arguments": [],
-      "options": []
+      "options": {}
     },
     "mauto devices": {
       "arguments": [],
-      "options": []
+      "options": {}
     },
     "mauto devices use": {
       "arguments": [
@@ -408,22 +408,22 @@
           "variadic": false
         }
       ],
-      "options": []
+      "options": {}
     },
     "mauto devices clear": {
       "arguments": [],
-      "options": []
+      "options": {}
     },
     "mauto crash": {
       "arguments": [],
-      "options": []
+      "options": {}
     },
     "mauto crash list": {
       "arguments": [],
-      "options": [
-        "--device",
-        "--since"
-      ]
+      "options": {
+        "--device": "<value>",
+        "--since": "<value>"
+      }
     },
     "mauto crash get": {
       "arguments": [
@@ -433,35 +433,35 @@
           "variadic": false
         }
       ],
-      "options": [
-        "--device",
-        "--full",
-        "--out"
-      ]
+      "options": {
+        "--device": "<value>",
+        "--full": "none",
+        "--out": "<value>"
+      }
     },
     "mauto telemetry": {
       "arguments": [],
-      "options": []
+      "options": {}
     },
     "mauto telemetry status": {
       "arguments": [],
-      "options": []
+      "options": {}
     },
     "mauto telemetry enable": {
       "arguments": [],
-      "options": []
+      "options": {}
     },
     "mauto telemetry disable": {
       "arguments": [],
-      "options": []
+      "options": {}
     },
     "mauto telemetry flush": {
       "arguments": [],
-      "options": []
+      "options": {}
     },
     "mauto mcp": {
       "arguments": [],
-      "options": []
+      "options": {}
     }
   }
 }

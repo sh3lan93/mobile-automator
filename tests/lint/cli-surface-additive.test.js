@@ -10,14 +10,22 @@
 //
 // The baseline is tests/fixtures/cli_surface_v1.json: every command path
 // (subcommands included, `mauto` being the root), its positional arguments in
-// order (name, required, variadic) and its long option flags, read from
-// buildProgram(). This guard fails when:
+// order (name, required, variadic) and its long option flags with the value
+// each takes, read from buildProgram(). An option's arity is one of
+// commander's spellings: `none` (a boolean flag), `[value]`, `<value>`,
+// `[value...]`, `<value...>`. This guard fails when:
 //   - a baseline command path is gone,
 //   - a baseline long option is gone from its command,
+//   - a baseline option's value got stricter: a flag or `[value]` that now
+//     requires a value, a value-taking option that became a bare flag (the
+//     value a caller passes would become a stray argument), or a variadic
+//     option that now takes one value,
 //   - a baseline positional is gone or renamed, became required, or stopped
 //     being variadic,
 //   - a command in the baseline gained a new REQUIRED positional.
-// New commands, new options and new optional positionals pass.
+// New commands, new options and new optional positionals pass, and so does
+// loosening an option (`<value>` to `[value]`, a flag to `[value]`, one value
+// to variadic).
 //
 // Regenerate the baseline with `node tests/lint/cli-surface-additive.test.js`
 // only to ADD what a release added. Regenerating it so that an entry
@@ -30,6 +38,31 @@ const path = require('path');
 const BASELINE_PATH = path.join(__dirname, '..', 'fixtures', 'cli_surface_v1.json');
 const ROOT = 'mauto';
 
+// An option's value arity, from commander's Option fields: `required` is
+// `<value>`, `optional` is `[value]`, neither is a bare flag.
+function arity(option) {
+  if (!option.required && !option.optional) return 'none';
+  const inner = option.variadic ? 'value...' : 'value';
+  return option.required ? `<${inner}>` : `[${inner}]`;
+}
+
+// What a caller may pass after the flag, per arity string.
+function parseArity(a) {
+  if (a === 'none') return { value: 'none', variadic: false };
+  return { value: a.startsWith('<') ? 'required' : 'optional', variadic: a.endsWith('...>') || a.endsWith('...]') };
+}
+
+// Every way changing an option from `base` to `cur` arity breaks a caller.
+function arityBreaks(base, cur) {
+  const b = parseArity(base);
+  const c = parseArity(cur);
+  const found = [];
+  if (b.value !== 'required' && c.value === 'required') found.push(`now requires a value (${base} -> ${cur})`);
+  if (b.value !== 'none' && c.value === 'none') found.push(`no longer takes a value (${base} -> ${cur})`);
+  if (b.variadic && !c.variadic && c.value !== 'none') found.push(`is no longer variadic (${base} -> ${cur})`);
+  return found;
+}
+
 // The surface as the program registers it, keyed by space-joined command path.
 function surface() {
   const { buildProgram } = require('../../src/cli');
@@ -41,7 +74,12 @@ function surface() {
         required: a.required,
         variadic: a.variadic,
       })),
-      options: cmd.options.map((o) => o.long).filter(Boolean).sort(),
+      options: Object.fromEntries(
+        cmd.options
+          .filter((o) => o.long)
+          .map((o) => [o.long, arity(o)])
+          .sort(([a], [b]) => a.localeCompare(b))
+      ),
     };
     for (const sub of cmd.commands) visit(sub, `${at} ${sub.name()}`);
   })(buildProgram({}), ROOT);
@@ -58,8 +96,9 @@ function breakingChanges(baseline, current) {
       found.push(`${at}: command removed`);
       continue;
     }
-    for (const opt of base.options) {
-      if (!cur.options.includes(opt)) found.push(`${at}: option ${opt} removed`);
+    for (const [opt, baseArity] of Object.entries(base.options)) {
+      if (!(opt in cur.options)) found.push(`${at}: option ${opt} removed`);
+      else for (const why of arityBreaks(baseArity, cur.options[opt])) found.push(`${at}: option ${opt} ${why}`);
     }
     base.arguments.forEach((b, i) => {
       const c = cur.arguments[i];
@@ -94,7 +133,8 @@ if (require.main === module) {
 
     it('has a non-trivial baseline to compare against', () => {
       expect(Object.keys(baseline).length).toBeGreaterThan(40);
-      expect(baseline[`${ROOT} result add-step`].options).toContain('--run-id');
+      expect(baseline[`${ROOT} result add-step`].options).toHaveProperty('--run-id', '<value>');
+      expect(baseline[`${ROOT} validate`].options).toEqual({ '--strict': 'none' });
       expect(baseline[`${ROOT} run`].arguments).toEqual([{ name: 'scenario', required: true, variadic: false }]);
     });
 
@@ -107,21 +147,23 @@ if (require.main === module) {
   // every rule with a fixture that is not the real program.
   describe('breakingChanges()', () => {
     const base = {
-      [ROOT]: { arguments: [], options: ['--human'] },
+      [ROOT]: { arguments: [], options: { '--human': 'none' } },
       [`${ROOT} go`]: {
         arguments: [
           { name: 'a', required: true, variadic: false },
           { name: 'b', required: false, variadic: true },
         ],
-        options: ['--x'],
+        options: { '--x': 'none', '--opt': '[value]', '--req': '<value>', '--many': '<value...>' },
       },
     };
     const clone = () => JSON.parse(JSON.stringify(base));
 
     it('passes an unchanged surface and additions', () => {
       const cur = clone();
-      cur[`${ROOT} new`] = { arguments: [{ name: 'n', required: true, variadic: false }], options: [] };
-      cur[`${ROOT} go`].options.push('--y');
+      cur[`${ROOT} new`] = { arguments: [{ name: 'n', required: true, variadic: false }], options: {} };
+      cur[`${ROOT} go`].options['--y'] = '<value>';
+      cur[`${ROOT} go`].options['--x'] = '[value]';
+      cur[`${ROOT} go`].options['--req'] = '[value...]';
       cur[`${ROOT} go`].arguments[0].required = false;
       cur[`${ROOT} go`].arguments.push({ name: 'c', required: false, variadic: false });
       expect(breakingChanges(base, cur)).toEqual([]);
@@ -129,7 +171,11 @@ if (require.main === module) {
 
     it.each([
       ['a removed command', (c) => delete c[`${ROOT} go`], 'command removed'],
-      ['a removed option', (c) => (c[`${ROOT} go`].options = []), 'option --x removed'],
+      ['a removed option', (c) => delete c[`${ROOT} go`].options['--x'], 'option --x removed'],
+      ['a flag that now requires a value', (c) => (c[`${ROOT} go`].options['--x'] = '<value>'), '--x now requires a value'],
+      ['an optional value made required', (c) => (c[`${ROOT} go`].options['--opt'] = '<value>'), '--opt now requires a value'],
+      ['a value option made a bare flag', (c) => (c[`${ROOT} go`].options['--req'] = 'none'), '--req no longer takes a value'],
+      ['a variadic option made single', (c) => (c[`${ROOT} go`].options['--many'] = '<value>'), '--many is no longer variadic'],
       ['a removed positional', (c) => c[`${ROOT} go`].arguments.pop(), 'positional <b> removed'],
       ['a renamed positional', (c) => (c[`${ROOT} go`].arguments[0].name = 'z'), 'renamed to <z>'],
       ['an optional positional made required', (c) => (c[`${ROOT} go`].arguments[1].required = true), 'became required'],
