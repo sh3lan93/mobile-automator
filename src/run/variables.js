@@ -23,7 +23,7 @@ class UndefinedVariableError extends Error {
 
 function substitute(text, variables = {}) {
   return text.replace(REFERENCE, (_match, name) => {
-    if (!Object.prototype.hasOwnProperty.call(variables, name) || variables[name] === undefined || variables[name] === null) {
+    if (!Object.hasOwn(variables, name) || variables[name] === undefined || variables[name] === null) {
       throw new UndefinedVariableError(name);
     }
     return String(variables[name]);

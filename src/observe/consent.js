@@ -88,7 +88,7 @@ function hasLocalConsent(projectRoot, { env = process.env, homedir = os.homedir,
     // (it was deleted, say) falls back to its absolute path, which simply
     // matches no record written while it existed.
     const key = realOrResolved(projectRoot);
-    return Object.prototype.hasOwnProperty.call(doc.projects, key) && doc.projects[key] === true;
+    return Object.hasOwn(doc.projects, key) && doc.projects[key] === true;
   } catch (_) {
     return false;
   }

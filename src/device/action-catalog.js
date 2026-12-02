@@ -165,7 +165,7 @@ function implicitStepFlags(action, step) {
   const def = ownValue(ACTION_CATALOG, action);
   if (!def || !Array.isArray(def.stepFlags) || !step || typeof step !== 'object') return [];
   return def.stepFlags.filter((sf) => sf.warnWhenUnset
-    && !Object.prototype.hasOwnProperty.call(step, sf.field));
+    && !Object.hasOwn(step, sf.field));
 }
 
 module.exports = {

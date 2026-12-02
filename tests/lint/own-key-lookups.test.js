@@ -20,6 +20,9 @@
 //       it, used as a computed property (`obj[part]`, `obj[parts[i]]`).
 //       Only src/util/own-key.js may split on '.' for a walk.
 //   (c) An ALLOWLIST entry that no longer matches a real site.
+//   (d) Any `hasOwnProperty` member access (`Object.prototype.hasOwnProperty
+//       .call(x, k)`, `x.hasOwnProperty(k)`, `x['hasOwnProperty']`). One idiom
+//       per check: ownValue for a value, Object.hasOwn for membership.
 
 const fs = require('fs');
 const path = require('path');
@@ -229,6 +232,22 @@ function splitWalks(ast) {
   return [...lines].sort((a, b) => a - b);
 }
 
+// (d) `hasOwnProperty` member accesses, as line numbers.
+function hasOwnPropertyUses(ast) {
+  const lines = new Set();
+  (function visit(n) {
+    if (n.type === 'MemberExpression') {
+      const p = n.property;
+      const named = n.computed
+        ? p.type === 'Literal' && p.value === 'hasOwnProperty'
+        : p.name === 'hasOwnProperty';
+      if (named) lines.add(n.loc.start.line);
+    }
+    children(n).forEach(visit);
+  })(ast);
+  return [...lines].sort((a, b) => a - b);
+}
+
 const files = repoFiles('src')
   .filter((f) => f.endsWith('.js'))
   .filter((f) => fs.existsSync(path.join(REPO_ROOT, f)));
@@ -272,6 +291,19 @@ describe('lookups keyed by outside input use own keys only (#342)', () => {
     ])('%s', (_, src, expected) => {
       expect(splitWalks(parse(src))).toEqual(expected);
     });
+
+    test.each([
+      ['Object.prototype.hasOwnProperty.call', 'if (Object.prototype.hasOwnProperty.call(o, k)) f();', [1]],
+      ['a method call', 'const has = o.hasOwnProperty(k);', [1]],
+      ['{}.hasOwnProperty.call', 'const has = {}.hasOwnProperty.call(o, k);', [1]],
+      ['a computed string key', "const has = o['hasOwnProperty'](k);", [1]],
+      ['on a later line', 'const a = 1;\nconst b = Object.prototype.hasOwnProperty.call(o, k);', [2]],
+      ['Object.hasOwn', 'const has = Object.hasOwn(o, k);', []],
+      ['ownValue', 'const v = ownValue(o, k);', []],
+      ['the word in a comment or string', "// hasOwnProperty.call\nconst s = 'x.hasOwnProperty(k)';", []],
+    ])('%s', (_, src, expected) => {
+      expect(hasOwnPropertyUses(parse(src))).toEqual(expected);
+    });
   });
 
   test('(a) no bare UPPER_CASE table lookup outside the allowlist', () => {
@@ -295,6 +327,15 @@ describe('lookups keyed by outside input use own keys only (#342)', () => {
     }
     // Split a dotted key with pathSegments (src/util/own-key.js), which
     // refuses __proto__, constructor and prototype.
+    expect(offenders).toEqual([]);
+  });
+
+  test('(d) no hasOwnProperty in src/: Object.hasOwn or ownValue instead', () => {
+    const offenders = [];
+    for (const { file, ast } of parsed) {
+      for (const line of hasOwnPropertyUses(ast)) offenders.push(`${file}:${line}`);
+    }
+    // Membership is Object.hasOwn(x, k); a value lookup is ownValue(x, k).
     expect(offenders).toEqual([]);
   });
 

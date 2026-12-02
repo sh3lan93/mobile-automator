@@ -4,11 +4,14 @@
 //
 // `TABLE[userValue]` on a plain object also finds what the object inherits:
 // `constructor`, `toString` and `__proto__` resolve to Object.prototype
-// members instead of being unknown. Every lookup keyed by CLI input, a file's
-// contents or anything else from outside goes through ownValue (for a value)
-// or Object.hasOwn (for membership), so only the table's own entries ever
-// answer. tests/lint/own-key-lookups.test.js fails the build on a bare
-// `UPPER_TABLE[variable]` that is not allowlisted.
+// members instead of being unknown. One convention covers every lookup keyed
+// by CLI input, a file's contents or anything else from outside, so only the
+// table's own entries ever answer:
+//   - a lookup that returns a value: ownValue(table, key, fallback)
+//   - a membership check: Object.hasOwn(table, key)
+// tests/lint/own-key-lookups.test.js fails the build on a bare
+// `UPPER_TABLE[variable]` that is not allowlisted, and on any
+// `hasOwnProperty` (`.call` or method form) in src/.
 //
 // A dotted path (`config set app.android_package …`) is split only by
 // pathSegments, which refuses the segments that reach a prototype. A walker
