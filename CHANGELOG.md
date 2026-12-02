@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.43.3]
+
+### 🔒 Security
+
+- **`mauto crash get` refuses an id that is not a single report name**
+  ([#371](https://github.com/sh3lan93/mobile-automator/issues/371)). The id went to
+  the engine unchecked, and on an iOS simulator the engine reads the report by that
+  name from `~/Library/Logs/DiagnosticReports`. An id with a path separator, `.` or
+  `..`, a control character, a leading dash, or more than 255 UTF-8 bytes now fails
+  `invalid_input` (exit 3) before any device call or `--out` write, with a hint to
+  pass the id as `mauto crash list` reports it. For a valid id, the message kind
+  and exit code are unchanged.
+
 ## [0.43.2]
 
 ### 🐛 Fixed
