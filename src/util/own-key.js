@@ -5,9 +5,10 @@
 // `TABLE[userValue]` on a plain object also finds what the object inherits:
 // `constructor`, `toString` and `__proto__` resolve to Object.prototype
 // members instead of being unknown. Every lookup keyed by CLI input, a file's
-// contents or anything else from outside goes through ownValue / hasOwnKey, so
-// only the table's own entries ever answer. tests/lint/own-key-lookups.test.js
-// fails the build on a bare `UPPER_TABLE[variable]` that is not allowlisted.
+// contents or anything else from outside goes through ownValue (for a value)
+// or Object.hasOwn (for membership), so only the table's own entries ever
+// answer. tests/lint/own-key-lookups.test.js fails the build on a bare
+// `UPPER_TABLE[variable]` that is not allowlisted.
 //
 // A dotted path (`config set app.android_package …`) is split only by
 // pathSegments, which refuses the segments that reach a prototype. A walker
@@ -17,11 +18,6 @@
 // The table's own value for `key`, or `fallback` when it has none.
 function ownValue(map, key, fallback = undefined) {
   return Object.hasOwn(map, key) ? map[key] : fallback;
-}
-
-// Whether `key` is one of the table's own entries.
-function hasOwnKey(map, key) {
-  return Object.hasOwn(map, key);
 }
 
 const FORBIDDEN_SEGMENTS = Object.freeze(['__proto__', 'constructor', 'prototype']);
@@ -45,4 +41,4 @@ function pathSegments(key) {
   return segments;
 }
 
-module.exports = { ownValue, hasOwnKey, pathSegments, FORBIDDEN_SEGMENTS, ForbiddenSegmentError };
+module.exports = { ownValue, pathSegments, FORBIDDEN_SEGMENTS, ForbiddenSegmentError };

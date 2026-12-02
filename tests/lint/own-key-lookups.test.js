@@ -6,7 +6,7 @@
 // `mauto guide constructor` printed `function Object() { [native code] }` as a
 // guide, `setup --mode constructor` wiped the stored mode, and
 // `config set __proto__.mode x` walked a dotted path into Object.prototype and
-// polluted it. ownValue / hasOwnKey answer only from the table's own entries,
+// polluted it. ownValue and Object.hasOwn answer only from the table's own entries,
 // and pathSegments refuses `__proto__`, `constructor` and `prototype`.
 //
 // What fails the build:
@@ -281,9 +281,9 @@ describe('lookups keyed by outside input use own keys only (#342)', () => {
         if (!allowed(file, table)) offenders.push(`${file}:${line} ${table}[…]`);
       }
     }
-    // A table a user, a file or a device can key goes through ownValue (or
-    // hasOwnKey) from src/util/own-key.js. Allowlist only a table keyed by
-    // mauto's own constants, with the reason.
+    // A table a user, a file or a device can key goes through ownValue
+    // (src/util/own-key.js), or Object.hasOwn for membership. Allowlist only a
+    // table keyed by mauto's own constants, with the reason.
     expect(offenders).toEqual([]);
   });
 

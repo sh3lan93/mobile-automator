@@ -1,7 +1,7 @@
 'use strict';
 
 const { AndroidResolver, IOSResolver, SemanticResolutionError } = require('./resolver');
-const { ownValue, hasOwnKey } = require('../../util/own-key');
+const { ownValue } = require('../../util/own-key');
 
 const ACTION_METHOD = {
   press_back: 'pressBack',
@@ -14,7 +14,7 @@ const ACTION_METHOD = {
 const SEMANTIC_ACTIONS = Object.keys(ACTION_METHOD);
 
 function isSemanticAction(token) {
-  return hasOwnKey(ACTION_METHOD, token);
+  return Object.hasOwn(ACTION_METHOD, token);
 }
 
 const STRATEGIES = { android: AndroidResolver, ios: IOSResolver };

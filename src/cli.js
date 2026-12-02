@@ -63,7 +63,7 @@ const { makeRunTrace } = require('./run/trace');
 const { parsePositiveInt } = require('./util/parse-positive-int');
 const { findWorkspaceRoot, foundRoot: foundRootOf, workspaceFailure } = require('./workspace/discover');
 const { UnsafePathError, userDest } = require('./workspace/safe-fs');
-const { ownValue, hasOwnKey, pathSegments, ForbiddenSegmentError } = require('./util/own-key');
+const { ownValue, pathSegments, ForbiddenSegmentError } = require('./util/own-key');
 const { crashOutTarget, writeCrashReport } = require('./workspace/output-roots');
 
 // Commander throws (via exitOverride) for two very different reasons, and the
@@ -1358,7 +1358,7 @@ function handleBootstrap({ emitter = guideEmitter } = {}) {
 // RAW markdown on success; fail envelope only when --kind is unknown.
 function handleMemoryShow({ memoryStoreFactory, projectRoot }, opts = {}) {
   const kind = opts.kind;
-  if (kind && !hasOwnKey(MEMORY_FILES, kind)) {
+  if (kind && !Object.hasOwn(MEMORY_FILES, kind)) {
     return {
       envelope: fail(
         'invalid_input',

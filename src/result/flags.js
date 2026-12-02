@@ -8,7 +8,7 @@
 // type is rejected loudly instead of being silently dropped.
 
 const { parseUnitInterval } = require('../util/parse-unit-interval');
-const { ownValue, hasOwnKey } = require('../util/own-key');
+const { ownValue } = require('../util/own-key');
 
 // Mirrors the enum at /properties/observations/items/properties/type in
 // src/schemas/result_schema.json. tests/lint/result-coverage.test.js asserts
@@ -99,7 +99,7 @@ const VERDICT_STATUSES = { true: 'passed', false: 'failed', pending: 'needs_agen
 const JUDGES = ['agent', 'none'];
 
 function parseAssertionVerdict(passRaw, judgeRaw) {
-  if (!hasOwnKey(VERDICT_STATUSES, passRaw)) {
+  if (!Object.hasOwn(VERDICT_STATUSES, passRaw)) {
     return { error: `--pass must be true | false | pending (got "${passRaw}")` };
   }
   if (judgeRaw !== undefined && !JUDGES.includes(judgeRaw)) {

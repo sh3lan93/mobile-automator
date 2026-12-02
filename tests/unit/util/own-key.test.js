@@ -2,7 +2,6 @@
 
 const {
   ownValue,
-  hasOwnKey,
   pathSegments,
   FORBIDDEN_SEGMENTS,
   ForbiddenSegmentError,
@@ -35,12 +34,11 @@ describe('ownValue', () => {
   });
 });
 
-describe('hasOwnKey', () => {
-  it('is true only for own keys', () => {
-    expect(hasOwnKey(TABLE, 'zero')).toBe(true);
-    expect(hasOwnKey(TABLE, 'constructor')).toBe(false);
-    expect(hasOwnKey(TABLE, '__proto__')).toBe(false);
-    expect(hasOwnKey(TABLE, 'toString')).toBe(false);
+describe('module surface', () => {
+  it('exports no membership wrapper: callers use Object.hasOwn directly', () => {
+    expect(Object.keys(require('../../../src/util/own-key')).sort()).toEqual(
+      ['FORBIDDEN_SEGMENTS', 'ForbiddenSegmentError', 'ownValue', 'pathSegments'],
+    );
   });
 });
 

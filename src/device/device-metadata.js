@@ -5,7 +5,7 @@
 // is src/result/metadata.js's.
 
 const { isVirtualDevice } = require('./device-model');
-const { ownValue, hasOwnKey } = require('../util/own-key');
+const { ownValue } = require('../util/own-key');
 
 // Android's engine `version` is the OS release; the result records the API
 // level. Release 12 is left out: it is API 31 or 32 (12L).
@@ -28,7 +28,7 @@ const readable = (value) => (typeof value === 'string' && value.trim() !== '' ? 
 function androidApiLevel(version) {
   let release = readable(version);
   if (release === null) return null;
-  while (!hasOwnKey(ANDROID_API_LEVELS, release) && release.endsWith('.0')) {
+  while (!Object.hasOwn(ANDROID_API_LEVELS, release) && release.endsWith('.0')) {
     release = release.slice(0, -2);
   }
   return ownValue(ANDROID_API_LEVELS, release, null);
