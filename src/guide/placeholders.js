@@ -14,6 +14,7 @@
 // same contract instead of re-deriving it.
 
 const configManager = require('../config/manager');
+const { ownValue } = require('../util/own-key');
 
 // How an UNSET placeholder renders has to fit the sentence it lands in. A
 // single context-blind string cannot: the 13 placeholder sites in the aware
@@ -123,7 +124,7 @@ function interpolate(template, { projectRoot, mode } = {}) {
   // resolution today is mode-agnostic (the candidate-key probing covers both).
   void mode;
   return String(template).replace(/\{\{\s*([a-zA-Z0-9_.]+)\s*\}\}/g, (_, name) => {
-    const spec = PLACEHOLDER_KEYS[name];
+    const spec = ownValue(PLACEHOLDER_KEYS, name);
     const rendered = spec ? renderValue(firstDefined(projectRoot, spec.keys), spec) : undefined;
     return rendered === undefined ? fallbackFor(spec) : rendered;
   });

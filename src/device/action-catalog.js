@@ -46,6 +46,8 @@
 // implicitStepFlags derives those entries; src/scenario/replayability.js turns
 // them into findings and owns the wording and severity for each code.
 
+const { ownValue } = require('../util/own-key');
+
 const ACTION_CATALOG = {
   // --- direct verbs (engine-backed) --------------------------------------
   tap: {
@@ -151,7 +153,7 @@ function primitivesOf(def) {
 // The verb flags a scenario step's fields select for `action`, derived from
 // the entry's `stepFlags`. [] when the action has none or is unknown.
 function stepFlagsFor(action, step) {
-  const def = Object.prototype.hasOwnProperty.call(ACTION_CATALOG, action) ? ACTION_CATALOG[action] : null;
+  const def = ownValue(ACTION_CATALOG, action, null);
   if (!def || !Array.isArray(def.stepFlags) || !step || typeof step !== 'object') return [];
   return def.stepFlags.filter((sf) => step[sf.field] === sf.value).map((sf) => sf.flag);
 }
@@ -160,10 +162,10 @@ function stepFlagsFor(action, step) {
 // leaves unset (not an own property). [] for an unknown action or a non-object
 // step.
 function implicitStepFlags(action, step) {
-  const def = ACTION_CATALOG[action];
+  const def = ownValue(ACTION_CATALOG, action);
   if (!def || !Array.isArray(def.stepFlags) || !step || typeof step !== 'object') return [];
   return def.stepFlags.filter((sf) => sf.warnWhenUnset
-    && !Object.prototype.hasOwnProperty.call(step, sf.field));
+    && !Object.hasOwn(step, sf.field));
 }
 
 module.exports = {

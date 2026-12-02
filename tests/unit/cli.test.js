@@ -1262,7 +1262,7 @@ describe('cli handlers', () => {
     const resultFile = (deps, runId) =>
       path.join(deps.projectRoot, '.mobile-automator', 'results', `${runId}.json`);
 
-    test.each(['FAILED', 'bogus'])('--status %j -> invalid_input, exit 3, no file', (status) => {
+    test.each(['FAILED', 'bogus', 'constructor', '__proto__', 'toString'])('--status %j -> invalid_input, exit 3, no file', (status) => {
       const deps = tmpDeps();
       const runId = 'run_20261027_100006';
       const a = handleResultAddStep(deps, { runId, scenarioId: 's', stepId: 'launch', status });
@@ -1474,6 +1474,15 @@ describe('cli handlers', () => {
       expect(r.envelope.error.message).toMatch(/--pass must be true \| false \| pending/);
     });
 
+    // #342: an Object.prototype key is not a verdict.
+    test.each(['constructor', '__proto__', 'toString'])('rejects --pass %j with invalid_input', (pass) => {
+      const r = handleResultAddAssertion(tmpDeps(), {
+        runId: 'run_20260804_161500', stepId: 'verify', type: 'element_exists', pass,
+      });
+      expect(r.exitKind).toBe('invalid_input');
+      expect(r.envelope.error.message).toMatch(/--pass must be true \| false \| pending/);
+    });
+
     test('rejects an unknown assertion type with invalid_input', () => {
       const r = handleResultAddAssertion(tmpDeps(), {
         runId: 'run_20260804_162000', stepId: 'verify', type: 'element_glows', pass: 'true',
@@ -1566,6 +1575,18 @@ describe('cli handlers', () => {
       const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-setup-'));
       const { exitKind } = handleSetup({ projectRoot, workspace: noWorkspace(projectRoot) }, { mode: 'windows' });
       expect(exitKind).toBe('invalid_input');
+    });
+
+    // #342: a prototype key is an unknown mode, and the stored one survives.
+    test.each(['constructor', '__proto__', 'toString'])('rejects --mode %j and keeps the stored mode', (mode) => {
+      const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-setup-proto-'));
+      handleSetup({ projectRoot, workspace: noWorkspace(projectRoot) }, { mode: 'agnostic' });
+      const workspace = { kind: 'found', root: projectRoot };
+      const { exitKind, envelope } = handleSetup({ projectRoot, workspace }, { mode });
+      expect(exitKind).toBe('invalid_input');
+      expect(envelope.error.kind).toBe('invalid_input');
+      const cfg = JSON.parse(fs.readFileSync(path.join(projectRoot, '.mobile-automator', 'config.json'), 'utf8'));
+      expect(cfg.mode).toBe('platform-agnostic');
     });
 
     test('a fresh setup reports no upgrades', () => {
@@ -1799,6 +1820,73 @@ describe('cli handlers', () => {
       expect(r.exitKind).toBe('ok');
     });
 
+    // #342: a dotted path never walks into a prototype.
+    describe('prototype segments (#342)', () => {
+      const PROTO_HINT = '`__proto__`, `constructor` and `prototype` are not config keys';
+      const seeded = () => {
+        const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-cfg-proto-'));
+        fs.mkdirSync(path.join(projectRoot, '.mobile-automator'), { recursive: true });
+        const configPath = path.join(projectRoot, '.mobile-automator', 'config.json');
+        const before = JSON.stringify({ project_name: 'Demo', mode: 'platform-aware' });
+        fs.writeFileSync(configPath, before);
+        return { projectRoot, configPath, before };
+      };
+
+      test('set __proto__.mode is invalid_input and does not pollute Object.prototype', () => {
+        const { projectRoot, configPath, before } = seeded();
+        const r = handleConfigSet({ projectRoot }, '__proto__.mode', 'platform-agnostic');
+        try {
+          expect(r.exitKind).toBe('invalid_input');
+          expect(r.envelope.ok).toBe(false);
+          expect(r.envelope.error.kind).toBe('invalid_input');
+          expect(r.envelope.hint).toBe(PROTO_HINT);
+          expect({}.mode).toBeUndefined();
+          expect(fs.readFileSync(configPath, 'utf8')).toBe(before);
+        } finally {
+          delete Object.prototype.mode;
+        }
+      });
+
+      test('set constructor.prototype.x is invalid_input and leaves the file unchanged', () => {
+        const { projectRoot, configPath, before } = seeded();
+        const r = handleConfigSet({ projectRoot }, 'constructor.prototype.x', '1');
+        try {
+          expect(r.exitKind).toBe('invalid_input');
+          expect(r.envelope.hint).toBe(PROTO_HINT);
+          expect({}.x).toBeUndefined();
+          expect(fs.readFileSync(configPath, 'utf8')).toBe(before);
+        } finally {
+          delete Object.prototype.x;
+        }
+      });
+
+      test('get __proto__ is invalid_input', () => {
+        const { projectRoot } = seeded();
+        const r = handleConfigGet({ projectRoot }, '__proto__');
+        expect(r.exitKind).toBe('invalid_input');
+        expect(r.envelope.error.kind).toBe('invalid_input');
+        expect(r.envelope.hint).toBe(PROTO_HINT);
+        expect(r.envelope.error.message).toBe(
+          'invalid config key "__proto__": "__proto__" is not allowed as a key segment'
+        );
+      });
+
+      // An inherited Object.prototype member is not a config key: it reads
+      // exactly like a key that was never set.
+      test.each(['toString', 'hasOwnProperty', 'app.toString', 'app.android_package.length'])(
+        'get %s reads like a never-set key',
+        (key) => {
+          const { projectRoot } = seeded();
+          handleConfigSet({ projectRoot }, 'app.android_package', 'com.example');
+          const missing = handleConfigGet({ projectRoot }, 'never_set');
+          const r = handleConfigGet({ projectRoot }, key);
+          expect(r.exitKind).toBe(missing.exitKind);
+          expect(r.envelope.data.value).toBeUndefined();
+          expect(JSON.stringify(r.envelope)).toBe(JSON.stringify(missing.envelope).replace('"never_set"', JSON.stringify(key)));
+        }
+      );
+    });
+
     // #251: device ids differ between engines (AVD name vs adb serial), so a
     // switch invalidates a persisted `mauto devices use` selection.
     describe('engine switch (#251)', () => {
@@ -1916,9 +2004,9 @@ describe('cli handlers', () => {
       expect(typeof r.raw).toBe('string');
     });
 
-    test('unknown topic -> fail envelope + invalid_input exit 3', () => {
+    test.each(['bogus', 'constructor', '__proto__', 'toString'])('unknown topic %j -> fail envelope + invalid_input exit 3', (topic) => {
       const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-guide-'));
-      const r = handleGuide({ projectRoot }, 'bogus');
+      const r = handleGuide({ projectRoot }, topic);
       expect(r.exitKind).toBe('invalid_input');
       expect(r.envelope.error.kind).toBe('invalid_input');
       expect(r.raw).toBeUndefined();
@@ -2093,9 +2181,9 @@ describe('cli handlers', () => {
       expect(envelope.data.agent).toBe('cursor');
     });
 
-    test('unknown agent -> invalid_input', () => {
+    test.each(['bogus', 'constructor', '__proto__', 'toString'])('unknown agent %j -> invalid_input', (agent) => {
       const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-init-h-'));
-      const { envelope, exitKind } = handleInit({ projectRoot }, 'bogus');
+      const { envelope, exitKind } = handleInit({ projectRoot }, agent);
       expect(exitKind).toBe('invalid_input');
       expect(envelope.ok).toBe(false);
       expect(envelope.error.kind).toBe('invalid_input');

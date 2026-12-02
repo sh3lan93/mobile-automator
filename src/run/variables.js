@@ -8,6 +8,8 @@
 // cannot be expressed, and a name that has no value is an error rather than
 // being left in the text, so a scenario can never pass by typing a template.
 
+const { ownValue } = require('../util/own-key');
+
 const REFERENCE = /\$\{([a-z][a-z0-9_]*)\}/g;
 
 // A reference to a variable nothing has captured. Fatal: retrying cannot
@@ -23,10 +25,9 @@ class UndefinedVariableError extends Error {
 
 function substitute(text, variables = {}) {
   return text.replace(REFERENCE, (_match, name) => {
-    if (!Object.prototype.hasOwnProperty.call(variables, name) || variables[name] === undefined || variables[name] === null) {
-      throw new UndefinedVariableError(name);
-    }
-    return String(variables[name]);
+    const value = ownValue(variables, name);
+    if (value === undefined || value === null) throw new UndefinedVariableError(name);
+    return String(value);
   });
 }
 

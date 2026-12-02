@@ -1,0 +1,71 @@
+'use strict';
+
+const { getPath, setPath } = require('../../../src/config/dotted-path');
+const { ForbiddenSegmentError } = require('../../../src/util/own-key');
+
+// #342: the walker reads and writes own properties only, so an inherited
+// member never answers a read and is never written through.
+describe('getPath', () => {
+  it('reads nested own values', () => {
+    expect(getPath({ app: { android_package: 'com.x' } }, 'app.android_package')).toBe('com.x');
+    expect(getPath({ mode: 'platform-aware' }, 'mode')).toBe('platform-aware');
+  });
+
+  it.each(['toString', 'hasOwnProperty', 'valueOf', 'app.toString', 'app.pkg.length'])(
+    'returns undefined for the inherited name %s',
+    (key) => {
+      expect(getPath({ app: { pkg: 'com.x' } }, key)).toBeUndefined();
+    }
+  );
+
+  it('does not read a value an object inherits from a non-Object prototype', () => {
+    const cfg = Object.create({ secret: { a: 1 } });
+    expect(getPath(cfg, 'secret')).toBeUndefined();
+    expect(getPath(cfg, 'secret.a')).toBeUndefined();
+  });
+
+  it('still refuses a prototype segment', () => {
+    expect(() => getPath({}, '__proto__')).toThrow(ForbiddenSegmentError);
+  });
+});
+
+describe('setPath', () => {
+  it('creates missing intermediates', () => {
+    const cfg = {};
+    setPath(cfg, 'app.android_package', 'com.x');
+    expect(cfg).toEqual({ app: { android_package: 'com.x' } });
+  });
+
+  it('replaces an inherited intermediate with an own object', () => {
+    const cfg = {};
+    setPath(cfg, 'toString.x', 1);
+    expect(Object.hasOwn(cfg, 'toString')).toBe(true);
+    expect(cfg.toString).toEqual({ x: 1 });
+    expect({}.toString).toBe(Object.prototype.toString);
+  });
+
+  it('never writes into an inherited object', () => {
+    const proto = { shared: { a: 1 } };
+    const cfg = Object.create(proto);
+    setPath(cfg, 'shared.b', 2);
+    expect(proto.shared).toEqual({ a: 1 });
+    expect(Object.hasOwn(cfg, 'shared')).toBe(true);
+    expect(cfg.shared).toEqual({ b: 2 });
+  });
+
+  it('replaces a non-object intermediate', () => {
+    const cfg = { app: 'x' };
+    setPath(cfg, 'app.pkg', 'y');
+    expect(cfg).toEqual({ app: { pkg: 'y' } });
+  });
+
+  it.each(['__proto__', 'a.__proto__', 'constructor.prototype.x'])(
+    'refuses %s without touching any prototype',
+    (key) => {
+      const cfg = {};
+      expect(() => setPath(cfg, key, { polluted342: true })).toThrow(ForbiddenSegmentError);
+      expect(Object.getPrototypeOf(cfg)).toBe(Object.prototype);
+      expect({}.polluted342).toBeUndefined();
+    }
+  );
+});

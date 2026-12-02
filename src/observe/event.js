@@ -209,7 +209,7 @@ function makeEvent(fields = {}) {
   };
   for (const [k, val] of Object.entries(fields)) {
     if (AMBIENT_FIELDS.has(k)) continue;
-    if (!Object.prototype.hasOwnProperty.call(EVENT_FIELDS, k)) continue;
+    if (!Object.hasOwn(EVENT_FIELDS, k)) continue;
     if (val === undefined) continue;
     out[k] = val;
   }
@@ -225,7 +225,7 @@ function telemetryPayload(event = {}) {
   const out = {};
   for (const [name, def] of Object.entries(EVENT_FIELDS)) {
     if (!def.sends) continue;
-    if (!Object.prototype.hasOwnProperty.call(event, name)) continue;
+    if (!Object.hasOwn(event, name)) continue;
     const value = event[name];
     if (value === undefined) continue;
     if (typeof def.accepts !== 'function' || !def.accepts(value)) continue;

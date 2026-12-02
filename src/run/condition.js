@@ -59,7 +59,7 @@ async function evaluateCondition(condition, env) {
       return env.statusOf(required(condition, 'step_id')) === 'skipped';
     case 'variable_value': {
       const name = required(condition, 'variable_name');
-      if (!Object.prototype.hasOwnProperty.call(env.variables, name)) {
+      if (!Object.hasOwn(env.variables, name)) {
         throw new FatalStepError(`variable_value condition reads variable "${name}", which no earlier step captured`);
       }
       const [actual, expected] = comparable(env.variables[name], condition.value);

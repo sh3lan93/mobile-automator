@@ -50,8 +50,8 @@ describe('guide/emitter', () => {
       }
     });
 
-    it('throws on an unknown topic', () => {
-      expect(() => emitGuide('nope', { mode: 'platform-aware' })).toThrow();
+    it.each(['nope', 'constructor', '__proto__', 'toString'])('throws on an unknown topic %j', (topic) => {
+      expect(() => emitGuide(topic, { mode: 'platform-aware' })).toThrow(/unknown guide topic/);
     });
   });
 
@@ -66,8 +66,8 @@ describe('guide/emitter', () => {
       expect(() => JSON.parse(s)).not.toThrow();
     });
 
-    it('throws on an unknown schema name', () => {
-      expect(() => emitSchema('bogus')).toThrow();
+    it.each(['bogus', 'constructor', '__proto__', 'toString'])('throws on an unknown schema name %j', (name) => {
+      expect(() => emitSchema(name)).toThrow(/unknown schema name/);
     });
   });
 

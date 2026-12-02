@@ -7,6 +7,7 @@
 
 const path = require('path');
 const { normalizeConfig } = require('./coerce');
+const { getPath, setPath } = require('./dotted-path');
 const { workspaceDir } = require('../workspace/layout');
 const { readWorkspaceFile } = require('../workspace/safe-fs');
 const { atomicWorkspaceWrite } = require('../util/atomic');
@@ -51,29 +52,6 @@ function set(projectRoot, key, value) {
   setPath(cfg, key, value);
   atomicWorkspaceWrite(projectRoot, configPath(projectRoot), JSON.stringify(cfg, null, 2) + '\n');
   return cfg;
-}
-
-function getPath(obj, key) {
-  const parts = String(key).split('.');
-  let cur = obj;
-  for (const part of parts) {
-    if (cur == null || typeof cur !== 'object') return undefined;
-    cur = cur[part];
-  }
-  return cur;
-}
-
-function setPath(obj, key, value) {
-  const parts = String(key).split('.');
-  let cur = obj;
-  for (let i = 0; i < parts.length - 1; i++) {
-    const part = parts[i];
-    if (cur[part] == null || typeof cur[part] !== 'object') {
-      cur[part] = {};
-    }
-    cur = cur[part];
-  }
-  cur[parts[parts.length - 1]] = value;
 }
 
 module.exports = { load, resolveMode, get, set, configPath, DEFAULT_MODE };

@@ -18,6 +18,7 @@ const { isDeepStrictEqual } = require('util');
 const guideEmitter = require('../guide/emitter');
 const { renderSkill, readInvariants, SKILL_TOPICS } = require('./skill-renderer');
 const { SKILL_META } = require('./skill-meta');
+const { ownValue } = require('../util/own-key');
 
 const TOPICS = ['generate', 'execute', 'setup'];
 
@@ -93,7 +94,7 @@ function cursorRuleBody() {
 function skillFiles(agent) {
   return SKILL_TOPICS.map((topic) => {
     const { dirName, content } = renderSkill(topic);
-    return { rel: path.join(SKILL_DEST[agent], dirName, 'SKILL.md'), content };
+    return { rel: path.join(ownValue(SKILL_DEST, agent), dirName, 'SKILL.md'), content };
   });
 }
 
@@ -101,7 +102,7 @@ function skillFiles(agent) {
 // `mcp` (when non-null) is the host config into which the `mauto` server entry
 // is merged. Paths are relative to the project root.
 function planHost(agent) {
-  if (!Object.prototype.hasOwnProperty.call(SKILL_DEST, agent)) {
+  if (!Object.hasOwn(SKILL_DEST, agent)) {
     throw new Error(`unknown agent: ${agent}`);
   }
   const files = [];

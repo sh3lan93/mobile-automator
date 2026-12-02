@@ -9,7 +9,7 @@ const { resolveStep } = require('./gestures');
 async function captureValue(step, ctx) {
   if (!step.capture_to) throw new FatalStepError('capture_value step has no capture_to');
   const declared = (ctx.scenario && ctx.scenario.variables) || {};
-  if (!Object.prototype.hasOwnProperty.call(declared, step.capture_to)) {
+  if (!Object.hasOwn(declared, step.capture_to)) {
     throw new FatalStepError(`capture_value step captures to undeclared variable "${step.capture_to}"`);
   }
   const { element } = await resolveStep(step, ctx);
