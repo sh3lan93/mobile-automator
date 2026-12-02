@@ -16,8 +16,10 @@
 //  - tests/fixtures/result_schema_v2.0.json — a byte-copy of the schema as it
 //    stood before slice 3 added anything, created FIRST for exactly that
 //    reason. Kept so 2.0-era result files keep validating.
-//  - tests/fixtures/result_schema_v2.1.json — the schema 1.0 freezes. Fields
-//    added since v2.0 are frozen from here on.
+//  - tests/fixtures/result_schema_v1.json — the 1.0 baseline: the schema as
+//    1.0 freezes it. Fields added since v2.0 are frozen from here on. Named
+//    for the 1.0 freeze point, not a schema version: the result schema's own
+//    schema_version stays "2.0".
 
 const fs = require('fs');
 const path = require('path');
@@ -36,7 +38,7 @@ const fixture = (name) =>
   JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'fixtures', name), 'utf8'));
 const BASELINES = [
   ['v2.0', fixture('result_schema_v2.0.json')],
-  ['v2.1', fixture('result_schema_v2.1.json')],
+  ['the 1.0 baseline', fixture('result_schema_v1.json')],
 ];
 const CURRENT = JSON.parse(
   fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'schemas', 'result_schema.json'), 'utf8')

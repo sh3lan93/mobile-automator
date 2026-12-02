@@ -18,7 +18,7 @@ Refs #267 (1.0 readiness gate, Tier 0). Branch `docs/372-stability-promise`.
 ## Work (after the decisions below are answered)
 
 1. **Shared additive walker.** Extract the walker in `result-schema-additive.test.js` (types, `required`, enums, dropped nodes, `properties` bag handling) into `tests/lint/schema-additive-walker.js`. Run it from `schema-additive.test.js` (scenario), `result-schema-additive.test.js` (result) and a new config case. One walker, three baselines; the scenario guard keeps its enum check as a subset.
-2. **1.0 baselines.** Add `tests/fixtures/scenario_schema_v2.1.json`, `result_schema_v2.1.json`, `config_schema_v1.json`: byte copies of today's schemas. The v2.0 fixtures stay (2.0 files must keep validating).
+2. **1.0 baselines.** Add `tests/fixtures/scenario_schema_v2.1.json`, `result_schema_v1.json` (named for the 1.0 freeze point; the result schema itself stays `schema_version` 2.0), `config_schema_v1.json`: byte copies of today's schemas. The v2.0 fixtures stay (2.0 files must keep validating).
 3. **CLI surface guard** `tests/lint/cli-surface-additive.test.js` + `tests/fixtures/cli_surface_v1.json`: every command path (including subcommands), its positional arguments and its long option names, read from `buildProgram()`. Fails when a baseline entry is missing or a positional becomes required where it was optional. New entries pass.
 4. **Envelope/exit guard.** Extend `envelope.test.js`: pin `KIND_TO_CODE` and `ERROR_KINDS` with `toEqual` against a frozen table (adding a kind is allowed only by editing the table, which is the reviewable act).
 5. **Workspace layout guard** `tests/lint/workspace-layout-frozen.test.js`: `SUBDIRS`, the config filename and the memory file names must contain the frozen list.
