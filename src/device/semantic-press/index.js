@@ -1,6 +1,7 @@
 'use strict';
 
 const { AndroidResolver, IOSResolver, SemanticResolutionError } = require('./resolver');
+const { ownValue } = require('../../util/own-key');
 
 const ACTION_METHOD = {
   press_back: 'pressBack',
@@ -20,7 +21,7 @@ const STRATEGIES = { android: AndroidResolver, ios: IOSResolver };
 
 // Pick the per-platform resolver, or hard-fail (never silently forward).
 function selectResolver(platform, bridge) {
-  const Strategy = STRATEGIES[platform];
+  const Strategy = ownValue(STRATEGIES, platform);
   if (!Strategy) {
     throw new SemanticResolutionError(
       `No semantic-action resolver for platform "${platform}".`,

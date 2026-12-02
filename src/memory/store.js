@@ -10,6 +10,7 @@ const { atomicWorkspaceWrite } = require('../util/atomic');
 const { parseEntries, renderEntries, hasText } = require('./entries');
 const { readWorkspaceFile, readWorkspaceFileOrNull } = require('../workspace/safe-fs');
 const { isFsError } = require('../output/fs-error');
+const { ownValue } = require('../util/own-key');
 
 // Cross-session memory store. Mirrors ResultStore's one-shot-process,
 // load-mutate-atomic-write shape, but the memory files are SHARED across runs
@@ -206,7 +207,7 @@ class MemoryStore {
 
     for (const name of names) {
       let body = this._safeRead(name);
-      if (!body) body = `${HEADERS[name] || `# ${name}`}\n(no entries yet)\n`;
+      if (!body) body = `${ownValue(HEADERS, name) || `# ${name}`}\n(no entries yet)\n`;
       if (name === 'run-history' && scenario) body = filterScenario(body, scenario);
       sections.push(body.trim());
     }

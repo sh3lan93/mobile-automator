@@ -1262,7 +1262,7 @@ describe('cli handlers', () => {
     const resultFile = (deps, runId) =>
       path.join(deps.projectRoot, '.mobile-automator', 'results', `${runId}.json`);
 
-    test.each(['FAILED', 'bogus'])('--status %j -> invalid_input, exit 3, no file', (status) => {
+    test.each(['FAILED', 'bogus', 'constructor', '__proto__', 'toString'])('--status %j -> invalid_input, exit 3, no file', (status) => {
       const deps = tmpDeps();
       const runId = 'run_20261027_100006';
       const a = handleResultAddStep(deps, { runId, scenarioId: 's', stepId: 'launch', status });
@@ -1474,6 +1474,15 @@ describe('cli handlers', () => {
       expect(r.envelope.error.message).toMatch(/--pass must be true \| false \| pending/);
     });
 
+    // #342: an Object.prototype key is not a verdict.
+    test.each(['constructor', '__proto__', 'toString'])('rejects --pass %j with invalid_input', (pass) => {
+      const r = handleResultAddAssertion(tmpDeps(), {
+        runId: 'run_20260804_161500', stepId: 'verify', type: 'element_exists', pass,
+      });
+      expect(r.exitKind).toBe('invalid_input');
+      expect(r.envelope.error.message).toMatch(/--pass must be true \| false \| pending/);
+    });
+
     test('rejects an unknown assertion type with invalid_input', () => {
       const r = handleResultAddAssertion(tmpDeps(), {
         runId: 'run_20260804_162000', stepId: 'verify', type: 'element_glows', pass: 'true',
@@ -1566,6 +1575,18 @@ describe('cli handlers', () => {
       const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-setup-'));
       const { exitKind } = handleSetup({ projectRoot, workspace: noWorkspace(projectRoot) }, { mode: 'windows' });
       expect(exitKind).toBe('invalid_input');
+    });
+
+    // #342: a prototype key is an unknown mode, and the stored one survives.
+    test.each(['constructor', '__proto__', 'toString'])('rejects --mode %j and keeps the stored mode', (mode) => {
+      const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-setup-proto-'));
+      handleSetup({ projectRoot, workspace: noWorkspace(projectRoot) }, { mode: 'agnostic' });
+      const workspace = { kind: 'found', root: projectRoot };
+      const { exitKind, envelope } = handleSetup({ projectRoot, workspace }, { mode });
+      expect(exitKind).toBe('invalid_input');
+      expect(envelope.error.kind).toBe('invalid_input');
+      const cfg = JSON.parse(fs.readFileSync(path.join(projectRoot, '.mobile-automator', 'config.json'), 'utf8'));
+      expect(cfg.mode).toBe('platform-agnostic');
     });
 
     test('a fresh setup reports no upgrades', () => {
@@ -1965,9 +1986,9 @@ describe('cli handlers', () => {
       expect(typeof r.raw).toBe('string');
     });
 
-    test('unknown topic -> fail envelope + invalid_input exit 3', () => {
+    test.each(['bogus', 'constructor', '__proto__', 'toString'])('unknown topic %j -> fail envelope + invalid_input exit 3', (topic) => {
       const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-guide-'));
-      const r = handleGuide({ projectRoot }, 'bogus');
+      const r = handleGuide({ projectRoot }, topic);
       expect(r.exitKind).toBe('invalid_input');
       expect(r.envelope.error.kind).toBe('invalid_input');
       expect(r.raw).toBeUndefined();
@@ -2142,9 +2163,9 @@ describe('cli handlers', () => {
       expect(envelope.data.agent).toBe('cursor');
     });
 
-    test('unknown agent -> invalid_input', () => {
+    test.each(['bogus', 'constructor', '__proto__', 'toString'])('unknown agent %j -> invalid_input', (agent) => {
       const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-init-h-'));
-      const { envelope, exitKind } = handleInit({ projectRoot }, 'bogus');
+      const { envelope, exitKind } = handleInit({ projectRoot }, agent);
       expect(exitKind).toBe('invalid_input');
       expect(envelope.ok).toBe(false);
       expect(envelope.error.kind).toBe('invalid_input');

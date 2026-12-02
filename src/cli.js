@@ -63,7 +63,7 @@ const { makeRunTrace } = require('./run/trace');
 const { parsePositiveInt } = require('./util/parse-positive-int');
 const { findWorkspaceRoot, foundRoot: foundRootOf, workspaceFailure } = require('./workspace/discover');
 const { UnsafePathError, userDest } = require('./workspace/safe-fs');
-const { pathSegments, ForbiddenSegmentError } = require('./util/own-key');
+const { ownValue, pathSegments, ForbiddenSegmentError } = require('./util/own-key');
 const { crashOutTarget, writeCrashReport } = require('./workspace/output-roots');
 
 // Commander throws (via exitOverride) for two very different reasons, and the
@@ -1038,7 +1038,7 @@ function handleSetup({ projectRoot, workspace, env = process.env }, opts = {}) {
   // No --mode stays undefined, never defaulted here: only scaffold knows
   // whether config.json already exists, and the default is for a new
   // workspace only (#333).
-  const mode = opts.mode === undefined ? undefined : MODE_ALIASES[String(opts.mode)];
+  const mode = opts.mode === undefined ? undefined : ownValue(MODE_ALIASES, String(opts.mode));
   if (opts.mode !== undefined && !mode) {
     return {
       envelope: fail('invalid_input', `unknown mode "${opts.mode}"`, 'Use --mode aware or --mode agnostic.'),
@@ -1500,7 +1500,7 @@ function handleInit({ projectRoot, adapters = ADAPTERS, inspect = inspectHosts }
       exitKind: 'partial',
     };
   }
-  const adapter = adapters[agent];
+  const adapter = ownValue(adapters, agent);
   if (!adapter) {
     return {
       envelope: fail(

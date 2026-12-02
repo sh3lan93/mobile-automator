@@ -18,6 +18,7 @@ const { isDeepStrictEqual } = require('util');
 const guideEmitter = require('../guide/emitter');
 const { renderSkill, readInvariants, SKILL_TOPICS } = require('./skill-renderer');
 const { SKILL_META } = require('./skill-meta');
+const { ownValue } = require('../util/own-key');
 
 const TOPICS = ['generate', 'execute', 'setup'];
 
@@ -93,7 +94,7 @@ function cursorRuleBody() {
 function skillFiles(agent) {
   return SKILL_TOPICS.map((topic) => {
     const { dirName, content } = renderSkill(topic);
-    return { rel: path.join(SKILL_DEST[agent], dirName, 'SKILL.md'), content };
+    return { rel: path.join(ownValue(SKILL_DEST, agent), dirName, 'SKILL.md'), content };
   });
 }
 

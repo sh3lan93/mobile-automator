@@ -8,6 +8,7 @@
 // type is rejected loudly instead of being silently dropped.
 
 const { parseUnitInterval } = require('../util/parse-unit-interval');
+const { ownValue } = require('../util/own-key');
 
 // Mirrors the enum at /properties/observations/items/properties/type in
 // src/schemas/result_schema.json. tests/lint/result-coverage.test.js asserts
@@ -67,13 +68,13 @@ const STEP_STATUS_ALIASES = {
 // means a CLI bug — it escapes as `internal` (exit 1), never as a
 // mislabelled-but-green step.
 function stepStatus(raw) {
-  const normalized = STEP_STATUS_ALIASES[raw];
+  const normalized = ownValue(STEP_STATUS_ALIASES, raw);
   if (!normalized) throw new Error(`unknown step status "${raw}"`);
   return normalized;
 }
 
 function parseStepStatus(raw) {
-  const normalized = STEP_STATUS_ALIASES[raw];
+  const normalized = ownValue(STEP_STATUS_ALIASES, raw);
   if (!normalized) {
     return { error: `unknown --status "${raw}" (expected pass | fail | skipped | error)` };
   }
@@ -104,7 +105,7 @@ function parseAssertionVerdict(passRaw, judgeRaw) {
   if (judgeRaw !== undefined && !JUDGES.includes(judgeRaw)) {
     return { error: `--judge must be ${JUDGES.join(' | ')} (got "${judgeRaw}")` };
   }
-  const status = VERDICT_STATUSES[passRaw];
+  const status = ownValue(VERDICT_STATUSES, passRaw);
   if (status === 'needs_agent') {
     if (judgeRaw === 'agent') return { error: '--judge agent needs a verdict: use --pass true or --pass false' };
     return { value: { status, judge: { by: 'none' } } };

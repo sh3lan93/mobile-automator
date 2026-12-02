@@ -94,8 +94,8 @@ describe('HOSTS / planHost', () => {
     expect(plan.mcp).toBeNull();
   });
 
-  test('unknown agent throws', () => {
-    expect(() => planHost('frobnicator')).toThrow(/unknown agent/);
+  test.each(['frobnicator', 'constructor', '__proto__'])('unknown agent %j throws', (agent) => {
+    expect(() => planHost(agent)).toThrow(/unknown agent/);
   });
 
   test('MAUTO_SERVER is the mauto mcp entry', () => {

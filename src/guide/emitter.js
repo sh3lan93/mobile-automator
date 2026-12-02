@@ -20,6 +20,7 @@ const path = require('path');
 const { interpolate } = require('./placeholders');
 const { EXIT } = require('../output/envelope');
 const { SEMANTIC_ACTIONS } = require('../device/semantic-press');
+const { ownValue } = require('../util/own-key');
 
 // Topics with REAL ported prose live as markdown content files (carrying
 // `{{placeholder}}` tokens lifted from the Gemini SKILLs). They are emitted by
@@ -43,7 +44,7 @@ const TOPICS = {
 };
 
 function emitGuide(topic, { mode = 'platform-aware', projectRoot } = {}) {
-  const summary = TOPICS[topic];
+  const summary = ownValue(TOPICS, topic);
   if (!summary) {
     throw new Error(`unknown guide topic: ${topic}`);
   }
@@ -86,7 +87,7 @@ const SCHEMA_FILES = {
 };
 
 function emitSchema(name) {
-  const file = SCHEMA_FILES[name];
+  const file = ownValue(SCHEMA_FILES, name);
   if (!file) {
     throw new Error(`unknown schema name: ${name}`);
   }

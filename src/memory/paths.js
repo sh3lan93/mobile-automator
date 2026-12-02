@@ -3,6 +3,7 @@
 const path = require('path');
 const { workspaceDir } = require('../workspace/layout');
 const { sessionDir } = require('../device/session-paths');
+const { ownValue } = require('../util/own-key');
 
 // Canonical on-disk names for the three memory files. Keys are the stable
 // `--kind` identifiers used across verbs; values are the markdown filenames.
@@ -33,7 +34,7 @@ function memoryDir(projectRoot) {
 }
 
 function memoryFile(projectRoot, name) {
-  return path.join(memoryDir(projectRoot), FILES[name] || name);
+  return path.join(memoryDir(projectRoot), ownValue(FILES, name, name));
 }
 
 // The advisory lock guarding read-modify-write of the shared memory files.
