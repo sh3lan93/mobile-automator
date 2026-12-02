@@ -6,8 +6,13 @@
 // known to fail for a tracked reason outside this repo's control (an engine
 // bug, typically), keyed by scenario id:
 //
-//   { "<id>": { "issue": <n>, "reason": "...", "failing_step": "<step id>",
-//               "engines": ["mobilecli"] } }
+//   { "<id>": { "issue": <n>, "reason": "...", "exit": "...",
+//               "failing_step": "<step id>", "engines": ["mobilecli"] } }
+//
+// `exit` names the condition that removes the entry (#373), typically an
+// upstream fix landing in the pinned engine. XPASS quotes it, so the message
+// that asks for the entry's removal names what to check first;
+// tests/lint/e2e-agnostic.test.js requires it on every entry.
 //
 // `engines` is optional: absent, the entry applies on every engine; present,
 // only on the engines it names (values from the config schema's `engine` enum,
@@ -88,6 +93,7 @@ function outcomeMessage({ scenarioId, outcome, knownFailures = {}, failedStep = 
     case 'xpass':
       return (
         `${scenarioId}: XPASS — listed as a known failure (${describeEntry(entry)}) but it passed. ` +
+        (entry.exit ? `Its exit condition: ${entry.exit}. ` : '') +
         `If the fix has landed, remove "${scenarioId}" from sample-app/scenarios/golden/known-failures.json` +
         (Array.isArray(entry.engines) && entry.engines.length > 1 ? ` (or drop ${engine} from its engines).` : '.')
       );

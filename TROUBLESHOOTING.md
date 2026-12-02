@@ -187,14 +187,14 @@ were on screen. Fields cannot be targeted by their label, and a target such as
 `Home` can match a tile on a hidden tab before the visible one. Other apps
 that draw their own UI can show the same symptoms, but do not always. The
 legacy engine hides offstage tab content on every Android version tested, and
-recovers the labels on recent Android versions (verified on Android 16 / API
-36). On older ones (not on API 33, for example) its uiautomator dump carries
-no field label either, so labels stay missing on both engines, though legacy
-still fixes the hidden-tab content
-([#251](https://github.com/sh3lan93/mobile-automator/issues/251), upstream
-[mobilecli#534](https://github.com/mobile-next/mobilecli/issues/534)). When
-`mauto elements` shows these symptoms, switch the workspace to it — see the
-next entry.
+recovers the labels from Android 16 / API 36. On API 35 or older (measured on
+API 33, 34 and 35) its uiautomator dump carries no field label either, so
+labels stay missing on both engines, though legacy still fixes the hidden-tab
+content ([#251](https://github.com/sh3lan93/mobile-automator/issues/251),
+upstream [mobilecli#534](https://github.com/mobile-next/mobilecli/issues/534)).
+When `mauto elements` shows these symptoms, switch the workspace to it — see
+the next entry. The gap on the default engine closes when the mobilecli that
+mauto pins fixes mobilecli#534.
 
 ### ❌ Swipes, element lists or gestures behave differently after upgrading to 0.27
 

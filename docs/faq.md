@@ -361,7 +361,7 @@ Results saved to: `.mobile-automator/results/<run_id>.json`
 2. **Verify app state** — Ensure app is in expected state before executing
 3. **Check the target** — Verify you're using the element's visible text/role
 4. **Increase timeout** — Slow devices may need longer waits
-5. **Check the device engine** — If `mauto elements` misses a text field's label or lists content from a tab that is not showing (common with Flutter on Android), run `mauto config set engine legacy`. It hides inactive-tab content on every Android version tested, but recovers text-field labels only on recent Android versions (verified on Android 16 / API 36; not on API 33) ([#251](https://github.com/sh3lan93/mobile-automator/issues/251))
+5. **Check the device engine** — If `mauto elements` misses a text field's label or lists content from a tab that is not showing (common with Flutter on Android), run `mauto config set engine legacy`. It hides inactive-tab content on every Android version tested, but recovers text-field labels only from Android 16 / API 36; not on API 35 or older (measured on API 33, 34 and 35) ([#251](https://github.com/sh3lan93/mobile-automator/issues/251))
 6. **Look at the screen** — Run `mauto screenshot <path>` to see what's actually on screen. To catch the screen changing later, pin it with a `screenshot_match` assertion against a reference screenshot (record the baseline once with `mauto assert screenshot_match --reference <path> --update-references`):
    ```json
    {

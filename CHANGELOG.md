@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [Unreleased]
+## [0.43.5]
 
 ### ✨ Added
 
@@ -32,6 +32,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   date. Any `-` suffix or a 0.x version is now a prerelease, and a release is
   Latest only when it is the highest release tag, so a 1.0.x fix cut after
   1.1.0 does not take Latest.
+
+### 📝 Docs
+
+- **The default engine stays `mobilecli` for 1.0, and the docs give the
+  measured `legacy` floor**
+  ([#373](https://github.com/sh3lan93/mobile-automator/issues/373)). Nothing
+  changes in behaviour. On Android emulators with the sample app, `engine:
+  legacy` recovers Flutter text-field labels from Android 16 / API 36 only; on
+  API 33, 34 and 35 the labels are missing on both engines. It hides hidden-tab
+  content on all four. The README, setup guide, FAQ, troubleshooting entry,
+  `mauto guide setup` and the `engine` key's description in the config schema
+  now say so, and the README has a short known-limits note. The default stays
+  affected until the pinned mobilecli fixes
+  [mobilecli#534](https://github.com/mobile-next/mobilecli/issues/534).
+- **Every E2E known failure names its exit condition.** Entries in
+  `sample-app/scenarios/golden/known-failures.json` carry an `exit`, and a lint
+  guard requires it; `golden_search_empty` goes when the pinned mobilecli fixes
+  mobilecli#534.
 
 ## [0.43.4]
 

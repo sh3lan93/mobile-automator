@@ -2,6 +2,7 @@
   "golden_search_empty": {
     "issue": 251,
     "reason": "default engine (mobilecli) drops TextField labels, so \"Search products\" is unreachable; see #251 / mobile-next/mobilecli#534",
+    "exit": "drop when the pinned mobilecli fixes mobile-next/mobilecli#534; on the legacy leg it already passes from API 36",
     "failing_step": "tap_search",
     "engines": ["mobilecli"]
   }

@@ -268,8 +268,8 @@ Flutter and other cross-platform apps on Android), the device engine is the
 likely cause, not the app. Run `mauto config get engine`: if it is `mobilecli`
 or unset, record the step as failed with that observation and tell the user
 that `mauto config set engine legacy` should fix it — it hides hidden-tab
-content on every Android version tested, but recovers text-field labels only on recent Android
-versions (verified on API 36; not on API 33). If the engine is already
+content on every Android version tested, but recovers text-field labels only from Android 16 /
+API 36 (not on API 35 or older; measured on API 33, 34 and 35). If the engine is already
 `legacy`, a missing text-field label is the Android version, not the engine
 setting. Do not switch the engine mid-run yourself.
 

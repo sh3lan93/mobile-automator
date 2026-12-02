@@ -82,9 +82,10 @@ jobs:
           E2E_ENGINE: ${{ matrix.engine }}
           MOBILEMCP_DISABLE_TELEMETRY: '1'
         with:
-          # API 36, not 33: on API 33 even the legacy engine's uiautomator dump
-          # carries no TextField hint, so `engine: legacy` cannot recover Flutter
-          # field labels there and the legacy leg would prove nothing (#251).
+          # API 36 is the floor: the legacy engine's uiautomator dump carries the
+          # TextField hint only from API 36 (measured without it on 33, 34 and
+          # 35), so below 36 `engine: legacy` cannot recover Flutter field labels
+          # and the legacy leg would prove nothing (#251, #373).
           api-level: 36
           arch: x86_64
           target: default
