@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.43.3]
+
+### 🐛 Fixed
+
+- **Prototype keys are no longer valid input**
+  ([#342](https://github.com/sh3lan93/mobile-automator/issues/342)). Verbs looked
+  user input up in plain objects, so `constructor`, `toString` and `__proto__`
+  found inherited members: `mauto setup --mode constructor` deleted the stored
+  mode, `mauto guide constructor` printed a junk guide with exit 0, `mauto init
+  --agent constructor` reported success, and `mauto result add-step --status
+  constructor` failed `internal`. Each now fails `invalid_input`. `mauto config
+  set __proto__.mode …` also polluted `Object.prototype` and then failed
+  `internal`; `config get` and `config set` now refuse a `__proto__`,
+  `constructor` or `prototype` key segment as `invalid_input` before anything is
+  read or written. A lint guard keeps new lookups and dotted-path walks on the
+  shared own-key helpers.
+
 ## [0.43.2]
 
 ### 🐛 Fixed
