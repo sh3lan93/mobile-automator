@@ -145,15 +145,7 @@ function additiveViolations(baseline, current, { allowRequiredShrink = false } =
   };
 }
 
-module.exports = {
-  PROPERTY_BAG_KEYS,
-  walk,
-  typeSet,
-  droppedNodes,
-  removedEnumValues,
-  narrowedTypes,
-  changedConsts,
-  changedRequired,
-  closedObjects,
-  additiveViolations,
-};
+// Only what a guard consumes. Every check is reached through
+// additiveViolations(); narrowedTypes is exported alone for the result guard's
+// properties-bag tests, which drive it with a hand-rolled walker.
+module.exports = { walk, narrowedTypes, additiveViolations };

@@ -24,15 +24,7 @@
 const fs = require('fs');
 const path = require('path');
 const Ajv = require('ajv');
-const {
-  walk,
-  droppedNodes,
-  removedEnumValues,
-  narrowedTypes,
-  changedConsts,
-  changedRequired,
-  closedObjects,
-} = require('./schema-additive-walker');
+const { walk, narrowedTypes, additiveViolations } = require('./schema-additive-walker');
 
 const fixture = (name) =>
   JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'fixtures', name), 'utf8'));
@@ -46,11 +38,17 @@ const CURRENT = JSON.parse(
 
 // The lockstep walker and every additivity check live in
 // tests/lint/schema-additive-walker.js, shared with the scenario and config
-// guards so the three cannot disagree on what "additive" means.
-
-function narrowedWith(walker, base, cur) {
-  return narrowedTypes([...walker(base, cur)]);
-}
+// guards so the three cannot disagree on what "additive" means. This guard runs
+// every check through additiveViolations(), the same as the other two, so a
+// check added there reaches the result schema without an edit here.
+//
+// `required` is checked for EQUALITY, not containment, because the two
+// directions break different readers and both are breaking. Growing it
+// retroactively invalidates every result file already on disk; shrinking it
+// lets a new file omit a field every consumer is entitled to assume is there.
+// Hence `allowRequiredShrink: false`, where the scenario and config guards,
+// whose files are input, pass true.
+const OPTIONS = { allowRequiredShrink: false };
 
 // Pins the properties-bag fix above with a fixture that is deliberately NOT
 // the real schema, so this stays true regardless of what result_schema.json
@@ -79,51 +77,27 @@ describe('walk() does not misread a field literally named "type" as this node\'s
 
   it('the production walk() reports no narrowing for an unchanged schema with a "type" field', () => {
     const cur = JSON.parse(JSON.stringify(withTypeField));
-    expect(narrowedWith(walk, withTypeField, cur)).toEqual([]);
+    expect(narrowedTypes([...walk(withTypeField, cur)])).toEqual([]);
   });
 
   it('would report a false narrowing here if the properties-bag skip were ever removed', () => {
     const cur = JSON.parse(JSON.stringify(withTypeField));
-    expect(narrowedWith(walkWithoutBagSkip, withTypeField, cur)).not.toEqual([]);
+    expect(narrowedTypes([...walkWithoutBagSkip(withTypeField, cur)])).not.toEqual([]);
   });
 });
 
 describe.each(BASELINES)('result schema is additive over %s', (_label, BASELINE) => {
-  const nodes = [...walk(BASELINE, CURRENT)];
+  const violations = additiveViolations(BASELINE, CURRENT, OPTIONS);
 
   it('has a non-trivial baseline to compare against', () => {
     // Guards the guard: an empty or truncated fixture would make every check
     // below vacuously pass.
     expect(Object.keys(BASELINE.properties).length).toBeGreaterThan(10);
-    expect(nodes.length).toBeGreaterThan(20);
+    expect([...walk(BASELINE, CURRENT)].length).toBeGreaterThan(20);
   });
 
-  it('every baseline node still exists at the same pointer', () => {
-    expect(droppedNodes(nodes)).toEqual([]);
-  });
-
-  it('no baseline enum value was removed', () => {
-    expect(removedEnumValues(nodes)).toEqual([]);
-  });
-
-  it('no baseline type was narrowed', () => {
-    expect(narrowedTypes(nodes)).toEqual([]);
-  });
-
-  it('no baseline const value was changed', () => {
-    expect(changedConsts(nodes)).toEqual([]);
-  });
-
-  // `required` is checked for EQUALITY, not containment, because the two
-  // directions break different readers and both are breaking. Growing it
-  // retroactively invalidates every result file already on disk; shrinking it
-  // lets a new file omit a field every consumer is entitled to assume is there.
-  it('no required list grew or shrank', () => {
-    expect(changedRequired(nodes, { allowShrink: false })).toEqual([]);
-  });
-
-  it('no object that accepted unknown keys now rejects them', () => {
-    expect(closedObjects(nodes)).toEqual([]);
+  it.each(Object.keys(violations))('no %s', (check) => {
+    expect(violations[check]).toEqual([]);
   });
 });
 
