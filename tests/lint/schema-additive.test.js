@@ -28,9 +28,9 @@ const cur = JSON.parse(
 const OPTIONS = { allowRequiredShrink: true };
 
 describe.each([
-  ['v2.0', 'scenario_schema_v2.0.json'],
-  ['v2.1', 'scenario_schema_v2.1.json'],
-])('Schema additive over %s', (label, file) => {
+  ['v2.0', 'scenario_schema_v2.0.json', '2.0'],
+  ['v2.1', 'scenario_schema_v2.1.json', '2.1'],
+])('Schema additive over %s', (_label, file, version) => {
   const baseline = fixture(file);
   const nodes = [...walk(baseline, cur)];
   const violations = additiveViolations(baseline, cur, OPTIONS);
@@ -50,27 +50,8 @@ describe.each([
     expect(violations[check]).toEqual([]);
   });
 
-  it(`current schema still accepts $schema_version "${label.slice(1)}"`, () => {
-    expect(cur.properties.$schema_version.enum).toContain(label.slice(1));
-  });
-});
-
-describe('Schema version', () => {
-  it('current schema preserves "2.0" in $schema_version enum', () => {
-    // Walk the schema to find the $schema_version property's enum.
-    function findEnum(node) {
-      if (node && typeof node === 'object') {
-        if (node.properties && node.properties.$schema_version && Array.isArray(node.properties.$schema_version.enum)) {
-          return node.properties.$schema_version.enum;
-        }
-        for (const v of Object.values(node)) {
-          const found = findEnum(v);
-          if (found) return found;
-        }
-      }
-      return null;
-    }
-    const enumValues = findEnum(cur);
-    expect(enumValues).toContain('2.0');
+  // Read at its exact pointer: a scenario file declares its version at the root.
+  it(`current schema still accepts $schema_version "${version}"`, () => {
+    expect(cur.properties.$schema_version.enum).toContain(version);
   });
 });
