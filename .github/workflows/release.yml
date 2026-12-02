@@ -110,7 +110,17 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
         with:
-          fetch-depth: 0  # Fetch all history for changelog extraction
+          fetch-depth: 0  # All history and tags: the changelog and release_flags read them
+
+      # #372: prerelease when the version has a `-` suffix or major 0; Latest
+      # only when not a prerelease and no graduated tag is higher. Computed by
+      # scripts/release-flags.js (on scripts/version-order.js) and passed to
+      # the action explicitly: its make_latest default, `legacy`, marks by date.
+      - name: Decide prerelease and Latest
+        id: release_flags
+        env:
+          VERSION: ${{ needs.resolve.outputs.version }}
+        run: node scripts/release-flags.js "$VERSION"
 
       - name: Extract changelog for this version
         id: changelog
@@ -167,7 +177,8 @@ jobs:
             - [CHANGELOG](https://github.com/${{ github.repository }}/blob/${{ needs.resolve.outputs.tag }}/CHANGELOG.md)
             - [Troubleshooting Guide](https://github.com/${{ github.repository }}/blob/${{ needs.resolve.outputs.tag }}/TROUBLESHOOTING.md)
           draft: false
-          prerelease: ${{ contains(needs.resolve.outputs.version, 'beta') || contains(needs.resolve.outputs.version, 'alpha') || startsWith(needs.resolve.outputs.version, '0.') }}
+          prerelease: ${{ steps.release_flags.outputs.prerelease }}
+          make_latest: ${{ steps.release_flags.outputs.latest }}
 
   publish-npm:
     name: Publish to npm

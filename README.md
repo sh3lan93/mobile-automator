@@ -178,6 +178,12 @@ Scenario, result, and config schemas: `mauto schema scenario` / `mauto schema re
 
 ---
 
+## 🔒 Stability
+
+From 1.0, `mauto` follows semantic versioning. The commands and options, the JSON envelope, error kinds and exit codes, the scenario and result schemas, the workspace layout and `config.json` keys only grow within a major version; removing anything goes through a deprecation first. Guide prose, `--human` output and generated host files are not covered. Details, and the test behind each promise: [Stability Promise](https://sh3lan93.github.io/mobile-automator/reference/stability/).
+
+---
+
 ## 🐛 Troubleshooting
 
 See **[TROUBLESHOOTING.md](TROUBLESHOOTING.md)**.

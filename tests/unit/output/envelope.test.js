@@ -98,6 +98,37 @@ describe('envelope', () => {
     });
   });
 
+  // Frozen at 1.0 (#372): callers branch on error.kind and on the exit code it
+  // maps to, so both the set and the map are part of the stability promise.
+  // Adding a kind is a minor and is done by editing this table, which is the
+  // reviewable act; removing one, or moving a kind to another code, is a major.
+  // The map is read through exitCodeFor() over ERROR_KINDS, since
+  // KIND_TO_CODE itself is not exported.
+  describe('error kinds and their exit codes (frozen)', () => {
+    const FROZEN = Object.freeze({
+      ok: 0,
+      device: 2,
+      timeout: 2,
+      invalid_input: 3,
+      target_not_found: 4,
+      environment: 5,
+      test_failed: 6,
+      incomplete: 7,
+      cancel: 130,
+      internal: 1,
+      partial: 1,
+    });
+
+    test('ERROR_KINDS is exactly the frozen set', () => {
+      expect([...ERROR_KINDS].sort()).toEqual(Object.keys(FROZEN).sort());
+    });
+
+    test('every kind maps to its frozen exit code', () => {
+      const map = Object.fromEntries(ERROR_KINDS.map((kind) => [kind, exitCodeFor(kind)]));
+      expect(map).toEqual(FROZEN);
+    });
+  });
+
   describe('render()', () => {
     test('default renders JSON string of the envelope', () => {
       const env = ok({ a: 1 });
