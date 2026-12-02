@@ -1,7 +1,7 @@
 'use strict';
 
 const { AndroidResolver, IOSResolver, SemanticResolutionError } = require('./resolver');
-const { ownValue } = require('../../util/own-key');
+const { ownValue, hasOwnKey } = require('../../util/own-key');
 
 const ACTION_METHOD = {
   press_back: 'pressBack',
@@ -14,7 +14,7 @@ const ACTION_METHOD = {
 const SEMANTIC_ACTIONS = Object.keys(ACTION_METHOD);
 
 function isSemanticAction(token) {
-  return Object.prototype.hasOwnProperty.call(ACTION_METHOD, token);
+  return hasOwnKey(ACTION_METHOD, token);
 }
 
 const STRATEGIES = { android: AndroidResolver, ios: IOSResolver };
@@ -45,7 +45,7 @@ async function pressSemantic(bridge, action) {
   }
   const platform = await bridge.getPlatform();
   const resolver = selectResolver(platform, bridge);
-  const { mechanism } = await resolver[ACTION_METHOD[action]]();
+  const { mechanism } = await resolver[ownValue(ACTION_METHOD, action)]();
   return { platform, mechanism };
 }
 

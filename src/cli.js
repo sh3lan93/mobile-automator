@@ -63,7 +63,7 @@ const { makeRunTrace } = require('./run/trace');
 const { parsePositiveInt } = require('./util/parse-positive-int');
 const { findWorkspaceRoot, foundRoot: foundRootOf, workspaceFailure } = require('./workspace/discover');
 const { UnsafePathError, userDest } = require('./workspace/safe-fs');
-const { ownValue, pathSegments, ForbiddenSegmentError } = require('./util/own-key');
+const { ownValue, hasOwnKey, pathSegments, ForbiddenSegmentError } = require('./util/own-key');
 const { crashOutTarget, writeCrashReport } = require('./workspace/output-roots');
 
 // Commander throws (via exitOverride) for two very different reasons, and the
@@ -1358,7 +1358,7 @@ function handleBootstrap({ emitter = guideEmitter } = {}) {
 // RAW markdown on success; fail envelope only when --kind is unknown.
 function handleMemoryShow({ memoryStoreFactory, projectRoot }, opts = {}) {
   const kind = opts.kind;
-  if (kind && !Object.prototype.hasOwnProperty.call(MEMORY_FILES, kind)) {
+  if (kind && !hasOwnKey(MEMORY_FILES, kind)) {
     return {
       envelope: fail(
         'invalid_input',
@@ -1695,13 +1695,14 @@ async function handleSessionEnd(
   const { endSession } = require('./device/session-end');
   const { outcome, pid } = await endSession(projectRoot, { client, ...end });
   const logHint = connection.daemonLogHint(projectRoot);
-  if (Object.prototype.hasOwnProperty.call(SESSION_END_FAILURE_HINTS, outcome)) {
+  const failureHint = ownValue(SESSION_END_FAILURE_HINTS, outcome);
+  if (failureHint) {
     const pidFile = require('./device/session-paths').pidFilePath(projectRoot);
     return {
       envelope: fail(
         'device',
         `device session daemon pid ${pid} did not exit`,
-        `${SESSION_END_FAILURE_HINTS[outcome](pid, pidFile)} ${logHint}`,
+        `${failureHint(pid, pidFile)} ${logHint}`,
         { stopped: false, already_stopped: false, pid }
       ),
       exitKind: 'device',
