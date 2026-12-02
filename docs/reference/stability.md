@@ -16,7 +16,7 @@ These surfaces only grow within a major version. Anything they accept or produce
 | Surface | What is frozen |
 |---|---|
 | **Command line** | Every command and subcommand, its positional arguments (order, and whether each is required or variadic), and its long options together with the value each takes: none (a flag), optional, required, or several. `mauto <command> --help` lists them. |
-| **The envelope** | Every verb prints one `{ok, data, error, hint, schema_version}` envelope on stdout. The [raw-output verbs](cli-verbs.md#the-uniform-json-envelope) print raw text on success and the envelope on failure. |
+| **The envelope** | Every verb prints one `{ok, data, error, hint, schema_version}` envelope on stdout. The [raw-output verbs](cli-verbs.md#the-uniform-json-envelope) print raw text on success and the envelope on failure. The five keys are frozen; the `schema_version` value is not, and may rise in a minor when a schema gains additions, so do not test it for equality. |
 | **Error kinds and exit codes** | The set of `error.kind` values and the exit code each one maps to, as listed in [Error kinds and exit codes](cli-verbs.md#error-kinds-and-exit-codes). |
 | **Scenario schema** | `$schema_version` `"2.0"` and `"2.1"` scenarios, against [the scenario schema](schema.md) (`mauto schema scenario`). |
 | **Result schema** | Result files, against [the result schema](result-schema.md) (`mauto schema result`). |
