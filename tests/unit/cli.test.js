@@ -1799,6 +1799,55 @@ describe('cli handlers', () => {
       expect(r.exitKind).toBe('ok');
     });
 
+    // #342: a dotted path never walks into a prototype.
+    describe('prototype segments (#342)', () => {
+      const PROTO_HINT = '`__proto__`, `constructor` and `prototype` are not config keys';
+      const seeded = () => {
+        const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-cfg-proto-'));
+        fs.mkdirSync(path.join(projectRoot, '.mobile-automator'), { recursive: true });
+        const configPath = path.join(projectRoot, '.mobile-automator', 'config.json');
+        const before = JSON.stringify({ project_name: 'Demo', mode: 'platform-aware' });
+        fs.writeFileSync(configPath, before);
+        return { projectRoot, configPath, before };
+      };
+
+      test('set __proto__.mode is invalid_input and does not pollute Object.prototype', () => {
+        const { projectRoot, configPath, before } = seeded();
+        const r = handleConfigSet({ projectRoot }, '__proto__.mode', 'platform-agnostic');
+        try {
+          expect(r.exitKind).toBe('invalid_input');
+          expect(r.envelope.ok).toBe(false);
+          expect(r.envelope.error.kind).toBe('invalid_input');
+          expect(r.envelope.hint).toBe(PROTO_HINT);
+          expect({}.mode).toBeUndefined();
+          expect(fs.readFileSync(configPath, 'utf8')).toBe(before);
+        } finally {
+          delete Object.prototype.mode;
+        }
+      });
+
+      test('set constructor.prototype.x is invalid_input and leaves the file unchanged', () => {
+        const { projectRoot, configPath, before } = seeded();
+        const r = handleConfigSet({ projectRoot }, 'constructor.prototype.x', '1');
+        try {
+          expect(r.exitKind).toBe('invalid_input');
+          expect(r.envelope.hint).toBe(PROTO_HINT);
+          expect({}.x).toBeUndefined();
+          expect(fs.readFileSync(configPath, 'utf8')).toBe(before);
+        } finally {
+          delete Object.prototype.x;
+        }
+      });
+
+      test('get __proto__ is invalid_input', () => {
+        const { projectRoot } = seeded();
+        const r = handleConfigGet({ projectRoot }, '__proto__');
+        expect(r.exitKind).toBe('invalid_input');
+        expect(r.envelope.error.kind).toBe('invalid_input');
+        expect(r.envelope.hint).toBe(PROTO_HINT);
+      });
+    });
+
     // #251: device ids differ between engines (AVD name vs adb serial), so a
     // switch invalidates a persisted `mauto devices use` selection.
     describe('engine switch (#251)', () => {

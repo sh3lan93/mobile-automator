@@ -15,6 +15,7 @@ const path = require('path');
 
 const { formatError } = require('../schemas/format-error');
 const { createCliAjv } = require('../schemas/cli-ajv');
+const { pathSegments, ownValue } = require('../util/own-key');
 
 const CONFIG_SCHEMA_PATH = path.resolve(__dirname, '../schemas/config_schema.json');
 
@@ -44,14 +45,16 @@ function deref(node) {
   return cur;
 }
 
-// Walk `properties` down a dotted path. Undeclared path -> null.
+// Walk `properties` down a dotted path. Undeclared path -> null. Only a
+// declared (own) property counts; a prototype segment throws
+// ForbiddenSegmentError (#342).
 function subschemaAt(dottedKey) {
-  const parts = String(dottedKey).split('.');
   let node = schema;
-  for (const part of parts) {
+  for (const part of pathSegments(dottedKey)) {
     node = deref(node);
-    if (!node || !node.properties || !node.properties[part]) return null;
-    node = node.properties[part];
+    const child = node && node.properties ? ownValue(node.properties, part) : undefined;
+    if (!child) return null;
+    node = child;
   }
   const resolved = deref(node);
   return resolved || null;

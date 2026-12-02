@@ -169,4 +169,25 @@ describe('config/manager refuses a symlinked config.json (#345)', () => {
     expect(fs.readFileSync(configPath(root), 'utf8')).toBe('{\n  "mode": "platform-agnostic"\n}\n');
     expect(fs.readdirSync(path.dirname(configPath(root)))).toEqual(['config.json']);
   });
+
+  // #342: the walker never reaches a prototype, whoever calls it.
+  describe('prototype segments', () => {
+    const { ForbiddenSegmentError } = require('../../../src/util/own-key');
+
+    it.each(['__proto__.polluted342', 'constructor.prototype.polluted342', 'prototype'])(
+      'set(%s) throws ForbiddenSegmentError and pollutes nothing',
+      (key) => {
+        const root = tmpRoot();
+        expect(() => set(root, key, 'x')).toThrow(ForbiddenSegmentError);
+        expect({}.polluted342).toBeUndefined();
+        expect(fs.existsSync(configPath(root))).toBe(false);
+      }
+    );
+
+    it('get(__proto__) throws ForbiddenSegmentError', () => {
+      const root = tmpRoot();
+      set(root, 'mode', 'platform-aware');
+      expect(() => get(root, '__proto__')).toThrow(ForbiddenSegmentError);
+    });
+  });
 });

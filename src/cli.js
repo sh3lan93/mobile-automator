@@ -63,6 +63,7 @@ const { makeRunTrace } = require('./run/trace');
 const { parsePositiveInt } = require('./util/parse-positive-int');
 const { findWorkspaceRoot, foundRoot: foundRootOf, workspaceFailure } = require('./workspace/discover');
 const { UnsafePathError, userDest } = require('./workspace/safe-fs');
+const { pathSegments, ForbiddenSegmentError } = require('./util/own-key');
 const { crashOutTarget, writeCrashReport } = require('./workspace/output-roots');
 
 // Commander throws (via exitOverride) for two very different reasons, and the
@@ -1092,7 +1093,29 @@ function handleSetup({ projectRoot, workspace, env = process.env }, opts = {}) {
   };
 }
 
+// A config key naming `__proto__`, `constructor` or `prototype` as any
+// segment is refused before anything reads, coerces or writes it (#342): the
+// walker would otherwise reach Object.prototype. Null for an acceptable key.
+function forbiddenConfigKey(key) {
+  try {
+    pathSegments(key);
+    return null;
+  } catch (err) {
+    if (!(err instanceof ForbiddenSegmentError)) throw err;
+    return {
+      envelope: fail(
+        'invalid_input',
+        `invalid config key "${key}": ${err.message}`,
+        '`__proto__`, `constructor` and `prototype` are not config keys'
+      ),
+      exitKind: 'invalid_input',
+    };
+  }
+}
+
 function handleConfigGet({ projectRoot }, key) {
+  const refused = forbiddenConfigKey(key);
+  if (refused) return refused;
   const value = configManager.get(projectRoot, key);
   return { envelope: ok({ key, value }), exitKind: 'ok' };
 }
@@ -1101,6 +1124,8 @@ function handleConfigGet({ projectRoot }, key) {
 // key, then validate that one key before writing. Per-key (not whole-document)
 // so unrelated pre-existing drift never blocks an otherwise-valid write.
 function handleConfigSet({ projectRoot, env = process.env, store = selectionStore }, key, rawValue) {
+  const refused = forbiddenConfigKey(key);
+  if (refused) return refused;
   const value = coerceValue(key, rawValue);
   const { valid, errors } = validateAt(key, value);
   if (!valid) {
