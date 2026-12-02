@@ -20,14 +20,20 @@ const cur = JSON.parse(
   fs.readFileSync(path.resolve(__dirname, '..', '..', 'src', 'schemas', 'scenario_schema.json'), 'utf8')
 );
 
+// Two baselines (#372): v2.0, so 2.0-era scenarios keep validating, and v2.1,
+// the schema 1.0 freezes, so everything added since v2.0 is frozen too.
+//
 // Scenario files are INPUT: dropping a requirement only accepts more, so a
 // `required` list may shrink but never grow.
 const OPTIONS = { allowRequiredShrink: true };
 
-describe('Schema additive over v2.0', () => {
-  const v2 = fixture('scenario_schema_v2.0.json');
-  const nodes = [...walk(v2, cur)];
-  const violations = additiveViolations(v2, cur, OPTIONS);
+describe.each([
+  ['v2.0', 'scenario_schema_v2.0.json'],
+  ['v2.1', 'scenario_schema_v2.1.json'],
+])('Schema additive over %s', (label, file) => {
+  const baseline = fixture(file);
+  const nodes = [...walk(baseline, cur)];
+  const violations = additiveViolations(baseline, cur, OPTIONS);
 
   it('finds the action, precondition and assertion enums (the guard is not vacuous)', () => {
     const enumPointers = nodes.filter((n) => Array.isArray(n.base.enum) && n.base.enum.length).map((n) => n.pointer);
@@ -44,6 +50,12 @@ describe('Schema additive over v2.0', () => {
     expect(violations[check]).toEqual([]);
   });
 
+  it(`current schema still accepts $schema_version "${label.slice(1)}"`, () => {
+    expect(cur.properties.$schema_version.enum).toContain(label.slice(1));
+  });
+});
+
+describe('Schema version', () => {
   it('current schema preserves "2.0" in $schema_version enum', () => {
     // Walk the schema to find the $schema_version property's enum.
     function findEnum(node) {

@@ -12,9 +12,12 @@
 // type, dropping an enum value, or adding a `required` field retroactively
 // breaks data nobody can regenerate.
 //
-// The baseline is tests/fixtures/result_schema_v2.0.json — a byte-copy of the
-// schema as it stood before slice 3 added anything, created FIRST for exactly
-// that reason.
+// Two baselines, both checked (#372):
+//  - tests/fixtures/result_schema_v2.0.json — a byte-copy of the schema as it
+//    stood before slice 3 added anything, created FIRST for exactly that
+//    reason. Kept so 2.0-era result files keep validating.
+//  - tests/fixtures/result_schema_v2.1.json — the schema 1.0 freezes. Fields
+//    added since v2.0 are frozen from here on.
 
 const fs = require('fs');
 const path = require('path');
@@ -24,13 +27,17 @@ const {
   droppedNodes,
   removedEnumValues,
   narrowedTypes,
+  changedConsts,
   changedRequired,
   closedObjects,
 } = require('./schema-additive-walker');
 
-const BASELINE = JSON.parse(
-  fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'result_schema_v2.0.json'), 'utf8')
-);
+const fixture = (name) =>
+  JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'fixtures', name), 'utf8'));
+const BASELINES = [
+  ['v2.0', fixture('result_schema_v2.0.json')],
+  ['v2.1', fixture('result_schema_v2.1.json')],
+];
 const CURRENT = JSON.parse(
   fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'schemas', 'result_schema.json'), 'utf8')
 );
@@ -38,7 +45,6 @@ const CURRENT = JSON.parse(
 // The lockstep walker and every additivity check live in
 // tests/lint/schema-additive-walker.js, shared with the scenario and config
 // guards so the three cannot disagree on what "additive" means.
-const nodes = [...walk(BASELINE, CURRENT)];
 
 function narrowedWith(walker, base, cur) {
   return narrowedTypes([...walker(base, cur)]);
@@ -80,7 +86,9 @@ describe('walk() does not misread a field literally named "type" as this node\'s
   });
 });
 
-describe('result schema is additive over v2.0', () => {
+describe.each(BASELINES)('result schema is additive over %s', (_label, BASELINE) => {
+  const nodes = [...walk(BASELINE, CURRENT)];
+
   it('has a non-trivial baseline to compare against', () => {
     // Guards the guard: an empty or truncated fixture would make every check
     // below vacuously pass.
@@ -88,16 +96,20 @@ describe('result schema is additive over v2.0', () => {
     expect(nodes.length).toBeGreaterThan(20);
   });
 
-  it('every v2.0 node still exists at the same pointer', () => {
+  it('every baseline node still exists at the same pointer', () => {
     expect(droppedNodes(nodes)).toEqual([]);
   });
 
-  it('no v2.0 enum value was removed', () => {
+  it('no baseline enum value was removed', () => {
     expect(removedEnumValues(nodes)).toEqual([]);
   });
 
-  it('no v2.0 type was narrowed', () => {
+  it('no baseline type was narrowed', () => {
     expect(narrowedTypes(nodes)).toEqual([]);
+  });
+
+  it('no baseline const value was changed', () => {
+    expect(changedConsts(nodes)).toEqual([]);
   });
 
   // `required` is checked for EQUALITY, not containment, because the two
@@ -111,7 +123,9 @@ describe('result schema is additive over v2.0', () => {
   it('no object that accepted unknown keys now rejects them', () => {
     expect(closedObjects(nodes)).toEqual([]);
   });
+});
 
+describe('result schema still accepts v2.0 documents', () => {
   it('still accepts schema_version "2.0"', () => {
     // const today, enum if a 2.1 ever lands — same shape the scenario guard
     // uses, so a future version bump extends this rather than rewriting it.

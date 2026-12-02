@@ -80,6 +80,21 @@ function narrowedTypes(nodes) {
   return narrowed;
 }
 
+// A `const` pins one accepted value. Moving it, or replacing it with an enum
+// that leaves the old value out, rejects every document carrying that value.
+function changedConsts(nodes) {
+  const changed = [];
+  for (const { pointer, base, cur } of nodes) {
+    if (base.const === undefined || !cur) continue;
+    const accepted = cur.const !== undefined ? [cur.const] : Array.isArray(cur.enum) ? cur.enum : null;
+    // Neither const nor enum: the keyword was dropped, which accepts more.
+    if (accepted && !accepted.some((v) => JSON.stringify(v) === JSON.stringify(base.const))) {
+      changed.push(`${pointer}/const: ${JSON.stringify(base.const)}`);
+    }
+  }
+  return changed;
+}
+
 // A new `required` entry retroactively invalidates every document on disk that
 // omits it, so growth always fails. Shrinking is a separate question: for an
 // OUTPUT schema (result files) a reader is entitled to assume a required field
@@ -124,6 +139,7 @@ function additiveViolations(baseline, current, { allowRequiredShrink = false } =
     'dropped nodes': droppedNodes(nodes),
     'removed enum values': removedEnumValues(nodes),
     'narrowed types': narrowedTypes(nodes),
+    'changed const values': changedConsts(nodes),
     'changed required lists': changedRequired(nodes, { allowShrink: allowRequiredShrink }),
     'closed objects (additionalProperties: false)': closedObjects(nodes),
   };
@@ -136,6 +152,7 @@ module.exports = {
   droppedNodes,
   removedEnumValues,
   narrowedTypes,
+  changedConsts,
   changedRequired,
   closedObjects,
   additiveViolations,
