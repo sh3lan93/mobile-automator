@@ -45,7 +45,7 @@ const { runTracePath } = require('./observe/paths');
 const { readTrace, deriveRun, pruneRunTraces } = require('./observe/trace');
 const { readSessionId } = require('./device/session-handle');
 const { captureOnFailure } = require('./observe/failure-capture');
-const { crashTimestampMs } = require('./device/crash-model');
+const { crashTimestampMs, crashIdRefusal } = require('./device/crash-model');
 const { probeCrashes } = require('./device/failure-probe');
 const { DEFAULT_LONG_PRESS_MS } = require('./device/bridge');
 const observeTelemetry = require('./observe/telemetry');
@@ -1935,6 +1935,23 @@ function crashWriteFailure(given, err) {
 // passed through to that module untouched (its host facts, which it
 // defaults; tests inject them).
 async function handleCrashGet({ deviceBridge, projectRoot, cwd = process.cwd(), outRootsHost }, id, opts = {}) {
+  // The id reaches the engine, which reads a report by that name from a
+  // directory (#371); refuse anything that is not one report name before
+  // --out is checked or the device is asked. The id is quoted and its control
+  // characters escaped, so the message cannot drive a terminal.
+  const refusal = crashIdRefusal(id);
+  if (refusal) {
+    const shown = neutraliseControls(JSON.stringify(String(id)));
+    return {
+      envelope: fail(
+        'invalid_input',
+        `crash id ${shown} is not a report name: ${refusal}`,
+        'Pass an id exactly as `mauto crash list` reports it.'
+      ),
+      exitKind: 'invalid_input',
+    };
+  }
+
   let target = null;
   if (opts.out) {
     try {

@@ -1,5 +1,8 @@
 'use strict';
 
+const { pathSegmentRefusal } = require('../util/path-segment');
+const { hasControlChars } = require('../output/neutralise');
+
 // Agnostic crash-report model, in the shape of device-model.js / element-model.js.
 //
 // It exists because the engine's payload is not mauto's contract. mobile-mcp's
@@ -129,4 +132,25 @@ class CrashListUnverifiableError extends Error {
   }
 }
 
-module.exports = { normalizeCrashes, crashTimestampMs, CrashListUnverifiableError };
+// Why a crash id cannot be a report name, or null when it can (#371).
+// `crash get` forwards an agent-supplied id to the engine, which on an iOS
+// simulator reads the report by that name from ~/Library/Logs/DiagnosticReports.
+// Defence in depth: the engine may already refuse these, but mauto does not
+// rely on a transitively-versioned binary for it. An id must be one path
+// segment: no separator, no `.`/`..`, no control character, no leading dash
+// (the engine's own CLI would read it as a flag), and at most 255 UTF-8 bytes
+// (the usual file-name limit). Spaces, `:`, `.`, `_` and non-ASCII letters are
+// all in real report names, so they pass.
+const CRASH_ID_MAX_BYTES = 255;
+
+function crashIdRefusal(id) {
+  if (typeof id !== 'string') return 'not a string';
+  if (hasControlChars(id)) return 'contains a control character';
+  const notSegment = pathSegmentRefusal(id);
+  if (notSegment) return notSegment;
+  if (id.startsWith('-')) return 'starts with a dash';
+  if (Buffer.byteLength(id, 'utf8') > CRASH_ID_MAX_BYTES) return `longer than ${CRASH_ID_MAX_BYTES} bytes`;
+  return null;
+}
+
+module.exports = { normalizeCrashes, crashTimestampMs, crashIdRefusal, CrashListUnverifiableError };
