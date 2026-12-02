@@ -18,6 +18,7 @@ on:
   pull_request:
     paths:
       - 'sample-app/**'
+      - 'scripts/install-packed-mauto.sh'
       - '.github/workflows/sample-app-e2e-ios.yml'
       - 'tests/lint/sample-app-e2e-ios-workflow.test.js'
 
@@ -63,18 +64,17 @@ jobs:
         run: npm ci
 
       # The E2E drives the SHIPPED CLI, so it runs the packed tarball installed
-      # into a fresh prefix, exactly as scripts/pack-smoke.sh does. mobilecli
-      # ships its binaries as optionalDependencies, so --ignore-scripts is safe.
+      # into a fresh prefix by the repo's one pack-and-install, the script
+      # scripts/pack-smoke.sh also uses.
       - name: Pack and install the mauto tarball
         run: |
-          TARBALL="$(npm pack --silent)"
-          npm install "$GITHUB_WORKSPACE/$TARBALL" --prefix "$RUNNER_TEMP/mauto-prefix" --no-save --ignore-scripts
-          MAUTO_BIN="$RUNNER_TEMP/mauto-prefix/node_modules/.bin/mauto"
+          MAUTO_BIN="$(./scripts/install-packed-mauto.sh "$RUNNER_TEMP/mauto-prefix")"
           "$MAUTO_BIN" --version
           echo "MAUTO_BIN=$MAUTO_BIN" >> "$GITHUB_ENV"
 
-      # The newest available iPhone on the newest iOS runtime (the same
-      # selection as showcase-replay.yml).
+      # The newest available iPhone on the newest iOS runtime. The same text as
+      # showcase-replay.yml's iOS job, which is written to be copied whole and
+      # so cannot call a shared script; the guard's rule j pins the two equal.
       - name: Boot an iPhone simulator and install the app
         run: |
           UDID="$(xcrun simctl list -j devices available | jq -er '
