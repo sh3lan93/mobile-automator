@@ -9,6 +9,10 @@
 //                 (#251). Applied with `mauto config set engine` in the scratch
 //                 workspace — never MOBILEMCP_LEGACY_ROBOT, which the harness
 //                 scrubs — and it selects which known failures apply.
+// E2E_PLATFORM    `android` or `ios`, the platform this leg drives (#415);
+//                 required while known-failures.json scopes an entry to
+//                 platforms. Checked against the platform each run records,
+//                 and it selects which known failures apply.
 // E2E_ARTIFACTS_DIR  optional. Screenshots, results and the session log are
 //                 copied here at the end, pass or fail; each scenario's JUnit
 //                 report is written to <E2E_ARTIFACTS_DIR>/junit.
@@ -31,8 +35,9 @@ import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
 const { createMauto } = require('./lib/mauto.js');
 const { goldenProblems } = require('./lib/golden.js');
-const { classify, isJobFailure, outcomeMessage } = require('./lib/known-failures.js');
+const { classify, isJobFailure, outcomeMessage, hasPlatformScope, failedAssertionIds } = require('./lib/known-failures.js');
 const { e2eEngine, assertSessionEngine } = require('./lib/engine.js');
+const { e2ePlatform, assertRunPlatform } = require('./lib/platform.js');
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SCENARIOS_DIR = path.join(HERE, '..', 'scenarios');
@@ -75,6 +80,9 @@ if (!fs.existsSync(path.join(pkgDir, 'src/run/run-id.js'))) {
   die(`${pkgDir} has no src/run/run-id.js; it predates mauto run (#278).`);
 }
 const { makeRunId } = require(path.join(pkgDir, 'src/run/run-id.js'));
+// Which assertions did not pass is the install's own verdict, read the way
+// its run summary reads it — never a second copy of the status rule.
+const { isPassedAssertion } = require(path.join(pkgDir, 'src/result/outcome.js'));
 log(`mauto under test: ${fs.realpathSync(bin)} (package ${pkgDir})`);
 
 // --- The engine, validated against the install under test's config schema ---
@@ -98,6 +106,22 @@ if (process.env.MOBILEMCP_LEGACY_ROBOT !== undefined) {
   log(`ignoring the exported MOBILEMCP_LEGACY_ROBOT ("${process.env.MOBILEMCP_LEGACY_ROBOT}"): the engine is E2E_ENGINE, applied through the workspace config`);
 }
 log(`engine: ${engine}`);
+
+// --- Known failures, and the platform that selects among them ---------------
+
+let knownFailures = {};
+try {
+  knownFailures = fs.existsSync(KNOWN_FAILURES) ? JSON.parse(fs.readFileSync(KNOWN_FAILURES, 'utf8')) : {};
+} catch (err) {
+  die(`${KNOWN_FAILURES} is not readable JSON (${err.message}).`);
+}
+let platform;
+try {
+  platform = e2ePlatform(process.env, { required: hasPlatformScope(knownFailures) });
+} catch (err) {
+  die(err.message);
+}
+log(`platform: ${platform || '(not set)'}`);
 
 // --- Scratch project ---------------------------------------------------------
 
@@ -128,14 +152,16 @@ function copyArtifacts() {
   log(`artifacts copied to ${dest}`);
 }
 
-// summary.json in the artifacts names the engine, so a downloaded artifact
+// summary.json in the artifacts names the engine and platform, so a downloaded artifact
 // says which matrix leg produced it.
 function writeSummary(summary) {
   const dest = process.env.E2E_ARTIFACTS_DIR;
   if (!dest) return;
   fs.mkdirSync(dest, { recursive: true });
-  const scenarios = summary.map(({ id, outcome, failedStep, details, golden, junit }) => ({ id, outcome, failedStep, details, golden, junit }));
-  fs.writeFileSync(path.join(dest, 'summary.json'), `${JSON.stringify({ engine, scenarios }, null, 2)}\n`);
+  const scenarios = summary.map(({ id, outcome, failedStep, failedAssertions, details, golden, junit }) => ({
+    id, outcome, failedStep, failedAssertions, details, golden, junit,
+  }));
+  fs.writeFileSync(path.join(dest, 'summary.json'), `${JSON.stringify({ engine, platform, scenarios }, null, 2)}\n`);
 }
 
 // Run ids are second-resolution; two scenarios started within one second
@@ -174,7 +200,6 @@ async function main() {
     scenarioPaths.set(sc.scenario_id, dest);
   }
 
-  const knownFailures = fs.existsSync(KNOWN_FAILURES) ? JSON.parse(fs.readFileSync(KNOWN_FAILURES, 'utf8')) : {};
   const requested = process.env.E2E_SCENARIOS
     ? process.env.E2E_SCENARIOS.split(',').map((s) => s.trim()).filter(Boolean)
     : [...DEFAULT_ORDER, ...[...scenarios.keys()].filter((id) => !DEFAULT_ORDER.includes(id))];
@@ -183,7 +208,7 @@ async function main() {
   for (const id of requested) {
     const scenario = scenarios.get(id);
     if (!scenario) {
-      summary.push({ id, outcome: 'fail', failedStep: null, details: [`no scenario with id "${id}" in ${SCENARIOS_DIR}`], golden: [], junit: null });
+      summary.push({ id, outcome: 'fail', failedStep: null, failedAssertions: [], details: [`no scenario with id "${id}" in ${SCENARIOS_DIR}`], golden: [], junit: null });
       continue;
     }
     const runId = nextRunId();
@@ -192,6 +217,7 @@ async function main() {
     let golden = [];
     let passed = false;
     let failedStep = null;
+    let failedAssertions = [];
     let junit = null;
     try {
       fs.mkdirSync(junitDir, { recursive: true });
@@ -210,6 +236,9 @@ async function main() {
       }
       junit = data.junit_path;
       log(`junit: ${junit}`);
+      // Before anything is classified: a mislabelled leg must not apply the
+      // other platform's known failures.
+      assertRunPlatform(data.executor, platform);
       // Classified off the envelope's frozen run data (src/run/summary.js) —
       // the contract a CI job reads — so this job proves it on a device. An
       // `incomplete` run is not a pass: CI has no agent.
@@ -222,6 +251,10 @@ async function main() {
       if (!passed && details.length === 0) details.push(`run ${data.status}`);
       // result_path is relative to the project root.
       const resultPath = path.join(projectDir, data.result_path);
+      // Which assertions did not pass, by id — what a failing_assertions
+      // known failure is matched against. The envelope carries only counts and
+      // messages, so the ids come from the result file the run wrote.
+      failedAssertions = failedAssertionIds(JSON.parse(fs.readFileSync(resultPath, 'utf8')).assertion_results, isPassedAssertion);
       // Golden problems are kept apart from the run's outcome so a known
       // failure can never absorb them: the gate is the scenario's `golden`
       // tag (lib/golden.js — loud in both directions), a missing fixture is
@@ -240,8 +273,8 @@ async function main() {
       // violation) or an unreadable result is a harness-level fault.
       details = [`harness error: ${err.message}`];
     }
-    const outcome = classify({ scenarioId: id, passed, failedStep, knownFailures, engine });
-    summary.push({ id, outcome, failedStep, details, golden, junit });
+    const outcome = classify({ scenarioId: id, passed, failedStep, failedAssertions, knownFailures, engine, platform });
+    summary.push({ id, outcome, failedStep, failedAssertions, details, golden, junit });
   }
 
   // The live daemon must have run the requested engine, not just resolved it.
@@ -252,10 +285,10 @@ async function main() {
     engineProblem = err.message;
   }
 
-  console.log(`\n[e2e] ===== summary (engine: ${engine}) =====`);
+  console.log(`\n[e2e] ===== summary (engine: ${engine}, platform: ${platform || 'not set'}) =====`);
   writeSummary(summary);
-  for (const { id, outcome, failedStep, details, golden } of summary) {
-    console.log(`[e2e] ${outcomeMessage({ scenarioId: id, outcome, knownFailures, failedStep, engine })}`);
+  for (const { id, outcome, failedStep, failedAssertions, details, golden } of summary) {
+    console.log(`[e2e] ${outcomeMessage({ scenarioId: id, outcome, knownFailures, failedStep, failedAssertions, engine, platform })}`);
     for (const d of details) console.log(`[e2e]     ${d}`);
     for (const g of golden) console.log(`[e2e]     ${g}`);
   }

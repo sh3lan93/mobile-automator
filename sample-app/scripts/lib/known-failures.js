@@ -4,102 +4,213 @@
 //
 // sample-app/scenarios/golden/known-failures.json lists scenarios that are
 // known to fail for a tracked reason outside this repo's control (an engine
-// bug, typically), keyed by scenario id:
+// bug, typically), keyed by scenario id. A scenario's value is one entry, or a
+// non-empty array of entries when it fails differently in different legs:
 //
 //   { "<id>": { "issue": <n>, "reason": "...", "exit": "...",
-//               "failing_step": "<step id>", "engines": ["mobilecli"] } }
+//               "failing_step": "<step id>",
+//               "engines": ["mobilecli"], "platforms": ["android"] },
+//     "<id2>": [ { ..., "failing_assertions": ["<assertion id>", ...] },
+//                { ... } ] }
 //
 // `exit` names the condition that removes the entry (#373), typically an
 // upstream fix landing in the pinned engine. XPASS quotes it, so the message
 // that asks for the entry's removal names what to check first;
 // tests/lint/e2e-agnostic.test.js requires it on every entry.
 //
-// `engines` is optional: absent, the entry applies on every engine; present,
-// only on the engines it names (values from the config schema's `engine` enum,
-// guarded by tests/lint/e2e-agnostic.test.js). On any other engine the entry
-// does not exist — the scenario must pass, and a failure there is a plain FAIL.
-// #251 is the case: the default mobilecli robot drops TextField labels, the
-// legacy robot does not, so golden_search_empty is excused on mobilecli only.
+// `engines` and `platforms` are optional scopes: absent, the entry applies on
+// every engine / platform; present, only on the ones it names (engines from
+// the config schema's `engine` enum, platforms from lib/platform.js, both
+// guarded by tests/lint/e2e-agnostic.test.js). Outside its scope the entry
+// does not exist — the scenario must pass, and a failure there is a plain
+// FAIL. #251 is the case: the default mobilecli robot drops TextField labels
+// on Android, the legacy robot does not and the iOS simulator does not either,
+// so golden_search_empty is excused at tap_search on Android mobilecli only;
+// on iOS it fails later, on an assertion (#415). A scoped entry with no
+// current engine / platform given is a thrown harness fault. For one engine
+// and platform at most ONE entry of a scenario may apply; more is a thrown
+// harness fault too (the guard rules it out statically).
 //
-// An entry excuses ONE failure: the scenario's first failed step being
-// `failing_step`. Excusing "the scenario failed" was too broad — on a real
-// device a launch failure (an unrelated uiautomator crash) was reported as the
-// #251 known failure, which hid a real fault behind a stale excuse.
+// An entry excuses ONE exact failure, named by exactly one of:
+//   failing_step       — the run's first failed step is this step;
+//   failing_assertions — no step failed, and the set of assertions that did
+//                        not pass is exactly this set (order aside).
+// Excusing "the scenario failed" was too broad — on a real device a launch
+// failure (an unrelated uiautomator crash) was reported as the #251 known
+// failure, which hid a real fault behind a stale excuse. Likewise one more (or
+// one fewer) failed assertion than listed is a behaviour change, not the
+// known failure.
 //
 // The four outcomes, pytest-style:
-//   pass  — unlisted, passed.                                Job OK.
-//   fail  — failed, and not at the listed failing_step.      Job FAILS.
-//   xfail — listed, and failed first at its failing_step.    Job OK.
-//   xpass — listed, but passed.                              Job FAILS.
+//   pass  — no entry applies, passed.                        Job OK.
+//   fail  — failed, other than exactly as the entry says.    Job FAILS.
+//   xfail — an entry applies, and the run failed as it says. Job OK.
+//   xpass — an entry applies, but the run passed.            Job FAILS.
 //
 // xpass failing the job is the other half of the point: once the upstream fix
 // lands, the entry must be removed, or the scenario would be free to regress
 // again behind the excuse.
 
-// The entry that applies to this scenario on this engine, or null. An entry
-// scoped to engines with no current engine is a harness fault, thrown rather
-// than guessed: ignoring it would turn the excuse into a silent pass.
-function entryFor(scenarioId, knownFailures, engine) {
-  if (!knownFailures || !Object.prototype.hasOwnProperty.call(knownFailures, scenarioId)) return null;
-  const entry = knownFailures[scenarioId] || null;
-  if (!entry || !Array.isArray(entry.engines)) return entry;
-  if (typeof engine !== 'string' || !engine) {
+const FILE = 'sample-app/scenarios/golden/known-failures.json';
+
+function entriesOf(scenarioId, knownFailures) {
+  if (!knownFailures || !Object.prototype.hasOwnProperty.call(knownFailures, scenarioId)) return [];
+  const value = knownFailures[scenarioId];
+  if (Array.isArray(value)) {
+    if (value.length === 0) throw new Error(`known failure "${scenarioId}" is an empty array of entries`);
+    return value.filter(Boolean);
+  }
+  return value ? [value] : [];
+}
+
+// Whether `entry` applies on `current` for one scope (engines / platforms).
+function inScope(scenarioId, entry, key, current) {
+  if (!Array.isArray(entry[key])) return true;
+  const noun = key.slice(0, -1);
+  if (typeof current !== 'string' || !current) {
+    throw new Error(`known failure "${scenarioId}" is scoped to ${key} [${entry[key].join(', ')}], but no current ${noun} was given`);
+  }
+  return entry[key].includes(current);
+}
+
+// The entry that applies to this scenario on this engine and platform, or
+// null. Ambiguity and missing context are harness faults, thrown rather than
+// guessed: ignoring them would turn an excuse into a silent pass.
+function entryFor(scenarioId, knownFailures, engine, platform) {
+  const applying = entriesOf(scenarioId, knownFailures).filter(
+    (e) => inScope(scenarioId, e, 'engines', engine) && inScope(scenarioId, e, 'platforms', platform)
+  );
+  if (applying.length > 1) {
     throw new Error(
-      `known failure "${scenarioId}" is scoped to engines [${entry.engines.join(', ')}], but no current engine was given`
+      `known failure "${scenarioId}" has more than one entry applying to engine ${engine} on platform ${platform} (issues ${applying
+        .map((e) => `#${e.issue}`)
+        .join(', ')})`
     );
   }
-  return entry.engines.includes(engine) ? entry : null;
+  const entry = applying[0] || null;
+  if (entry && entry.failing_step !== undefined && entry.failing_assertions !== undefined) {
+    throw new Error(`known failure "${scenarioId}" (#${entry.issue}) must name exactly one of failing_step and failing_assertions`);
+  }
+  return entry;
+}
+
+function sameSet(a, b) {
+  const sa = new Set(a);
+  const sb = new Set(b);
+  return sa.size === sb.size && [...sa].every((x) => sb.has(x));
+}
+
+// Whether a failed run failed exactly as `entry` says.
+function failedAsListed(entry, failedStep, failedAssertions) {
+  if (Array.isArray(entry.failing_assertions)) {
+    return failedStep === null && entry.failing_assertions.length > 0 && sameSet(failedAssertions, entry.failing_assertions);
+  }
+  return Boolean(entry.failing_step) && failedStep === entry.failing_step;
 }
 
 /**
- * @param {{scenarioId: string, passed: boolean, failedStep?: string|null, knownFailures?: object, engine?: string}} run
+ * @param {{scenarioId: string, passed: boolean, failedStep?: string|null, failedAssertions?: string[],
+ *          knownFailures?: object, engine?: string, platform?: string|null}} run
  *   `failedStep` is the id of the first step that failed, or null when every
- *   step passed (the run can still have failed on an assertion). `engine` is
- *   the engine the run used; required when the scenario's entry has `engines`.
+ *   step passed (the run can still have failed on an assertion).
+ *   `failedAssertions` the ids of the assertions that did not pass
+ *   (failedAssertionIds). `engine` / `platform` are the leg's; each is
+ *   required when an entry of the scenario is scoped by it.
  */
-function classify({ scenarioId, passed, failedStep = null, knownFailures = {}, engine }) {
-  const entry = entryFor(scenarioId, knownFailures, engine);
+function classify({ scenarioId, passed, failedStep = null, failedAssertions = [], knownFailures = {}, engine, platform }) {
+  const entry = entryFor(scenarioId, knownFailures, engine, platform);
   if (!entry) return passed ? 'pass' : 'fail';
   if (passed) return 'xpass';
-  return entry.failing_step && failedStep === entry.failing_step ? 'xfail' : 'fail';
+  return failedAsListed(entry, failedStep, failedAssertions) ? 'xfail' : 'fail';
 }
 
 function isJobFailure(outcome) {
   return outcome === 'fail' || outcome === 'xpass';
 }
 
+// Whether any entry in the file is scoped to platforms, which makes the
+// current platform (E2E_PLATFORM) required.
+function hasPlatformScope(knownFailures) {
+  if (!knownFailures || typeof knownFailures !== 'object') return false;
+  return Object.values(knownFailures).some((value) =>
+    (Array.isArray(value) ? value : [value]).some((e) => e && Array.isArray(e.platforms))
+  );
+}
+
+// The ids of the recorded assertions that did not pass, each once, in record
+// order. Fail closed, as the run summary counts them: anything but the
+// install's own `passed` verdict (src/result/outcome.js, passed in) counts.
+function failedAssertionIds(assertionResults, isPassedAssertion) {
+  if (!Array.isArray(assertionResults)) return [];
+  const ids = [];
+  for (const a of assertionResults) {
+    if (isPassedAssertion(a)) continue;
+    const id = a && a.assertion_id;
+    if (!ids.includes(id)) ids.push(id);
+  }
+  return ids;
+}
+
+const list = (ids) => `[${ids.join(', ')}]`;
+
 function describeEntry(entry) {
   if (!entry) return '';
   const issue = entry.issue === undefined ? '' : `#${entry.issue}`;
-  const scope = Array.isArray(entry.engines) ? `on ${entry.engines.join(', ')}` : '';
+  const scopes = [entry.engines, entry.platforms].filter(Array.isArray).map((s) => s.join(', '));
+  const scope = scopes.length ? `on ${scopes.join(' / ')}` : '';
   return [[issue, scope].filter(Boolean).join(' '), entry.reason].filter(Boolean).join(': ');
 }
 
-function outcomeMessage({ scenarioId, outcome, knownFailures = {}, failedStep = null, engine }) {
-  const entry = entryFor(scenarioId, knownFailures, engine);
+function expectation(entry) {
+  return Array.isArray(entry.failing_assertions)
+    ? `expected exactly assertions ${list(entry.failing_assertions)} to fail with every step passing`
+    : `expected to fail at step "${entry.failing_step}"`;
+}
+
+function actualFailure(entry, failedStep, failedAssertions) {
+  if (failedStep) return `failed at step "${failedStep}"`;
+  if (Array.isArray(entry.failing_assertions)) {
+    return failedAssertions.length
+      ? `every step passed and the assertions that failed: ${list(failedAssertions)}`
+      : 'every step passed and no assertion failed';
+  }
+  return 'every step passed but an assertion failed';
+}
+
+function outcomeMessage({ scenarioId, outcome, knownFailures = {}, failedStep = null, failedAssertions = [], engine, platform }) {
+  const entry = entryFor(scenarioId, knownFailures, engine, platform);
   switch (outcome) {
     case 'pass':
       return `${scenarioId}: PASS`;
     case 'fail': {
       if (!entry) return `${scenarioId}: FAIL`;
-      const actual = failedStep ? `failed at step "${failedStep}"` : 'every step passed but an assertion failed';
       return (
-        `${scenarioId}: FAIL — listed as a known failure (${describeEntry(entry)}) expected to fail at step ` +
-        `"${entry.failing_step}", but ${actual}. This is a different failure; it is not excused.`
+        `${scenarioId}: FAIL — listed as a known failure (${describeEntry(entry)}) ${expectation(entry)}, ` +
+        `but ${actualFailure(entry, failedStep, failedAssertions)}. This is a different failure; it is not excused.`
       );
     }
-    case 'xfail':
-      return `${scenarioId}: XFAIL (known failure at step "${entry.failing_step}", ${describeEntry(entry)})`;
-    case 'xpass':
+    case 'xfail': {
+      const at = Array.isArray(entry.failing_assertions)
+        ? `of assertions ${list(entry.failing_assertions)}`
+        : `at step "${entry.failing_step}"`;
+      return `${scenarioId}: XFAIL (known failure ${at}, ${describeEntry(entry)})`;
+    }
+    case 'xpass': {
+      const scoped = [
+        Array.isArray(entry.engines) && entry.engines.length > 1 ? `drop ${engine} from its engines` : null,
+        Array.isArray(entry.platforms) && entry.platforms.length > 1 ? `drop ${platform} from its platforms` : null,
+      ].filter(Boolean);
+      const what = Array.isArray(knownFailures[scenarioId]) ? `its #${entry.issue} entry under "${scenarioId}"` : `"${scenarioId}"`;
       return (
         `${scenarioId}: XPASS — listed as a known failure (${describeEntry(entry)}) but it passed. ` +
         (entry.exit ? `Its exit condition: ${entry.exit}. ` : '') +
-        `If the fix has landed, remove "${scenarioId}" from sample-app/scenarios/golden/known-failures.json` +
-        (Array.isArray(entry.engines) && entry.engines.length > 1 ? ` (or drop ${engine} from its engines).` : '.')
+        `If the fix has landed, remove ${what} from ${FILE}` +
+        (scoped.length ? ` (or ${scoped.join(' and ')}).` : '.')
       );
+    }
     default:
       return `${scenarioId}: ${outcome}`;
   }
 }
 
-module.exports = { classify, isJobFailure, outcomeMessage };
+module.exports = { classify, isJobFailure, outcomeMessage, hasPlatformScope, failedAssertionIds };
