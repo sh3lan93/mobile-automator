@@ -266,6 +266,11 @@ describe('classify — failing_assertions entries (#415)', () => {
     expect(run({ passed: true, failedAssertions: [] })).toBe('xpass');
   });
 
+  test('an empty failing_assertions list excuses nothing, not "failed with nothing failing" (an incomplete run)', () => {
+    const empty = { smoke_nav: { issue: 415, reason: 'r', exit: 'e', failing_assertions: [] } };
+    expect(classify({ scenarioId: 'smoke_nav', passed: false, failedStep: null, failedAssertions: [], knownFailures: empty })).toBe('fail');
+  });
+
   test('a step-pinned entry does not excuse failed assertions', () => {
     const step = { smoke_nav: { issue: 1, reason: 'r', exit: 'e', failing_step: 'tap_more' } };
     expect(classify({ scenarioId: 'smoke_nav', passed: false, failedStep: null, failedAssertions: tabs, knownFailures: step })).toBe('fail');
