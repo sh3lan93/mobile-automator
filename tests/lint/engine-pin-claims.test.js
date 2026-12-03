@@ -7,12 +7,14 @@ const path = require('path');
 // mobile-mcp pin ("`@mobilenext/mobile-mcp`, pinned at 1.0.21") and the
 // mobilecli it brings in transitively ("bundling mobilecli 1.0.25", and the
 // runnable `npx -y mobilecli@1.0.25 agent install`). Each is a copy of
-// package.json / package-lock.json, and a pin bump that misses one leaves a
+// the pinned engine's version, and a pin bump that misses one leaves a
 // stale claim — or, for the agent-install command, a user installing an agent
 // from a different release than the engine they run (#419 review round 1).
 //
 // Truth is derived, never restated: the mobile-mcp pin from package.json's
-// `dependencies`, mobilecli from the lockfile's `node_modules/mobilecli`. Every
+// `dependencies`, mobilecli through `resolveMobilecliVersion` — the one reader
+// the runtime agent-install hint also uses, which resolves the copy the pinned
+// mobile-mcp actually spawns, not whichever mobilecli npm hoisted. Every
 // claim shape below must also match somewhere in the corpus, so a reworded doc
 // cannot turn this guard into one that scans nothing and passes.
 //
@@ -21,10 +23,10 @@ const path = require('path');
 
 const { REPO_ROOT, shippingDocs } = require('./docs-corpus');
 const pkg = require('../../package.json');
-const lock = require('../../package-lock.json');
+const { resolveMobilecliVersion } = require('../../src/device/engine-hints');
 
 const MOBILE_MCP = pkg.dependencies['@mobilenext/mobile-mcp'];
-const MOBILECLI = (lock.packages['node_modules/mobilecli'] || {}).version;
+const MOBILECLI = resolveMobilecliVersion();
 
 const V = '(\\d+\\.\\d+\\.\\d+)';
 const SHAPES = [
@@ -56,7 +58,7 @@ function engineClaims(text) {
   return out;
 }
 
-describe('engine pin claims in shipping docs match package.json / the lockfile', () => {
+describe('engine pin claims in shipping docs match the pinned engine', () => {
   test('the truth is derivable', () => {
     expect(MOBILE_MCP).toMatch(/^\d+\.\d+\.\d+$/);
     expect(MOBILECLI).toMatch(/^\d+\.\d+\.\d+$/);
