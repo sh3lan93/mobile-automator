@@ -136,6 +136,9 @@ describe('versionClaims', () => {
     ['current state instead **(new in 0.21.0; cold start by default since 0.34.0)**', '0.43.5'],
     // PHRASE_WINDOW: same clause, version more than 40 characters after "current".
     ['the current behaviour of the session daemon, which was reworked heavily, changed in 0.40.0', '0.43.5'],
+    // CLAUSE_END: a sentence end, or a semicolon, separates the keyword from the version.
+    ['the current mode is agnostic. Fixed in 0.40.0', '0.43.5'],
+    ['the current mode is agnostic; fixed in 0.40.0', '0.43.5'],
     ['first published release **v0.23.8** (2026-08-30)', '0.23.8'],
     ["the current version is `package.json`'s `version`", '0.43.5'],
   ];
