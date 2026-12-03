@@ -7,14 +7,6 @@
       "failing_step": "tap_search",
       "engines": ["mobilecli"],
       "platforms": ["android"]
-    },
-    {
-      "issue": 415,
-      "reason": "on iOS (mobilecli) the search empty-state text is not in the element list after typing; see #415",
-      "exit": "drop when empty_state_shown passes on the iOS leg (see #415)",
-      "failing_assertions": ["empty_state_shown"],
-      "engines": ["mobilecli"],
-      "platforms": ["ios"]
     }
   ],
   "smoke_nav": [

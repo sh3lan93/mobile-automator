@@ -51,19 +51,27 @@
       "id": "hide_keyboard",
       "action": "dismiss_keyboard",
       "description": "Dismiss the keyboard so the results area is fully on screen"
+    },
+    {
+      "id": "wait_empty_state",
+      "action": "wait_for_element",
+      "description": "Wait for the filtered list to settle on the empty state before asserting. Without it the assertions read the screen the instant the keyboard is dismissed, which on the iOS simulator is sometimes before the empty state renders (#404)",
+      "target": "No products match",
+      "wait_config": { "type": "element_visible", "timeout_ms": 10000 },
+      "on_failure": "fail"
     }
   ],
   "assertions": [
     {
       "id": "empty_state_shown",
-      "after_step": "hide_keyboard",
+      "after_step": "wait_empty_state",
       "type": "text_contains",
       "description": "The empty-state message is shown for a query with no matches",
       "expected_substring": "No products match"
     },
     {
       "id": "settings_still_present",
-      "after_step": "hide_keyboard",
+      "after_step": "wait_empty_state",
       "type": "element_exists",
       "description": "The rest of the More screen is still rendered after the search",
       "element_description": "Notifications"

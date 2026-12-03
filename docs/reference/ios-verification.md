@@ -22,10 +22,7 @@ This page says what is checked on iOS, how, and what is not. iOS needs a macOS h
 
 The E2E leg proves the code being merged. The showcase replay proves what users install from npm today.
 
-The E2E leg runs green with known failures. On the iOS simulator every step of both scenarios passes, but some assertions fail, and `sample-app/scenarios/golden/known-failures.json` excuses exactly those, for iOS only ([#415](https://github.com/sh3lan93/mobile-automator/issues/415)):
-
-- `smoke_nav`: `home_tab_active`, `more_tab_active` and `categories_tab_active` fail. The Flutter app-bar title is missing from `mauto elements`, and each tab label is merged with its hint (`More\nTab 3 of 3`).
-- `golden_search_empty`: `empty_state_shown` fails. After typing, the "no results" text is not in `mauto elements`.
+The E2E leg runs green with one known failure. On the iOS simulator every step of both scenarios passes, and `golden_search_empty` passes outright. In `smoke_nav` three assertions fail, and `sample-app/scenarios/golden/known-failures.json` excuses exactly those, for iOS only ([#415](https://github.com/sh3lan93/mobile-automator/issues/415)): `home_tab_active`, `more_tab_active` and `categories_tab_active`. The Flutter app-bar title is missing from `mauto elements`, and each tab label is merged with its hint (`More\nTab 3 of 3`).
 
 If those assertions start passing, or anything else fails, the leg goes red. The TextField-label drop of [#251](https://github.com/sh3lan93/mobile-automator/issues/251), which stops `golden_search_empty` at `tap_search`, happens on Android only; on iOS the search field's label is listed.
 
@@ -62,7 +59,7 @@ The app id is `io.github.sh3lan93.mobileautomator.sampleShop` on both platforms.
 - [ ] `mauto screenshot /tmp/mauto-ios-check/shot.png` writes a PNG of the current screen.
 - [ ] `mauto crash list` on a simulator with no crash reports fails with `error.kind` `device`, exit code `2`, and a `hint` citing mobilecli#539.
 - [ ] `mauto run .mobile-automator/scenarios/smoke_nav.json` exits `6` with `failed_step` `null` and exactly the assertions `home_tab_active`, `more_tab_active` and `categories_tab_active` failed, the known iOS failure ([#415](https://github.com/sh3lan93/mobile-automator/issues/415)). If it exits `0` instead, record that: the known-failure entry would then XPASS on the iOS leg.
-- [ ] `mauto run .mobile-automator/scenarios/golden_search_empty.json` exits `6` with `failed_step` `null` and only the assertion `empty_state_shown` failed ([#415](https://github.com/sh3lan93/mobile-automator/issues/415)); `tap_search` passes on iOS. If it exits `0` instead, record that: the known-failure entry would then XPASS on the iOS leg.
+- [ ] `mauto run .mobile-automator/scenarios/golden_search_empty.json` exits `0`: `tap_search` passes on iOS, and `wait_empty_state` waits for the "no results" text before the assertions read the screen.
 - [ ] `mauto session end` stops the session daemon and returns ok.
 
 A result that differs from the expected one is a finding: open an issue and link it from the #267 comment.

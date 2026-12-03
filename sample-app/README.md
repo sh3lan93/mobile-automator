@@ -59,7 +59,6 @@ An entry may also carry `engines`, a non-empty list of `engine` config values (`
 A failure other than the pinned one is never excused, and a missing or mismatched golden fixture fails the job on its own, whatever the classification. The current entries:
 
 - `golden_search_empty` on Android, `mobilecli` engine, until #251 is fixed: the default engine drops the "Search products" field's label, so `tap_search` cannot resolve. On the legacy engine the label is there from API 36 (the CI level), so the same scenario must PASS and match its golden — run it locally on an API 35 or older emulator and it fails on the legacy leg too.
-- `golden_search_empty` on iOS, `mobilecli` engine ([#415](https://github.com/sh3lan93/mobile-automator/issues/415)): `tap_search` passes, but the assertion `empty_state_shown` fails, because the empty-state text is not in the element list after typing.
 - `smoke_nav` on iOS, `mobilecli` engine ([#415](https://github.com/sh3lan93/mobile-automator/issues/415)): the assertions `home_tab_active`, `more_tab_active` and `categories_tab_active` fail, because the app-bar title is missing from the element list and each tab label is merged with its hint.
 
 ### Running it locally
@@ -106,6 +105,6 @@ Then, from the repo root, run the harness as for Android (the packed tarball wor
 MAUTO_BIN=$(command -v mauto) node sample-app/scripts/run-e2e.mjs
 ```
 
-Leave `E2E_ENGINE` unset or set it to `mobilecli`. On the simulator the runs report `ios`, so the iOS entries apply ([#415](https://github.com/sh3lan93/mobile-automator/issues/415)): both scenarios are XFAILs when exactly their listed assertions fail, and the Android-only #251 entry does not apply, so a failure at `tap_search` is a plain FAIL.
+Leave `E2E_ENGINE` unset or set it to `mobilecli`. On the simulator the runs report `ios`, so the iOS entries apply ([#415](https://github.com/sh3lan93/mobile-automator/issues/415)): `smoke_nav` is an XFAIL when exactly its listed assertions fail, and `golden_search_empty` must PASS: the Android-only #251 entry does not apply, so a failure at `tap_search` is a plain FAIL.
 
 The harness logic lives in `scripts/lib/` (CommonJS, unit-tested under `tests/unit/e2e-harness/`); `scripts/` has no `package.json` and no dependencies of its own.
