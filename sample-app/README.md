@@ -56,6 +56,8 @@ An entry may also carry `engines`, a non-empty list of `engine` config values (`
 | XFAIL | listed, and the first failed step is its `failing_step`, or no step failed and exactly its `failing_assertions` failed | ok |
 | XPASS | listed, but passed | **fails** — the fix landed; remove the entry |
 
+A scenario can also be FLAKY. With `E2E_RETRIES=1`, a scenario whose `mauto run` fails with error kind `timeout` (exit 2, the engine did not answer in time) runs once more, after `mauto session end`, under a new run id and JUnit report. No other failure is retried, and neither is a failed or incomplete run. If the retry ends PASS or XFAIL, the summary line reads `<id>: PASS FLAKY (passed on retry after an engine timeout)` (or `XFAIL FLAKY …`), `summary.json` records `"flaky": true`, `"retried": true` and the first attempt's error in `first_error`, and under GitHub Actions the harness prints a `::warning` for it. A flaky scenario does not fail the job. Only the iOS leg sets `E2E_RETRIES`; the Android legs never retry, so a timeout there stays red.
+
 A failure other than the pinned one is never excused, and a missing or mismatched golden fixture fails the job on its own, whatever the classification. The current entries:
 
 - `golden_search_empty` on Android, `mobilecli` engine, until #251 is fixed: the default engine drops the "Search products" field's label, so `tap_search` cannot resolve. On the legacy engine the label is there from API 36 (the CI level), so the same scenario must PASS and match its golden — run it locally on an API 35 or older emulator and it fails on the legacy leg too.
@@ -78,7 +80,7 @@ or test whatever `mauto` is on your `PATH` (for example an `npm link`ed checkout
 MAUTO_BIN=$(command -v mauto) node sample-app/scripts/run-e2e.mjs
 ```
 
-Optional environment: `E2E_SCENARIOS=smoke_nav` runs a subset; `E2E_ENGINE=legacy` runs on the legacy engine (default `mobilecli`; any other value is rejected); `E2E_ARTIFACTS_DIR=<dir>` receives the screenshots, results, session log, the per-scenario JUnit reports under `junit/` and a `summary.json` naming the engine and the platform each run reported at the end, pass or fail.
+Optional environment: `E2E_SCENARIOS=smoke_nav` runs a subset; `E2E_ENGINE=legacy` runs on the legacy engine (default `mobilecli`; any other value is rejected); `E2E_RETRIES=1` retries a scenario once after an engine timeout and reports a pass on the retry as FLAKY (default `0`; any value but `0` or `1` is rejected); `E2E_ARTIFACTS_DIR=<dir>` receives the screenshots, results, session log, the per-scenario JUnit reports under `junit/` and a `summary.json` naming the engine and the platform each run reported at the end, pass or fail.
 
 The harness applies `E2E_ENGINE` through the workspace config, exactly as a user would, and removes any exported `MOBILEMCP_LEGACY_ROBOT` from the environment of every `mauto` it runs, so the config key is what is tested. To run on the legacy engine after the default one has used the device, first release the default engine's device server, which outlives every session and holds the device's UiAutomation connection (each harness run gets a fresh scratch project, so there is no old session to end):
 

@@ -24,7 +24,7 @@ The E2E leg proves the code being merged. The showcase replay proves what users 
 
 The E2E leg runs green with one known failure. On the iOS simulator every step of both scenarios passes, and `golden_search_empty` passes outright. In `smoke_nav` three assertions fail, and `sample-app/scenarios/golden/known-failures.json` excuses exactly those, for iOS only ([#415](https://github.com/sh3lan93/mobile-automator/issues/415)): `home_tab_active`, `more_tab_active` and `categories_tab_active`. The Flutter app-bar title is missing from `mauto elements`, and each tab label is merged with its hint (`More\nTab 3 of 3`).
 
-If those assertions start passing, or anything else fails, the leg goes red. The TextField-label drop of [#251](https://github.com/sh3lan93/mobile-automator/issues/251), which stops `golden_search_empty` at `tap_search`, happens on Android only; on iOS the search field's label is listed.
+If those assertions start passing, or anything else fails, the leg goes red. The hosted macOS runner's engine sometimes does not answer in time: the leg retries a scenario once after such an engine timeout, and a scenario that passes on the retry is reported as flaky (a warning, not a red run). The TextField-label drop of [#251](https://github.com/sh3lan93/mobile-automator/issues/251), which stops `golden_search_empty` at `tap_search`, happens on Android only; on iOS the search field's label is listed.
 
 ## What only fixtures cover
 
