@@ -1,0 +1,137 @@
+{
+  "$schema_version": "2.1",
+  "scenario_id": "search_no_results",
+  "name": "Search with no matching note shows the empty state",
+  "description": "Searches for a string no note contains and checks the no-results message replaces the results.",
+  "platform": "cross-platform",
+  "app_package": "com.streetwriters.notesnook",
+  "mode": "platform-agnostic",
+  "metadata": {
+    "app_version": "3.4.18",
+    "environment": "production"
+  },
+  "tags": [
+    "notesnook",
+    "search"
+  ],
+  "steps": [
+    {
+      "id": "launch",
+      "action": "launch_app",
+      "description": "Launch Notesnook from a stopped state",
+      "cold": true
+    },
+    {
+      "id": "wait_first_screen",
+      "action": "wait_for_element",
+      "description": "Wait for either the welcome screen (fresh install) or the notes home (already set up)",
+      "target_pattern": "^(Get started|Search in Notes)$",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 30000
+      }
+    },
+    {
+      "id": "start_onboarding",
+      "action": "tap",
+      "description": "On a fresh install, start onboarding; skipped when the app is already set up",
+      "target": "Get started",
+      "condition": {
+        "type": "element_visible",
+        "element_description": "Get started"
+      },
+      "sub_steps": [
+        {
+          "id": "wait_use_offline",
+          "action": "wait_for_element",
+          "description": "Wait for the account screen",
+          "target": "Use offline",
+          "wait_config": {
+            "type": "element_visible",
+            "timeout_ms": 15000
+          }
+        },
+        {
+          "id": "tap_use_offline",
+          "action": "tap",
+          "description": "Choose to use the app without an account",
+          "target": "Use offline"
+        },
+        {
+          "id": "wait_offline_warning",
+          "action": "wait_for_element",
+          "description": "Wait for the offline-mode warning dialog",
+          "target": "I understand",
+          "wait_config": {
+            "type": "element_visible",
+            "timeout_ms": 15000
+          }
+        },
+        {
+          "id": "accept_offline",
+          "action": "tap",
+          "description": "Accept the offline-mode warning",
+          "target": "I understand"
+        }
+      ]
+    },
+    {
+      "id": "wait_home",
+      "action": "wait_for_element",
+      "description": "Wait for the notes home",
+      "target": "Search in Notes",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 20000
+      }
+    },
+    {
+      "id": "open_search",
+      "action": "tap",
+      "description": "Open search from the home search bar",
+      "target": "Search in Notes"
+    },
+    {
+      "id": "wait_search",
+      "action": "wait_for_element",
+      "description": "Wait for the search screen (its back arrow) so the first typed character is not lost",
+      "target": "󰁍",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 15000
+      }
+    },
+    {
+      "id": "type_query",
+      "action": "type",
+      "description": "Type a query nothing matches; the search field has focus",
+      "value": "qxzvbnmkw"
+    },
+    {
+      "id": "wait_empty",
+      "action": "wait_for_element",
+      "description": "Wait for the no-results message",
+      "target": "No results found for qxzvbnmkw",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 15000
+      }
+    }
+  ],
+  "assertions": [
+    {
+      "id": "no_results_message",
+      "after_step": "wait_empty",
+      "type": "element_exists",
+      "description": "The empty-state message names the query",
+      "element_description": "No results found for qxzvbnmkw"
+    },
+    {
+      "id": "no_result_count",
+      "after_step": "wait_empty",
+      "type": "element_not_exists",
+      "description": "No result count is shown",
+      "element_description": "1 result"
+    }
+  ]
+}
