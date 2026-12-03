@@ -35,7 +35,7 @@ const { spawnSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
-const { gh } = require('./apply-ruleset');
+const { gh, ghJson } = require('./apply-ruleset');
 
 const DEFAULT_LIST = path.join(__dirname, '..', '.github', 'upstream-watch.json');
 const LABEL = 'upstream-watch';
@@ -225,19 +225,12 @@ function describe(s) {
 }
 
 /**
- * A client over gh (apply-ruleset's runner). Synchronous, since gh is
+ * A client over gh (apply-ruleset's gh / ghJson). Synchronous, since gh is
  * spawned synchronously; plan and execute await whatever a client returns.
  * Every call throws on failure.
  */
 function ghClient(spawn = spawnSync) {
-  const json = (args, input) => {
-    const out = gh(spawn, args, input);
-    try {
-      return JSON.parse(out);
-    } catch {
-      throw new Error(`gh ${args.join(' ')} did not return JSON: ${out.slice(0, 200)}`);
-    }
-  };
+  const json = (args, input) => ghJson(spawn, args, input);
   return {
     getIssue(ref) {
       const { owner, repo, number } = parseUpstream(ref);

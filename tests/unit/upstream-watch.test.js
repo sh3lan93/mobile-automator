@@ -308,6 +308,11 @@ describe('ghClient', () => {
     const spawn = () => ({ status: 1, stdout: '', stderr: 'HTTP 500' });
     expect(() => ghClient(spawn).getIssue(UP)).toThrow(/500/);
   });
+
+  test('non-JSON output throws a named error (apply-ruleset\'s ghJson)', () => {
+    const { spawn } = okSpawn(() => '<html>rate limited</html>');
+    expect(() => ghClient(spawn).getIssue(UP)).toThrow(/did not return JSON: <html>/);
+  });
 });
 
 describe('main', () => {
