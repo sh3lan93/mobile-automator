@@ -1,0 +1,113 @@
+{
+  "$schema_version": "2.1",
+  "scenario_id": "first_run_offline_home",
+  "name": "First run: continue offline to the notes home",
+  "description": "Launches Notesnook. On a fresh install it walks the welcome and account screens, chooses offline use and accepts the warning; on an app that is already set up the onboarding steps are skipped. Either way it ends on the notes home with the not-logged-in banner.",
+  "platform": "cross-platform",
+  "app_package": "com.streetwriters.notesnook",
+  "mode": "platform-agnostic",
+  "metadata": {
+    "app_version": "3.4.18",
+    "environment": "production"
+  },
+  "tags": [
+    "notesnook",
+    "onboarding",
+    "smoke"
+  ],
+  "steps": [
+    {
+      "id": "launch",
+      "action": "launch_app",
+      "description": "Launch Notesnook from a stopped state",
+      "cold": true
+    },
+    {
+      "id": "wait_first_screen",
+      "action": "wait_for_element",
+      "description": "Wait for either the welcome screen (fresh install) or the notes home (already set up)",
+      "target_pattern": "^(Get started|Search in Notes)$",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 30000
+      }
+    },
+    {
+      "id": "start_onboarding",
+      "action": "tap",
+      "description": "On a fresh install, start onboarding; skipped when the app is already set up",
+      "target": "Get started",
+      "condition": {
+        "type": "element_visible",
+        "element_description": "Get started"
+      },
+      "sub_steps": [
+        {
+          "id": "wait_use_offline",
+          "action": "wait_for_element",
+          "description": "Wait for the account screen",
+          "target": "Use offline",
+          "wait_config": {
+            "type": "element_visible",
+            "timeout_ms": 15000
+          }
+        },
+        {
+          "id": "tap_use_offline",
+          "action": "tap",
+          "description": "Choose to use the app without an account",
+          "target": "Use offline"
+        },
+        {
+          "id": "wait_offline_warning",
+          "action": "wait_for_element",
+          "description": "Wait for the offline-mode warning dialog",
+          "target": "I understand",
+          "wait_config": {
+            "type": "element_visible",
+            "timeout_ms": 15000
+          }
+        },
+        {
+          "id": "accept_offline",
+          "action": "tap",
+          "description": "Accept the offline-mode warning",
+          "target": "I understand"
+        }
+      ]
+    },
+    {
+      "id": "wait_home",
+      "action": "wait_for_element",
+      "description": "Wait for the notes home",
+      "target": "Search in Notes",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 20000
+      }
+    }
+  ],
+  "assertions": [
+    {
+      "id": "home_search_bar",
+      "after_step": "wait_home",
+      "type": "element_exists",
+      "description": "The notes home search bar is shown",
+      "element_description": "Search in Notes"
+    },
+    {
+      "id": "not_logged_in_banner",
+      "after_step": "wait_home",
+      "type": "element_exists",
+      "description": "The offline banner shows no account is signed in",
+      "element_description": "You are not logged in"
+    },
+    {
+      "id": "welcome_gone",
+      "after_step": "wait_home",
+      "type": "element_not_exists",
+      "description": "The welcome screen is gone",
+      "element_description": "Get started"
+    }
+  ]
+}
