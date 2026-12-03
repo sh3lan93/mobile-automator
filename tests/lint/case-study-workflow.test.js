@@ -43,7 +43,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { spawnSync } = require('child_process');
 
-const { REPO_ROOT } = require('./docs-corpus');
+const { REPO_ROOT, repoFiles } = require('./docs-corpus');
 const {
   loadWorkflow,
   asList,
@@ -73,17 +73,6 @@ function resolveDir(value, env) {
   return String(value || '.').replace(/\$\{\{\s*env\.([A-Za-z_][A-Za-z0-9_]*)\s*\}\}/g, (_, k) => {
     if (!(k in env)) throw new Error(`working-directory names env.${k}, which the top-level env does not set`);
     return String(env[k]);
-  });
-}
-
-/** Every file under a repo-relative directory, repo-relative. */
-function filesUnder(rel) {
-  const abs = path.join(REPO_ROOT, rel);
-  if (!fs.existsSync(abs)) return [];
-  return fs.readdirSync(abs, { withFileTypes: true }).flatMap((d) => {
-    const child = path.posix.join(rel, d.name);
-    if (d.isDirectory()) return d.name === '.mobile-automator' ? [] : filesUnder(child);
-    return [child];
   });
 }
 
@@ -137,7 +126,7 @@ describe('case-study workflow (#374)', () => {
     expect(script).toMatch(/device-id\.sh android\b/);
 
     const shared = Object.values(SHARED).map(read);
-    const copies = filesUnder(CASE_ROOT).filter(
+    const copies = repoFiles(CASE_ROOT).filter(
       (f) => Object.keys(SHARED).includes(path.posix.basename(f)) || shared.includes(read(f)),
     );
     expect(copies).toEqual([]);
