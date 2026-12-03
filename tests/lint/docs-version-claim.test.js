@@ -24,15 +24,17 @@ const path = require('path');
 
 const { REPO_ROOT, shippingDocs } = require('./docs-corpus');
 
-// "latest"/"current"/"currently", then a semver later in the same clause: no
-// sentence end, semicolon or opening parenthesis in between, within
-// PHRASE_WINDOW characters. Proximity rather than a list of filler words, so a
-// reworded claim ("the latest version on npm is X", "Currently at X") is caught.
+// "latest"/"current"/"currently" and a semver in the same clause, either order.
+// Forward: the keyword, then within PHRASE_WINDOW characters (no sentence end or
+// semicolon in between) a semver that does not read as history, so
+// "the latest release (v0.36.1)" is caught and "current state (new in 0.21.0)"
+// is not. Backward: a semver followed by "is (the) latest/current" or
+// "(latest)". Proximity rather than a list of filler words, so a reworded claim
+// is caught.
 const PHRASE_WINDOW = 40;
-const PHRASE = new RegExp(
-  `\\b(?:latest|current(?:ly)?)\\b[^.;(\\n]{0,${PHRASE_WINDOW}}?(?<![\\w.])v?\\d+\\.\\d+\\.\\d+`,
-  'gi'
-);
+const KEYWORD = /\b(?:latest|current(?:ly)?)\b/gi;
+const CLAUSE_END = /[.;](?=\s|$)|\n/;
+const VERSION_FIRST = /^[\s`*)]*(?:is\s+(?:the\s+)?(?:latest|current)\b|\(\s*(?:latest|current)\s*\))/i;
 
 // A semver token, not part of a longer dotted number.
 const SEMVER = /(?<![\w.])v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z]+(?:\.[0-9A-Za-z]+)*)?)(?![\w-]|\.\d)/g;
@@ -58,7 +60,7 @@ const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const BEFORE_RE = new RegExp(`(?:^|\\W)(?:${HISTORICAL_BEFORE.map(escape).join('|')})$`, 'i');
 const AFTER_RE = new RegExp(`^[\\s\`*]*(?:${HISTORICAL_AFTER.map(escape).join('|')})`, 'i');
 
-function isHistorical(line, start, end) {
+function readsAsHistory(line, start, end) {
   const before = line.slice(0, start).replace(/[\s`*(]+$/, '');
   if (BEFORE_RE.test(before)) return true;
   return AFTER_RE.test(line.slice(end));
@@ -73,10 +75,26 @@ function isHistorical(line, start, end) {
  */
 function versionClaims(line, version) {
   const claims = [];
-  for (const m of line.matchAll(PHRASE)) claims.push({ rule: 'phrase', text: m[0] });
+  for (const k of line.matchAll(KEYWORD)) {
+    const from = k.index + k[0].length;
+    const rest = line.slice(from);
+    const clause = rest.slice(0, rest.search(CLAUSE_END) === -1 ? rest.length : rest.search(CLAUSE_END));
+    for (const m of clause.matchAll(SEMVER)) {
+      if (m.index > PHRASE_WINDOW) break;
+      const start = from + m.index;
+      if (readsAsHistory(line, start, start + m[0].length)) continue;
+      claims.push({ rule: 'phrase', text: line.slice(k.index, start + m[0].length) });
+      break;
+    }
+  }
   for (const m of line.matchAll(SEMVER)) {
+    const end = m.index + m[0].length;
+    if (VERSION_FIRST.test(line.slice(end))) {
+      claims.push({ rule: 'phrase', text: m[0] + line.slice(end).match(VERSION_FIRST)[0] });
+      continue;
+    }
     if (m[1] !== version) continue;
-    if (isHistorical(line, m.index, m.index + m[0].length)) continue;
+    if (readsAsHistory(line, m.index, end)) continue;
     claims.push({ rule: 'equality', text: m[0] });
   }
   return claims;
@@ -96,6 +114,11 @@ describe('versionClaims', () => {
     ['Latest release, v0.36.1', '0.43.5'],
     ['latest tag: `v0.36.1`', '0.43.5'],
     ['Currently at v0.36.1.', '0.43.5'],
+    ['the latest release (v0.36.1)', '0.43.5'],
+    ['Latest version (0.36.1) on npm', '0.43.5'],
+    ['v0.36.1 is the latest release', '0.43.5'],
+    ['0.36.1 is current', '0.43.5'],
+    ['mobile-automator 0.36.1 (latest)', '0.43.5'],
   ];
   it.each(flagged)('flags %j @%s', (line, version) => {
     expect(versionClaims(line, version)).not.toEqual([]);
