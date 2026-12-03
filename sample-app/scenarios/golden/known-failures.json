@@ -1,9 +1,28 @@
 {
-  "golden_search_empty": {
-    "issue": 251,
-    "reason": "default engine (mobilecli) drops TextField labels, so \"Search products\" is unreachable; see #251 / mobile-next/mobilecli#534",
-    "exit": "drop when the pinned mobilecli fixes mobile-next/mobilecli#534; on the legacy leg it already passes from API 36",
-    "failing_step": "tap_search",
-    "engines": ["mobilecli"]
+  "golden_search_empty": [
+    {
+      "issue": 251,
+      "reason": "default engine (mobilecli) drops TextField labels, so \"Search products\" is unreachable; see #251 / mobile-next/mobilecli#534",
+      "exit": "drop when the pinned mobilecli fixes mobile-next/mobilecli#534; on the legacy leg it already passes from API 36",
+      "failing_step": "tap_search",
+      "engines": ["mobilecli"],
+      "platforms": ["android"]
+    },
+    {
+      "issue": 415,
+      "reason": "on iOS (mobilecli) the search empty-state text is not in the element list after typing; see #415",
+      "exit": "drop when empty_state_shown passes on the iOS leg (see #415)",
+      "failing_assertions": ["empty_state_shown"],
+      "engines": ["mobilecli"],
+      "platforms": ["ios"]
+    }
+  ],
+  "smoke_nav": {
+    "issue": 415,
+    "reason": "on iOS (mobilecli) the Flutter app-bar title is missing from the element list and tab labels merge their hint ('More\\nTab 3 of 3'), so the element_text tab checks fail; see #415",
+    "exit": "drop when the three tab assertions pass on the iOS leg (see #415)",
+    "failing_assertions": ["home_tab_active", "more_tab_active", "categories_tab_active"],
+    "engines": ["mobilecli"],
+    "platforms": ["ios"]
   }
 }

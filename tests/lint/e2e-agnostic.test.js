@@ -18,11 +18,14 @@
 //      defines no matcher of its own;
 //   3. no scenario names an element by a Semantics id from the app source;
 //   4. the harness has no package.json, so no private dependency pins;
-//   5. every known failure is pinned to an issue, a reason, and the step it
-//      fails at — an entry that excuses "failed somewhere" hid a launch crash
-//      behind #251 on a real device — and an entry scoped to `engines` names
-//      only engines the config schema accepts, and names its `exit`: the
-//      condition that removes it (#373);
+//   5. every known failure is pinned to an issue, a reason, and exactly one
+//      failure — the step it fails at, or the exact set of assertions that
+//      fail with every step passing (#415) — since an entry that excuses
+//      "failed somewhere" hid a launch crash behind #251 on a real device; an
+//      entry scoped to `engines` names only engines the config schema
+//      accepts, one scoped to `platforms` only android / ios, no two entries
+//      of a scenario apply to one engine and platform, and every entry names
+//      its `exit`: the condition that removes it (#373);
 //   6. the golden gate is the scenario's `golden` tag — a `golden_` id prefix
 //      was a convention nobody declared anywhere, so a renamed scenario
 //      silently lost its golden: no missing-fixture failure, no comparison.
@@ -38,6 +41,7 @@ const SCENARIOS = path.join(REPO_ROOT, 'sample-app', 'scenarios');
 const APP_LIB = path.join(REPO_ROOT, 'sample-app', 'lib');
 const KNOWN_FAILURES = path.join(SCENARIOS, 'golden', 'known-failures.json');
 const configSchema = require('../../src/schemas/config_schema.json');
+const { PLATFORMS } = require('../../sample-app/scripts/lib/platform');
 
 function walk(dir, keep) {
   if (!fs.existsSync(dir)) return [];
@@ -199,30 +203,55 @@ describe('E2E harness — no private dependencies', () => {
 
 // --- 5. Known failures are pinned ----------------------------------------------
 
-describe('E2E known failures — each pinned to an issue, a reason and a step', () => {
+describe('E2E known failures — each pinned to an issue, a reason and an exact failure', () => {
   const known = JSON.parse(read(KNOWN_FAILURES));
   const byId = new Map(scenarioFiles.map((f) => [loadScenario(f).scenario_id, loadScenario(f)]));
+  const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+
+  // A scenario's value is one entry or a non-empty array of them (#415).
+  const entriesOf = (id) => (Array.isArray(known[id]) ? known[id] : [known[id]]);
+  const cases = Object.keys(known).flatMap((id) => entriesOf(id).map((entry, i) => [`${id}[${i}]`, id, entry]));
 
   test('every entry names a scenario that exists', () => {
     expect(Object.keys(known).filter((id) => !byId.has(id))).toEqual([]);
   });
 
-  test.each(Object.keys(known))('%s has a numeric issue, a reason, and a failing_step in its scenario', (id) => {
-    const entry = known[id];
+  test.each(Object.keys(known))('%s is one entry object or a non-empty array of them', (id) => {
+    const entries = entriesOf(id);
+    expect(entries.length).toBeGreaterThan(0);
+    for (const e of entries) expect(e !== null && typeof e === 'object' && !Array.isArray(e)).toBe(true);
+  });
+
+  test.each(cases)('%s has a numeric issue and a reason', (_label, _id, entry) => {
     expect(Number.isInteger(entry.issue)).toBe(true);
     expect(typeof entry.reason).toBe('string');
     expect(entry.reason.trim()).not.toBe('');
-    expect(typeof entry.failing_step).toBe('string');
-    const steps = byId.has(id) ? byId.get(id).steps.map((s) => s.id) : [];
-    expect(steps).toContain(entry.failing_step);
+  });
+
+  // An entry excuses one exact failure: the first failed step, or the exact
+  // set of failed assertions with every step passing (#415). Both, or
+  // neither, would leave the harness guessing which one it excuses.
+  test.each(cases)('%s names exactly one of failing_step / failing_assertions, from its scenario', (_label, id, entry) => {
+    expect([has(entry, 'failing_step'), has(entry, 'failing_assertions')].filter(Boolean)).toHaveLength(1);
+    const scenario = byId.get(id) || { steps: [], assertions: [] };
+    if (has(entry, 'failing_step')) {
+      expect(typeof entry.failing_step).toBe('string');
+      expect(scenario.steps.map((s) => s.id)).toContain(entry.failing_step);
+    } else {
+      const ids = entry.failing_assertions;
+      expect(Array.isArray(ids)).toBe(true);
+      expect(ids.length).toBeGreaterThan(0);
+      expect(new Set(ids).size).toBe(ids.length);
+      const assertions = (scenario.assertions || []).map((a) => a.id);
+      expect(ids.filter((a) => !assertions.includes(a))).toEqual([]);
+    }
   });
 
   // An excuse with no stated way out outlives its reason (#373). `exit` names
   // the condition that removes the entry — an upstream fix in the pinned
   // engine, typically — and the XPASS message quotes it
   // (sample-app/scripts/lib/known-failures.js).
-  test.each(Object.keys(known))('%s names its exit condition in a non-empty `exit`', (id) => {
-    const entry = known[id];
+  test.each(cases)('%s names its exit condition in a non-empty `exit`', (_label, _id, entry) => {
     expect(typeof entry.exit).toBe('string');
     expect(entry.exit.trim()).not.toBe('');
   });
@@ -237,13 +266,39 @@ describe('E2E known failures — each pinned to an issue, a reason and a step', 
     expect(Array.isArray(ENGINES) && ENGINES.length).toBeTruthy();
   });
 
-  test.each(Object.keys(known))('%s: engines, if present, is a non-empty array of config-schema engines', (id) => {
-    const entry = known[id];
-    if (!Object.prototype.hasOwnProperty.call(entry, 'engines')) return;
+  test.each(cases)('%s: engines, if present, is a non-empty array of config-schema engines', (_label, _id, entry) => {
+    if (!has(entry, 'engines')) return;
     expect(Array.isArray(entry.engines)).toBe(true);
     expect(entry.engines.length).toBeGreaterThan(0);
     expect(entry.engines.filter((e) => !ENGINES.includes(e))).toEqual([]);
     expect(new Set(entry.engines).size).toBe(entry.engines.length);
+  });
+
+  // `platforms` scopes an entry the same way (#415), to the harness's own
+  // platform list (lib/platform.js, which validates E2E_PLATFORM).
+  test.each(cases)('%s: platforms, if present, is a non-empty array of E2E platforms', (_label, _id, entry) => {
+    if (!has(entry, 'platforms')) return;
+    expect(Array.isArray(entry.platforms)).toBe(true);
+    expect(entry.platforms.length).toBeGreaterThan(0);
+    expect(entry.platforms.filter((p) => !PLATFORMS.includes(p))).toEqual([]);
+    expect(new Set(entry.platforms).size).toBe(entry.platforms.length);
+  });
+
+  // The harness applies at most one entry per (engine, platform); two that
+  // both apply would be a runtime fault on a leg that may run once a week.
+  test.each(Object.keys(known))('%s: no two entries apply to the same engine and platform', (id) => {
+    const overlaps = [];
+    for (const engine of ENGINES) {
+      for (const platform of PLATFORMS) {
+        const applying = entriesOf(id).filter(
+          (e) =>
+            (!Array.isArray(e.engines) || e.engines.includes(engine)) &&
+            (!Array.isArray(e.platforms) || e.platforms.includes(platform))
+        );
+        if (applying.length > 1) overlaps.push(`${engine}/${platform}: issues ${applying.map((e) => e.issue).join(', ')}`);
+      }
+    }
+    expect(overlaps).toEqual([]);
   });
 });
 
