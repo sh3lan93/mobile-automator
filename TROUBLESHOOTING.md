@@ -262,7 +262,7 @@ agent: …`. Install it manually once per simulator (mauto's error hint prints
 this command with your simulator's id filled in):
 
 ```bash
-npx -y mobilecli@1.0.21 agent install --device <udid>   # udid from `mauto devices`
+npx -y mobilecli@1.0.25 agent install --device <udid>   # udid from `mauto devices`
 ```
 
 ### ❌ `uiautomator dump` is killed, Appium dies, or `elements` fails with "reading 'node'"
