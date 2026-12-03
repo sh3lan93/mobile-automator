@@ -24,8 +24,15 @@ const path = require('path');
 
 const { REPO_ROOT, shippingDocs } = require('./docs-corpus');
 
-const PHRASE =
-  /\b(latest|current)\b(?:\s+(?:published\s+)?(?:version|release|npm\s+release))?[\s`*:()=]*(?:is\s+|at\s+|of\s+)?[\s`*(]*v?\d+\.\d+\.\d+/gi;
+// "latest"/"current"/"currently", then a semver later in the same clause: no
+// sentence end, semicolon or opening parenthesis in between, within
+// PHRASE_WINDOW characters. Proximity rather than a list of filler words, so a
+// reworded claim ("the latest version on npm is X", "Currently at X") is caught.
+const PHRASE_WINDOW = 40;
+const PHRASE = new RegExp(
+  `\\b(?:latest|current(?:ly)?)\\b[^.;(\\n]{0,${PHRASE_WINDOW}}?(?<![\\w.])v?\\d+\\.\\d+\\.\\d+`,
+  'gi'
+);
 
 // A semver token, not part of a longer dotted number.
 const SEMVER = /(?<![\w.])v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z]+(?:\.[0-9A-Za-z]+)*)?)(?![\w-]|\.\d)/g;
@@ -84,6 +91,11 @@ describe('versionClaims', () => {
     ['(latest **0.36.1**)', '0.43.5'],
     ['current version v0.24.0', '0.43.5'],
     ['Status as of v0.43.5: published.', '0.43.5'],
+    ['The latest npm version 0.36.1', '0.43.5'],
+    ['the latest version on npm is 0.36.1', '0.43.5'],
+    ['Latest release, v0.36.1', '0.43.5'],
+    ['latest tag: `v0.36.1`', '0.43.5'],
+    ['Currently at v0.36.1.', '0.43.5'],
   ];
   it.each(flagged)('flags %j @%s', (line, version) => {
     expect(versionClaims(line, version)).not.toEqual([]);
