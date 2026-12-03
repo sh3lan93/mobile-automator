@@ -7,6 +7,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.43.6]
+
+### 🔧 Changed
+
+- **The device engine is now `@mobilenext/mobile-mcp@1.0.21`** (was 1.0.15),
+  which brings mobilecli 1.0.25 (was 1.0.21)
+  ([#419](https://github.com/sh3lan93/mobile-automator/issues/419)). The
+  engine contract test passes unchanged: every primitive `mauto` calls is still
+  registered and accepts the same arguments. What changes on a device:
+  - On Android, `elements` leaves out some System UI elements (mobilecli#556).
+    The navigation bar's buttons (`Back`, `Home`, `Recents`) are still listed
+    on an emulator with three-button navigation.
+  - Flutter element lists leave out offstage subtrees (mobilecli#580). In one
+    check on an API 36 emulator, the default engine's list for the sample
+    app's More tab no longer included the hidden Home tab's content; this is
+    not yet verified across apps or tabs, so the docs still describe the
+    hidden-tab leak in
+    [#251](https://github.com/sh3lan93/mobile-automator/issues/251) until
+    [#418](https://github.com/sh3lan93/mobile-automator/issues/418)
+    re-measures it. Flutter TextField labels are still missing on the default
+    engine until a released mobilecli includes the mobilecli#534 fix, so
+    `engine: legacy` and the `golden_search_empty` known failure stay.
+  - Double tap sends one native double tap instead of two taps.
+  - Android screen size and orientation follow the display's rotation, and on
+    iOS the screen size, screenshots and element tree follow the foreground
+    app's orientation.
+
+  The iOS-simulator crash-list guard (mobilecli#539) and the Android
+  DeviceServer release hint (mobilecli#470) stay: both upstream behaviours are
+  unchanged in mobilecli 1.0.25.
+
+---
+
 ## [0.43.5]
 
 ### ✨ Added

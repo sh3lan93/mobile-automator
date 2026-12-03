@@ -2,7 +2,7 @@
 
 Nested guide for `.github/`; split out of the root CLAUDE.md so it loads only when working on workflows, releases or the version gate.
 
-The package is **published on npm**; installs come from the registry. mobile-mcp is pinned as a dependency (`@mobilenext/mobile-mcp@1.0.15`, bundling mobilecli 1.0.21) and spawned from `node_modules` — never fetched at runtime. Since 1.0 it drives every device through `mobilecli`, a native binary shipped as per-platform optional dependencies (`@mobilenext/mobilecli-<os>-<arch>`, no postinstall); the workspace `engine: legacy` key (or an exported `MOBILEMCP_LEGACY_ROBOT=1`, which wins) restores the previous adb / WDA+go-ios robots for Android and real iOS devices (#199, #251). `package.json` `files` ships only `bin/` and `src/`.
+The package is **published on npm**; installs come from the registry. mobile-mcp is pinned as a dependency (`@mobilenext/mobile-mcp@1.0.21`, bundling mobilecli 1.0.25) and spawned from `node_modules` — never fetched at runtime. Since 1.0 it drives every device through `mobilecli`, a native binary shipped as per-platform optional dependencies (`@mobilenext/mobilecli-<os>-<arch>`, no postinstall); the workspace `engine: legacy` key (or an exported `MOBILEMCP_LEGACY_ROBOT=1`, which wins) restores the previous adb / WDA+go-ios robots for Android and real iOS devices (#199, #251). `package.json` `files` ships only `bin/` and `src/`.
 
 **The pipeline, as it actually behaves:**
 

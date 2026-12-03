@@ -166,7 +166,7 @@ Then re-run `mauto devices` to confirm it now appears.
 ### ❌ "mobilecli is not available or not working properly"
 
 Every device verb fails with this message. The device engine (mobile-mcp
-1.0.15) drives devices through `mobilecli`, a native binary installed as a
+1.0.21) drives devices through `mobilecli`, a native binary installed as a
 per-platform optional dependency (`@mobilenext/mobilecli-<os>-<arch>`). If
 that package is missing — an install with `--omit=optional`, or some pnpm
 layouts — the engine has nothing to run.
@@ -262,7 +262,7 @@ agent: …`. Install it manually once per simulator (mauto's error hint prints
 this command with your simulator's id filled in):
 
 ```bash
-npx -y mobilecli@1.0.21 agent install --device <udid>   # udid from `mauto devices`
+npx -y mobilecli@1.0.25 agent install --device <udid>   # udid from `mauto devices`
 ```
 
 ### ❌ `uiautomator dump` is killed, Appium dies, or `elements` fails with "reading 'node'"
