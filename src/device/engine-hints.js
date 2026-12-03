@@ -100,4 +100,4 @@ function engineHint(message, { mobilecliVersion = resolveMobilecliVersion } = {}
   }
 }
 
-module.exports = { engineHint };
+module.exports = { engineHint, resolveMobilecliVersion };
