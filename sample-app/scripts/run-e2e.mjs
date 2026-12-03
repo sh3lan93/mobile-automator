@@ -12,6 +12,12 @@
 //                 The platform that selects them is the one each run reports
 //                 in its envelope (`data.executor.platform`, #415), never a
 //                 label the leg sets.
+// E2E_RETRIES     optional, `0` (default) or `1` (#404). With `1`, a scenario
+//                 whose `mauto run` fails with error kind `timeout` runs once
+//                 more after `mauto session end`, under a fresh run id and
+//                 JUnit path; a pass or XFAIL on that retry is reported FLAKY
+//                 (summary line, summary.json, a GitHub warning), not a job
+//                 failure. Set on the iOS leg only (./lib/retry.js).
 // E2E_ARTIFACTS_DIR  optional. Screenshots, results and the session log are
 //                 copied here at the end, pass or fail; each scenario's JUnit
 //                 report is written to <E2E_ARTIFACTS_DIR>/junit.
@@ -36,6 +42,7 @@ const { createMauto } = require('./lib/mauto.js');
 const { goldenProblems } = require('./lib/golden.js');
 const { classify, isJobFailure, outcomeMessage, reportedPlatform, failedAssertionIds } = require('./lib/known-failures.js');
 const { e2eEngine, assertSessionEngine } = require('./lib/engine.js');
+const { e2eRetries, runWithRetry, isFlaky, flakyMessage, flakyAnnotation } = require('./lib/retry.js');
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SCENARIOS_DIR = path.join(HERE, '..', 'scenarios');
@@ -105,6 +112,14 @@ if (process.env.MOBILEMCP_LEGACY_ROBOT !== undefined) {
 }
 log(`engine: ${engine}`);
 
+let retries;
+try {
+  retries = e2eRetries(process.env);
+} catch (err) {
+  die(err.message);
+}
+if (retries) log(`retries: ${retries} (only after an engine timeout; a pass on the retry is reported FLAKY)`);
+
 // --- Known failures ----------------------------------------------------------
 
 let knownFailures = {};
@@ -154,8 +169,8 @@ function writeSummary(summary) {
   const dest = process.env.E2E_ARTIFACTS_DIR;
   if (!dest) return;
   fs.mkdirSync(dest, { recursive: true });
-  const scenarios = summary.map(({ id, outcome, platform, failedStep, failedAssertions, details, golden, junit }) => ({
-    id, outcome, platform, failedStep, failedAssertions, details, golden, junit,
+  const scenarios = summary.map(({ id, outcome, flaky, retried, firstError, platform, failedStep, failedAssertions, details, golden, junit }) => ({
+    id, outcome, flaky, retried, first_error: firstError, platform, failedStep, failedAssertions, details, golden, junit,
   }));
   fs.writeFileSync(path.join(dest, 'summary.json'), `${JSON.stringify({ engine, platforms: reportedPlatforms(summary), scenarios }, null, 2)}\n`);
 }
@@ -205,13 +220,13 @@ async function main() {
     const scenario = scenarios.get(id);
     if (!scenario) {
       summary.push({
-        id, outcome: 'fail', message: `${id}: FAIL`, platform: null, failedStep: null, failedAssertions: [],
+        id, outcome: 'fail', message: `${id}: FAIL`, flaky: false, retried: false, firstError: null,
+        platform: null, failedStep: null, failedAssertions: [],
         details: [`no scenario with id "${id}" in ${SCENARIOS_DIR}`], golden: [], junit: null,
       });
       continue;
     }
-    const runId = nextRunId();
-    log(`=== ${id} (${runId}) ===`);
+    log(`=== ${id} ===`);
     let details = [];
     let golden = [];
     let passed = false;
@@ -220,21 +235,36 @@ async function main() {
     let incomplete = false;
     let junit = null;
     let platform = null;
+    let firstError = null;
     try {
       fs.mkdirSync(junitDir, { recursive: true });
-      const junitPath = path.join(junitDir, `${runId}.xml`);
       // A failed run (test_failed, exit 6) and an incomplete one (exit 7: a
       // step needed an agent) are answers, not tool errors; anything else —
       // including an engine timeout (exit 2, no verdict) and a JUnit write
-      // failure (environment) — throws.
-      const data = await mauto.run(['run', scenarioPaths.get(id), '--run-id', runId, '--junit', junitPath], {
-        acceptKinds: ['test_failed', 'incomplete'],
+      // failure (environment) — throws. Only the timeout is retried, and only
+      // with E2E_RETRIES=1; each attempt has its own run id and JUnit report.
+      const attempt = async (n) => {
+        const runId = nextRunId();
+        const junitPath = path.join(junitDir, `${runId}.xml`);
+        log(`attempt ${n}: run id ${runId}`);
+        const answer = await mauto.run(['run', scenarioPaths.get(id), '--run-id', runId, '--junit', junitPath], {
+          acceptKinds: ['test_failed', 'incomplete'],
+        });
+        // The report is the job's deliverable: a run that answered without
+        // writing it is a contract violation, never papered over.
+        if (!answer.junit_path || !fs.existsSync(answer.junit_path)) {
+          throw new Error(`mauto run answered junit_path ${JSON.stringify(answer.junit_path)}, but no report exists at ${junitPath}`);
+        }
+        return answer;
+      };
+      const result = await runWithRetry({
+        retries,
+        attempt,
+        beforeRetry: () => mauto.run(['session', 'end']),
+        log,
       });
-      // The report is the job's deliverable: a run that answered without
-      // writing it is a contract violation, never papered over.
-      if (!data.junit_path || !fs.existsSync(data.junit_path)) {
-        throw new Error(`mauto run answered junit_path ${JSON.stringify(data.junit_path)}, but no report exists at ${junitPath}`);
-      }
+      const { data } = result;
+      firstError = result.firstError;
       junit = data.junit_path;
       log(`junit: ${junit}`);
       // The platform that selects the known failures is the one this run
@@ -275,7 +305,9 @@ async function main() {
       // `mauto run` failing outright (device, environment, a contract
       // violation) or an unreadable result is a harness-level fault.
       details = [`harness error: ${err.message}`];
+      if (err && err.firstError) firstError = err.firstError;
     }
+    if (firstError) details.push(`retried: the first attempt failed: ${firstError}`);
     // A known-failures fault (a scoped entry with no reported platform, two
     // entries applying, a malformed value) is a harness fault: this scenario
     // FAILs, and the rest still run and report.
@@ -289,7 +321,12 @@ async function main() {
       message = `${id}: FAIL`;
       details.push(`harness error: ${err.message}`);
     }
-    summary.push({ id, outcome, message, platform, failedStep, failedAssertions, details, golden, junit });
+    const flaky = isFlaky(outcome, firstError);
+    if (flaky) message = flakyMessage(message, id);
+    summary.push({
+      id, outcome, message, flaky, retried: Boolean(firstError), firstError,
+      platform, failedStep, failedAssertions, details, golden, junit,
+    });
   }
 
   // The live daemon must have run the requested engine, not just resolved it.
@@ -306,6 +343,12 @@ async function main() {
     console.log(`[e2e] ${message}`);
     for (const d of details) console.log(`[e2e]     ${d}`);
     for (const g of golden) console.log(`[e2e]     ${g}`);
+  }
+  // Flaky is a warning, never a job failure (as in showcase-app/ci/replay.sh).
+  const flaky = summary.filter((s) => s.flaky);
+  if (flaky.length) console.log(`[e2e] FLAKY (passed on retry after an engine timeout): ${flaky.map((s) => s.id).join(', ')}`);
+  if (process.env.GITHUB_ACTIONS === 'true') {
+    for (const s of flaky) console.log(flakyAnnotation(s.id, s.firstError));
   }
   if (engineProblem) console.log(`[e2e] engine check FAILED: ${engineProblem}`);
   const failed = summary.filter((s) => isJobFailure(s.outcome) || s.golden.length > 0);
