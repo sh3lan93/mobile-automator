@@ -101,27 +101,36 @@ function sameSet(a, b) {
 }
 
 // Whether a failed run failed exactly as `entry` says.
-function failedAsListed(entry, failedStep, failedAssertions) {
+function failedAsListed(entry, failedStep, failedAssertions, incomplete) {
   if (Array.isArray(entry.failing_assertions)) {
-    return failedStep === null && entry.failing_assertions.length > 0 && sameSet(failedAssertions, entry.failing_assertions);
+    // An incomplete run stopped at a step that needed an agent, with no step
+    // failed: its assertion verdicts are not the whole run's, so they excuse
+    // nothing.
+    return (
+      !incomplete &&
+      failedStep === null &&
+      entry.failing_assertions.length > 0 &&
+      sameSet(failedAssertions, entry.failing_assertions)
+    );
   }
   return Boolean(entry.failing_step) && failedStep === entry.failing_step;
 }
 
 /**
  * @param {{scenarioId: string, passed: boolean, failedStep?: string|null, failedAssertions?: string[],
- *          knownFailures?: object, engine?: string, platform?: string|null}} run
+ *          incomplete?: boolean, knownFailures?: object, engine?: string, platform?: string|null}} run
  *   `failedStep` is the id of the first step that failed, or null when every
  *   step passed (the run can still have failed on an assertion).
  *   `failedAssertions` the ids of the assertions that did not pass
- *   (failedAssertionIds). `engine` / `platform` are the leg's; each is
+ *   (failedAssertionIds). `incomplete` is true when the run's status was
+ *   `incomplete` (a step needed an agent). `engine` / `platform` are the leg's; each is
  *   required when an entry of the scenario is scoped by it.
  */
-function classify({ scenarioId, passed, failedStep = null, failedAssertions = [], knownFailures = {}, engine, platform }) {
+function classify({ scenarioId, passed, failedStep = null, failedAssertions = [], incomplete = false, knownFailures = {}, engine, platform }) {
   const entry = entryFor(scenarioId, knownFailures, engine, platform);
   if (!entry) return passed ? 'pass' : 'fail';
   if (passed) return 'xpass';
-  return failedAsListed(entry, failedStep, failedAssertions) ? 'xfail' : 'fail';
+  return failedAsListed(entry, failedStep, failedAssertions, incomplete) ? 'xfail' : 'fail';
 }
 
 function isJobFailure(outcome) {

@@ -266,6 +266,10 @@ describe('classify — failing_assertions entries (#415)', () => {
     expect(run({ passed: true, failedAssertions: [] })).toBe('xpass');
   });
 
+  test('an incomplete run (a step needed an agent) is fail even when exactly the listed assertions failed', () => {
+    expect(run({ incomplete: true, failedAssertions: tabs })).toBe('fail');
+  });
+
   test('an empty failing_assertions list excuses nothing, not "failed with nothing failing" (an incomplete run)', () => {
     const empty = { smoke_nav: { issue: 415, reason: 'r', exit: 'e', failing_assertions: [] } };
     expect(classify({ scenarioId: 'smoke_nav', passed: false, failedStep: null, failedAssertions: [], knownFailures: empty })).toBe('fail');

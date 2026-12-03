@@ -218,6 +218,7 @@ async function main() {
     let passed = false;
     let failedStep = null;
     let failedAssertions = [];
+    let incomplete = false;
     let junit = null;
     try {
       fs.mkdirSync(junitDir, { recursive: true });
@@ -244,6 +245,7 @@ async function main() {
       // `incomplete` run is not a pass: CI has no agent.
       passed = data.status === 'passed';
       failedStep = data.failed_step;
+      incomplete = data.status === 'incomplete';
       details = [
         ...data.failures,
         ...data.pending.map((p) => `${p.assertion_id}: needs an agent (not judged)`),
@@ -273,7 +275,7 @@ async function main() {
       // violation) or an unreadable result is a harness-level fault.
       details = [`harness error: ${err.message}`];
     }
-    const outcome = classify({ scenarioId: id, passed, failedStep, failedAssertions, knownFailures, engine, platform });
+    const outcome = classify({ scenarioId: id, passed, failedStep, failedAssertions, incomplete, knownFailures, engine, platform });
     summary.push({ id, outcome, failedStep, failedAssertions, details, golden, junit });
   }
 
