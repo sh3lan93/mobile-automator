@@ -39,6 +39,10 @@
 //      runner's engine timeout is retried once and reported FLAKY), or the
 //      Android leg sets E2E_RETRIES anywhere (workflow, job or step env, or a
 //      script): a retry there would hide an Android flake.
+//   l. no step between the simulator install and the E2E warms the simulator
+//      up with one app launch and terminate, the same three commands as
+//      showcase-replay.yml's warm-up: without it the first scenario's launch
+//      hung in mobile_terminate_app on a fresh runner simulator (#404).
 
 const fs = require('fs');
 const path = require('path');
@@ -186,5 +190,23 @@ describe('sample-app E2E iOS workflow (#404)', () => {
     expect(setters).toEqual([]);
     const scripts = Object.values(android.jobs || {}).flatMap((j) => executedScripts(j.steps || []));
     expect(scripts.filter((sc) => /\bE2E_RETRIES\b/.test(sc))).toEqual([]);
+  });
+
+  test('l. the simulator is warmed up with one launch between the install and the E2E, as showcase does', () => {
+    const WARM = /^\s*xcrun simctl (launch booted|terminate booted) "\$BUNDLE_ID"|^\s*sleep \d+\s*$/;
+    const warmLines = (sc) => sc.split('\n').filter((l) => WARM.test(l)).map((l) => l.trim());
+    const installIndex = steps.findIndex((st) => /xcrun simctl install /.test(String(st.run || '')));
+    const e2eIndex = steps.indexOf(e2eStep);
+    const warm = steps
+      .slice(installIndex + 1, e2eIndex)
+      .map((st) => warmLines(String(st.run || '')))
+      .find((ls) => ls.length > 0);
+    expect(installIndex).toBeGreaterThanOrEqual(0);
+    expect(warm).toBeDefined();
+    const showcaseWarm = loadWorkflow(SHOWCASE_WORKFLOW)
+      .jobs.ios.steps.map((st) => warmLines(String(st.run || '')))
+      .find((ls) => ls.length > 0);
+    expect(showcaseWarm).toHaveLength(3);
+    expect(warm).toEqual(showcaseWarm);
   });
 });

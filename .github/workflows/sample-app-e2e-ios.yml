@@ -89,6 +89,18 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" sample-app/build/ios/iphonesimulator/Runner.app
 
+      # One throwaway launch before the E2E, as showcase-replay.yml does. On a
+      # freshly booted runner simulator the scenario's first launch (terminate,
+      # then launch) otherwise hung in mobile_terminate_app for the full engine
+      # timeout on three runs in a row (#404). Every scenario relaunches the
+      # app, so nothing carries over. Guard rule l pins it.
+      - name: Warm up the simulator with one app launch
+        run: |
+          BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' sample-app/build/ios/iphonesimulator/Runner.app/Info.plist)"
+          xcrun simctl launch booted "$BUNDLE_ID"
+          sleep 30
+          xcrun simctl terminate booted "$BUNDLE_ID" || true
+
       - name: Run E2E scenarios on the iOS simulator
         env:
           E2E_ARTIFACTS_DIR: ${{ runner.temp }}/e2e-artifacts
