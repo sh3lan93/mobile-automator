@@ -17,8 +17,9 @@
 //      (top level or job level), or the job lacks `issues: write`.
 //   c. the token the step hands the script is not the default
 //      GITHUB_TOKEN (`secrets.GITHUB_TOKEN` or `github.token`).
-//   d. no job runs `node scripts/upstream-watch.js` (with `$DRY_RUN`, which
-//      is `--dry-run` only when the dispatch input asks for it).
+//   d. no step runs exactly `node scripts/upstream-watch.js $DRY_RUN`, or its
+//      `DRY_RUN` env is not `--dry-run` exactly when the dispatch input asks
+//      for it: a run line without `$DRY_RUN` would write on a dry run.
 //   e. an `if:` other than `always()` or a `continue-on-error` sits on that
 //      job or any of its steps.
 //   f. the job's check name (matrix-expanded) is in
@@ -31,12 +32,21 @@ const fs = require('fs');
 const path = require('path');
 
 const { REPO_ROOT } = require('./docs-corpus');
-const { loadWorkflow, asList, isAlways, expandJobNames } = require('./workflow-guard');
+const {
+  loadWorkflow,
+  asList,
+  expandJobNames,
+  findStep,
+  findJobEntryWithRun,
+  neutraliserProblems,
+  requiredNames,
+} = require('./workflow-guard');
 const { loadPolicy } = require('../../scripts/apply-ruleset');
 
 const WORKFLOW = '.github/workflows/upstream-watch.yml';
 const REQUIRED_FILE = '.github/required-checks.json';
-const RUN = /^\s*node scripts\/upstream-watch\.js(\s+\$DRY_RUN)?\s*$/;
+// Exact: the step must pass $DRY_RUN, or a dispatch with dry_run: true writes.
+const RUN = 'node scripts/upstream-watch.js $DRY_RUN';
 const DRY_RUN = "${{ inputs.dry_run && '--dry-run' || '' }}";
 const TOKENS = ['${{ secrets.GITHUB_TOKEN }}', '${{ github.token }}'];
 const ALLOWED = { contents: 'read', issues: 'write' };
@@ -80,42 +90,21 @@ function permissionProblems(wf, jobId) {
 
 /** The job and step running the watcher. `null` when none does. */
 function findWatcher(wf) {
-  for (const [id, job] of Object.entries(wf.jobs || {})) {
-    const step = (job.steps || []).find((s) => s && typeof s.run === 'string' && RUN.test(s.run));
-    if (step) return { id, job, step };
+  try {
+    const { id, job } = findJobEntryWithRun(wf.jobs, RUN);
+    return { id, job, step: findStep(job.steps, RUN) };
+  } catch {
+    return null;
   }
-  return null;
 }
 
 function stepProblems(found) {
-  if (!found) return ['no job runs node scripts/upstream-watch.js'];
+  if (!found) return [`no job runs exactly \`${RUN}\``];
   const env = found.step.env || {};
   const problems = [];
   if (!TOKENS.includes(env.GITHUB_TOKEN)) problems.push(`GITHUB_TOKEN is ${JSON.stringify(env.GITHUB_TOKEN)}, want the default token`);
-  if (/\$DRY_RUN/.test(found.step.run) && env.DRY_RUN !== DRY_RUN) {
-    problems.push(`DRY_RUN is ${JSON.stringify(env.DRY_RUN)}, want ${DRY_RUN}`);
-  }
+  if (env.DRY_RUN !== DRY_RUN) problems.push(`DRY_RUN is ${JSON.stringify(env.DRY_RUN)}, want ${DRY_RUN}`);
   return problems;
-}
-
-function neutraliserProblems(found) {
-  if (!found) return ['no watcher job'];
-  const { id, job } = found;
-  const problems = [];
-  if ('if' in job && !isAlways(job.if)) problems.push(`job ${id}: if: ${JSON.stringify(job.if)}`);
-  if ('continue-on-error' in job) problems.push(`job ${id}: continue-on-error`);
-  (job.steps || []).forEach((s, i) => {
-    if ('if' in s && !isAlways(s.if)) problems.push(`step ${s.name || i}: if: ${JSON.stringify(s.if)}`);
-    if ('continue-on-error' in s) problems.push(`step ${s.name || i}: continue-on-error`);
-  });
-  return problems;
-}
-
-function requiredProblems(found, checks) {
-  if (!found) return ['no watcher job'];
-  return expandJobNames(found.job, found.id)
-    .filter((n) => checks.includes(n))
-    .map((n) => `check "${n}" is required`);
 }
 
 // --- the real workflow ------------------------------------------------------
@@ -139,11 +128,12 @@ describe('upstream-watch workflow (#405)', () => {
   });
 
   test('e. nothing neutralises the watcher job', () => {
-    expect(neutraliserProblems(watcher)).toEqual([]);
+    expect(watcher).not.toBeNull();
+    expect(neutraliserProblems(watcher.id, watcher.job)).toEqual([]);
   });
 
   test('f. the watcher is not a required check', () => {
-    expect(requiredProblems(watcher, checks)).toEqual([]);
+    expect(requiredNames(watcher.job, watcher.id, checks)).toEqual([]);
   });
 });
 
@@ -193,7 +183,14 @@ describe('the predicates bite', () => {
     const w = mutate((x) => {
       for (const s of x.jobs[watcher.id].steps) if (s.run) s.run = 'echo skipped';
     });
-    expect(stepProblems(findWatcher(w))).toEqual(['no job runs node scripts/upstream-watch.js']);
+    expect(stepProblems(findWatcher(w))).toEqual([`no job runs exactly \`${RUN}\``]);
+  });
+
+  test('step: the run line drops $DRY_RUN (a dry-run dispatch would write)', () => {
+    const w = mutate((x) => {
+      for (const s of x.jobs[watcher.id].steps) if (s.run === RUN) s.run = 'node scripts/upstream-watch.js';
+    });
+    expect(stepProblems(findWatcher(w)).length).toBeGreaterThan(0);
   });
 
   test.each([
@@ -203,10 +200,10 @@ describe('the predicates bite', () => {
     ['step continue-on-error', (j) => (j.steps[j.steps.length - 1]['continue-on-error'] = true)],
   ])('neutraliser: %s', (_label, fn) => {
     const w = mutate((x) => fn(x.jobs[watcher.id]));
-    expect(neutraliserProblems(findWatcher(w)).length).toBeGreaterThan(0);
+    expect(neutraliserProblems(watcher.id, w.jobs[watcher.id]).length).toBeGreaterThan(0);
   });
 
   test('required: the job name listed as a required check', () => {
-    expect(requiredProblems(watcher, [...checks, ...expandJobNames(watcher.job, watcher.id)]).length).toBeGreaterThan(0);
+    expect(requiredNames(watcher.job, watcher.id, [...checks, ...expandJobNames(watcher.job, watcher.id)]).length).toBeGreaterThan(0);
   });
 });
