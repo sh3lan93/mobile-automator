@@ -1,0 +1,320 @@
+{
+  "$schema_version": "2.1",
+  "scenario_id": "trash_and_restore",
+  "name": "Move a note to trash and restore it",
+  "description": "Creates a note titled \"CS Trash Note\", moves it to trash, opens Trash from the side menu, restores it and checks it is back in Notes. Moves it to trash again at the end.",
+  "platform": "cross-platform",
+  "app_package": "com.streetwriters.notesnook",
+  "mode": "platform-agnostic",
+  "metadata": {
+    "app_version": "3.4.18",
+    "environment": "production"
+  },
+  "tags": [
+    "notesnook",
+    "trash"
+  ],
+  "steps": [
+    {
+      "id": "launch",
+      "action": "launch_app",
+      "description": "Launch Notesnook from a stopped state",
+      "cold": true
+    },
+    {
+      "id": "wait_first_screen",
+      "action": "wait_for_element",
+      "description": "Wait for either the welcome screen (fresh install) or the notes home (already set up)",
+      "target_pattern": "^(Get started|Search in Notes)$",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 30000
+      }
+    },
+    {
+      "id": "start_onboarding",
+      "action": "tap",
+      "description": "On a fresh install, start onboarding; skipped when the app is already set up",
+      "target": "Get started",
+      "condition": {
+        "type": "element_visible",
+        "element_description": "Get started"
+      },
+      "sub_steps": [
+        {
+          "id": "wait_use_offline",
+          "action": "wait_for_element",
+          "description": "Wait for the account screen",
+          "target": "Use offline",
+          "wait_config": {
+            "type": "element_visible",
+            "timeout_ms": 15000
+          }
+        },
+        {
+          "id": "tap_use_offline",
+          "action": "tap",
+          "description": "Choose to use the app without an account",
+          "target": "Use offline"
+        },
+        {
+          "id": "wait_offline_warning",
+          "action": "wait_for_element",
+          "description": "Wait for the offline-mode warning dialog",
+          "target": "I understand",
+          "wait_config": {
+            "type": "element_visible",
+            "timeout_ms": 15000
+          }
+        },
+        {
+          "id": "accept_offline",
+          "action": "tap",
+          "description": "Accept the offline-mode warning",
+          "target": "I understand"
+        }
+      ]
+    },
+    {
+      "id": "wait_home",
+      "action": "wait_for_element",
+      "description": "Wait for the notes home",
+      "target": "Search in Notes",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 20000
+      }
+    },
+    {
+      "id": "setup_open_editor",
+      "action": "tap",
+      "description": "Start a new note: the empty-state button on an empty list, the floating add button otherwise",
+      "target_pattern": "^(Create a new note|󰐕)$"
+    },
+    {
+      "id": "setup_wait_editor",
+      "action": "wait_for_element",
+      "description": "Wait for the editor with its body placeholder",
+      "target": "Start writing your note",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 15000
+      }
+    },
+    {
+      "id": "setup_type_body",
+      "action": "type",
+      "description": "Type the body; the body has focus when the editor opens",
+      "value": "Note to restore"
+    },
+    {
+      "id": "setup_focus_title",
+      "action": "tap",
+      "description": "Focus the title, which now shows the generated default title",
+      "target_pattern": "^Note \\d{2}-\\d{2}-\\d{4}"
+    },
+    {
+      "id": "setup_clear_title",
+      "action": "clear_text",
+      "description": "Empty the generated title"
+    },
+    {
+      "id": "setup_type_title",
+      "action": "type",
+      "description": "Type the note title",
+      "value": "CS Trash Note"
+    },
+    {
+      "id": "setup_hide_keyboard",
+      "action": "dismiss_keyboard",
+      "description": "Close the keyboard"
+    },
+    {
+      "id": "setup_leave_editor",
+      "action": "press_back",
+      "description": "Leave the editor; the note is saved"
+    },
+    {
+      "id": "setup_wait_listed",
+      "action": "wait_for_element",
+      "description": "Wait for the note row in the list (its label joins title and body; the off-screen editor carries the title alone)",
+      "target": "CS Trash Note, Note to restore",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 15000
+      }
+    },
+    {
+      "id": "trash_open_menu",
+      "action": "tap",
+      "description": "Open the actions sheet of the top note in the list",
+      "target": "󰇘"
+    },
+    {
+      "id": "trash_wait_menu",
+      "action": "wait_for_element",
+      "description": "Wait for the actions sheet",
+      "target": "Move to trash",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 15000
+      }
+    },
+    {
+      "id": "trash_trash",
+      "action": "tap",
+      "description": "Move the note to trash (the icon above the label is the button)",
+      "target": "󰧧"
+    },
+    {
+      "id": "trash_wait_trashed",
+      "action": "wait_for_element",
+      "description": "Wait for the confirmation",
+      "target": "Note moved to trash",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 15000
+      }
+    },
+    {
+      "id": "trash_wait_snackbar_gone",
+      "action": "wait_for_element_gone",
+      "description": "Wait for the confirmation bar to go; it covers the side menu bottom bar while it shows",
+      "target": "Note moved to trash",
+      "wait_config": {
+        "type": "element_gone",
+        "timeout_ms": 15000
+      }
+    },
+    {
+      "id": "open_menu",
+      "action": "tap",
+      "description": "Open the side menu",
+      "target": "󰍜"
+    },
+    {
+      "id": "home_section",
+      "action": "tap",
+      "description": "Show the side menu home section (first icon in its bottom bar)",
+      "target": "󰚡"
+    },
+    {
+      "id": "home_section_wait",
+      "action": "wait_for_element",
+      "description": "Wait for the home section (Favorites) before using the bottom bar",
+      "target_pattern": "^Favorites$",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 15000
+      }
+    },
+    {
+      "id": "open_trash",
+      "action": "tap",
+      "description": "Open Trash",
+      "target_pattern": "^Trash$"
+    },
+    {
+      "id": "wait_trash",
+      "action": "wait_for_element",
+      "description": "Wait for the trash list",
+      "target": "Search in Trash",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 15000
+      }
+    },
+    {
+      "id": "open_trashed_actions",
+      "action": "tap",
+      "description": "Open the actions sheet of the most recently deleted item",
+      "target": "󰇘"
+    },
+    {
+      "id": "tap_restore",
+      "action": "tap",
+      "description": "Restore it",
+      "target": "Restore"
+    },
+    {
+      "id": "wait_restored",
+      "action": "wait_for_element",
+      "description": "Wait for the confirmation",
+      "target": "Note restored from trash",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 15000
+      }
+    },
+    {
+      "id": "open_menu_again",
+      "action": "tap",
+      "description": "Open the side menu",
+      "target": "󰍜"
+    },
+    {
+      "id": "open_notes",
+      "action": "tap",
+      "description": "Open Notes",
+      "target_pattern": "^Notes$"
+    },
+    {
+      "id": "wait_back_in_notes",
+      "action": "wait_for_element",
+      "description": "Wait for the restored note in Notes",
+      "target": "CS Trash Note, Note to restore",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 15000
+      }
+    },
+    {
+      "id": "cleanup_open_menu",
+      "action": "tap",
+      "description": "Open the actions sheet of the top note in the list",
+      "target": "󰇘"
+    },
+    {
+      "id": "cleanup_wait_menu",
+      "action": "wait_for_element",
+      "description": "Wait for the actions sheet",
+      "target": "Move to trash",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 15000
+      }
+    },
+    {
+      "id": "cleanup_trash",
+      "action": "tap",
+      "description": "Move the note to trash (the icon above the label is the button)",
+      "target": "󰧧"
+    },
+    {
+      "id": "cleanup_wait_trashed",
+      "action": "wait_for_element",
+      "description": "Wait for the confirmation",
+      "target": "Note moved to trash",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 15000
+      }
+    }
+  ],
+  "assertions": [
+    {
+      "id": "restored_toast",
+      "after_step": "wait_restored",
+      "type": "element_exists",
+      "description": "The app confirms the restore",
+      "element_description": "Note restored from trash"
+    },
+    {
+      "id": "note_back",
+      "after_step": "wait_back_in_notes",
+      "type": "element_exists",
+      "description": "The note row is back in Notes",
+      "element_description": "CS Trash Note, Note to restore"
+    }
+  ]
+}
