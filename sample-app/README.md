@@ -47,7 +47,7 @@ Scenarios:
 - `failing_step`: the first step that fails; or
 - `failing_assertions`: the assertions that fail while every step passes. The run is excused only when exactly these assertions fail: one more, one fewer or a failed step is a FAIL.
 
-An entry may also carry `engines`, a non-empty list of `engine` config values (`mobilecli`, `legacy`), and `platforms`, a non-empty list of `android` and `ios`. It then applies only on those engines and platforms; anywhere else the scenario is treated as unlisted — it must pass, and a failure is a plain FAIL. An entry without `engines` applies on every engine, and one without `platforms` on every platform. At most one entry of a scenario may apply to a given engine and platform. The harness learns the platform from `E2E_PLATFORM` (`android` or `ios`), which is required while any entry has `platforms`, and checks it against the platform each run records.
+An entry may also carry `engines`, a non-empty list of `engine` config values (`mobilecli`, `legacy`), and `platforms`, a non-empty list of `android` and `ios`. It then applies only on those engines and platforms; anywhere else the scenario is treated as unlisted — it must pass, and a failure is a plain FAIL. An entry without `engines` applies on every engine, and one without `platforms` on every platform. At most one entry of a scenario may apply to a given engine and platform. The platform is the one each run reports (`mauto run`'s `data.executor.platform`); a run that reports none fails when an entry of its scenario has `platforms`.
 
 | Outcome | When | Job |
 |---|---|---|
@@ -70,22 +70,22 @@ Build and install the app on an emulator first (`flutter build apk --debug`, the
 npm ci
 npm pack
 npm install ./mobile-automator-*.tgz --prefix /tmp/mauto-prefix --no-save --ignore-scripts
-E2E_PLATFORM=android MAUTO_BIN=/tmp/mauto-prefix/node_modules/.bin/mauto node sample-app/scripts/run-e2e.mjs
+MAUTO_BIN=/tmp/mauto-prefix/node_modules/.bin/mauto node sample-app/scripts/run-e2e.mjs
 ```
 
 or test whatever `mauto` is on your `PATH` (for example an `npm link`ed checkout):
 
 ```bash
-E2E_PLATFORM=android MAUTO_BIN=$(command -v mauto) node sample-app/scripts/run-e2e.mjs
+MAUTO_BIN=$(command -v mauto) node sample-app/scripts/run-e2e.mjs
 ```
 
-`E2E_PLATFORM` names the platform the device runs (`android` or `ios`); it selects which known failures apply, and the harness fails if a run reports another platform. Optional environment: `E2E_SCENARIOS=smoke_nav` runs a subset; `E2E_ENGINE=legacy` runs on the legacy engine (default `mobilecli`; any other value is rejected); `E2E_ARTIFACTS_DIR=<dir>` receives the screenshots, results, session log, the per-scenario JUnit reports under `junit/` and a `summary.json` naming the engine and platform at the end, pass or fail.
+Optional environment: `E2E_SCENARIOS=smoke_nav` runs a subset; `E2E_ENGINE=legacy` runs on the legacy engine (default `mobilecli`; any other value is rejected); `E2E_ARTIFACTS_DIR=<dir>` receives the screenshots, results, session log, the per-scenario JUnit reports under `junit/` and a `summary.json` naming the engine and the platform each run reported at the end, pass or fail.
 
 The harness applies `E2E_ENGINE` through the workspace config, exactly as a user would, and removes any exported `MOBILEMCP_LEGACY_ROBOT` from the environment of every `mauto` it runs, so the config key is what is tested. To run on the legacy engine after the default one has used the device, first release the default engine's device server, which outlives every session and holds the device's UiAutomation connection (each harness run gets a fresh scratch project, so there is no old session to end):
 
 ```bash
 adb shell pkill -f com.mobilenext.mobilecli.DeviceServer
-E2E_ENGINE=legacy E2E_PLATFORM=android MAUTO_BIN=$(command -v mauto) node sample-app/scripts/run-e2e.mjs
+E2E_ENGINE=legacy MAUTO_BIN=$(command -v mauto) node sample-app/scripts/run-e2e.mjs
 ```
 
 ### iOS
@@ -103,9 +103,9 @@ xcrun simctl install booted build/ios/iphonesimulator/Runner.app
 Then, from the repo root, run the harness as for Android (the packed tarball works the same way):
 
 ```bash
-E2E_PLATFORM=ios MAUTO_BIN=$(command -v mauto) node sample-app/scripts/run-e2e.mjs
+MAUTO_BIN=$(command -v mauto) node sample-app/scripts/run-e2e.mjs
 ```
 
-Leave `E2E_ENGINE` unset or set it to `mobilecli`. With `E2E_PLATFORM=ios` the iOS entries apply ([#415](https://github.com/sh3lan93/mobile-automator/issues/415)): both scenarios are XFAILs when exactly their listed assertions fail, and the Android-only #251 entry does not apply, so a failure at `tap_search` is a plain FAIL.
+Leave `E2E_ENGINE` unset or set it to `mobilecli`. On the simulator the runs report `ios`, so the iOS entries apply ([#415](https://github.com/sh3lan93/mobile-automator/issues/415)): both scenarios are XFAILs when exactly their listed assertions fail, and the Android-only #251 entry does not apply, so a failure at `tap_search` is a plain FAIL.
 
 The harness logic lives in `scripts/lib/` (CommonJS, unit-tested under `tests/unit/e2e-harness/`); `scripts/` has no `package.json` and no dependencies of its own.

@@ -93,7 +93,6 @@ jobs:
         env:
           E2E_ARTIFACTS_DIR: ${{ runner.temp }}/e2e-artifacts
           E2E_ENGINE: mobilecli
-          E2E_PLATFORM: ios
           MOBILEMCP_DISABLE_TELEMETRY: '1'
           MAUTO_TELEMETRY: '0'
           # A hosted macOS runner can be slow to answer: wait up to 3x longer (#387).

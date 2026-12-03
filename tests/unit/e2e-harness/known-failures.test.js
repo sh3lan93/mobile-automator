@@ -1,6 +1,6 @@
 'use strict';
 
-const { classify, entryFor, isJobFailure, outcomeMessage, hasPlatformScope, failedAssertionIds } = require('../../../sample-app/scripts/lib/known-failures');
+const { PLATFORMS, classify, entryFor, isJobFailure, outcomeMessage, reportedPlatform, failedAssertionIds } = require('../../../sample-app/scripts/lib/known-failures');
 
 const knownFailures = {
   golden_search_empty: [
@@ -347,16 +347,32 @@ describe('entryFor — one shape: a non-empty array of entry objects', () => {
   });
 });
 
-describe('hasPlatformScope', () => {
-  test('is true when any entry of any scenario names platforms', () => {
-    expect(hasPlatformScope({ a: [{ issue: 1 }], b: [{ issue: 2 }, { issue: 3, platforms: ['ios'] }] })).toBe(true);
-    expect(hasPlatformScope({ a: [{ issue: 1, platforms: ['android'] }] })).toBe(true);
+describe('reportedPlatform — the platform the run itself reports (#415)', () => {
+  test('is the run envelope executor\'s platform', () => {
+    expect(reportedPlatform({ platform: 'ios' })).toBe('ios');
+    expect(reportedPlatform({ platform: 'android' })).toBe('android');
   });
 
-  test('is false when none does, or there is no file', () => {
-    expect(hasPlatformScope(knownFailures)).toBe(false);
-    expect(hasPlatformScope({})).toBe(false);
-    expect(hasPlatformScope(undefined)).toBe(false);
+  test('is null when the bridge could not report one, or there is no executor', () => {
+    expect(reportedPlatform({ platform: null })).toBeNull();
+    expect(reportedPlatform({})).toBeNull();
+    expect(reportedPlatform(undefined)).toBeNull();
+    expect(reportedPlatform({ platform: '' })).toBeNull();
+  });
+
+  test('a run with no reported platform hits a platform-scoped entry as a harness fault, never a silent pass', () => {
+    const scoped = { smoke_nav: [{ issue: 415, reason: 'r', exit: 'e', failing_assertions: ['a'], platforms: ['ios'] }] };
+    const platform = reportedPlatform({ platform: null });
+    expect(() => classify({ scenarioId: 'smoke_nav', passed: true, knownFailures: scoped, engine: 'mobilecli', platform })).toThrow(
+      /no current platform/
+    );
+  });
+});
+
+describe('PLATFORMS', () => {
+  test('is the platforms an entry may be scoped to', () => {
+    expect(PLATFORMS).toEqual(['android', 'ios']);
+    expect(Object.isFrozen(PLATFORMS)).toBe(true);
   });
 });
 

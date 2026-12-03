@@ -24,14 +24,16 @@
 //
 // `engines` and `platforms` are optional scopes: absent, the entry applies on
 // every engine / platform; present, only on the ones it names (engines from
-// the config schema's `engine` enum, platforms from lib/platform.js, both
-// guarded by tests/lint/e2e-agnostic.test.js). Outside its scope the entry
+// the config schema's `engine` enum, platforms from PLATFORMS below, both
+// guarded by tests/lint/e2e-agnostic.test.js). The platform is the one the
+// run itself reports (reportedPlatform), never a label the leg sets. Outside its scope the entry
 // does not exist — the scenario must pass, and a failure there is a plain
 // FAIL. #251 is the case: the default mobilecli robot drops TextField labels
 // on Android, the legacy robot does not and the iOS simulator does not either,
 // so golden_search_empty is excused at tap_search on Android mobilecli only;
 // on iOS it fails later, on an assertion (#415). A scoped entry with no
-// current engine / platform given is a thrown harness fault. For one engine
+// current engine / platform given (a run whose platform the bridge could not
+// report) is a thrown harness fault. For one engine
 // and platform at most ONE entry of a scenario may apply; more is a thrown
 // harness fault too (the guard rules it out statically).
 //
@@ -56,6 +58,16 @@
 // again behind the excuse.
 
 const FILE = 'sample-app/scenarios/golden/known-failures.json';
+
+// The platforms an entry may be scoped to.
+const PLATFORMS = Object.freeze(['android', 'ios']);
+
+// The platform a run drove, as `mauto run` reports it in its envelope's
+// `data.executor` (src/run/handle.js), or null when the bridge could not
+// report one.
+function reportedPlatform(executor) {
+  return executor && typeof executor.platform === 'string' && executor.platform ? executor.platform : null;
+}
 
 // The entries listed for a scenario: [] when it is unlisted, else its value,
 // which must be a non-empty array of entry objects.
@@ -148,13 +160,6 @@ function isJobFailure(outcome) {
   return outcome === 'fail' || outcome === 'xpass';
 }
 
-// Whether any entry in the file is scoped to platforms, which makes the
-// current platform (E2E_PLATFORM) required.
-function hasPlatformScope(knownFailures) {
-  if (!knownFailures || typeof knownFailures !== 'object') return false;
-  return Object.values(knownFailures).some((value) => Array.isArray(value) && value.some((e) => e && Array.isArray(e.platforms)));
-}
-
 // The ids of the recorded assertions that did not pass, each once, in record
 // order. Fail closed, as the run summary counts them: anything but the
 // install's own `passed` verdict (src/result/outcome.js, passed in) counts.
@@ -230,4 +235,4 @@ function outcomeMessage({ scenarioId, outcome, knownFailures = {}, failedStep = 
   }
 }
 
-module.exports = { classify, entryFor, isJobFailure, outcomeMessage, hasPlatformScope, failedAssertionIds };
+module.exports = { PLATFORMS, classify, entryFor, isJobFailure, outcomeMessage, reportedPlatform, failedAssertionIds };

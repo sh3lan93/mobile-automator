@@ -27,11 +27,7 @@
 //      installs mauto globally: the legs test the shipped tarball, not npm
 //      latest or the checkout.
 //   g. the E2E step's env does not set `E2E_ENGINE: mobilecli` (the legacy
-//      engine covers Android and real iOS devices, not simulators), or, in
-//      this leg or the Android leg, the E2E step's env does not set
-//      `E2E_PLATFORM` to the leg's platform (`ios` / `android`): it selects
-//      which known failures apply (#415), so a leg without it, or with the
-//      other one, would excuse the wrong failures.
+//      engine covers Android and real iOS devices, not simulators).
 //   h. the artifact upload step loses `if: always()`.
 //   i. the simulator install step does not install the `Runner.app` the
 //      build step produces.
@@ -132,17 +128,6 @@ describe('sample-app E2E iOS workflow (#404)', () => {
 
   test('g. the E2E step selects the mobilecli engine', () => {
     expect((e2eStep.env || {}).E2E_ENGINE).toBe('mobilecli');
-  });
-
-  test.each([
-    [WORKFLOW, 'ios'],
-    [ANDROID_WORKFLOW, 'android'],
-  ])('g. %s names its platform in the E2E step env: E2E_PLATFORM=%s', (file, platform) => {
-    // As in f: the Android leg's E2E is the emulator action's `with.script`.
-    const runsE2e = (step) => executedScripts([step]).some((sc) => sc.includes(E2E_RUN));
-    const legSteps = Object.values(loadWorkflow(file).jobs || {}).flatMap((j) => j.steps || []).filter(runsE2e);
-    expect(legSteps).toHaveLength(1);
-    expect((legSteps[0].env || {}).E2E_PLATFORM).toBe(platform);
   });
 
   test('h. the artifact upload runs with if: always()', () => {

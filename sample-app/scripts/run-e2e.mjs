@@ -9,10 +9,9 @@
 //                 (#251). Applied with `mauto config set engine` in the scratch
 //                 workspace — never MOBILEMCP_LEGACY_ROBOT, which the harness
 //                 scrubs — and it selects which known failures apply.
-// E2E_PLATFORM    `android` or `ios`, the platform this leg drives (#415);
-//                 required while known-failures.json scopes an entry to
-//                 platforms. Checked against the platform each run records,
-//                 and it selects which known failures apply.
+//                 The platform that selects them is the one each run reports
+//                 in its envelope (`data.executor.platform`, #415), never a
+//                 label the leg sets.
 // E2E_ARTIFACTS_DIR  optional. Screenshots, results and the session log are
 //                 copied here at the end, pass or fail; each scenario's JUnit
 //                 report is written to <E2E_ARTIFACTS_DIR>/junit.
@@ -35,9 +34,8 @@ import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
 const { createMauto } = require('./lib/mauto.js');
 const { goldenProblems } = require('./lib/golden.js');
-const { classify, isJobFailure, outcomeMessage, hasPlatformScope, failedAssertionIds } = require('./lib/known-failures.js');
+const { classify, isJobFailure, outcomeMessage, reportedPlatform, failedAssertionIds } = require('./lib/known-failures.js');
 const { e2eEngine, assertSessionEngine } = require('./lib/engine.js');
-const { e2ePlatform, assertRunPlatform } = require('./lib/platform.js');
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SCENARIOS_DIR = path.join(HERE, '..', 'scenarios');
@@ -107,7 +105,7 @@ if (process.env.MOBILEMCP_LEGACY_ROBOT !== undefined) {
 }
 log(`engine: ${engine}`);
 
-// --- Known failures, and the platform that selects among them ---------------
+// --- Known failures ----------------------------------------------------------
 
 let knownFailures = {};
 try {
@@ -115,13 +113,6 @@ try {
 } catch (err) {
   die(`${KNOWN_FAILURES} is not readable JSON (${err.message}).`);
 }
-let platform;
-try {
-  platform = e2ePlatform(process.env, { required: hasPlatformScope(knownFailures) });
-} catch (err) {
-  die(err.message);
-}
-log(`platform: ${platform || '(not set)'}`);
 
 // --- Scratch project ---------------------------------------------------------
 
@@ -152,16 +143,21 @@ function copyArtifacts() {
   log(`artifacts copied to ${dest}`);
 }
 
-// summary.json in the artifacts names the engine and platform, so a downloaded artifact
-// says which matrix leg produced it.
+// The distinct platforms the runs reported.
+function reportedPlatforms(summary) {
+  return [...new Set(summary.map((s) => s.platform).filter(Boolean))];
+}
+
+// summary.json in the artifacts names the engine and the platform(s) the runs
+// reported, so a downloaded artifact says which matrix leg produced it.
 function writeSummary(summary) {
   const dest = process.env.E2E_ARTIFACTS_DIR;
   if (!dest) return;
   fs.mkdirSync(dest, { recursive: true });
-  const scenarios = summary.map(({ id, outcome, failedStep, failedAssertions, details, golden, junit }) => ({
-    id, outcome, failedStep, failedAssertions, details, golden, junit,
+  const scenarios = summary.map(({ id, outcome, platform, failedStep, failedAssertions, details, golden, junit }) => ({
+    id, outcome, platform, failedStep, failedAssertions, details, golden, junit,
   }));
-  fs.writeFileSync(path.join(dest, 'summary.json'), `${JSON.stringify({ engine, platform, scenarios }, null, 2)}\n`);
+  fs.writeFileSync(path.join(dest, 'summary.json'), `${JSON.stringify({ engine, platforms: reportedPlatforms(summary), scenarios }, null, 2)}\n`);
 }
 
 // Run ids are second-resolution; two scenarios started within one second
@@ -208,7 +204,10 @@ async function main() {
   for (const id of requested) {
     const scenario = scenarios.get(id);
     if (!scenario) {
-      summary.push({ id, outcome: 'fail', failedStep: null, failedAssertions: [], details: [`no scenario with id "${id}" in ${SCENARIOS_DIR}`], golden: [], junit: null });
+      summary.push({
+        id, outcome: 'fail', message: `${id}: FAIL`, platform: null, failedStep: null, failedAssertions: [],
+        details: [`no scenario with id "${id}" in ${SCENARIOS_DIR}`], golden: [], junit: null,
+      });
       continue;
     }
     const runId = nextRunId();
@@ -220,6 +219,7 @@ async function main() {
     let failedAssertions = [];
     let incomplete = false;
     let junit = null;
+    let platform = null;
     try {
       fs.mkdirSync(junitDir, { recursive: true });
       const junitPath = path.join(junitDir, `${runId}.xml`);
@@ -237,9 +237,10 @@ async function main() {
       }
       junit = data.junit_path;
       log(`junit: ${junit}`);
-      // Before anything is classified: a mislabelled leg must not apply the
-      // other platform's known failures.
-      assertRunPlatform(data.executor, platform);
+      // The platform that selects the known failures is the one this run
+      // reports; null (the bridge could not tell) makes a platform-scoped
+      // entry a harness fault below, never a guess.
+      platform = reportedPlatform(data.executor);
       // Classified off the envelope's frozen run data (src/run/summary.js) —
       // the contract a CI job reads — so this job proves it on a device. An
       // `incomplete` run is not a pass: CI has no agent.
@@ -275,8 +276,20 @@ async function main() {
       // violation) or an unreadable result is a harness-level fault.
       details = [`harness error: ${err.message}`];
     }
-    const outcome = classify({ scenarioId: id, passed, failedStep, failedAssertions, incomplete, knownFailures, engine, platform });
-    summary.push({ id, outcome, failedStep, failedAssertions, details, golden, junit });
+    // A known-failures fault (a scoped entry with no reported platform, two
+    // entries applying, a malformed value) is a harness fault: this scenario
+    // FAILs, and the rest still run and report.
+    let outcome;
+    let message;
+    try {
+      outcome = classify({ scenarioId: id, passed, failedStep, failedAssertions, incomplete, knownFailures, engine, platform });
+      message = outcomeMessage({ scenarioId: id, outcome, knownFailures, failedStep, failedAssertions, engine, platform });
+    } catch (err) {
+      outcome = 'fail';
+      message = `${id}: FAIL`;
+      details.push(`harness error: ${err.message}`);
+    }
+    summary.push({ id, outcome, message, platform, failedStep, failedAssertions, details, golden, junit });
   }
 
   // The live daemon must have run the requested engine, not just resolved it.
@@ -287,10 +300,10 @@ async function main() {
     engineProblem = err.message;
   }
 
-  console.log(`\n[e2e] ===== summary (engine: ${engine}, platform: ${platform || 'not set'}) =====`);
+  console.log(`\n[e2e] ===== summary (engine: ${engine}, platform: ${reportedPlatforms(summary).join(', ') || 'none reported'}) =====`);
   writeSummary(summary);
-  for (const { id, outcome, failedStep, failedAssertions, details, golden } of summary) {
-    console.log(`[e2e] ${outcomeMessage({ scenarioId: id, outcome, knownFailures, failedStep, failedAssertions, engine, platform })}`);
+  for (const { message, details, golden } of summary) {
+    console.log(`[e2e] ${message}`);
     for (const d of details) console.log(`[e2e]     ${d}`);
     for (const g of golden) console.log(`[e2e]     ${g}`);
   }

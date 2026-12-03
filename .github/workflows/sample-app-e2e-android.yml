@@ -79,7 +79,6 @@ jobs:
         env:
           E2E_ARTIFACTS_DIR: ${{ runner.temp }}/e2e-artifacts
           E2E_ENGINE: ${{ matrix.engine }}
-          E2E_PLATFORM: android
           MOBILEMCP_DISABLE_TELEMETRY: '1'
         with:
           # API 36 is the floor: the legacy engine's uiautomator dump carries the

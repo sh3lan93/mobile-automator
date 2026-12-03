@@ -41,8 +41,7 @@ const SCENARIOS = path.join(REPO_ROOT, 'sample-app', 'scenarios');
 const APP_LIB = path.join(REPO_ROOT, 'sample-app', 'lib');
 const KNOWN_FAILURES = path.join(SCENARIOS, 'golden', 'known-failures.json');
 const configSchema = require('../../src/schemas/config_schema.json');
-const { PLATFORMS } = require('../../sample-app/scripts/lib/platform');
-const { entryFor } = require('../../sample-app/scripts/lib/known-failures');
+const { PLATFORMS, entryFor } = require('../../sample-app/scripts/lib/known-failures');
 
 function walk(dir, keep) {
   if (!fs.existsSync(dir)) return [];
@@ -280,7 +279,7 @@ describe('E2E known failures — each pinned to an issue, a reason and an exact 
   });
 
   // `platforms` scopes an entry the same way (#415), to the harness's own
-  // platform list (lib/platform.js, which validates E2E_PLATFORM).
+  // platform list (PLATFORMS in lib/known-failures.js).
   test.each(cases)('%s: platforms, if present, is a non-empty array of E2E platforms', (_label, _id, entry) => {
     if (!has(entry, 'platforms')) return;
     expect(Array.isArray(entry.platforms)).toBe(true);
