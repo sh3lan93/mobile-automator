@@ -35,6 +35,10 @@
 //      differs from showcase-replay.yml's iOS job. That workflow is written to
 //      be copied whole into other repos, so it cannot call a shared script;
 //      the two copies are pinned equal here instead.
+//   k. the E2E step's env does not set `E2E_RETRIES: '1'` (a hosted macOS
+//      runner's engine timeout is retried once and reported FLAKY), or the
+//      Android leg sets E2E_RETRIES anywhere (workflow, job or step env, or a
+//      script): a retry there would hide an Android flake.
 
 const fs = require('fs');
 const path = require('path');
@@ -168,5 +172,19 @@ describe('sample-app E2E iOS workflow (#404)', () => {
     };
     const showcase = loadWorkflow(SHOWCASE_WORKFLOW).jobs.ios.steps;
     expect(selection(steps)).toEqual(selection(showcase));
+  });
+
+  test("k. the iOS E2E step retries an engine timeout once; the Android leg never retries", () => {
+    expect((e2eStep.env || {}).E2E_RETRIES).toBe('1');
+    const android = loadWorkflow(ANDROID_WORKFLOW);
+    const envs = [android.env];
+    for (const j of Object.values(android.jobs || {})) {
+      envs.push(j.env);
+      for (const st of j.steps || []) envs.push(st.env, st.with);
+    }
+    const setters = envs.filter((e) => e && typeof e === 'object' && 'E2E_RETRIES' in e);
+    expect(setters).toEqual([]);
+    const scripts = Object.values(android.jobs || {}).flatMap((j) => executedScripts(j.steps || []));
+    expect(scripts.filter((sc) => /\bE2E_RETRIES\b/.test(sc))).toEqual([]);
   });
 });

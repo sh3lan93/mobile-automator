@@ -97,6 +97,10 @@ jobs:
           MAUTO_TELEMETRY: '0'
           # A hosted macOS runner can be slow to answer: wait up to 3x longer (#387).
           MAUTO_TIMEOUT_SCALE: '3'
+          # An engine timeout that still happens is retried once, after
+          # `mauto session end`; a pass on the retry is reported FLAKY, not
+          # hidden. Android legs never retry (guard rule k).
+          E2E_RETRIES: '1'
         run: node sample-app/scripts/run-e2e.mjs
 
       - name: Upload E2E artifacts
