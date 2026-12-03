@@ -32,27 +32,20 @@ const SEMVER = /(?<![\w.])v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z]+(?:\.[0-9A-Za-z]+)*)?)
 
 // Text that, ending right before the version (markdown emphasis, code ticks and
 // an opening parenthesis stripped), makes the version a historical reference.
+// Only markers a real historical sentence uses; each one is a hole in the
+// equality rule ("as of X" is a status claim, so it is deliberately absent).
+// Widen it only with a test case in the `clean` table below.
 const HISTORICAL_BEFORE = [
   'since',
   'before',
-  'after',
   'older than',
-  'newer than',
-  'or earlier',
   'new in',
-  'added in',
-  'fixed in',
-  'introduced in',
-  'removed in',
-  'until',
-  'from',
   'first published release',
   'reproduced',
-  'as of',
 ];
 
 // Text that, starting right after the version, makes it a historical bound.
-const HISTORICAL_AFTER = ['or later', 'or earlier', 'and later', '+'];
+const HISTORICAL_AFTER = ['or later'];
 
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const BEFORE_RE = new RegExp(`(?:^|\\W)(?:${HISTORICAL_BEFORE.map(escape).join('|')})$`, 'i');
@@ -90,6 +83,7 @@ describe('versionClaims', () => {
     ['Version: see `package.json` (0.24.0 at last edit)', '0.24.0'],
     ['(latest **0.36.1**)', '0.43.5'],
     ['current version v0.24.0', '0.43.5'],
+    ['Status as of v0.43.5: published.', '0.43.5'],
   ];
   it.each(flagged)('flags %j @%s', (line, version) => {
     expect(versionClaims(line, version)).not.toEqual([]);
