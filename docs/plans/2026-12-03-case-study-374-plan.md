@@ -20,7 +20,7 @@ case-study/notesnook/
   app.env                   APK_URL, APK_SHA256, APP_PACKAGE (one source for CI + README)
   scenarios/*.json          8–12 scenarios, schema 2.1, platform-agnostic, cross-platform
   ci/fetch-apk.sh           download + sha256 verify (fails closed on mismatch)
-  ci/aggregate.mjs          many replay out-dirs → per-scenario pass/flake/time tables (md + json)
+  ci/aggregate.js          many replay out-dirs → per-scenario pass/flake/time tables (md + json)
   authoring-log.md          every manual correction to generated scenarios, with cause
   results/<run-id>/         committed summary.json + summary.md from the recorded dispatch
 .github/workflows/case-study-notesnook.yml
@@ -36,7 +36,7 @@ Reuse, no second copy: the workflow calls `showcase-app/ci/replay.sh` and `showc
 
 - Trigger: `workflow_dispatch` (input `runs`, default 5); top-level `MAUTO_VERSION` pinned to the exact npm version measured (the first release carrying #419), so the write-up names what was measured and a reader can rerun it.
 - `replay` job, matrix `engine: [mobilecli, legacy]` × `run: [1..5]` = 10 parallel ubuntu jobs, `fail-fast: false`: fetch APK → `npm i -g mobile-automator@$MAUTO_VERSION` → `mauto setup --mode agnostic` → `mauto config set engine $engine` → emulator (API 36, `pixel_6`, animations off) → `adb install` → `replay.sh` over the scenario glob, suite wall-clock timed in the step → upload artifact `if: always()`. A failed scenario does not fail the job (the run is a measurement, the aggregate decides).
-- `aggregate` job (`needs: replay`, `if: always()`): downloads every artifact, runs `ci/aggregate.mjs`: per scenario × engine pass count / 5, flaky = mixed outcomes across runs, median and p90 seconds from each JUnit `time`, per-suite wall-clock; writes the step summary and a `case-study-results` artifact.
+- `aggregate` job (`needs: replay`, `if: always()`): downloads every artifact, runs `ci/aggregate.js`: per scenario × engine pass count / 5, flaky = mixed outcomes across runs, median and p90 seconds from each JUnit `time`, per-suite wall-clock; writes the step summary and a `case-study-results` artifact.
 
 ## Guards (each seen red before green)
 
