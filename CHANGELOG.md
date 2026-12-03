@@ -16,8 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ([#419](https://github.com/sh3lan93/mobile-automator/issues/419)). The
   engine contract test passes unchanged: every primitive `mauto` calls is still
   registered and accepts the same arguments. What changes on a device:
-  - On Android, `elements` no longer lists System UI elements
-    (mobilecli#556).
+  - On Android, `elements` leaves out some System UI elements (mobilecli#556).
+    The navigation bar's buttons (`Back`, `Home`, `Recents`) are still listed
+    on an emulator with three-button navigation.
   - Flutter element lists leave out offstage subtrees (mobilecli#580). In one
     check on an API 36 emulator, the default engine's list for the sample
     app's More tab no longer included the hidden Home tab's content; this is
