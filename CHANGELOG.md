@@ -18,13 +18,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   registered and accepts the same arguments. What changes on a device:
   - On Android, `elements` no longer lists System UI elements
     (mobilecli#556).
-  - Flutter element lists leave out offstage subtrees (mobilecli#580). On the
-    default engine, a hidden `IndexedStack` tab no longer leaks into
-    `elements` (measured on an API 36 emulator). The other half of
-    [#251](https://github.com/sh3lan93/mobile-automator/issues/251), Flutter
-    TextField labels, is still missing on the default engine until a released
-    mobilecli includes the mobilecli#534 fix, so `engine: legacy` and the
-    `golden_search_empty` known failure stay.
+  - Flutter element lists leave out offstage subtrees (mobilecli#580). In one
+    check on an API 36 emulator, the default engine's list for the sample
+    app's More tab no longer included the hidden Home tab's content; this is
+    not yet verified across apps or tabs, so the docs still describe the
+    hidden-tab leak in
+    [#251](https://github.com/sh3lan93/mobile-automator/issues/251) until
+    [#418](https://github.com/sh3lan93/mobile-automator/issues/418)
+    re-measures it. Flutter TextField labels are still missing on the default
+    engine until a released mobilecli includes the mobilecli#534 fix, so
+    `engine: legacy` and the `golden_search_empty` known failure stay.
   - Double tap sends one native double tap instead of two taps.
   - Android screen size and orientation follow the display's rotation, and on
     iOS the screen size, screenshots and element tree follow the foreground
