@@ -29,6 +29,11 @@
 //   k. the replay line stops writing meta.json or stops failing on a replay.sh
 //      exit above 1: a scenario failure is a result, a harness failure is not.
 //   l. the scenario glob is not `scenarios/*.json`.
+//   m. a run's artifact is not exactly the replay's OUT directory (several
+//      paths would be rooted at their common ancestor, nesting meta.json
+//      below where aggregate.js reads it), a replay-job step after the
+//      emulator lacks `if: always()`, or the aggregate job's download is not
+//      `case-study-*` with merge-multiple false (one directory per run).
 //   And fetch-apk.sh itself: a checksum mismatch exits 1 and deletes the file,
 //   a match exits 0, an unknown ABI exits 64.
 
@@ -219,6 +224,24 @@ describe('case-study workflow (#374)', () => {
     expect(line).toMatch(/"engine":"%s","run":%s,"suite_seconds":%s/);
     expect(line).toMatch(/> "\$OUT\/meta\.json"/);
     expect(line).toMatch(/&& \[ "\$RC" -le 1 \]\s*$/);
+  });
+
+  test("m. each run's artifact is exactly the replay's OUT directory, so meta.json sits at its root", () => {
+    const out = String((emulator[0].env || {}).OUT || '');
+    expect(out).toMatch(/\S/);
+    const uploads = replaySteps.filter((s) => s && UPLOAD.test(String(s.uses || '')));
+    expect(uploads).toHaveLength(1);
+    expect(String(uploads[0].with.path).trim()).toBe(out);
+    expect(String(uploads[0].with.name)).toMatch(/^case-study-/);
+    // Every step after the replay (the copy into OUT, the upload) runs even
+    // when the harness failed: that run's evidence matters most.
+    const after = replaySteps.slice(replaySteps.indexOf(emulator[0]) + 1).filter(Boolean);
+    expect(after.length).toBeGreaterThanOrEqual(1);
+    for (const s of after) expect([s.name, isAlways(s.if)]).toEqual([s.name, true]);
+    const agg = (jobs.aggregate.steps || []).find((s) => s && /^actions\/download-artifact@/.test(String(s.uses || '')));
+    expect(agg).toBeDefined();
+    expect(agg.with.pattern).toBe('case-study-*');
+    expect(agg.with['merge-multiple']).toBe(false);
   });
 
   test('l. the scenario glob is scenarios/*.json, unquoted in the replay call', () => {

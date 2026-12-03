@@ -119,15 +119,23 @@ jobs:
             adb install "$RUNNER_TEMP/notesnook.apk"
             ID="$(bash ../../showcase-app/ci/device-id.sh android)" && START="$(date +%s)" && { bash ../../showcase-app/ci/replay.sh "$ID" "$OUT" $SCENARIOS; RC=$?; } && END="$(date +%s)" && printf '{"engine":"%s","run":%s,"suite_seconds":%s}\n' "$ENGINE" "$RUN" "$((END - START))" > "$OUT/meta.json" && [ "$RC" -le 1 ]
 
+      # The artifact is one directory, so meta.json and summary.tsv sit at its
+      # root, where aggregate.js reads them: upload-artifact roots several
+      # paths at their common ancestor, which would nest them.
+      - name: Copy the result files and screenshots into the run
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/case-study-out/mauto"
+          for d in results screenshots; do
+            if [ -d ".mobile-automator/$d" ]; then cp -R ".mobile-automator/$d" "$RUNNER_TEMP/case-study-out/mauto/"; fi
+          done
+
       - name: Upload the run
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: case-study-${{ matrix.engine }}-${{ matrix.run }}
-          path: |
-            ${{ runner.temp }}/case-study-out
-            ${{ env.CASE_DIR }}/.mobile-automator/results
-            ${{ env.CASE_DIR }}/.mobile-automator/screenshots
+          path: ${{ runner.temp }}/case-study-out
           if-no-files-found: warn
 
   aggregate:
