@@ -1,0 +1,149 @@
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+
+// A shipping doc must not claim which version is current (#406, gate #267).
+// The version is `package.json`'s `version` and the registry's dist-tags; a
+// hand-written "latest is v0.24.0" or "Status (v0.24.0)" goes stale on the next
+// merge, and the root CLAUDE.md once carried both for weeks.
+//
+// Two rules, either one flags a line:
+//
+// 1. PHRASE: "latest" or "current" right next to a semver, whatever the
+//    version. It keeps firing after the claim goes stale, which is the case the
+//    equality rule cannot see.
+// 2. EQUALITY: a semver equal to `package.json`'s version (read, never
+//    restated), unless it reads as history ("since X", "before X", "X or
+//    later", ...). Equality alone would be wrong: a feature PR writes "since X"
+//    in the very PR that bumps the version to X, and that is a true, durable
+//    statement. The history markers live in HISTORICAL_BEFORE / HISTORICAL_AFTER.
+//
+// The corpus is `shippingDocs()` from ./docs-corpus (historical records such as
+// CHANGELOG.md and docs/plans/ are already excluded there).
+
+const { REPO_ROOT, shippingDocs } = require('./docs-corpus');
+
+const PHRASE =
+  /\b(latest|current)\b(?:\s+(?:published\s+)?(?:version|release|npm\s+release))?[\s`*:()=]*(?:is\s+|at\s+|of\s+)?[\s`*(]*v?\d+\.\d+\.\d+/gi;
+
+// A semver token, not part of a longer dotted number.
+const SEMVER = /(?<![\w.])v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z]+(?:\.[0-9A-Za-z]+)*)?)(?![\w-]|\.\d)/g;
+
+// Text that, ending right before the version (markdown emphasis, code ticks and
+// an opening parenthesis stripped), makes the version a historical reference.
+const HISTORICAL_BEFORE = [
+  'since',
+  'before',
+  'after',
+  'older than',
+  'newer than',
+  'or earlier',
+  'new in',
+  'added in',
+  'fixed in',
+  'introduced in',
+  'removed in',
+  'until',
+  'from',
+  'first published release',
+  'reproduced',
+  'as of',
+];
+
+// Text that, starting right after the version, makes it a historical bound.
+const HISTORICAL_AFTER = ['or later', 'or earlier', 'and later', '+'];
+
+const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const BEFORE_RE = new RegExp(`(?:^|\\W)(?:${HISTORICAL_BEFORE.map(escape).join('|')})$`, 'i');
+const AFTER_RE = new RegExp(`^[\\s\`*]*(?:${HISTORICAL_AFTER.map(escape).join('|')})`, 'i');
+
+function isHistorical(line, start, end) {
+  const before = line.slice(0, start).replace(/[\s`*(]+$/, '');
+  if (BEFORE_RE.test(before)) return true;
+  return AFTER_RE.test(line.slice(end));
+}
+
+/**
+ * Every current-version claim on one line of prose.
+ *
+ * @param {string} line
+ * @param {string} version  package.json's `version`
+ * @returns {{rule: 'phrase'|'equality', text: string}[]}
+ */
+function versionClaims(line, version) {
+  const claims = [];
+  for (const m of line.matchAll(PHRASE)) claims.push({ rule: 'phrase', text: m[0] });
+  for (const m of line.matchAll(SEMVER)) {
+    if (m[1] !== version) continue;
+    if (isHistorical(line, m.index, m.index + m[0].length)) continue;
+    claims.push({ rule: 'equality', text: m[0] });
+  }
+  return claims;
+}
+
+describe('versionClaims', () => {
+  const flagged = [
+    ['Status (v0.24.0): published.', '0.24.0'],
+    ['first published release **v0.23.8** (2026-08-30), `latest` is **v0.24.0**.', '0.24.0'],
+    ['first published release **v0.23.8** (2026-08-30), `latest` is **v0.24.0**.', '0.43.5'],
+    ['Version: see `package.json` (0.24.0 at last edit)', '0.24.0'],
+    ['(latest **0.36.1**)', '0.43.5'],
+    ['current version v0.24.0', '0.43.5'],
+  ];
+  it.each(flagged)('flags %j @%s', (line, version) => {
+    expect(versionClaims(line, version)).not.toEqual([]);
+  });
+
+  const clean = [
+    ['| Not pinned, started by mauto before 0.43.0 |', '0.43.0'],
+    ['## Reproduced (0.42.0, iPhone 17 Pro simulator)', '0.42.0'],
+    ['`mauto` older than 0.40.16 does not', '0.40.16'],
+    ['Workspaces created by `mauto setup` 0.40.3 or later track', '0.40.3'],
+    ['keeps the workspace mode (since 0.40.10; on earlier', '0.40.10'],
+    ['Long-press **(new in 0.21.0)**; defaults to 1000 ms (since 0.40.7)', '0.40.7'],
+    ['current state instead **(new in 0.21.0; cold start by default since 0.34.0)**', '0.43.5'],
+    ['first published release **v0.23.8** (2026-08-30)', '0.23.8'],
+    ["the current version is `package.json`'s `version`", '0.43.5'],
+  ];
+  it.each(clean)('passes %j @%s', (line, version) => {
+    expect(versionClaims(line, version)).toEqual([]);
+  });
+
+  it('names the rule that fired', () => {
+    expect(versionClaims('Status (v0.24.0): published.', '0.24.0')).toEqual([
+      { rule: 'equality', text: 'v0.24.0' },
+    ]);
+    expect(versionClaims('(latest **0.36.1**)', '0.43.5')).toEqual([
+      { rule: 'phrase', text: 'latest **0.36.1' },
+    ]);
+  });
+});
+
+describe('shipping docs claim no current version', () => {
+  const { version } = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8'));
+  const files = shippingDocs();
+
+  it('finds docs to scan', () => {
+    expect(files.length).toBeGreaterThan(0);
+  });
+
+  it(`no doc states the current version (${version}) or a "latest"/"current" version`, () => {
+    const offenders = [];
+    for (const rel of files) {
+      const lines = fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8').split('\n');
+      lines.forEach((line, i) => {
+        if (versionClaims(line, version).length) offenders.push(`${rel}:${i + 1}: ${line.trim()}`);
+      });
+    }
+    if (offenders.length) {
+      throw new Error(
+        `Shipping docs claim a current/latest version, which goes stale on the next merge:\n` +
+          offenders.map((o) => `  ${o}`).join('\n') +
+          `\n\nPoint readers at package.json's \`version\` or \`npm view mobile-automator dist-tags\` ` +
+          `instead, or phrase the version as history ("since X", "before X", "X or later"; ` +
+          `markers: HISTORICAL_BEFORE / HISTORICAL_AFTER in tests/lint/docs-version-claim.test.js).`
+      );
+    }
+  });
+});
