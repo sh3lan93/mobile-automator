@@ -237,6 +237,18 @@ describe('case-study workflow (#374)', () => {
     expect([...RESULT_CLASSES, RETRY_ONLY_CLASS].sort()).toEqual(replayClasses());
     expect(RESULT_CLASSES).not.toContain(RETRY_ONLY_CLASS);
   });
+
+  test('o. app.env sets each key once, so the guards and fetch-apk.sh read the same values', () => {
+    expect(() => appEnv()).not.toThrow();
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'app-env-'));
+    try {
+      const dup = path.join(tmp, 'app.env');
+      fs.writeFileSync(dup, `APK_SHA256_X86_64=${'a'.repeat(64)}\nAPK_SHA256_X86_64=${'b'.repeat(64)}\n`);
+      expect(() => appEnv(path.relative(REPO_ROOT, dup))).toThrow(/APK_SHA256_X86_64 more than once/);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
 });
 
 describe('fetch-apk.sh (#374)', () => {
