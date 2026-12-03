@@ -33,7 +33,7 @@ const { REPO_ROOT, shippingDocs } = require('./docs-corpus');
 // is caught.
 const PHRASE_WINDOW = 40;
 const KEYWORD = /\b(?:latest|current(?:ly)?)\b/gi;
-const CLAUSE_END = /[.;](?=\s|$)|\n/;
+const CLAUSE_END = /[.;](?=\s|$)/;
 const VERSION_FIRST = /^[\s`*)]*(?:is\s+(?:the\s+)?(?:latest|current)\b|\(\s*(?:latest|current)\s*\))/i;
 
 // A semver token, not part of a longer dotted number.
@@ -78,7 +78,8 @@ function versionClaims(line, version) {
   for (const k of line.matchAll(KEYWORD)) {
     const from = k.index + k[0].length;
     const rest = line.slice(from);
-    const clause = rest.slice(0, rest.search(CLAUSE_END) === -1 ? rest.length : rest.search(CLAUSE_END));
+    const cut = rest.search(CLAUSE_END);
+    const clause = cut === -1 ? rest : rest.slice(0, cut);
     for (const m of clause.matchAll(SEMVER)) {
       if (m.index > PHRASE_WINDOW) break;
       const start = from + m.index;
@@ -89,8 +90,9 @@ function versionClaims(line, version) {
   }
   for (const m of line.matchAll(SEMVER)) {
     const end = m.index + m[0].length;
-    if (VERSION_FIRST.test(line.slice(end))) {
-      claims.push({ rule: 'phrase', text: m[0] + line.slice(end).match(VERSION_FIRST)[0] });
+    const versionFirst = line.slice(end).match(VERSION_FIRST);
+    if (versionFirst) {
+      claims.push({ rule: 'phrase', text: m[0] + versionFirst[0] });
       continue;
     }
     if (m[1] !== version) continue;
@@ -132,6 +134,8 @@ describe('versionClaims', () => {
     ['keeps the workspace mode (since 0.40.10; on earlier', '0.40.10'],
     ['Long-press **(new in 0.21.0)**; defaults to 1000 ms (since 0.40.7)', '0.40.7'],
     ['current state instead **(new in 0.21.0; cold start by default since 0.34.0)**', '0.43.5'],
+    // PHRASE_WINDOW: same clause, version more than 40 characters after "current".
+    ['the current behaviour of the session daemon, which was reworked heavily, changed in 0.40.0', '0.43.5'],
     ['first published release **v0.23.8** (2026-08-30)', '0.23.8'],
     ["the current version is `package.json`'s `version`", '0.43.5'],
   ];
