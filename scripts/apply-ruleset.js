@@ -179,7 +179,10 @@ function verifyApplied(after, policy) {
   return problems;
 }
 
-/** Run gh with args as an array (never a shell string). Returns stdout. */
+/**
+ * Run gh with args as an array (never a shell string). Returns stdout.
+ * The repo's one gh runner: scripts/upstream-watch.js calls it too.
+ */
 function gh(spawn, args, input) {
   const res = spawn('gh', args, {
     encoding: 'utf8',
@@ -245,4 +248,4 @@ function main({
 
 if (require.main === module) process.exitCode = main();
 
-module.exports = { loadPolicy, buildRuleset, verifyApplied, main };
+module.exports = { loadPolicy, buildRuleset, verifyApplied, main, gh };
