@@ -52,13 +52,13 @@ const {
   neutraliserProblems,
   requiredNames,
 } = require('./workflow-guard');
+const { appEnv } = require('./case-study-app');
 const { loadPolicy } = require('../../scripts/apply-ruleset');
 
 const WORKFLOW = '.github/workflows/case-study-notesnook.yml';
 const REQUIRED_FILE = '.github/required-checks.json';
 const CONFIG_SCHEMA = 'src/schemas/config_schema.json';
 const CASE_ROOT = 'case-study';
-const APP_ENV = 'case-study/notesnook/app.env';
 const FETCH_APK = 'case-study/notesnook/ci/fetch-apk.sh';
 const SHARED = { 'replay.sh': 'showcase-app/ci/replay.sh', 'device-id.sh': 'showcase-app/ci/device-id.sh' };
 const AGGREGATE = 'case-study/notesnook/ci/aggregate.js';
@@ -84,16 +84,6 @@ function filesUnder(rel) {
     if (d.isDirectory()) return d.name === '.mobile-automator' ? [] : filesUnder(child);
     return [child];
   });
-}
-
-/** app.env's KEY=value lines (comments and blanks skipped). */
-function appEnv() {
-  return Object.fromEntries(
-    read(APP_ENV)
-      .split('\n')
-      .filter((l) => /^[A-Z0-9_]+=/.test(l))
-      .map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]),
-  );
 }
 
 describe('case-study workflow (#374)', () => {

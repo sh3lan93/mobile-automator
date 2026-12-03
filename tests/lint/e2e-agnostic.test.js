@@ -34,7 +34,7 @@ const fs = require('fs');
 const path = require('path');
 
 const { REPO_ROOT } = require('./docs-corpus');
-const { OS_ID_TOKEN, targetValues } = require('./scenario-targets');
+const { targetValues, osIdLines } = require('./scenario-targets');
 
 const SCRIPTS = path.join(REPO_ROOT, 'sample-app', 'scripts');
 const SCENARIOS = path.join(REPO_ROOT, 'sample-app', 'scenarios');
@@ -67,7 +67,7 @@ const loadScenario = (p) => JSON.parse(read(p));
 
 // --- 1. No OS-id vocabulary ---------------------------------------------------
 
-// OS_ID_TOKEN (tests/lint/scenario-targets.js) is checked against comments too:
+// OS_ID_TOKEN (tests/lint/scenario-targets.js, through osIdLines) is checked against comments too:
 // a comment explaining "match on the id when the label is missing" is the
 // first draft of the regression.
 
@@ -84,12 +84,7 @@ describe('E2E harness — no OS element ids', () => {
   });
 
   test('no file under sample-app/scripts names identifier / resource-id / resource_id', () => {
-    const offenders = [];
-    for (const file of scriptFiles) {
-      read(file).split('\n').forEach((line, i) => {
-        if (OS_ID_TOKEN.test(line)) offenders.push(`${rel(file)}:${i + 1}: ${line.trim()}`);
-      });
-    }
+    const offenders = scriptFiles.flatMap((file) => osIdLines(rel(file), read(file)));
     expect(offenders).toEqual([]);
   });
 });

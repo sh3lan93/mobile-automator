@@ -26,11 +26,11 @@ const fs = require('fs');
 const path = require('path');
 
 const { REPO_ROOT, repoFiles } = require('./docs-corpus');
-const { OS_ID_TOKEN, targetValues, patternValues } = require('./scenario-targets');
+const { targetValues, patternValues, osIdLines, nonMechanicalAssertions } = require('./scenario-targets');
 const { ScenarioValidator } = require('../../src/scenario/validator');
 const { loadScenario } = require('../../src/scenario/load');
 const { flattenSteps } = require('../../src/scenario/steps');
-const { MECHANICAL_TYPES, matches } = require('../../src/assertion/evaluator');
+const { matches } = require('../../src/assertion/evaluator');
 
 const APP = 'showcase-app';
 const SCENARIOS = `${APP}/scenarios/`;
@@ -101,19 +101,11 @@ for (const file of scenarioFiles) describe(file, () => {
   });
 
   test('uses only mechanical assertion types', () => {
-    const offenders = (scenario.assertions || [])
-      .filter((a) => !MECHANICAL_TYPES.has(a.type))
-      .map((a) => `${a.id}: ${a.type}`);
-    expect(offenders).toEqual([]);
+    expect(nonMechanicalAssertions(scenario)).toEqual([]);
   });
 
   test('names no OS element id', () => {
-    const offenders = raw
-      .split('\n')
-      .map((line, i) => [line, i + 1])
-      .filter(([line]) => OS_ID_TOKEN.test(line))
-      .map(([line, n]) => `${file}:${n}: ${line.trim()}`);
-    expect(offenders).toEqual([]);
+    expect(osIdLines(file, raw)).toEqual([]);
   });
 
   test('launches the app id both platforms build', () => {

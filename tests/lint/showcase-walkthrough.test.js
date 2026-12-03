@@ -32,7 +32,7 @@ const fs = require('fs');
 const path = require('path');
 
 const { REPO_ROOT, repoFiles, shippingDocs } = require('./docs-corpus');
-const { fencedBlocks, headings, requireSection } = require('./markdown');
+const { fencedBlocks, headings, requireSection, codeKeyedRows } = require('./markdown');
 const { loadWorkflow } = require('./workflow-guard');
 const { EXIT } = require('../../src/output/envelope');
 
@@ -103,7 +103,7 @@ describe('showcase walkthrough — the Scenarios table', () => {
   const files = repoFiles(SCENARIOS)
     .filter((f) => f.endsWith('.json') && !f.slice(SCENARIOS.length).includes('/'))
     .map((f) => f.slice(SCENARIOS.length));
-  const rows = [...requireSection(readme, '## Scenarios', README).matchAll(/^\| `([^`]+)` \|/gm)].map((m) => m[1]);
+  const rows = codeKeyedRows(requireSection(readme, '## Scenarios', README));
 
   test('showcase-app/scenarios holds at least one scenario (the rule below is not vacuous)', () => {
     expect(files.length).toBeGreaterThan(0);
