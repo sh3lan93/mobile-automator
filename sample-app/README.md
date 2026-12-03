@@ -42,16 +42,25 @@ Scenarios:
 
 ### Known failures (xfail / xpass)
 
-`scenarios/golden/known-failures.json` lists scenarios that fail for a tracked reason outside this repo, each pinned to an `issue`, a `reason` and the `failing_step` it fails at. An entry may also carry `engines`, a non-empty list of `engine` config values (`mobilecli`, `legacy`); it then applies only on those engines, and on any other engine the scenario is treated as unlisted — it must pass, and a failure is a plain FAIL. An entry without `engines` applies on every engine.
+`scenarios/golden/known-failures.json` lists scenarios that fail for a tracked reason outside this repo. A scenario's value is one entry, or a list of entries when it fails differently on different legs. Each entry is pinned to an `issue`, a `reason`, an `exit` (the condition that removes it) and exactly one failure:
+
+- `failing_step`: the first step that fails; or
+- `failing_assertions`: the assertions that fail while every step passes. The run is excused only when exactly these assertions fail: one more, one fewer or a failed step is a FAIL.
+
+An entry may also carry `engines`, a non-empty list of `engine` config values (`mobilecli`, `legacy`), and `platforms`, a non-empty list of `android` and `ios`. It then applies only on those engines and platforms; anywhere else the scenario is treated as unlisted — it must pass, and a failure is a plain FAIL. An entry without `engines` applies on every engine, and one without `platforms` on every platform. At most one entry of a scenario may apply to a given engine and platform. The harness learns the platform from `E2E_PLATFORM` (`android` or `ios`), which is required while any entry has `platforms`, and checks it against the platform each run records.
 
 | Outcome | When | Job |
 |---|---|---|
 | PASS | not listed, passed | ok |
-| FAIL | failed, and not first at the listed `failing_step` (or failed only on assertions) | **fails** |
-| XFAIL | listed, and the first failed step is its `failing_step` | ok |
+| FAIL | failed, other than exactly as the applying entry says | **fails** |
+| XFAIL | listed, and the first failed step is its `failing_step`, or no step failed and exactly its `failing_assertions` failed | ok |
 | XPASS | listed, but passed | **fails** — the fix landed; remove the entry |
 
-A failure anywhere other than the pinned step is never excused, and a missing or mismatched golden fixture fails the job on its own, whatever the classification. `golden_search_empty` is listed for `engines: ["mobilecli"]` until #251 is fixed: the default engine drops the "Search products" field's label, so `tap_search` cannot resolve. On the legacy engine the label is there from API 36 (the CI level), so the same scenario must PASS and match its golden — run it locally on an API 35 or older emulator and it fails on the legacy leg too.
+A failure other than the pinned one is never excused, and a missing or mismatched golden fixture fails the job on its own, whatever the classification. The current entries:
+
+- `golden_search_empty` on Android, `mobilecli` engine, until #251 is fixed: the default engine drops the "Search products" field's label, so `tap_search` cannot resolve. On the legacy engine the label is there from API 36 (the CI level), so the same scenario must PASS and match its golden — run it locally on an API 35 or older emulator and it fails on the legacy leg too.
+- `golden_search_empty` on iOS, `mobilecli` engine ([#415](https://github.com/sh3lan93/mobile-automator/issues/415)): `tap_search` passes, but the assertion `empty_state_shown` fails, because the empty-state text is not in the element list after typing.
+- `smoke_nav` on iOS, `mobilecli` engine ([#415](https://github.com/sh3lan93/mobile-automator/issues/415)): the assertions `home_tab_active`, `more_tab_active` and `categories_tab_active` fail, because the app-bar title is missing from the element list and each tab label is merged with its hint.
 
 ### Running it locally
 
@@ -61,22 +70,22 @@ Build and install the app on an emulator first (`flutter build apk --debug`, the
 npm ci
 npm pack
 npm install ./mobile-automator-*.tgz --prefix /tmp/mauto-prefix --no-save --ignore-scripts
-MAUTO_BIN=/tmp/mauto-prefix/node_modules/.bin/mauto node sample-app/scripts/run-e2e.mjs
+E2E_PLATFORM=android MAUTO_BIN=/tmp/mauto-prefix/node_modules/.bin/mauto node sample-app/scripts/run-e2e.mjs
 ```
 
 or test whatever `mauto` is on your `PATH` (for example an `npm link`ed checkout):
 
 ```bash
-MAUTO_BIN=$(command -v mauto) node sample-app/scripts/run-e2e.mjs
+E2E_PLATFORM=android MAUTO_BIN=$(command -v mauto) node sample-app/scripts/run-e2e.mjs
 ```
 
-Optional environment: `E2E_SCENARIOS=smoke_nav` runs a subset; `E2E_ENGINE=legacy` runs on the legacy engine (default `mobilecli`; any other value is rejected); `E2E_ARTIFACTS_DIR=<dir>` receives the screenshots, results, session log, the per-scenario JUnit reports under `junit/` and a `summary.json` naming the engine at the end, pass or fail.
+`E2E_PLATFORM` names the platform the device runs (`android` or `ios`); it selects which known failures apply, and the harness fails if a run reports another platform. Optional environment: `E2E_SCENARIOS=smoke_nav` runs a subset; `E2E_ENGINE=legacy` runs on the legacy engine (default `mobilecli`; any other value is rejected); `E2E_ARTIFACTS_DIR=<dir>` receives the screenshots, results, session log, the per-scenario JUnit reports under `junit/` and a `summary.json` naming the engine and platform at the end, pass or fail.
 
 The harness applies `E2E_ENGINE` through the workspace config, exactly as a user would, and removes any exported `MOBILEMCP_LEGACY_ROBOT` from the environment of every `mauto` it runs, so the config key is what is tested. To run on the legacy engine after the default one has used the device, first release the default engine's device server, which outlives every session and holds the device's UiAutomation connection (each harness run gets a fresh scratch project, so there is no old session to end):
 
 ```bash
 adb shell pkill -f com.mobilenext.mobilecli.DeviceServer
-E2E_ENGINE=legacy MAUTO_BIN=$(command -v mauto) node sample-app/scripts/run-e2e.mjs
+E2E_ENGINE=legacy E2E_PLATFORM=android MAUTO_BIN=$(command -v mauto) node sample-app/scripts/run-e2e.mjs
 ```
 
 ### iOS
@@ -94,9 +103,9 @@ xcrun simctl install booted build/ios/iphonesimulator/Runner.app
 Then, from the repo root, run the harness as for Android (the packed tarball works the same way):
 
 ```bash
-MAUTO_BIN=$(command -v mauto) node sample-app/scripts/run-e2e.mjs
+E2E_PLATFORM=ios MAUTO_BIN=$(command -v mauto) node sample-app/scripts/run-e2e.mjs
 ```
 
-Leave `E2E_ENGINE` unset or set it to `mobilecli`. Known-failure entries are scoped by engine, not by platform, so the `golden_search_empty` entry applies on iOS as well: a failure at `tap_search` is an XFAIL, and a pass is an XPASS that fails the run.
+Leave `E2E_ENGINE` unset or set it to `mobilecli`. With `E2E_PLATFORM=ios` the iOS entries apply ([#415](https://github.com/sh3lan93/mobile-automator/issues/415)): both scenarios are XFAILs when exactly their listed assertions fail, and the Android-only #251 entry does not apply, so a failure at `tap_search` is a plain FAIL.
 
 The harness logic lives in `scripts/lib/` (CommonJS, unit-tested under `tests/unit/e2e-harness/`); `scripts/` has no `package.json` and no dependencies of its own.

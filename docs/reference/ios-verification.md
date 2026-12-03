@@ -22,6 +22,13 @@ This page says what is checked on iOS, how, and what is not. iOS needs a macOS h
 
 The E2E leg proves the code being merged. The showcase replay proves what users install from npm today.
 
+The E2E leg runs green with known failures. On the iOS simulator every step of both scenarios passes, but some assertions fail, and `sample-app/scenarios/golden/known-failures.json` excuses exactly those, for iOS only ([#415](https://github.com/sh3lan93/mobile-automator/issues/415)):
+
+- `smoke_nav`: `home_tab_active`, `more_tab_active` and `categories_tab_active` fail. The Flutter app-bar title is missing from `mauto elements`, and each tab label is merged with its hint (`More\nTab 3 of 3`).
+- `golden_search_empty`: `empty_state_shown` fails. After typing, the "no results" text is not in `mauto elements`.
+
+If those assertions start passing, or anything else fails, the leg goes red. The TextField-label drop of [#251](https://github.com/sh3lan93/mobile-automator/issues/251), which stops `golden_search_empty` at `tap_search`, happens on Android only; on iOS the search field's label is listed.
+
 ## What only fixtures cover
 
 These iOS paths are covered only by recorded engine output and unit tests. No CI job reaches them on a device:
@@ -49,13 +56,13 @@ The app id is `io.github.sh3lan93.mobileautomator.sampleShop` on both platforms.
 - [ ] `mauto launch io.github.sh3lan93.mobileautomator.sampleShop` returns `{"launched": "io.github.sh3lan93.mobileautomator.sampleShop", "cold": true}` and the app is in front.
 - [ ] `mauto elements` lists the Home screen, including the three bottom-nav tabs.
 - [ ] `mauto tap --at <x,y>` on the More tab's centre (from `elements`) opens More.
-- [ ] `mauto tap --at <x,y>` on the search field, then `mauto type "zzz"`, puts the text in the field. On the `mobilecli` engine the field's label may be missing from `elements` ([#251](https://github.com/sh3lan93/mobile-automator/issues/251)); find it by its position.
+- [ ] `mauto tap --at <x,y>` on the search field, then `mauto type "zzz"`, puts the text in the field. The field's label is listed in `elements` on iOS (the #251 label drop is Android-only).
 - [ ] `mauto press dismiss_keyboard` hides the keyboard and reports `resolved.platform` `ios` with `resolved.mechanism` `tap:<key label>` or `swipe:down`.
 - [ ] Open a category from the Categories tab (a pushed screen), then `mauto press press_back` returns to Categories and reports `resolved.mechanism` `edge_swipe`.
 - [ ] `mauto screenshot /tmp/mauto-ios-check/shot.png` writes a PNG of the current screen.
 - [ ] `mauto crash list` on a simulator with no crash reports fails with `error.kind` `device`, exit code `2`, and a `hint` citing mobilecli#539.
-- [ ] `mauto run .mobile-automator/scenarios/smoke_nav.json` exits `0` with `status` `passed`.
-- [ ] `mauto run .mobile-automator/scenarios/golden_search_empty.json` exits `6` with `failed_step` `tap_search`, the known failure `sample-app/scenarios/golden/known-failures.json` records for the `mobilecli` engine ([#251](https://github.com/sh3lan93/mobile-automator/issues/251)). If it exits `0` instead, record that: the known-failure entry would then XPASS on the iOS leg.
+- [ ] `mauto run .mobile-automator/scenarios/smoke_nav.json` exits `6` with `failed_step` `null` and exactly the assertions `home_tab_active`, `more_tab_active` and `categories_tab_active` failed, the known iOS failure ([#415](https://github.com/sh3lan93/mobile-automator/issues/415)). If it exits `0` instead, record that: the known-failure entry would then XPASS on the iOS leg.
+- [ ] `mauto run .mobile-automator/scenarios/golden_search_empty.json` exits `6` with `failed_step` `null` and only the assertion `empty_state_shown` failed ([#415](https://github.com/sh3lan93/mobile-automator/issues/415)); `tap_search` passes on iOS. If it exits `0` instead, record that: the known-failure entry would then XPASS on the iOS leg.
 - [ ] `mauto session end` stops the session daemon and returns ok.
 
 A result that differs from the expected one is a finding: open an issue and link it from the #267 comment.
