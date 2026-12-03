@@ -54,8 +54,9 @@ const {
   executedScripts,
   isAlways,
   findStep,
-  findJobWithRun,
-  expandJobNames,
+  findJobEntryWithRun,
+  neutraliserProblems,
+  requiredNames,
 } = require('./workflow-guard');
 const { loadPolicy } = require('../../scripts/apply-ruleset');
 
@@ -73,7 +74,7 @@ const BUILD_OUTPUT = 'build/ios/iphonesimulator/Runner.app';
 describe('sample-app E2E iOS workflow (#404)', () => {
   const wf = loadWorkflow(WORKFLOW);
   const jobs = wf.jobs || {};
-  const [jobId, job] = Object.entries(jobs).find(([, j]) => j === findJobWithRun(jobs, E2E_RUN)) || [];
+  const { id: jobId, job } = findJobEntryWithRun(jobs, E2E_RUN);
   const steps = (job && job.steps) || [];
   const e2eStep = findStep(steps, E2E_RUN);
 
@@ -94,14 +95,7 @@ describe('sample-app E2E iOS workflow (#404)', () => {
   });
 
   test('c. nothing neutralises the E2E job: no if: but always(), no continue-on-error', () => {
-    const ifs = [];
-    if ('if' in job && !isAlways(job.if)) ifs.push(`job ${jobId}: if: ${JSON.stringify(job.if)}`);
-    steps.forEach((s, i) => {
-      if ('if' in s && !isAlways(s.if)) ifs.push(`step ${s.name || i}: if: ${JSON.stringify(s.if)}`);
-    });
-    expect(ifs).toEqual([]);
-    expect(job['continue-on-error']).toBeUndefined();
-    expect(e2eStep['continue-on-error']).toBeUndefined();
+    expect(neutraliserProblems(jobId, job)).toEqual([]);
   });
 
   test('d. the E2E job runs on a macOS runner', () => {
@@ -110,8 +104,7 @@ describe('sample-app E2E iOS workflow (#404)', () => {
 
   test('e. the E2E job is not a required check', () => {
     const { checks } = loadPolicy(fs.readFileSync(path.join(REPO_ROOT, REQUIRED_FILE), 'utf8'));
-    const names = expandJobNames(job, jobId);
-    expect(names.filter((n) => checks.includes(n))).toEqual([]);
+    expect(requiredNames(job, jobId, checks)).toEqual([]);
   });
 
   test.each([WORKFLOW, ANDROID_WORKFLOW])('f. %s takes MAUTO_BIN from the one pack-and-install script', (file) => {

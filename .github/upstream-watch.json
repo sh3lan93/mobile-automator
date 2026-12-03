@@ -1,0 +1,38 @@
+{
+  "tracked": [
+    {
+      "upstream": "mobile-next/mobilecli#534",
+      "local_issue": 251,
+      "workarounds": [
+        { "file": "sample-app/scenarios/golden/known-failures.json", "symbol": "golden_search_empty" }
+      ],
+      "exit": "When the pinned mobilecli includes the fix, drop the golden_search_empty known-failure entry. The legacy engine stays opt-in."
+    },
+    {
+      "upstream": "mobile-next/mobilecli#539",
+      "local_issue": null,
+      "workarounds": [
+        { "file": "src/device/bridge.js", "symbol": "listCrashes" },
+        { "file": "src/device/crash-model.js", "symbol": "MOBILECLI_ISSUE_539" },
+        { "file": "src/device/failure-probe.js", "symbol": "probeCrashes" }
+      ],
+      "exit": "When the pinned mobilecli includes the fix, re-capture tests/fixtures/device/mobile-mcp-<version>/ios-sim.crashes.txt with a real crash, then drop the empty-list guard and its tests."
+    },
+    {
+      "upstream": "mobile-next/mobilecli#470",
+      "local_issue": null,
+      "workarounds": [
+        { "file": "src/cli.js", "symbol": "setEngine" }
+      ],
+      "exit": "None: keep the pkill hint.",
+      "acknowledged": "2026-12-03 (#405): upstream closed with a partial fix (mobilecli#476). The host mobilecli daemon is per-user and shared by every mobilecli client, and exits after 30 idle minutes, so `mauto session end` does not stop it; the pkill hint stays."
+    }
+  ],
+  "references": [
+    {
+      "upstream": "mobile-next/mobilecli#482",
+      "file": "src/device/bridge.js",
+      "reason": "Context: the pinned mobilecli returns crash lists since this PR. Not a workaround."
+    }
+  ]
+}
