@@ -53,6 +53,7 @@ const {
   requiredNames,
 } = require('./workflow-guard');
 const { appEnv } = require('./case-study-app');
+const { REPLAY_SCRIPT, replayClasses } = require('./replay-classes');
 const { loadPolicy } = require('../../scripts/apply-ruleset');
 
 const WORKFLOW = '.github/workflows/case-study-notesnook.yml';
@@ -60,7 +61,7 @@ const REQUIRED_FILE = '.github/required-checks.json';
 const CONFIG_SCHEMA = 'src/schemas/config_schema.json';
 const CASE_ROOT = 'case-study';
 const FETCH_APK = 'case-study/notesnook/ci/fetch-apk.sh';
-const SHARED = { 'replay.sh': 'showcase-app/ci/replay.sh', 'device-id.sh': 'showcase-app/ci/device-id.sh' };
+const SHARED = { 'replay.sh': REPLAY_SCRIPT, 'device-id.sh': 'showcase-app/ci/device-id.sh' };
 const AGGREGATE = 'case-study/notesnook/ci/aggregate.js';
 const EMULATOR = /^reactivecircus\/android-emulator-runner@/;
 const UPLOAD = /^actions\/upload-artifact@/;
@@ -237,6 +238,15 @@ describe('case-study workflow (#374)', () => {
   test('l. the scenario glob is scenarios/*.json, unquoted in the replay call', () => {
     expect(env.SCENARIOS).toBe('scenarios/*.json');
     expect(String((emulator[0].with || {}).script || '')).toMatch(/replay\.sh\b.*\s\$\{?SCENARIOS\}?(\s|;|$)/);
+  });
+
+  test("n. aggregate.js knows exactly replay.sh's classes, with the retry-only one rejected", () => {
+    // A class replay.sh adds or renames must not be counted silently as a
+    // failure in the published numbers: aggregate.js treats anything outside
+    // RESULT_CLASSES as a harness error, so the two lists must stay equal.
+    const { RESULT_CLASSES, RETRY_ONLY_CLASS } = require(path.join(REPO_ROOT, AGGREGATE));
+    expect([...RESULT_CLASSES, RETRY_ONLY_CLASS].sort()).toEqual(replayClasses());
+    expect(RESULT_CLASSES).not.toContain(RETRY_ONLY_CLASS);
   });
 });
 

@@ -35,6 +35,7 @@ const { REPO_ROOT, repoFiles, shippingDocs } = require('./docs-corpus');
 const { fencedBlocks, headings, requireSection, codeKeyedRows } = require('./markdown');
 const { loadWorkflow } = require('./workflow-guard');
 const { EXIT } = require('../../src/output/envelope');
+const { replayClasses } = require('./replay-classes');
 
 const README = 'showcase-app/README.md';
 const DOCS_PAGE = 'docs/examples/showcase.md';
@@ -195,7 +196,7 @@ describe('showcase walkthrough — step 8, the workflow to copy', () => {
   });
 
   test('the result table is exactly the classes replay.sh reports, with mauto\'s exit codes', () => {
-    const classes = unique(/\bclass=([a-z_]+)/g, read(REPLAY));
+    const classes = replayClasses();
     expect(classes.length).toBeGreaterThan(0);
     expect(unique(/^\| `([a-z_]+)` \|/gm, body)).toEqual(classes);
     const code = (name) => Number(new RegExp(`^\\| \`${name}\` \\| (\\d+)`, 'm').exec(body)[1]);

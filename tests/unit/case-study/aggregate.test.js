@@ -26,7 +26,10 @@ afterEach(() => {
   fs.rmSync(root, { recursive: true, force: true });
 });
 
-const EXIT = { passed: 0, flaky: 0, failed: 6, needs_agent: 7, mauto_error: 2 };
+const { EXIT: MAUTO_EXIT } = require('../../../src/output/envelope');
+
+// The exit column replay.sh writes next to each class; the aggregator ignores it.
+const EXIT = { passed: MAUTO_EXIT.OK, flaky: MAUTO_EXIT.OK, failed: MAUTO_EXIT.TEST_FAILED, outage: MAUTO_EXIT.TEST_FAILED, needs_agent: MAUTO_EXIT.INCOMPLETE, mauto_error: 2, bogus: 1 };
 
 // job(dir, { engine, run, suite, scenarios: { name: [class, seconds?] } })
 // writes one replay job's out-dir. A scenario with no seconds writes no JUnit;
@@ -89,11 +92,28 @@ describe('aggregate', () => {
     expect(s.outcomes).toEqual({ needs_agent: 3 });
   });
 
-  test('a pass on retry counts as a pass and marks the scenario flaky', () => {
+  test('a pass on retry is a harness error: this harness replays with retries off', () => {
     job('a', { engine: 'mobilecli', run: 1, scenarios: { s: ['flaky'] } });
     job('b', { engine: 'mobilecli', run: 2, scenarios: { s: ['passed'] } });
-    const s = scenarioOf(aggregate(root).summary, 'mobilecli', 's');
-    expect(s).toMatchObject({ passed: 2, pass_rate: 1, flaky: true });
+    const { summary, errors } = aggregate(root);
+    expect(errors).toEqual([{ job: 'a', message: expect.stringMatching(/retries off/) }]);
+    expect(scenarioOf(summary, 'mobilecli', 's')).toMatchObject({ runs: 1, passed: 1 });
+  });
+
+  test('a class replay.sh does not write is a harness error, never counted as a failure', () => {
+    job('a', { engine: 'mobilecli', run: 1, scenarios: { s: ['bogus'] } });
+    job('b', { engine: 'mobilecli', run: 2, scenarios: { s: ['passed'] } });
+    const { summary, errors } = aggregate(root);
+    expect(errors).toEqual([{ job: 'a', message: expect.stringMatching(/unknown class bogus/) }]);
+    expect(scenarioOf(summary, 'mobilecli', 's')).toMatchObject({ runs: 1, passed: 1 });
+  });
+
+  test('every result class is accepted, and only passed counts as a pass', () => {
+    const { RESULT_CLASSES } = require(SCRIPT);
+    RESULT_CLASSES.forEach((cls, i) => job(`j${i}`, { engine: 'mobilecli', run: i + 1, scenarios: { s: [cls] } }));
+    const { summary, errors } = aggregate(root);
+    expect(errors).toEqual([]);
+    expect(scenarioOf(summary, 'mobilecli', 's')).toMatchObject({ runs: RESULT_CLASSES.length, passed: 1 });
   });
 
   test('a scenario absent from a run is reported missing, not dropped', () => {

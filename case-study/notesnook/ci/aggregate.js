@@ -12,9 +12,9 @@
 // showcase-app/ci/replay.sh run with REPLAY_RETRIES=0, plus a meta.json:
 //
 //   summary.tsv       written by replay.sh: one line per scenario, tab
-//                     separated: name, class, exit code, attempts. Classes:
-//                     passed, flaky (passed on retry), failed, outage,
-//                     needs_agent, mauto_error.
+//                     separated: name, class, exit code, attempts. Class is
+//                     one of RESULT_CLASSES below; anything else, `flaky`
+//                     included, makes the job a harness error.
 //   junit/<name>.xml  written by `mauto run --junit` (src/result/junit.js);
 //                     the <testsuite time="..."> attribute is the scenario's
 //                     duration in seconds. Optional: a run that produced no
@@ -31,11 +31,11 @@
 // also appended to $GITHUB_STEP_SUMMARY when set). Per engine and per
 // scenario:
 //   runs            job runs whose summary.tsv has a line for the scenario
-//   passed          runs classed passed or flaky (a pass on retry is a pass)
+//   passed          runs classed passed
 //   pass_rate       passed / runs (null when runs is 0)
 //   outcomes        count of each class seen
 //   flaky           true when the scenario both passed and did not pass
-//                   across the engine's runs, or passed only on a retry
+//                   across the engine's runs
 //   missing         the engine's jobs with no line for the scenario: a
 //                   harness error, reported rather than dropped
 //   median_seconds, p90_seconds  over the runs that wrote JUnit (timed_runs);
@@ -52,7 +52,14 @@
 const fs = require('fs');
 const path = require('path');
 
-const PASS_CLASSES = new Set(['passed', 'flaky']);
+// The result classes showcase-app/ci/replay.sh writes with retries off, which
+// the case-study workflow pins (REPLAY_RETRIES=0: the flake rate is the point).
+// `flaky` (passed only on a retry) exists only with retries on, so a row
+// carrying it, or any class outside this list, is a harness error rather than
+// a result. tests/lint/case-study-workflow.test.js pins RESULT_CLASSES plus
+// RETRY_ONLY_CLASS to exactly replay.sh's `class=` labels.
+const RESULT_CLASSES = Object.freeze(['failed', 'mauto_error', 'needs_agent', 'outage', 'passed']);
+const RETRY_ONLY_CLASS = 'flaky';
 
 const byName = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
@@ -100,6 +107,10 @@ function readTsv(dir) {
     const [name, cls] = line.split('\t');
     if (line.split('\t').length !== 4 || !name || !cls) throw new Error(`summary.tsv line ${i + 1} is malformed`);
     if (/[/\\]/.test(name) || name === '.' || name === '..') throw new Error(`summary.tsv line ${i + 1} has a bad name`);
+    if (cls === RETRY_ONLY_CLASS) {
+      throw new Error(`summary.tsv line ${i + 1} is a pass on retry: this harness replays with retries off`);
+    }
+    if (!RESULT_CLASSES.includes(cls)) throw new Error(`summary.tsv line ${i + 1} has unknown class ${cls}`);
     if (seen.has(name)) throw new Error(`summary.tsv names ${name} twice`);
     seen.add(name);
     rows.push({ name, cls });
@@ -128,7 +139,7 @@ function summarizeEngine(engine, jobs) {
     const rows = jobs.map((j) => j.rows.find((r) => r.name === name)).filter(Boolean);
     const outcomes = {};
     for (const r of rows) outcomes[r.cls] = (outcomes[r.cls] || 0) + 1;
-    const passed = rows.filter((r) => PASS_CLASSES.has(r.cls)).length;
+    const passed = rows.filter((r) => r.cls === 'passed').length;
     const times = rows.map((r) => r.seconds).filter((s) => s !== null);
     return {
       name,
@@ -136,7 +147,7 @@ function summarizeEngine(engine, jobs) {
       passed,
       pass_rate: rows.length ? passed / rows.length : null,
       outcomes: Object.fromEntries(Object.entries(outcomes).sort(([a], [b]) => byName(a, b))),
-      flaky: (passed > 0 && passed < rows.length) || Boolean(outcomes.flaky),
+      flaky: passed > 0 && passed < rows.length,
       missing: jobs.length - rows.length,
       timed_runs: times.length,
       median_seconds: round3(median(times)),
@@ -230,4 +241,4 @@ function main(argv, env) {
 
 if (require.main === module) process.exitCode = main(process.argv.slice(2), process.env);
 
-module.exports = { aggregate, renderMarkdown, main };
+module.exports = { aggregate, renderMarkdown, main, RESULT_CLASSES, RETRY_ONLY_CLASS };
