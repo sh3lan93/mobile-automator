@@ -17,12 +17,14 @@
       "platforms": ["ios"]
     }
   ],
-  "smoke_nav": {
-    "issue": 415,
-    "reason": "on iOS (mobilecli) the Flutter app-bar title is missing from the element list and tab labels merge their hint ('More\\nTab 3 of 3'), so the element_text tab checks fail; see #415",
-    "exit": "drop when the three tab assertions pass on the iOS leg (see #415)",
-    "failing_assertions": ["home_tab_active", "more_tab_active", "categories_tab_active"],
-    "engines": ["mobilecli"],
-    "platforms": ["ios"]
-  }
+  "smoke_nav": [
+    {
+      "issue": 415,
+      "reason": "on iOS (mobilecli) the Flutter app-bar title is missing from the element list and tab labels merge their hint ('More\\nTab 3 of 3'), so the element_text tab checks fail; see #415",
+      "exit": "drop when the three tab assertions pass on the iOS leg (see #415)",
+      "failing_assertions": ["home_tab_active", "more_tab_active", "categories_tab_active"],
+      "engines": ["mobilecli"],
+      "platforms": ["ios"]
+    }
+  ]
 }

@@ -42,7 +42,7 @@ Scenarios:
 
 ### Known failures (xfail / xpass)
 
-`scenarios/golden/known-failures.json` lists scenarios that fail for a tracked reason outside this repo. A scenario's value is one entry, or a list of entries when it fails differently on different legs. Each entry is pinned to an `issue`, a `reason`, an `exit` (the condition that removes it) and exactly one failure:
+`scenarios/golden/known-failures.json` lists scenarios that fail for a tracked reason outside this repo. A scenario's value is always a non-empty list of entry objects, one per way it fails on different legs; the harness rejects any other shape. Each entry is pinned to an `issue`, a `reason`, an `exit` (the condition that removes it) and exactly one failure:
 
 - `failing_step`: the first step that fails; or
 - `failing_assertions`: the assertions that fail while every step passes. The run is excused only when exactly these assertions fail: one more, one fewer or a failed step is a FAIL.

@@ -1,14 +1,16 @@
 'use strict';
 
-const { classify, isJobFailure, outcomeMessage, hasPlatformScope, failedAssertionIds } = require('../../../sample-app/scripts/lib/known-failures');
+const { classify, entryFor, isJobFailure, outcomeMessage, hasPlatformScope, failedAssertionIds } = require('../../../sample-app/scripts/lib/known-failures');
 
 const knownFailures = {
-  golden_search_empty: {
-    issue: 251,
-    reason: 'engine drops TextField labels',
-    exit: 'drop when the pinned engine fixes upstream#534',
-    failing_step: 'tap_search',
-  },
+  golden_search_empty: [
+    {
+      issue: 251,
+      reason: 'engine drops TextField labels',
+      exit: 'drop when the pinned engine fixes upstream#534',
+      failing_step: 'tap_search',
+    },
+  ],
 };
 
 describe('classify', () => {
@@ -39,7 +41,7 @@ describe('classify', () => {
   });
 
   test('an entry without failing_step never excuses a failure', () => {
-    const loose = { golden_search_empty: { issue: 251, reason: 'r' } };
+    const loose = { golden_search_empty: [{ issue: 251, reason: 'r' }] };
     expect(classify({ scenarioId: 'golden_search_empty', passed: false, failedStep: 'tap_search', knownFailures: loose })).toBe('fail');
   });
 
@@ -50,7 +52,7 @@ describe('classify', () => {
 
 describe('classify — per-engine entries (#251)', () => {
   const scoped = {
-    golden_search_empty: { issue: 251, reason: 'r', failing_step: 'tap_search', engines: ['mobilecli'] },
+    golden_search_empty: [{ issue: 251, reason: 'r', failing_step: 'tap_search', engines: ['mobilecli'] }],
   };
 
   test('an entry scoped to the current engine excuses a failure at its failing_step', () => {
@@ -159,7 +161,7 @@ describe('outcomeMessage', () => {
 
 describe('classify — per-platform entries (#415)', () => {
   const scoped = {
-    golden_search_empty: { issue: 251, reason: 'r', exit: 'e', failing_step: 'tap_search', engines: ['mobilecli'], platforms: ['android'] },
+    golden_search_empty: [{ issue: 251, reason: 'r', exit: 'e', failing_step: 'tap_search', engines: ['mobilecli'], platforms: ['android'] }],
   };
   const run = (over) =>
     classify({ scenarioId: 'golden_search_empty', passed: false, failedStep: 'tap_search', knownFailures: scoped, engine: 'mobilecli', ...over });
@@ -230,6 +232,11 @@ describe('classify — several entries per scenario (#415)', () => {
     expect(classify({ scenarioId: 'golden_search_empty', passed: true, knownFailures: overlap, engine: 'mobilecli', platform: 'android' })).toBe('xpass');
   });
 
+  test('outcomeMessage for an xpass names the entry by issue under its scenario', () => {
+    const msg = outcomeMessage({ scenarioId: 'golden_search_empty', outcome: 'xpass', knownFailures: both, engine: 'mobilecli', platform: 'ios' });
+    expect(msg).toContain('remove its #415 entry under "golden_search_empty"');
+  });
+
   test('an empty array of entries is a harness error, not a silent unlisting', () => {
     expect(() => classify({ scenarioId: 'golden_search_empty', passed: true, knownFailures: { golden_search_empty: [] }, platform: 'ios' })).toThrow(
       /empty/
@@ -239,7 +246,7 @@ describe('classify — several entries per scenario (#415)', () => {
 
 describe('classify — failing_assertions entries (#415)', () => {
   const tabs = ['home_tab_active', 'more_tab_active', 'categories_tab_active'];
-  const known = { smoke_nav: { issue: 415, reason: 'tab labels', exit: 'e', failing_assertions: tabs } };
+  const known = { smoke_nav: [{ issue: 415, reason: 'tab labels', exit: 'e', failing_assertions: tabs }] };
   const run = (over) => classify({ scenarioId: 'smoke_nav', passed: false, failedStep: null, knownFailures: known, ...over });
 
   test('exactly the listed assertions failing, and no step, is xfail (order does not matter)', () => {
@@ -271,17 +278,17 @@ describe('classify — failing_assertions entries (#415)', () => {
   });
 
   test('an empty failing_assertions list excuses nothing, not "failed with nothing failing" (an incomplete run)', () => {
-    const empty = { smoke_nav: { issue: 415, reason: 'r', exit: 'e', failing_assertions: [] } };
+    const empty = { smoke_nav: [{ issue: 415, reason: 'r', exit: 'e', failing_assertions: [] }] };
     expect(classify({ scenarioId: 'smoke_nav', passed: false, failedStep: null, failedAssertions: [], knownFailures: empty })).toBe('fail');
   });
 
   test('a step-pinned entry does not excuse failed assertions', () => {
-    const step = { smoke_nav: { issue: 1, reason: 'r', exit: 'e', failing_step: 'tap_more' } };
+    const step = { smoke_nav: [{ issue: 1, reason: 'r', exit: 'e', failing_step: 'tap_more' }] };
     expect(classify({ scenarioId: 'smoke_nav', passed: false, failedStep: null, failedAssertions: tabs, knownFailures: step })).toBe('fail');
   });
 
   test('an entry with both failing_step and failing_assertions is a harness error', () => {
-    const bad = { smoke_nav: { issue: 1, reason: 'r', exit: 'e', failing_step: 'tap_more', failing_assertions: tabs } };
+    const bad = { smoke_nav: [{ issue: 1, reason: 'r', exit: 'e', failing_step: 'tap_more', failing_assertions: tabs }] };
     expect(() => classify({ scenarioId: 'smoke_nav', passed: true, knownFailures: bad })).toThrow(/exactly one/);
   });
 
@@ -304,10 +311,46 @@ describe('classify — failing_assertions entries (#415)', () => {
   });
 });
 
+describe('entryFor — one shape: a non-empty array of entry objects', () => {
+  const entry = { issue: 1, reason: 'r', exit: 'e', failing_step: 'tap_search' };
+
+  test('returns the one applying entry, or null for an unlisted scenario', () => {
+    expect(entryFor('golden_search_empty', { golden_search_empty: [entry] }, 'mobilecli', 'ios')).toBe(entry);
+    expect(entryFor('smoke_nav', { golden_search_empty: [entry] }, 'mobilecli', 'ios')).toBeNull();
+    expect(entryFor('smoke_nav', undefined, 'mobilecli', 'ios')).toBeNull();
+  });
+
+  test('a single entry object, not wrapped in an array, is a harness error', () => {
+    expect(() => entryFor('golden_search_empty', { golden_search_empty: entry }, 'mobilecli', 'ios')).toThrow(/array/);
+  });
+
+  test('null or any other non-array value is a harness error, not an unlisting', () => {
+    for (const value of [null, 'x', 1, true]) {
+      expect(() => entryFor('golden_search_empty', { golden_search_empty: value }, 'mobilecli', 'ios')).toThrow(/array/);
+    }
+  });
+
+  test('an empty array is a harness error', () => {
+    expect(() => entryFor('golden_search_empty', { golden_search_empty: [] }, 'mobilecli', 'ios')).toThrow(/empty/);
+  });
+
+  test('a non-object element is a harness error, never silently skipped', () => {
+    for (const bad of [null, 0, 'x', [entry]]) {
+      expect(() => entryFor('golden_search_empty', { golden_search_empty: [entry, bad] }, 'mobilecli', 'ios')).toThrow(/object/);
+    }
+  });
+
+  test('more than one applying entry throws', () => {
+    expect(() => entryFor('golden_search_empty', { golden_search_empty: [entry, { ...entry, issue: 2 }] }, 'mobilecli', 'ios')).toThrow(
+      /more than one/
+    );
+  });
+});
+
 describe('hasPlatformScope', () => {
   test('is true when any entry of any scenario names platforms', () => {
-    expect(hasPlatformScope({ a: { issue: 1 }, b: [{ issue: 2 }, { issue: 3, platforms: ['ios'] }] })).toBe(true);
-    expect(hasPlatformScope({ a: { issue: 1, platforms: ['android'] } })).toBe(true);
+    expect(hasPlatformScope({ a: [{ issue: 1 }], b: [{ issue: 2 }, { issue: 3, platforms: ['ios'] }] })).toBe(true);
+    expect(hasPlatformScope({ a: [{ issue: 1, platforms: ['android'] }] })).toBe(true);
   });
 
   test('is false when none does, or there is no file', () => {

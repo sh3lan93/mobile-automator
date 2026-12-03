@@ -42,6 +42,7 @@ const APP_LIB = path.join(REPO_ROOT, 'sample-app', 'lib');
 const KNOWN_FAILURES = path.join(SCENARIOS, 'golden', 'known-failures.json');
 const configSchema = require('../../src/schemas/config_schema.json');
 const { PLATFORMS } = require('../../sample-app/scripts/lib/platform');
+const { entryFor } = require('../../sample-app/scripts/lib/known-failures');
 
 function walk(dir, keep) {
   if (!fs.existsSync(dir)) return [];
@@ -208,16 +209,20 @@ describe('E2E known failures — each pinned to an issue, a reason and an exact 
   const byId = new Map(scenarioFiles.map((f) => [loadScenario(f).scenario_id, loadScenario(f)]));
   const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
-  // A scenario's value is one entry or a non-empty array of them (#415).
-  const entriesOf = (id) => (Array.isArray(known[id]) ? known[id] : [known[id]]);
-  const cases = Object.keys(known).flatMap((id) => entriesOf(id).map((entry, i) => [`${id}[${i}]`, id, entry]));
+  // A scenario's value is always a non-empty array of entry objects (#415);
+  // the harness throws on anything else (lib/known-failures.js). A value of
+  // another shape contributes no cases below and fails the shape test.
+  const cases = Object.keys(known).flatMap((id) =>
+    Array.isArray(known[id]) ? known[id].map((entry, i) => [`${id}[${i}]`, id, entry]) : []
+  );
 
   test('every entry names a scenario that exists', () => {
     expect(Object.keys(known).filter((id) => !byId.has(id))).toEqual([]);
   });
 
-  test.each(Object.keys(known))('%s is one entry object or a non-empty array of them', (id) => {
-    const entries = entriesOf(id);
+  test.each(Object.keys(known))('%s is a non-empty array of entry objects', (id) => {
+    const entries = known[id];
+    expect(Array.isArray(entries)).toBe(true);
     expect(entries.length).toBeGreaterThan(0);
     for (const e of entries) expect(e !== null && typeof e === 'object' && !Array.isArray(e)).toBe(true);
   });
@@ -285,20 +290,21 @@ describe('E2E known failures — each pinned to an issue, a reason and an exact 
   });
 
   // The harness applies at most one entry per (engine, platform); two that
-  // both apply would be a runtime fault on a leg that may run once a week.
-  test.each(Object.keys(known))('%s: no two entries apply to the same engine and platform', (id) => {
-    const overlaps = [];
+  // both apply would be a runtime fault on a leg that may run once a week. So
+  // the harness's own selector (entryFor, which throws on that) is run for
+  // every engine and platform here, rather than a restatement of its filter.
+  test.each(Object.keys(known))('%s: the harness selects at most one entry on every engine and platform', (id) => {
+    const faults = [];
     for (const engine of ENGINES) {
       for (const platform of PLATFORMS) {
-        const applying = entriesOf(id).filter(
-          (e) =>
-            (!Array.isArray(e.engines) || e.engines.includes(engine)) &&
-            (!Array.isArray(e.platforms) || e.platforms.includes(platform))
-        );
-        if (applying.length > 1) overlaps.push(`${engine}/${platform}: issues ${applying.map((e) => e.issue).join(', ')}`);
+        try {
+          entryFor(id, known, engine, platform);
+        } catch (err) {
+          faults.push(`${engine}/${platform}: ${err.message}`);
+        }
       }
     }
-    expect(overlaps).toEqual([]);
+    expect(faults).toEqual([]);
   });
 });
 

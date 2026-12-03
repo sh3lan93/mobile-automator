@@ -4,14 +4,18 @@
 //
 // sample-app/scenarios/golden/known-failures.json lists scenarios that are
 // known to fail for a tracked reason outside this repo's control (an engine
-// bug, typically), keyed by scenario id. A scenario's value is one entry, or a
-// non-empty array of entries when it fails differently in different legs:
+// bug, typically), keyed by scenario id. A scenario's value is always a
+// non-empty array of entry objects, one per way it fails in different legs:
 //
-//   { "<id>": { "issue": <n>, "reason": "...", "exit": "...",
-//               "failing_step": "<step id>",
-//               "engines": ["mobilecli"], "platforms": ["android"] },
+//   { "<id>":  [ { "issue": <n>, "reason": "...", "exit": "...",
+//                  "failing_step": "<step id>",
+//                  "engines": ["mobilecli"], "platforms": ["android"] } ],
 //     "<id2>": [ { ..., "failing_assertions": ["<assertion id>", ...] },
 //                { ... } ] }
+//
+// Any other shape (a bare object, null, an empty array, a non-object element)
+// is a thrown harness fault, never filtered away: a malformed excuse must not
+// read as "unlisted".
 //
 // `exit` names the condition that removes the entry (#373), typically an
 // upstream fix landing in the pinned engine. XPASS quotes it, so the message
@@ -53,14 +57,19 @@
 
 const FILE = 'sample-app/scenarios/golden/known-failures.json';
 
-function entriesOf(scenarioId, knownFailures) {
+// The entries listed for a scenario: [] when it is unlisted, else its value,
+// which must be a non-empty array of entry objects.
+function listedEntries(scenarioId, knownFailures) {
   if (!knownFailures || !Object.prototype.hasOwnProperty.call(knownFailures, scenarioId)) return [];
   const value = knownFailures[scenarioId];
-  if (Array.isArray(value)) {
-    if (value.length === 0) throw new Error(`known failure "${scenarioId}" is an empty array of entries`);
-    return value.filter(Boolean);
-  }
-  return value ? [value] : [];
+  if (!Array.isArray(value)) throw new Error(`known failure "${scenarioId}" must be an array of entries, not ${JSON.stringify(value)}`);
+  if (value.length === 0) throw new Error(`known failure "${scenarioId}" is an empty array of entries`);
+  value.forEach((e, i) => {
+    if (e === null || typeof e !== 'object' || Array.isArray(e)) {
+      throw new Error(`known failure "${scenarioId}"[${i}] must be an entry object, not ${JSON.stringify(e)}`);
+    }
+  });
+  return value;
 }
 
 // Whether `entry` applies on `current` for one scope (engines / platforms).
@@ -76,8 +85,10 @@ function inScope(scenarioId, entry, key, current) {
 // The entry that applies to this scenario on this engine and platform, or
 // null. Ambiguity and missing context are harness faults, thrown rather than
 // guessed: ignoring them would turn an excuse into a silent pass.
+// tests/lint/e2e-agnostic.test.js calls it for every engine and platform, so
+// the guard and the harness share this one selector.
 function entryFor(scenarioId, knownFailures, engine, platform) {
-  const applying = entriesOf(scenarioId, knownFailures).filter(
+  const applying = listedEntries(scenarioId, knownFailures).filter(
     (e) => inScope(scenarioId, e, 'engines', engine) && inScope(scenarioId, e, 'platforms', platform)
   );
   if (applying.length > 1) {
@@ -141,9 +152,7 @@ function isJobFailure(outcome) {
 // current platform (E2E_PLATFORM) required.
 function hasPlatformScope(knownFailures) {
   if (!knownFailures || typeof knownFailures !== 'object') return false;
-  return Object.values(knownFailures).some((value) =>
-    (Array.isArray(value) ? value : [value]).some((e) => e && Array.isArray(e.platforms))
-  );
+  return Object.values(knownFailures).some((value) => Array.isArray(value) && value.some((e) => e && Array.isArray(e.platforms)));
 }
 
 // The ids of the recorded assertions that did not pass, each once, in record
@@ -209,11 +218,10 @@ function outcomeMessage({ scenarioId, outcome, knownFailures = {}, failedStep = 
         Array.isArray(entry.engines) && entry.engines.length > 1 ? `drop ${engine} from its engines` : null,
         Array.isArray(entry.platforms) && entry.platforms.length > 1 ? `drop ${platform} from its platforms` : null,
       ].filter(Boolean);
-      const what = Array.isArray(knownFailures[scenarioId]) ? `its #${entry.issue} entry under "${scenarioId}"` : `"${scenarioId}"`;
       return (
         `${scenarioId}: XPASS — listed as a known failure (${describeEntry(entry)}) but it passed. ` +
         (entry.exit ? `Its exit condition: ${entry.exit}. ` : '') +
-        `If the fix has landed, remove ${what} from ${FILE}` +
+        `If the fix has landed, remove its #${entry.issue} entry under "${scenarioId}" from ${FILE}` +
         (scoped.length ? ` (or ${scoped.join(' and ')}).` : '.')
       );
     }
@@ -222,4 +230,4 @@ function outcomeMessage({ scenarioId, outcome, knownFailures = {}, failedStep = 
   }
 }
 
-module.exports = { classify, isJobFailure, outcomeMessage, hasPlatformScope, failedAssertionIds };
+module.exports = { classify, entryFor, isJobFailure, outcomeMessage, hasPlatformScope, failedAssertionIds };
