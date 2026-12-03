@@ -32,9 +32,8 @@ concurrency:
 
 env:
   # The mobile-automator release measured, pinned so the write-up names it and
-  # a reader can rerun it. Replaced by the first release carrying the
-  # mobile-mcp 1.0.21 bump (#419) before the recorded dispatch.
-  MAUTO_VERSION: 0.43.5
+  # a reader can rerun it: the first release carrying the engine bump (#419).
+  MAUTO_VERSION: 0.43.6
   # Keep the device engine and mauto from sending usage telemetry from CI.
   MOBILEMCP_DISABLE_TELEMETRY: '1'
   MAUTO_TELEMETRY: '0'
