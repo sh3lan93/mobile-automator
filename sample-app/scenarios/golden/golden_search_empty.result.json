@@ -1,11 +1,11 @@
 {
-  "_provenance": "Regenerated 2026-11-15 (#283) from a real `mauto run` on a Pixel 9 Pro API 36 AVD with `engine: legacy` (set by the harness through `mauto config set engine`), because the default engine cannot reach this scenario until #251 is fixed (it drops the 'Search products' TextField label). Normalized by sample-app/scripts/lib/normalize-result.js; top-level keys starting with '_' are ignored by the comparison.",
+  "_provenance": "Regenerated 2026-11-15 (#283) from a real `mauto run` on a Pixel 9 Pro API 36 AVD with `engine: legacy` (set by the harness through `mauto config set engine`), because the default engine cannot reach this scenario until #251 is fixed (it drops the 'Search products' TextField label). Normalized by sample-app/scripts/lib/normalize-result.js; top-level keys starting with '_' are ignored by the comparison. Edited 2026-12-03 (#404): the wait_empty_state step was added after hide_keyboard and the assertions moved to it; the passing legacy-engine Android run re-proves the file.",
   "scenario_id": "golden_search_empty",
   "status": "passed",
   "total_assertions": 2,
   "passed_assertions": 2,
   "failed_assertions": 0,
-  "step_count": 6,
+  "step_count": 7,
   "steps_executed": [
     {
       "step_id": "launch",
@@ -30,13 +30,17 @@
     {
       "step_id": "hide_keyboard",
       "status": "passed"
+    },
+    {
+      "step_id": "wait_empty_state",
+      "status": "passed"
     }
   ],
   "assertion_results": [
     {
       "assertion_id": "empty_state_shown",
       "status": "passed",
-      "step_id": "hide_keyboard",
+      "step_id": "wait_empty_state",
       "type": "text_contains",
       "mechanical": true,
       "judge": {
@@ -46,7 +50,7 @@
     {
       "assertion_id": "settings_still_present",
       "status": "passed",
-      "step_id": "hide_keyboard",
+      "step_id": "wait_empty_state",
       "type": "element_exists",
       "mechanical": true,
       "judge": {

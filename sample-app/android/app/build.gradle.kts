@@ -20,8 +20,10 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "io.github.sh3lan93.mobile_automator.sample_shop"
+        // The same id as the iOS bundle id (iOS forbids underscores), so one
+        // scenario file's `app_package` launches the app on both platforms (#404).
+        // `namespace` and the Kotlin package keep the original underscored name.
+        applicationId = "io.github.sh3lan93.mobileautomator.sampleShop"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

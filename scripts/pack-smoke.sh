@@ -14,30 +14,13 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO_ROOT"
 
 TMP_DIR="$(mktemp -d)"
-TARBALL_PATH=""
-cleanup() {
-  rm -rf "$TMP_DIR"
-  if [ -n "$TARBALL_PATH" ]; then
-    rm -f "$TARBALL_PATH"
-  fi
-}
-trap cleanup EXIT
+trap 'rm -rf "$TMP_DIR"' EXIT
 
-# 1. Build the tarball. `npm pack --silent` prints just the tarball filename.
-TARBALL="$(npm pack --silent)"
-TARBALL_PATH="$REPO_ROOT/$TARBALL"
+# 1-2. Build the tarball and install it into a fresh prefix (no dev deps, no
+#      global install) through the repo's one pack-and-install.
+MAUTO="$("$REPO_ROOT/scripts/install-packed-mauto.sh" "$TMP_DIR")"
 
-# 2. Install the tarball into a fresh prefix (no dev deps, no global install).
-#    npm links the declared bins into <prefix>/node_modules/.bin/.
-npm install "$TARBALL_PATH" --prefix "$TMP_DIR" --no-save --ignore-scripts >/dev/null
-
-MAUTO="$TMP_DIR/node_modules/.bin/mauto"
-
-# 3. The `mauto` bin exists and `--version` exits 0.
-if [ ! -x "$MAUTO" ]; then
-  echo "FAIL: mauto bin missing at $MAUTO" >&2
-  exit 1
-fi
+# 3. The `mauto` bin exists (the script checks) and `--version` exits 0.
 "$MAUTO" --version >/dev/null
 
 # 4. `mauto schema scenario` prints parseable JSON containing "$schema_version".
@@ -137,4 +120,4 @@ if ! printf '%s' "$RUN_OUT" | node -e "
   run_fail "did not print an ok:false invalid_input envelope"
 fi
 
-echo "pack-smoke OK: tarball $TARBALL installed and CLI verified"
+echo "pack-smoke OK: packed mauto $("$MAUTO" --version) installed and CLI verified"

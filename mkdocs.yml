@@ -92,6 +92,7 @@ nav:
       - Internal Engine (mobile-mcp): reference/mcp-tools.md
       - Telemetry & Privacy: reference/telemetry.md
       - Stability Promise: reference/stability.md
+      - iOS Support & Verification: reference/ios-verification.md
   - Examples:
       - Example Scenarios: examples/index.md
       - Showcase App: examples/showcase.md

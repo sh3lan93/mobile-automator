@@ -124,6 +124,8 @@ Chosen at `mauto setup` (stored in `.mobile-automator/config.json`):
 
 In agnostic mode, OS-shaped gestures become semantic actions — `press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission`, `clear_text` — resolved to the right native primitive at runtime, so one scenario covers both platforms.
 
+On iOS, CI verifies simulators weekly (not as a required check) and real devices are unverified; iOS needs a macOS host with Xcode. Details: [iOS Support and Verification](https://sh3lan93.github.io/mobile-automator/reference/ios-verification/).
+
 ---
 
 ### Telemetry
