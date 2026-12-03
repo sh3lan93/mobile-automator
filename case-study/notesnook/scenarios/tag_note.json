@@ -1,0 +1,430 @@
+{
+  "$schema_version": "2.1",
+  "scenario_id": "tag_note",
+  "name": "Tag a note",
+  "description": "Creates the tag \"cstag\" from the side menu (skipped when an earlier run left it), creates a note titled \"CS Tag Note\", assigns the tag from the note actions sheet and checks the list shows the tag on the note. Moves the note to trash and deletes the tag at the end.",
+  "platform": "cross-platform",
+  "app_package": "com.streetwriters.notesnook",
+  "mode": "platform-agnostic",
+  "metadata": {
+    "app_version": "3.4.18",
+    "environment": "production"
+  },
+  "tags": [
+    "notesnook",
+    "tags"
+  ],
+  "steps": [
+    {
+      "id": "launch",
+      "action": "launch_app",
+      "description": "Launch Notesnook from a stopped state",
+      "cold": true
+    },
+    {
+      "id": "wait_first_screen",
+      "action": "wait_for_element",
+      "description": "Wait for either the welcome screen (fresh install) or the notes home (already set up)",
+      "target_pattern": "^(Get started|Search in Notes)$",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 30000
+      }
+    },
+    {
+      "id": "start_onboarding",
+      "action": "tap",
+      "description": "On a fresh install, start onboarding; skipped when the app is already set up",
+      "target": "Get started",
+      "condition": {
+        "type": "element_visible",
+        "element_description": "Get started"
+      },
+      "sub_steps": [
+        {
+          "id": "wait_use_offline",
+          "action": "wait_for_element",
+          "description": "Wait for the account screen",
+          "target": "Use offline",
+          "wait_config": {
+            "type": "element_visible",
+            "timeout_ms": 15000
+          }
+        },
+        {
+          "id": "tap_use_offline",
+          "action": "tap",
+          "description": "Choose to use the app without an account",
+          "target": "Use offline"
+        },
+        {
+          "id": "wait_offline_warning",
+          "action": "wait_for_element",
+          "description": "Wait for the offline-mode warning dialog",
+          "target": "I understand",
+          "wait_config": {
+            "type": "element_visible",
+            "timeout_ms": 15000
+          }
+        },
+        {
+          "id": "accept_offline",
+          "action": "tap",
+          "description": "Accept the offline-mode warning",
+          "target": "I understand"
+        }
+      ]
+    },
+    {
+      "id": "wait_home",
+      "action": "wait_for_element",
+      "description": "Wait for the notes home",
+      "target": "Search in Notes",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 20000
+      }
+    },
+    {
+      "id": "setup_open_editor",
+      "action": "tap",
+      "description": "Start a new note: the empty-state button on an empty list, the floating add button otherwise",
+      "target_pattern": "^(Create a new note|󰐕)$"
+    },
+    {
+      "id": "setup_wait_editor",
+      "action": "wait_for_element",
+      "description": "Wait for the editor with its body placeholder",
+      "target": "Start writing your note",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 15000
+      }
+    },
+    {
+      "id": "setup_type_body",
+      "action": "type",
+      "description": "Type the body; the body has focus when the editor opens",
+      "value": "Note to tag"
+    },
+    {
+      "id": "setup_focus_title",
+      "action": "tap",
+      "description": "Focus the title, which now shows the generated default title",
+      "target_pattern": "^Note \\d{2}-\\d{2}-\\d{4}"
+    },
+    {
+      "id": "setup_clear_title",
+      "action": "clear_text",
+      "description": "Empty the generated title"
+    },
+    {
+      "id": "setup_type_title",
+      "action": "type",
+      "description": "Type the note title",
+      "value": "CS Tag Note"
+    },
+    {
+      "id": "setup_hide_keyboard",
+      "action": "dismiss_keyboard",
+      "description": "Close the keyboard"
+    },
+    {
+      "id": "setup_leave_editor",
+      "action": "press_back",
+      "description": "Leave the editor; the note is saved"
+    },
+    {
+      "id": "setup_wait_listed",
+      "action": "wait_for_element",
+      "description": "Wait for the note row in the list (its label joins title and body; the off-screen editor carries the title alone)",
+      "target": "CS Tag Note, Note to tag",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 15000
+      }
+    },
+    {
+      "id": "open_menu",
+      "action": "tap",
+      "description": "Open the side menu",
+      "target": "󰍜"
+    },
+    {
+      "id": "menu_home",
+      "action": "tap",
+      "description": "Show the side menu home section first (first icon in its bottom bar), so the next icon is the only one on screen",
+      "target": "󰚡"
+    },
+    {
+      "id": "menu_home_again",
+      "action": "tap",
+      "description": "Tap the home-section icon again when the first tap landed while the side menu was still sliding in",
+      "target": "󰚡",
+      "condition": {
+        "type": "element_visible",
+        "element_description": "Favorites",
+        "value": false
+      }
+    },
+    {
+      "id": "menu_home_wait",
+      "action": "wait_for_element",
+      "description": "Wait for the home section (Favorites) before using the bottom bar",
+      "target_pattern": "^Favorites$",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 15000
+      }
+    },
+    {
+      "id": "open_tags",
+      "action": "tap",
+      "description": "Switch the side menu to tags (third icon in its bottom bar)",
+      "target": "󰐣"
+    },
+    {
+      "id": "add_tag",
+      "action": "tap",
+      "description": "Tap the add-tag button in the side menu bottom bar, unless the tag is already there",
+      "target": "󰐕",
+      "condition": {
+        "type": "element_visible",
+        "element_description": "cstag",
+        "value": false
+      },
+      "sub_steps": [
+        {
+          "id": "wait_tag_dialog",
+          "action": "wait_for_element",
+          "description": "Wait for the add-tag dialog",
+          "target": "Create a tag to group related notes together",
+          "wait_config": {
+            "type": "element_visible",
+            "timeout_ms": 15000
+          }
+        },
+        {
+          "id": "type_tag",
+          "action": "type",
+          "description": "Type the tag name; the field has focus",
+          "value": "cstag"
+        },
+        {
+          "id": "confirm_tag",
+          "action": "tap",
+          "description": "Confirm with Add",
+          "target_pattern": "^Add$"
+        }
+      ]
+    },
+    {
+      "id": "wait_tag",
+      "action": "wait_for_element",
+      "description": "Wait for the tag in the side menu",
+      "target_pattern": "^cstag$",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 15000
+      }
+    },
+    {
+      "id": "close_menu",
+      "action": "press_back",
+      "description": "Close the side menu"
+    },
+    {
+      "id": "wait_note_row",
+      "action": "wait_for_element",
+      "description": "Wait for the note row",
+      "target": "CS Tag Note, Note to tag",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 15000
+      }
+    },
+    {
+      "id": "open_actions",
+      "action": "tap",
+      "description": "Open the actions sheet of the note",
+      "target": "󰇘"
+    },
+    {
+      "id": "tap_add_tag",
+      "action": "tap",
+      "description": "Choose Add tag",
+      "target": "Add tag, "
+    },
+    {
+      "id": "wait_tags",
+      "action": "wait_for_element",
+      "description": "Wait for the tag manager listing the tag",
+      "target_pattern": "^#cstag$",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 15000
+      }
+    },
+    {
+      "id": "pick_tag",
+      "action": "tap",
+      "description": "Assign the tag to the note",
+      "target_pattern": "^#cstag$"
+    },
+    {
+      "id": "leave_tags",
+      "action": "press_back",
+      "description": "Leave the tag manager"
+    },
+    {
+      "id": "wait_tag_listed",
+      "action": "wait_for_element",
+      "description": "Wait for the tag on the note row",
+      "target": "Note to tag, #cstag",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 15000
+      }
+    },
+    {
+      "id": "cleanup_open_menu",
+      "action": "tap",
+      "description": "Open the actions sheet of the top note in the list",
+      "target": "󰇘"
+    },
+    {
+      "id": "cleanup_wait_menu",
+      "action": "wait_for_element",
+      "description": "Wait for the actions sheet",
+      "target": "Move to trash",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 15000
+      }
+    },
+    {
+      "id": "cleanup_trash",
+      "action": "tap",
+      "description": "Move the note to trash (the icon above the label is the button)",
+      "target": "󰧧"
+    },
+    {
+      "id": "cleanup_wait_trashed",
+      "action": "wait_for_element",
+      "description": "Wait for the confirmation",
+      "target": "Note moved to trash",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 15000
+      }
+    },
+    {
+      "id": "cleanup_wait_snackbar_gone",
+      "action": "wait_for_element_gone",
+      "description": "Wait for the confirmation bar to go; it covers the side menu bottom bar while it shows",
+      "target": "Note moved to trash",
+      "wait_config": {
+        "type": "element_gone",
+        "timeout_ms": 15000
+      }
+    },
+    {
+      "id": "cleanup_side_menu",
+      "action": "tap",
+      "description": "Open the side menu",
+      "target": "󰍜"
+    },
+    {
+      "id": "cleanup_menu_home",
+      "action": "tap",
+      "description": "Show the side menu home section first (first icon in its bottom bar), so the next icon is the only one on screen",
+      "target": "󰚡"
+    },
+    {
+      "id": "cleanup_menu_home_again",
+      "action": "tap",
+      "description": "Tap the home-section icon again when the first tap landed while the side menu was still sliding in",
+      "target": "󰚡",
+      "condition": {
+        "type": "element_visible",
+        "element_description": "Favorites",
+        "value": false
+      }
+    },
+    {
+      "id": "cleanup_menu_home_wait",
+      "action": "wait_for_element",
+      "description": "Wait for the home section (Favorites) before using the bottom bar",
+      "target_pattern": "^Favorites$",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 15000
+      }
+    },
+    {
+      "id": "cleanup_open_tags",
+      "action": "tap",
+      "description": "Switch the side menu to tags",
+      "target": "󰐣"
+    },
+    {
+      "id": "cleanup_tag_actions",
+      "action": "long_press",
+      "description": "Open the tag actions sheet",
+      "target_pattern": "^cstag$"
+    },
+    {
+      "id": "cleanup_delete_tag",
+      "action": "tap",
+      "description": "Choose Delete tag",
+      "target": "Delete tag"
+    },
+    {
+      "id": "cleanup_wait_confirm",
+      "action": "wait_for_element",
+      "description": "Wait for the delete confirmation",
+      "target": "Are you sure you want to delete this tag",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 15000
+      }
+    },
+    {
+      "id": "cleanup_confirm",
+      "action": "tap",
+      "description": "Confirm the delete",
+      "target_pattern": "^Delete$"
+    },
+    {
+      "id": "cleanup_wait_gone",
+      "action": "wait_for_element_gone",
+      "description": "Wait for the tag to leave the side menu",
+      "target_pattern": "^cstag$",
+      "wait_config": {
+        "type": "element_gone",
+        "timeout_ms": 15000
+      }
+    },
+    {
+      "id": "cleanup_close_menu",
+      "action": "press_back",
+      "description": "Close the side menu"
+    }
+  ],
+  "assertions": [
+    {
+      "id": "tag_on_note",
+      "after_step": "wait_tag_listed",
+      "type": "element_exists",
+      "description": "The note row shows its tag",
+      "element_description": "Note to tag, #cstag"
+    },
+    {
+      "id": "tag_deleted",
+      "after_step": "cleanup_wait_gone",
+      "type": "element_not_exists",
+      "description": "The tag is gone after cleanup",
+      "element_description": "cstag"
+    }
+  ]
+}
