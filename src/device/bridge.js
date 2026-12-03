@@ -309,7 +309,7 @@ class DeviceBridge {
   // src/device/failure-probe.js.
   //
   // ONE platform exception, and only for an EMPTY list: on an iOS simulator the
-  // pinned engine (mobilecli 1.0.21, since mobilecli#482) returns `[]` on
+  // pinned engine (mobilecli 1.0.21 through 1.0.25, since mobilecli#482) returns `[]` on
   // macOS 27 hosts even right after the app crashed — its filter requires an
   // `is_simulated` key that those simulator reports lack (mobilecli#539). There
   // an empty list is not evidence of "no crash", so we throw the typed
