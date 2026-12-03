@@ -11,7 +11,7 @@ published case-study numbers; those come from the CI workflow.
 |---|---|
 | App | Notesnook `3.4.18` (`com.streetwriters.notesnook`), release APK, arm64-v8a |
 | Device | Android emulator, API 36, Pixel 9 Pro AVD (1280 × 2856), macOS 27 host |
-| mauto | `bin/mauto.js` from this branch at `fdd047a9`, engine `mobilecli` (default), mobile-mcp `1.0.15` |
+| mauto | `bin/mauto.js` from this branch at `fdd047a9`, engine `mobilecli` (default), on the engine pin from before #419. After #419 merged, the 11 scenarios were replayed once more on the new pin (mobilecli, retries off): 11/11 passed, suite 2:58 |
 | Workspace | `case-study/notesnook/.mobile-automator/` (git-ignored), `mauto setup --mode agnostic` |
 | Date | 2026-12-03, about 22:09 to 22:55 local (+04) |
 
