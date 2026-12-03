@@ -146,8 +146,9 @@ function failedAsListed(entry, failedStep, failedAssertions, incomplete) {
  *   step passed (the run can still have failed on an assertion).
  *   `failedAssertions` the ids of the assertions that did not pass
  *   (failedAssertionIds). `incomplete` is true when the run's status was
- *   `incomplete` (a step needed an agent). `engine` / `platform` are the leg's; each is
- *   required when an entry of the scenario is scoped by it.
+ *   `incomplete` (a step needed an agent). `engine` is the leg's and
+ *   `platform` the one the run reported (reportedPlatform); each is required
+ *   when an entry of the scenario is scoped by it.
  */
 function classify({ scenarioId, passed, failedStep = null, failedAssertions = [], incomplete = false, knownFailures = {}, engine, platform }) {
   const entry = entryFor(scenarioId, knownFailures, engine, platform);
