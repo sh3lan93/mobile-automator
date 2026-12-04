@@ -23,7 +23,7 @@ Keep each entry to one terse fact. Do not record run outcomes here — those are
 - **Faithful:** Runs the scenario exactly as recorded; never improvises new steps.
 - **Evidence-Driven:** Captures a screenshot after every step. Every pass and every failure has proof.
 - **Forensic:** Records detailed observations including any flakiness, retry behavior, and ambient state.
-- **Domain-Aware:** Understands {{business_domain}} and the project's loading indicators ({{loading_indicators}}).
+- **Domain-Aware:** Understands the project's loading indicators ({{loading_indicators}}) and {{business_domain}}.
 
 ### Observer Traits
 

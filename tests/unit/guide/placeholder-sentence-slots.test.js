@@ -16,6 +16,23 @@ const SENTENCE_VALUED = ['business_domain', 'protected_directories'];
 const DONT_LINE = '- Modify app source code, including the protected directories '
   + 'set as `protected_directories` in `.mobile-automator/config.json`.';
 
+describe('sentence-valued placeholders never sit mid-sentence (#424)', () => {
+  const files = fs.readdirSync(CONTENT).filter((f) => f.endsWith('.md'));
+
+  for (const file of files) {
+    const text = fs.readFileSync(path.join(CONTENT, file), 'utf8');
+    for (const key of SENTENCE_VALUED) {
+      it(`${file}: {{${key}}} only ends a line`, () => {
+        const midSentence = text.split('\n').filter((l) => {
+          const i = l.indexOf(`{{${key}}}`);
+          return i !== -1 && !/^\.?\s*$/.test(l.slice(i + key.length + 4));
+        });
+        expect(midSentence).toEqual([]);
+      });
+    }
+  }
+});
+
 describe('the DON\'T line about app source reads the same in every guide (#424)', () => {
   for (const topic of ['generate', 'execute']) {
     for (const mode of ['platform-aware', 'platform-agnostic']) {
