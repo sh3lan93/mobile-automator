@@ -13,12 +13,67 @@ const { NO_TRACE } = require('./trace');
 const { runSettings } = require('./settings');
 const { runData } = require('./summary');
 const { toJUnit } = require('../result/junit');
+const { toHtml } = require('../result/html');
+const { loadReportImages } = require('../result/report-images');
 const { atomicOutputWrite } = require('../util/atomic');
 const { typedFail } = require('../output/typed-fail');
 const { isTypedRefusal } = require('../output/typed-refusal');
 const { isTimeoutError } = require('../device/device-call');
 const { isFailingStep, isFailingAssertion } = require('../result/outcome');
 const configManager = require('../config/manager');
+
+// The reports a run can write once it is finalized, in this order: each is
+// what `mauto result export --format <format>` would render for this run.
+// `option` is the replayAndFinalize input naming its path (--junit, --html).
+const RUN_REPORTS = [
+  { option: 'junitPath', label: 'JUnit', render: (result) => toJUnit([result]).xml },
+  {
+    option: 'htmlPath',
+    label: 'HTML',
+    render: (result, projectRoot) => toHtml([result], { images: loadReportImages(projectRoot, [result]) }).html,
+  },
+];
+
+// Write every report asked for, in RUN_REPORTS order. Returns { paths }, the
+// written reports' paths by option, or { failure } for the first write that
+// failed: that failure overrides any outcome (a CI job must never upload a
+// report that is silently missing), and its data still names the saved result
+// and the reports already written, with the failed one and any after it null.
+// The path is the user's: one that lands in the workspace is written through
+// safe-fs (#347). prepareRun already refused a committed link there before
+// the run; a link planted during it is still refused here, with the
+// refusal's own message and hint. Rendering is outside the write's try: a
+// renderer that throws is a bug, not an unwritable path.
+function writeRunReports({ projectRoot, writeFile, result, facts, hints }, requested) {
+  const paths = { junitPath: null, htmlPath: null };
+  for (const { option, label, render } of RUN_REPORTS) {
+    const file = requested[option];
+    if (!file) continue;
+    const content = render(result, projectRoot);
+    try {
+      writeFile(projectRoot, file, content);
+    } catch (err) {
+      const data = runData(result, { ...facts, ...paths });
+      const saved = `${result.status} and its result is saved to ${data.result_path}.`;
+      if (isTypedRefusal(err)) {
+        return { failure: typedFail(err, { data, hintBefore: hints, hintAfter: `The run is ${saved}` }) };
+      }
+      return {
+        failure: {
+          envelope: fail(
+            'environment',
+            `could not write the ${label} report to ${file}: ${err.message}`,
+            [...hints, `Check the directory exists and is writable; the run is ${saved}`].join(' '),
+            data
+          ),
+          exitKind: 'environment',
+        },
+      };
+    }
+    paths[option] = file;
+  }
+  return { paths };
+}
 
 // Whether every failure this run recorded is an engine call timeout (#387): the
 // engine stopped answering, so nothing was decided about the app.
@@ -124,36 +179,11 @@ async function replayAndFinalize(
     failures: outcome.failures.map((f) => f.message),
   };
 
-  // --junit: the report `mauto result export --format junit` would render for
-  // this run, written once the run is finalized. A failed write overrides any
-  // outcome — a CI job must never upload a report that is silently missing —
-  // and still names the saved result, with junit_path null. The path is the
-  // user's: one that lands in the workspace is written through safe-fs (#347).
-  // prepareRun already refused a committed link there before the run; a link
-  // planted during it is still refused here, with the refusal's own message
-  // and hint.
-  if (junitPath) {
-    try {
-      writeFile(projectRoot, junitPath, toJUnit([result]).xml);
-    } catch (err) {
-      const data = runData(result, facts);
-      const saved = `${result.status} and its result is saved to ${data.result_path}.`;
-      if (isTypedRefusal(err)) {
-        return typedFail(err, { data, hintBefore: hints, hintAfter: `The run is ${saved}` });
-      }
-      return {
-        envelope: fail(
-          'environment',
-          `could not write the JUnit report to ${junitPath}: ${err.message}`,
-          [...hints, `Check the directory exists and is writable; the run is ${saved}`].join(' '),
-          data
-        ),
-        exitKind: 'environment',
-      };
-    }
-  }
+  // --junit, --html: the reports, written once the run is finalized.
+  const reports = writeRunReports({ projectRoot, writeFile, result, facts, hints }, { junitPath, htmlPath });
+  if (reports.failure) return reports.failure;
 
-  const data = runData(result, { ...facts, junitPath, htmlPath });
+  const data = runData(result, { ...facts, ...reports.paths });
   const resultPath = data.result_path;
 
   if (result.status === 'passed') {

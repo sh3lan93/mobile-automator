@@ -412,12 +412,78 @@ describe('the frozen data shape (#282)', () => {
 });
 
 describe('--html (#437)', () => {
-  test('the html path reaches data.html_path, beside junit_path', async () => {
+  const { toJUnit } = require('../../../src/result/junit');
+  const { toHtml } = require('../../../src/result/html');
+  const { loadReportImages } = require('../../../src/result/report-images');
+  const failing = { ...scenario, steps: [{ id: 'tap_x', action: 'tap', description: 'd', target: 'Nope' }], assertions: [] };
+  const expectedHtml = () => toHtml([resultFile()], { images: loadReportImages(root, [resultFile()]) }).html;
+
+  test.each([
+    ['passed', scenario, 'ok'],
+    ['failed', failing, 'test_failed'],
+  ])('a %s run writes the report mauto result export --format html would render, and names it', async (_label, sc, exitKind) => {
     const htmlPath = path.join(root, 'report.html');
-    const r = await replay(deps((args) => new ResultStore(args)), { ...prepared(scenario), htmlPath });
-    expect(r.exitKind).toBe('ok');
+    const r = await replay(deps((args) => new ResultStore(args)), { ...prepared(sc), htmlPath });
+    expect(r.exitKind).toBe(exitKind);
     expect(r.envelope.data.html_path).toBe(htmlPath);
     expect(r.envelope.data.junit_path).toBeNull();
+    expect(fs.readFileSync(htmlPath, 'utf8')).toBe(expectedHtml());
+    expect(fs.readFileSync(htmlPath, 'utf8')).toMatch(/^<!doctype html>/);
+  });
+
+  test('--junit and --html together: both written, both named, JUnit first', async () => {
+    const writeFile = jest.fn();
+    const junitPath = path.join(root, 'r.xml');
+    const htmlPath = path.join(root, 'r.html');
+    const r = await replay({ ...deps((args) => new ResultStore(args)), writeFile }, { ...prepared(scenario), junitPath, htmlPath });
+    expect(r.exitKind).toBe('ok');
+    expect(r.envelope.data).toMatchObject({ junit_path: junitPath, html_path: htmlPath });
+    expect(writeFile.mock.calls).toEqual([
+      [root, junitPath, toJUnit([resultFile()]).xml],
+      [root, htmlPath, expectedHtml()],
+    ]);
+  });
+
+  test('an HTML write that fails is environment, with the full data, html_path null and the written JUnit named', async () => {
+    const junitPath = path.join(root, 'r.xml');
+    const htmlPath = path.join(root, 'r.html');
+    const writeFile = jest.fn((_root, file) => {
+      if (file === htmlPath) throw new Error('EACCES');
+    });
+    const d = { ...deps((args) => new ResultStore(args)), writeFile };
+    const r = await replay(d, { ...prepared(failing), junitPath, htmlPath });
+    expect(r.exitKind).toBe('environment');
+    expect(r.envelope.error.message).toBe(`could not write the HTML report to ${htmlPath}: EACCES`);
+    const resultPath = path.join('.mobile-automator', 'results', `${RUN_ID}.json`);
+    expect(r.envelope.hint).toContain(`the run is failed and its result is saved to ${resultPath}.`);
+    expect(r.envelope.data).toMatchObject({ status: 'failed', junit_path: junitPath, html_path: null, result_path: resultPath });
+    expect(d.finalizeRun).toHaveBeenCalledTimes(1);
+  });
+
+  test('a JUnit write that fails stops before the HTML one: both paths null', async () => {
+    const writeFile = jest.fn(() => { throw new Error('EROFS'); });
+    const r = await replay(
+      { ...deps((args) => new ResultStore(args)), writeFile },
+      { ...prepared(scenario), junitPath: path.join(root, 'r.xml'), htmlPath: path.join(root, 'r.html') }
+    );
+    expect(r.exitKind).toBe('environment');
+    expect(r.envelope.error.message).toMatch(/^could not write the JUnit report to /);
+    expect(r.envelope.data).toMatchObject({ junit_path: null, html_path: null });
+    expect(writeFile).toHaveBeenCalledTimes(1);
+  });
+
+  test('an HTML path through a symlinked workspace directory is refused, never followed', async () => {
+    const outside = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-handle-run-outside-')));
+    afterEachCleanup.push(outside);
+    const ws = path.join(root, '.mobile-automator');
+    fs.mkdirSync(ws);
+    fs.symlinkSync(outside, path.join(ws, 'reports'));
+    const htmlPath = path.join(ws, 'reports', 'r.html');
+    const r = await replay(deps((args) => new ResultStore(args)), { ...prepared(scenario), htmlPath });
+    expect(r.exitKind).toBe('environment');
+    expect(r.envelope.error.message).toMatch(/^Refusing to use workspace path /);
+    expect(r.envelope.data).toMatchObject({ status: 'passed', html_path: null });
+    expect(fs.readdirSync(outside)).toEqual([]);
   });
 });
 

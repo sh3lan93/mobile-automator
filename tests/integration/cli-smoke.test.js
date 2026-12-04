@@ -315,6 +315,33 @@ describe('cli smoke (integration)', () => {
       expect(parseXml(fs.readFileSync(env.data.path, 'utf8')).name).toBe('testsuites');
     });
 
+    // #437: the same results as a self-contained HTML document.
+    test('--format html returns the document in data.html, same counts, exit 0', () => {
+      writeWorkspaceResult();
+      const r = runCli(['result', 'export', '--run-id', FAILED_RESULT.run_id, '--format', 'html'], { cwd: workspace });
+      expect(r.status).toBe(0);
+      expect(r.stderr).toBe('');
+      const env = JSON.parse(r.stdout);
+      expect(env.data).toMatchObject({ format: 'html', path: null, suites: 1, tests: 6, failures: 3 });
+      expect(env.data.xml).toBeUndefined();
+      expect(env.data.html).toMatch(/^<!doctype html>\n/);
+      expect(env.data.html).toContain('Content-Security-Policy');
+      expect(env.data.html).toContain(FAILED_RESULT.scenario_id);
+    });
+
+    test('--format html --out writes the document', () => {
+      writeWorkspaceResult();
+      const r = runCli(
+        ['result', 'export', '--run-id', FAILED_RESULT.run_id, '--format', 'html', '--out', 'reports/report.html'],
+        { cwd: workspace }
+      );
+      expect(r.status).toBe(0);
+      const env = JSON.parse(r.stdout);
+      expect(env.data.html).toBeUndefined();
+      expect(fs.realpathSync(env.data.path)).toBe(fs.realpathSync(path.join(workspace, 'reports', 'report.html')));
+      expect(fs.readFileSync(env.data.path, 'utf8')).toMatch(/^<!doctype html>[\s\S]*<\/html>\n$/);
+    });
+
     // A file that is not an object finalize wrote for this run id is refused
     // with an envelope, never a stack trace (#274 review, rounds 2 and 3).
     test.each([

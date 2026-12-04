@@ -23,6 +23,8 @@ const {
 } = require('./result/flags');
 const { finalizeAgainstScenario } = require('./result/finalize-against-scenario');
 const { toJUnit } = require('./result/junit');
+const { toHtml } = require('./result/html');
+const { loadReportImages } = require('./result/report-images');
 const { atomicOutputWrite } = require('./util/atomic');
 const { MemoryStore } = require('./memory/store');
 const { FILES: MEMORY_FILES, AGENT_KINDS } = require('./memory/paths');
@@ -945,9 +947,24 @@ function handleResultFinalize({ resultStoreFactory, memoryStoreFactory, projectR
   );
 }
 
-// Formats `mauto result export --format` accepts. The only one, junit, is
-// rendered by toJUnit (src/result/junit.js).
-const REPORT_FORMATS = Object.freeze(['junit']);
+// What `mauto result export --format` renders, by format: the document and
+// the `data` key that carries it when there is no --out. junit is toJUnit
+// (src/result/junit.js); html is toHtml (src/result/html.js), with the
+// screenshots it embeds read by loadReportImages (src/result/report-images.js).
+// Both return the same counts {suites, tests, failures, skipped}.
+const REPORT_RENDERERS = Object.freeze({
+  junit: (projectRoot, results) => {
+    const { xml, ...counts } = toJUnit(results);
+    return { key: 'xml', document: xml, counts };
+  },
+  html: (projectRoot, results) => {
+    const { html, ...counts } = toHtml(results, { images: loadReportImages(projectRoot, results) });
+    return { key: 'html', document: html, counts };
+  },
+});
+
+// Formats `mauto result export --format` accepts: REPORT_RENDERERS' keys.
+const REPORT_FORMATS = Object.freeze(Object.keys(REPORT_RENDERERS));
 
 // `mauto result export` (#274): render finalized result files as a CI report.
 // Read-only by contract — tests/lint/result-coverage.test.js exempts it from
@@ -975,10 +992,10 @@ function handleResultExport({ projectRoot, cwd = process.cwd() }, opts = {}) {
     results.push(result);
   }
 
-  const { xml, ...counts } = toJUnit(results);
+  const { key, document, counts } = ownValue(REPORT_RENDERERS, opts.format)(projectRoot, results);
 
   if (!opts.out) {
-    return { envelope: ok({ format: opts.format, path: null, ...counts, xml }), exitKind: 'ok' };
+    return { envelope: ok({ format: opts.format, path: null, ...counts, [key]: document }), exitKind: 'ok' };
   }
 
   // A path the user chose: the workspace rules when it lands in
@@ -987,7 +1004,7 @@ function handleResultExport({ projectRoot, cwd = process.cwd() }, opts = {}) {
   // project.
   const outPath = path.resolve(cwd, opts.out);
   try {
-    atomicOutputWrite(projectRoot, outPath, xml);
+    atomicOutputWrite(projectRoot, outPath, document);
   } catch (err) {
     // Only a filesystem error is this write's failure. Anything else (a
     // refused path, a bug) propagates to the envelope boundary (toEnvelope),
@@ -2674,7 +2691,7 @@ function buildProgram(deps = {}) {
     .description('Render finalized result files as a CI report (read-only)')
     .requiredOption('--run-id <id>', 'run to export; repeatable', collect, [])
     .requiredOption('--format <f>', REPORT_FORMATS.join(' | '))
-    .option('--out <path>', 'write the report here instead of returning it in data.xml')
+    .option('--out <path>', 'write the report here instead of returning it in data.xml (junit) or data.html (html)')
     .action(withEnvelope(requireWorkspace((opts) => {
       const r = handleResultExport(
         { projectRoot, cwd },

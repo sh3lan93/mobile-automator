@@ -452,6 +452,19 @@ describe('mauto run — a run', () => {
     expect(fs.readFileSync(out, 'utf8')).toBe(require('../../../src/result/junit').toJUnit([file]).xml);
   });
 
+  test('--junit and --html together write both reports result export renders, and name them (#437)', async () => {
+    const xmlOut = path.join(root, 'report.xml');
+    const htmlOut = path.join(root, 'report.html');
+    const { r } = await runCli([writeScenario(scenario()), '--run-id', RUN_ID, '--junit', xmlOut, '--html', htmlOut]);
+    expect(r.exitKind).toBe('ok');
+    expect(r.envelope.data).toMatchObject({ junit_path: xmlOut, html_path: htmlOut });
+    const file = JSON.parse(fs.readFileSync(path.join(root, r.envelope.data.result_path), 'utf8'));
+    expect(fs.readFileSync(xmlOut, 'utf8')).toBe(require('../../../src/result/junit').toJUnit([file]).xml);
+    const { loadReportImages } = require('../../../src/result/report-images');
+    expect(fs.readFileSync(htmlOut, 'utf8'))
+      .toBe(require('../../../src/result/html').toHtml([file], { images: loadReportImages(root, [file]) }).html);
+  });
+
   test('--app-version and --environment reach the result beside the device fields (#389)', async () => {
     const { r } = await runCli([
       writeScenario(scenario()), '--run-id', RUN_ID, '--app-version', '1.2.3', '--environment', 'staging',

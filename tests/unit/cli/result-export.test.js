@@ -136,7 +136,11 @@ describe('handleResultExport', () => {
     });
 
     test('an unknown format names the formats', () => {
-      expectInvalid(exportWith(tmpRoot(), { runIds: [PASSED.run_id], format: 'sarif' }), /sarif[\s\S]*junit/);
+      expectInvalid(exportWith(tmpRoot(), { runIds: [PASSED.run_id], format: 'sarif' }), /sarif[\s\S]*Formats: junit, html\./);
+    });
+
+    test('an inherited key is not a format', () => {
+      expectInvalid(exportWith(tmpRoot(), { runIds: [PASSED.run_id], format: 'constructor' }), /unknown report format/);
     });
 
     test('no run id', () => {
@@ -221,6 +225,53 @@ describe('handleResultExport', () => {
     fs.writeFileSync(path.join(root, 'a-file'), '');
     expect(() => exportWith(root, { runIds: [PASSED.run_id], format: 'junit', out: 'a-file/junit.xml' })).toThrow(
       expect.objectContaining({ code: 'EUNSAFEPATH', kind: 'environment', reason: 'not_directory', scope: 'path' })
+    );
+  });
+});
+
+describe('handleResultExport --format html (#437)', () => {
+  const { toHtml } = require('../../../src/result/html');
+  const { toJUnit } = require('../../../src/result/junit');
+  const { solidPng } = require('../../helpers/png');
+  const PNG = solidPng(2, 2, [255, 0, 0]);
+
+  test('without --out the document is returned in data.html, with the same counts as junit', () => {
+    const root = tmpRoot();
+    writeResult(root, PASSED);
+    writeResult(root, FAILED);
+    const r = exportWith(root, { runIds: [FAILED.run_id, PASSED.run_id], format: 'html' });
+    expect(r.exitKind).toBe('ok');
+    const { xml, ...junitCounts } = toJUnit([FAILED, PASSED]);
+    expect(xml).toEqual(expect.any(String));
+    const images = new Map([['shots/tap_pay.png', { unavailable: 'not found' }]]);
+    expect(r.envelope.data).toEqual({ format: 'html', path: null, ...junitCounts, html: toHtml([FAILED, PASSED], { images }).html });
+    expect(r.envelope.data).not.toHaveProperty('xml');
+  });
+
+  test('embeds a screenshot the result names, read relative to the project root', () => {
+    const root = tmpRoot();
+    fs.mkdirSync(path.join(root, 'shots'));
+    fs.writeFileSync(path.join(root, 'shots', 'tap_pay.png'), PNG);
+    writeResult(root, FAILED);
+    const r = exportWith(root, { runIds: [FAILED.run_id], format: 'html' });
+    expect(r.envelope.data.html).toContain(`<img src="data:image/png;base64,${PNG.toString('base64')}"`);
+  });
+
+  test('--out writes the document, returns the absolute path and no inline html', () => {
+    const root = tmpRoot();
+    writeResult(root, PASSED);
+    const r = exportWith(root, { runIds: [PASSED.run_id], format: 'html', out: 'reports/report.html' });
+    const expected = path.join(root, 'reports', 'report.html');
+    expect(r.envelope.data).toEqual({ format: 'html', path: expected, suites: 1, tests: 4, failures: 0, skipped: 0 });
+    expect(fs.readFileSync(expected, 'utf8')).toBe(toHtml([PASSED]).html);
+  });
+
+  test('an --out in the project under a file is refused, as junit\'s is', () => {
+    const root = tmpRoot();
+    writeResult(root, PASSED);
+    fs.writeFileSync(path.join(root, 'a-file'), '');
+    expect(() => exportWith(root, { runIds: [PASSED.run_id], format: 'html', out: 'a-file/r.html' })).toThrow(
+      expect.objectContaining({ code: 'EUNSAFEPATH', reason: 'not_directory' })
     );
   });
 });
