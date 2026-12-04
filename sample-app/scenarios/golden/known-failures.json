@@ -12,8 +12,8 @@
   "smoke_nav": [
     {
       "issue": 415,
-      "reason": "on iOS (mobilecli) the Flutter app-bar title is missing from the element list and tab labels merge their hint ('More\\nTab 3 of 3'), so the element_text tab checks fail; see #415",
-      "exit": "drop when the three tab assertions pass on the iOS leg (see #415)",
+      "reason": "on iOS (mobilecli), with the app built on Flutter 3.35.6, the Flutter app-bar title is missing from the element list and tab labels merge their hint ('More\\nTab 3 of 3'), so the element_text tab checks fail; see #415",
+      "exit": "drop when the three tab assertions pass on the iOS leg (see #415); they already pass on a Flutter 3.47.7 build, where golden_search_empty fails at tap_search instead (#440), so re-measure both on any Flutter bump",
       "failing_assertions": ["home_tab_active", "more_tab_active", "categories_tab_active"],
       "engines": ["mobilecli"],
       "platforms": ["ios"]

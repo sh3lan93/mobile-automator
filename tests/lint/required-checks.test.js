@@ -31,7 +31,7 @@
 // synthetic one that must fail, so the guard is proven to bite.
 const fs = require('fs');
 const path = require('path');
-const { loadWorkflow, asList, expandJobNames, findProducer } = require('./workflow-guard');
+const { allWorkflows, asList, expandJobNames, findProducer } = require('./workflow-guard');
 
 const { REPO_ROOT } = require('./docs-corpus');
 
@@ -41,11 +41,7 @@ const REQUIRED_FILE = '.github/required-checks.json';
 
 const required = loadPolicy(fs.readFileSync(path.join(REPO_ROOT, REQUIRED_FILE), 'utf8'));
 
-const workflowFiles = fs
-  .readdirSync(path.join(REPO_ROOT, '.github/workflows'))
-  .filter((f) => f.endsWith('.yml') || f.endsWith('.yaml'))
-  .map((f) => `.github/workflows/${f}`);
-const workflows = workflowFiles.map((file) => ({ file, wf: loadWorkflow(file) }));
+const workflows = allWorkflows();
 
 // --- pure predicates -------------------------------------------------------
 
@@ -164,8 +160,7 @@ describe('every required check is reportable on every PR into main (#249)', () =
   // js-yaml's default schema is YAML 1.2 core, where `on` is a plain string.
   // A YAML 1.1 parser reads it as boolean `true`, and every trigger check
   // below would then pass vacuously over an empty map.
-  test.each(workflowFiles)('%s: `on` parses as the key "on"', (file) => {
-    const wf = loadWorkflow(file);
+  test.each(workflows)('$file: `on` parses as the key "on"', ({ wf }) => {
     expect(wf).toHaveProperty('on');
     expect(wf).not.toHaveProperty('true');
   });
