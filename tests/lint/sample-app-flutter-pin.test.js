@@ -13,9 +13,10 @@
 // Fail when:
 //
 //   a. `sample-app/.fvmrc` does not name a full `X.Y.Z` Flutter version.
-//   b. a workflow installs another Flutter than the pin (any
-//      `flutter-version` key under `.github/workflows/`), or fewer than the
-//      three sample-app workflows install one.
+//   b. a step that installs Flutter (`subosito/flutter-action`, in any
+//      workflow) does not set `flutter-version` to the pin: without the key
+//      the action installs the newest stable. Or the iOS E2E leg, whose
+//      results the docs state, has no such step.
 //   c. a file that states the measured results does not name the pin, or
 //      names another version as the pin ("pinned Flutter X.Y.Z",
 //      "Flutter X.Y.Z (the CI pin)").
@@ -35,7 +36,8 @@ const PIN_FILE = 'sample-app/.fvmrc';
 const WORKFLOW_DIR = '.github/workflows';
 const KNOWN_FAILURES = 'sample-app/scenarios/golden/known-failures.json';
 const CLAIM_FILES = ['docs/reference/ios-verification.md', 'sample-app/README.md', 'CLAUDE.md'];
-const SAMPLE_APP_WORKFLOWS = 3; // sample-app.yml and the two E2E legs
+const IOS_LEG = '.github/workflows/sample-app-e2e-ios.yml';
+const FLUTTER_ACTION = 'subosito/flutter-action';
 
 const read = (rel) => fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8');
 
@@ -47,30 +49,23 @@ function pinOf(text) {
   return version;
 }
 
-// Every `flutter-version` value anywhere in a parsed workflow.
-function flutterVersions(node, found = []) {
-  if (Array.isArray(node)) node.forEach((n) => flutterVersions(n, found));
-  else if (node && typeof node === 'object') {
-    for (const [key, value] of Object.entries(node)) {
-      if (key === 'flutter-version') found.push(String(value));
-      else flutterVersions(value, found);
-    }
-  }
-  return found;
+// The steps of a parsed workflow that install Flutter.
+function flutterSteps(workflow) {
+  return Object.values((workflow && workflow.jobs) || {})
+    .flatMap((job) => (job && job.steps) || [])
+    .filter((step) => typeof step.uses === 'string' && step.uses.startsWith(`${FLUTTER_ACTION}@`));
 }
 
 function workflowProblems(workflows, pin) {
   const problems = [];
-  let installs = 0;
   for (const [rel, workflow] of Object.entries(workflows)) {
-    for (const version of flutterVersions(workflow)) {
-      installs += 1;
-      if (version !== pin) problems.push(`${rel} installs Flutter ${version}, but ${PIN_FILE} pins ${pin}`);
+    for (const step of flutterSteps(workflow)) {
+      const version = step.with ? step.with['flutter-version'] : undefined;
+      if (version === undefined) problems.push(`${rel}: a ${FLUTTER_ACTION} step sets no flutter-version, so it installs the newest stable`);
+      else if (String(version) !== pin) problems.push(`${rel} installs Flutter ${version}, but ${PIN_FILE} pins ${pin}`);
     }
   }
-  if (installs < SAMPLE_APP_WORKFLOWS) {
-    problems.push(`only ${installs} workflow(s) set flutter-version; the ${SAMPLE_APP_WORKFLOWS} sample-app workflows must`);
-  }
+  if (flutterSteps(workflows[IOS_LEG]).length === 0) problems.push(`${IOS_LEG} has no ${FLUTTER_ACTION} step`);
   return problems;
 }
 
@@ -135,15 +130,25 @@ describe('the predicates bite', () => {
     expect(() => pinOf(text)).toThrow(/full X\.Y\.Z/);
   });
 
-  test('b. a workflow on another Flutter fails, at any depth', () => {
-    const [rel] = Object.keys(workflows).filter((r) => flutterVersions(workflows[r]).length > 0);
-    expect(workflowProblems(workflows, OTHER).some((p) => p.startsWith(`${rel} installs Flutter ${pin}`))).toBe(true);
-    const nested = { 'x.yml': { jobs: { a: { steps: [{ with: { 'flutter-version': OTHER } }] } } } };
-    expect(workflowProblems({ ...workflows, ...nested }, pin)).toEqual([`x.yml installs Flutter ${OTHER}, but ${PIN_FILE} pins ${pin}`]);
+  const step = (withBlock) => ({ jobs: { a: { steps: [{ run: 'true' }, { uses: `${FLUTTER_ACTION}@v2`, ...withBlock }] } } });
+
+  test('b. a Flutter step on another version fails, in any workflow', () => {
+    const files = { ...workflows, 'x.yml': step({ with: { 'flutter-version': OTHER } }) };
+    expect(workflowProblems(files, pin)).toEqual([`x.yml installs Flutter ${OTHER}, but ${PIN_FILE} pins ${pin}`]);
+    expect(workflowProblems(workflows, OTHER).length).toBeGreaterThanOrEqual(1);
   });
 
-  test('b. too few workflows installing Flutter fails', () => {
-    expect(workflowProblems({}, pin)).toHaveLength(1);
+  test('b. a Flutter step with no flutter-version fails, however many others pin one', () => {
+    for (const unpinned of [step({}), step({ with: { channel: 'stable' } })]) {
+      const problems = workflowProblems({ ...workflows, [IOS_LEG]: unpinned }, pin);
+      expect(problems).toEqual([`${IOS_LEG}: a ${FLUTTER_ACTION} step sets no flutter-version, so it installs the newest stable`]);
+    }
+  });
+
+  test('b. an iOS leg that installs no Flutter fails', () => {
+    expect(workflowProblems({ ...workflows, [IOS_LEG]: { jobs: { a: { steps: [{ run: 'true' }] } } } }, pin)).toEqual([
+      `${IOS_LEG} has no ${FLUTTER_ACTION} step`,
+    ]);
   });
 
   test('c. a file naming no pin, or another version as the pin, fails', () => {
