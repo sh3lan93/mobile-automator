@@ -2787,8 +2787,16 @@ Check that the error message is no longer visible
 </code></pre></div></p>
 <hr />
 <h3 id="element_visible">element_visible<a class="headerlink" href="#element_visible" title="Permanent link">&para;</a></h3>
-<p>Verify element is visible to user.</p>
-<p><strong>When to use:</strong> Element exists but might be hidden or clipped. This is stricter than <code>element_exists</code>.</p>
+<p>Verify element is on screen.</p>
+<p><strong>When to use:</strong> Element may be in the element list without being on screen: scrolled off, or parked outside the screen by a closed drawer, an editor that is not open, or a pager's other pages. This is stricter than <code>element_exists</code>.</p>
+<p><strong>Rule:</strong> an element is visible when its bounds intersect the screen rectangle (<code>0,0</code> to the screen's width and height). A partly clipped element counts as visible. An element the engine lists entirely outside the screen does not count, so a target whose only matches are off-screen is not visible, and the verdict's message says how many off-screen matches it ignored. An element without usable bounds counts as visible, since nothing shows it is off-screen. The check reads the screen size: if the device cannot report it, the assertion fails.</p>
+<p>How it differs from its neighbours:</p>
+<ul>
+<li><code>element_exists</code> passes for any element in the list, on screen or not.</li>
+<li><code>element_visible</code> passes when some part of the element is on screen.</li>
+<li><a href="#element_fully_visible"><code>element_fully_visible</code></a> passes only when the whole element (the first on-screen match) lies inside the screen.</li>
+</ul>
+<p><code>mauto run</code> resolves step targets (<code>tap</code>, <code>long_press</code>, <code>double_tap</code>, <code>wait_for_element</code>, <code>wait_for_element_gone</code>, <code>scroll_to_element</code>, <code>capture_value</code>) by the same rule: it uses the first matching element that is on screen, and a target whose only matches are off-screen is not found.</p>
 <p><strong>Syntax:</strong>
 <div class="highlight"><pre><span></span><code><span class="p">{</span>
 <span class="w">  </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"element_visible"</span><span class="p">,</span>
@@ -2796,7 +2804,7 @@ Check that the error message is no longer visible
 <span class="w">  </span><span class="nt">"expected_visible"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
 <span class="p">}</span>
 </code></pre></div></p>
-<p><code>expected_visible</code> is a boolean: <code>true</code> = must be visible/showing, <code>false</code> = must be hidden/dismissed.</p>
+<p><code>expected_visible</code> is a boolean: <code>true</code> = must be on screen, <code>false</code> = must not be (absent, or listed only off-screen).</p>
 <p><strong>Example scenario usage:</strong>
 <div class="highlight"><pre><span></span><code>Verify the success message is visible to the user
 Check that the button is not hidden by other content
@@ -3036,7 +3044,7 @@ Check that the feed shows the empty state
 <h3 id="element_fully_visible">element_fully_visible<a class="headerlink" href="#element_fully_visible" title="Permanent link">&para;</a></h3>
 <p>Verify element is completely on screen (not clipped by the screen edges).</p>
 <p><strong>When to use:</strong> Ensure an element is not cut off by the screen edges or scrolled partly off screen.</p>
-<p><strong>How <code>mauto assert</code> decides it:</strong> it finds the element described by <code>element_description</code> and passes when the element's bounds lie fully inside the screen (<code>mauto</code> reads the screen size from the device). It fails when no element matches or when any edge of the element runs past the screen. It cannot see overlap: an element covered by another element, or clipped by a parent container inside the screen, still passes.</p>
+<p><strong>How <code>mauto assert</code> decides it:</strong> it takes the first element described by <code>element_description</code> that is on screen (its bounds intersect the screen, the <a href="#element_visible"><code>element_visible</code></a> rule) and passes when that element's bounds lie fully inside the screen (<code>mauto</code> reads the screen size from the device). An off-screen copy the engine lists earlier does not decide it. It fails when no element matches, when every match is off-screen (the message says how many off-screen matches it ignored), or when any edge of the checked element runs past the screen. It cannot see overlap: an element covered by another element, or clipped by a parent container inside the screen, still passes.</p>
 <p><strong>Syntax:</strong>
 <div class="highlight"><pre><span></span><code><span class="p">{</span>
 <span class="w">  </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"element_fully_visible"</span><span class="p">,</span>

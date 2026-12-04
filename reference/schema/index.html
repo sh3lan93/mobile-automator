@@ -2546,7 +2546,7 @@
 <span class="p">}</span>
 </code></pre></div>
 <h2 id="steps-array">Steps Array<a class="headerlink" href="#steps-array" title="Permanent link">&para;</a></h2>
-<p>The <code>steps</code> field is an <strong>ordered array</strong> of step objects. Each object requires <code>id</code>, <code>action</code>, and <code>description</code>. The <code>target</code> field is a <em>semantic</em> description of the element (never a <code>resource-id</code> or OS-specific locator) — the agent resolves it to a tappable element at replay time.</p>
+<p>The <code>steps</code> field is an <strong>ordered array</strong> of step objects. Each object requires <code>id</code>, <code>action</code>, and <code>description</code>. The <code>target</code> field is a <em>semantic</em> description of the element (never a <code>resource-id</code> or OS-specific locator) — the agent resolves it to a tappable element at replay time. <code>mauto run</code> resolves it to the first element whose text or accessibility label contains it and whose bounds intersect the screen: an element the engine lists off-screen is never a candidate.</p>
 <h3 id="step-id-format">Step ID Format<a class="headerlink" href="#step-id-format" title="Permanent link">&para;</a></h3>
 <ul>
 <li>Must be lowercase alphanumeric with underscores: <code>^[a-z][a-z0-9_]*$</code></li>
@@ -2875,7 +2875,7 @@
 </tr>
 <tr>
 <td><code>element_visible</code></td>
-<td>True when the element is on screen. <code>"value": false</code> means expected absent.</td>
+<td>True when a matching element's bounds intersect the screen, the rule of the <a href="../assertions/#element_visible"><code>element_visible</code> assertion</a>; an element listed off-screen does not count. <code>"value": false</code> means expected absent.</td>
 </tr>
 <tr>
 <td><code>previous_step_skipped</code></td>
