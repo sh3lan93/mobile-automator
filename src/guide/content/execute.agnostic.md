@@ -312,7 +312,7 @@ When neither attempt succeeds, fail the step and add a detailed observation desc
 
 - Re-judge a verdict the CLI decided (a mechanical or reference-screenshot assertion), or replay by hand to get around a `test_failed` run.
 - Improvise or deviate from the scenario steps.
-- Modify app source code in {{protected_directories}}.
+- Modify app source code, including the protected directories set as `protected_directories` in `.mobile-automator/config.json`.
 - Hardcode coordinates — derive them from `mauto elements`.
 - Embed any per-platform resolution in the scenario — the scenario must stay portable.
 - Skip failed assertions — record every result, pass or fail.

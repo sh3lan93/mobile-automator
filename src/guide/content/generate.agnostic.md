@@ -237,7 +237,7 @@ After all steps are executed and recorded:
 ### DON'T
 
 - Add extra steps the user didn't ask for.
-- Modify app source code, including the protected directories listed under Project Context.
+- Modify app source code, including the protected directories set as `protected_directories` in `.mobile-automator/config.json`.
 - Hardcode coordinates.
 - Skip screenshots.
 - Embed any per-platform resolution in the scenario JSON — the scenario must be portable.

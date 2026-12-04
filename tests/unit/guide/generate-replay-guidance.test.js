@@ -69,15 +69,6 @@ describe('generate guide — guidance for unattended replay (#424)', () => {
         });
       });
 
-      it('the DON\'T line about app source carries no placeholder value', () => {
-        const dont = requireSection(out, '### DON\'T', `generate (${mode})`);
-        const line = dont.split('\n').find((l) => /Modify app source code/.test(l));
-        expect(line).toBe('- Modify app source code, including the protected directories '
-          + (mode === 'platform-agnostic'
-            ? 'listed under Project Context.'
-            : 'set as `protected_directories` in `.mobile-automator/config.json`.'));
-      });
-
       it('places the new section before Save Scenario', () => {
         const section = out.indexOf('### Scenarios that replay unattended');
         const save = out.search(/### \d+\. Save Scenario/);

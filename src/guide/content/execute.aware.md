@@ -386,7 +386,7 @@ When asked to run multiple scenarios:
 
 - Re-judge a verdict the CLI decided (a mechanical or reference-screenshot assertion), or replay by hand to get around a `test_failed` run.
 - Deviate from the scenario steps — if something unexpected happens, report it, don't work around it.
-- Modify app source code in {{protected_directories}}.
+- Modify app source code, including the protected directories set as `protected_directories` in `.mobile-automator/config.json`.
 - Hardcode coordinates — derive them from `mauto elements`.
 - Skip failed assertions — record every result, pass or fail.
 - Ignore errors — report build, install, or interaction failures immediately.
