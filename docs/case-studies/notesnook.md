@@ -134,8 +134,9 @@ this case study's own harness, not in mauto or the app:
   message. The workflow now runs
   [`ci/settle-emulator.sh`](https://github.com/sh3lan93/mobile-automator/blob/main/case-study/notesnook/ci/settle-emulator.sh)
   before installing the app: it turns error dialogs off, answers "Wait" on
-  any dialog already up, and waits for the launcher to hold focus. In the
-  two later dispatches it answered such a dialog in 7 of 20 runs.
+  any dialog already up, and waits until some other window (in practice the
+  launcher) holds focus. In the two later dispatches it answered such a
+  dialog in 7 of 20 runs.
 - **A race in the scenarios (mobilecli, 7 scenarios, every run that got past
   boot).** Each scenario tapped the generated title right after typing the
   note body. On the authoring machine the editor had always saved by then;
