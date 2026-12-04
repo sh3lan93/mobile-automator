@@ -52,7 +52,7 @@ function fallbackFor(spec) {
 // the flat agnostic shape (top-level keys) or the nested aware shape written by
 // setup (app.*, knowledge.*) — we probe both so one map serves every shape.
 //
-// `join: true`  -> array values are rendered as a comma-joined list.
+// Array values are always rendered as a comma-joined list.
 // `prefix`      -> rendered as `${prefix}${value}` when a value is present
 //                  (used by automation_extras / additional_resources, which in
 //                  the original prose are inline tails like ", plus adb").
@@ -62,7 +62,6 @@ const PLACEHOLDER_KEYS = {
   loading_indicators: { keys: ['loading_indicators', 'knowledge.loading_indicators'] },
   protected_directories: {
     keys: ['protected_directories', 'knowledge.protected_directories'],
-    join: true,
   },
   // `optional: true` -> renders as nothing when unset (see FALLBACK above).
   additional_resources: {
@@ -83,13 +82,12 @@ const PLACEHOLDER_KEYS = {
     keys: ['automation_extras', 'knowledge.automation_extras'],
     optional: true,
   },
-  environments: { keys: ['environments'], join: true },
+  environments: { keys: ['environments'] },
 
   // ---- agnostic only ----
   business_domain: { keys: ['business_domain', 'knowledge.business_domain'] },
   business_critical_paths: {
     keys: ['business_critical_paths', 'knowledge.business_critical_paths'],
-    join: true,
   },
 };
 

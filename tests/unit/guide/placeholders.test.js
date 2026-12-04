@@ -194,7 +194,7 @@ describe('guide/placeholders', () => {
       );
     });
 
-    it('comma-joins an array even for a slot not marked join', () => {
+    it('comma-joins any array-valued slot', () => {
       const root = tmpProject({ loading_indicators: ['a spinner', 'a skeleton'] });
       expect(interpolate('{{loading_indicators}}', { projectRoot: root })).toBe('a spinner, a skeleton');
     });
