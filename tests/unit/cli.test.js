@@ -113,6 +113,28 @@ describe('cli handlers', () => {
       expect(JSON.stringify(envelope)).not.toMatch(/resource_id/);
     });
 
+    test('the success result carries the elements --human renderer; JSON output is unchanged (#425)', async () => {
+      const { renderElementsHuman } = require('../../src/output/elements-human');
+      const { ok, render } = require('../../src/output/envelope');
+      const elements = [
+        { text: 'A', accessibility_label: 'L', bounds: [0, 0, 2, 2], center: [1, 1], type: 'B' },
+      ];
+      const result = await handleElements({ deviceBridge: { listElements: async () => elements } });
+      expect(result.renderHuman).toBe(renderElementsHuman);
+      expect(render(result.envelope)).toBe(render(ok(elements)));
+    });
+
+    test('a failure result carries no elements --human renderer (#425)', async () => {
+      const result = await handleElements({
+        deviceBridge: {
+          listElements: async () => {
+            throw new Error('no device connected');
+          },
+        },
+      });
+      expect(result.renderHuman).toBeUndefined();
+    });
+
     test('returns a device-fail envelope when the bridge throws', async () => {
       const fakeBridge = {
         listElements: async () => {

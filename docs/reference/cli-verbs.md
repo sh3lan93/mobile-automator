@@ -70,6 +70,17 @@ These verbs drive the screen. Each accepts `--device <id>` to target a specific 
 | `mauto open-url <url>` | Open a URL on the device — web (`https://…`) or deep link (`myapp://…`). To restore the engine's http(s)-only guard, `export MOBILEMCP_ALLOW_UNSAFE_URLS=0` and run `mauto session end` ([#212](https://github.com/sh3lan93/mobile-automator/issues/212)) **(new in 0.21.0)** |
 | `mauto orientation <portrait\|landscape>` | Set device orientation **(new in 0.21.0)** |
 
+!!! note "`elements --human` lists every element (since 0.43.10)"
+    With `--human`, `mauto elements` prints one line per element instead of a count: its index, type (`-` when unknown), text in quotes, `label="…"`, bounds and center. Text and label are left out when the element has none, and quotes or newlines inside them are escaped so each element stays on one line ([#425](https://github.com/sh3lan93/mobile-automator/issues/425)).
+
+    ```text
+    $ mauto elements --human
+    ok: 3 element(s)
+      1. android.widget.TextView "Sign in" bounds=[40,120,360,168] center=200,144
+      2. android.widget.EditText label="Email" bounds=[40,200,680,260] center=360,230
+      3. android.widget.Button "Go" label="Submit form" bounds=[40,300,680,360] center=360,330
+    ```
+
 !!! tip "New in v0.21.0"
     Seven device verbs were added in **v0.21.0**: `long-press`, `double-tap`, `launch`, `install`, `uninstall`, `open-url`, and `orientation`.
 

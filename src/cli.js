@@ -57,6 +57,7 @@ const { prepareRun } = require('./run/prepare');
 const { handleRun } = require('./run/handle');
 const { lookUpDevice } = require('./run/device');
 const { renderRunHuman } = require('./output/run-human');
+const { renderElementsHuman } = require('./output/elements-human');
 const { neutraliseControls } = require('./output/neutralise');
 const { realClock } = require('./run/clock');
 const { handleAssertReference } = require('./run/assert-reference');
@@ -253,7 +254,7 @@ function toEnvelope(err) {
 async function handleElements({ deviceBridge }) {
   try {
     const elements = await deviceBridge.listElements();
-    return { envelope: ok(elements), exitKind: 'ok' };
+    return { envelope: ok(elements), exitKind: 'ok', renderHuman: renderElementsHuman };
   } catch (err) {
     return {
       envelope: fail(
