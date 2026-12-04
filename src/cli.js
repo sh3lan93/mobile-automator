@@ -36,7 +36,7 @@ const { ADAPTERS } = require('./init/adapters');
 const { inspectHosts, ADVISORY_FS_CODES } = require('./init/host-plan');
 const { renderStaleNotice, installedBefore, refreshHint } = require('./init/stale-notice');
 const { doctorReport } = require('./init/doctor');
-const { isSemanticAction, pressSemantic } = require('./device/semantic-press');
+const { isSemanticAction, pressSemantic, oneShotWait } = require('./device/semantic-press');
 const connection = require('./device/connection');
 const { isSupportedHost, unsupportedHostError } = require('./device/host-support');
 const { record } = require('./observe/recorder');
@@ -59,7 +59,7 @@ const { lookUpDevice } = require('./run/device');
 const { renderRunHuman } = require('./output/run-human');
 const { renderElementsHuman } = require('./output/elements-human');
 const { neutraliseControls } = require('./output/neutralise');
-const { realClock } = require('./run/clock');
+const { realClock } = require('./util/clock');
 const { handleAssertReference } = require('./run/assert-reference');
 const { makeRunTrace } = require('./run/trace');
 const { parsePositiveInt } = require('./util/parse-positive-int');
@@ -551,7 +551,7 @@ async function handleSwipe({ deviceBridge }, direction) {
   }
 }
 
-async function handlePress({ deviceBridge }, button) {
+async function handlePress({ deviceBridge, clock }, button) {
   const b = String(button || '');
   if (!b) {
     return {
@@ -564,9 +564,11 @@ async function handlePress({ deviceBridge }, button) {
   // resolution is a hard error, never a bogus token forwarded to mobile-mcp.
   if (isSemanticAction(b)) {
     try {
-      const { platform, mechanism } = await pressSemantic(deviceBridge, b);
+      // `resolved` is { platform, mechanism, verified }: `verified` says
+      // whether the action saw its effect on screen (#439).
+      const resolved = await pressSemantic(deviceBridge, b, { wait: oneShotWait(clock) });
       return {
-        envelope: ok({ pressed: b, resolved: { platform, mechanism } }),
+        envelope: ok({ pressed: b, resolved }),
         exitKind: 'ok',
       };
     } catch (err) {
@@ -2440,7 +2442,7 @@ function buildProgram(deps = {}) {
     .command('press <button>')
     .description('Press a system/hardware button (BACK, HOME, ENTER, ...)')
     .option('--device <id>', 'target device id')
-    .action(withEnvelope((button, opts) => withBridge(opts.device, (bridge) => handlePress({ deviceBridge: bridge }, button))));
+    .action(withEnvelope((button, opts) => withBridge(opts.device, (bridge) => handlePress({ deviceBridge: bridge, clock }, button))));
 
   program
     .command('long-press')

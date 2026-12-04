@@ -1,7 +1,8 @@
 'use strict';
 
 const { runSettings, DEFAULTS } = require('../../../src/run/settings');
-const { timeoutFor, poll } = require('../../../src/run/poll');
+const { timeoutFor } = require('../../../src/run/poll');
+const { poll } = require('../../../src/util/poll');
 
 describe('runSettings', () => {
   test.each([null, undefined, {}, { run: null }, { run: 'x' }])('defaults when config is %j', (config) => {
