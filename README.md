@@ -159,7 +159,7 @@ Most low-level verbs are called **by the agent**, not by you. The ones you'll ru
 | `mauto memory forget --kind <k> --match <substr>` | Remove agent-authored memory entries matching a substring (the correction path) |
 | `mauto validate <file> [--strict]` | Validate a scenario JSON against the schema; warns on actions that cannot replay and on broken step/variable references (`--strict` fails) |
 | `mauto run <scenario> [--junit <path>] [--update-references] [--app-version <v>] [--environment <v>]` | Replay a scenario unattended and finalize its result; exits `0` passed, `6` test failed, `7` incomplete, `2` when the device engine timed out (no verdict) |
-| `mauto config get\|set <key> [value]` | Read / update workspace config |
+| `mauto config get\|set\|unset <key> [value]` | Read / update / remove workspace config |
 | **Agent-driven verbs** | `elements`, `tap`, `type`, `swipe`, `press`, `screenshot`, `assert`, `result`, `schema` |
 
 Run `mauto <command> --help` for full flags.
