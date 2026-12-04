@@ -2218,6 +2218,10 @@ mauto<span class="w"> </span><span class="nb">type</span><span class="w"> </span
 <td><code>mauto config set &lt;key&gt; &lt;value&gt;</code></td>
 <td>Write a config value by dotted path. <code>config set engine &lt;mobilecli\|legacy&gt;</code> also clears the pinned device when the engine changes, since device ids differ between engines</td>
 </tr>
+<tr>
+<td><code>mauto config unset &lt;key&gt;</code></td>
+<td>Remove a config value by dotted path; it then reads as its schema default, if any. <code>data</code> is <code>{key, removed, declared, default}</code>: <code>removed</code> is <code>false</code> (and the file is left as is) when the key was already absent, <code>declared</code> says whether <code>mauto schema config</code> knows the key, and <code>default</code> is its schema default or <code>null</code>. <code>config unset engine</code> is a switch to the default engine, so like <code>config set engine</code> it clears the pinned device when the engine changes (adding <code>previous</code> and <code>device_selection_cleared</code> to <code>data</code>)</td>
+</tr>
 </tbody>
 </table>
 <p>The mode is chosen at setup and stored as <code>mode</code> in <code>config.json</code>: <code>--mode aware</code> → <code>platform-aware</code> (single-OS / OS-specific UI tests); <code>--mode agnostic</code> → <code>platform-agnostic</code> (one scenario runs across platforms such as Flutter / RN / KMP / CMP). Configs predating the field are treated as <code>platform-aware</code>. A new workspace without <code>--mode</code> gets <code>platform-aware</code>; re-running <code>setup</code> on an existing workspace keeps its mode unless <code>--mode</code> is given, and <code>data.mode_changed</code> is <code>{from, to}</code> when that switches it (else <code>null</code>).</p>
