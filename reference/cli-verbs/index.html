@@ -2034,6 +2034,32 @@ ok: 3 element(s)
 <li><code>clear_text</code> (new in 0.41.0; works in both modes)</li>
 </ul>
 <p>An unresolvable semantic action fails honestly with a <code>device</code> error rather than a silent no-op. Hardware buttons (<code>BACK</code> / <code>HOME</code> / <code>ENTER</code>) keep their passthrough behavior.</p>
+<p>A semantic press returns what was done in <code>resolved</code>: <code>{"pressed": "press_back", "resolved": {"platform": "android", "mechanism": "button:BACK", "verified": false}}</code>.</p>
+<p><code>resolved.verified</code> (new in 0.44.2) is on every semantic press and says whether the CLI saw the action take effect on screen:</p>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th><code>verified</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>clear_text</code></td>
+<td><code>true</code>: it reports ok only after reading the field empty</td>
+</tr>
+<tr>
+<td><code>dismiss_keyboard</code> on iOS</td>
+<td><code>true</code> when the keyboard's keys were in the element list before the press and were gone after it; <code>false</code> when no keys were listed, so there was nothing to check (a Flutter app, whose keyboard is not in the element list, or no keyboard up)</td>
+</tr>
+<tr>
+<td><code>dismiss_keyboard</code> on Android, <code>press_back</code>, <code>grant_permission</code>, <code>deny_permission</code></td>
+<td><code>false</code>: the input is sent and the screen is not read again</td>
+</tr>
+</tbody>
+</table>
+<p><code>false</code> means "not checked", not "failed": look at the screen if the next step depends on the result.</p>
+<p><code>mauto press dismiss_keyboard</code> on iOS presses ENTER; no key or app control is tapped. If the keyboard's keys are still listed 3 seconds after the press, the verb fails with a <code>device</code> error (exit 2). In <code>mauto run</code> the step waits its own budget (<code>wait_config.timeout_ms</code>, capped by <code>--timeout-ms</code>) instead of the 3 seconds. A multi-line field takes ENTER as a new line; tap a control of the app that closes the keyboard instead.</p>
 <p><code>mauto press clear_text</code> empties the focused text field. Tap the field first, then follow with <code>mauto type &lt;text&gt;</code> to replace its text:</p>
 <div class="highlight"><pre><span></span><code>mauto<span class="w"> </span>tap<span class="w"> </span>--at<span class="w"> </span><span class="m">540</span>,320
 mauto<span class="w"> </span>press<span class="w"> </span>clear_text

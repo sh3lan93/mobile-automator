@@ -1549,7 +1549,7 @@ translate them.</p>
 <tr>
 <td><code>dismiss_keyboard</code></td>
 <td><code>mobile_press_button("BACK")</code> (system back dismisses keyboard on Android).</td>
-<td>1. Tap a non-input region of the screen.<br>2. Fallback: send <code>Done</code> / <code>Return</code> via <code>mobile_type_keys</code>.</td>
+<td><code>mobile_press_button("ENTER")</code>. No key or app control is tapped. If the keyboard's keys were in the element list before (type <code>Key</code>, a native app), the list is read again (for up to 3 s in <code>mauto press</code>, for the step's wait budget in <code>mauto run</code>): keys still listed fail the step, keys gone report <code>verified: true</code>. If no keys were listed (a Flutter app, or no keyboard up), the result is <code>verified: false</code> with no second read.</td>
 </tr>
 <tr>
 <td><code>grant_permission</code></td>

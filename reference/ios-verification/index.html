@@ -1701,7 +1701,7 @@ cp<span class="w"> </span>&lt;repo&gt;/sample-app/scenarios/smoke_nav.json<span 
 <li>[ ] <code>mauto elements</code> lists the Home screen, including the three bottom-nav tabs.</li>
 <li>[ ] <code>mauto tap --at &lt;x,y&gt;</code> on the More tab's centre (from <code>elements</code>) opens More.</li>
 <li>[ ] <code>mauto tap --at &lt;x,y&gt;</code> on the search field, then <code>mauto type "zzz"</code>, puts the text in the field. The field's label is listed in <code>elements</code> on iOS (the #251 label drop is Android-only).</li>
-<li>[ ] <code>mauto press dismiss_keyboard</code> hides the keyboard and reports <code>resolved.platform</code> <code>ios</code> with <code>resolved.mechanism</code> <code>tap:&lt;key label&gt;</code> or <code>swipe:down</code>.</li>
+<li>[ ] <code>mauto press dismiss_keyboard</code> hides the keyboard and reports <code>resolved.platform</code> <code>ios</code> with <code>resolved.mechanism</code> <code>button:ENTER</code>. <code>resolved.verified</code> is <code>false</code> in the sample app (Flutter), whose keyboard is not in the element list, and <code>true</code> in a native app such as Settings, where the keyboard's keys are listed and were seen to leave.</li>
 <li>[ ] Open a category from the Categories tab (a pushed screen), then <code>mauto press press_back</code> returns to Categories and reports <code>resolved.mechanism</code> <code>edge_swipe</code>.</li>
 <li>[ ] <code>mauto screenshot /tmp/mauto-ios-check/shot.png</code> writes a PNG of the current screen.</li>
 <li>[ ] <code>mauto crash list</code> on a simulator with no crash reports fails with <code>error.kind</code> <code>device</code>, exit code <code>2</code>, and a <code>hint</code> citing mobilecli#539.</li>
