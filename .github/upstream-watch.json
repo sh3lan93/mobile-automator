@@ -6,7 +6,15 @@
       "workarounds": [
         { "file": "sample-app/scenarios/golden/known-failures.json", "symbol": "golden_search_empty" }
       ],
-      "exit": "When the pinned mobilecli includes the fix, drop the golden_search_empty known-failure entry. The legacy engine stays opt-in."
+      "exit": "When the pinned mobilecli includes the fix, drop the golden_search_empty known-failure entry. The legacy engine stays opt-in. The same drop hits an iOS simulator when the app is built with a recent Flutter (#440): then also measure smoke_nav and golden_search_empty again on a simulator with a Flutter 3.47.7 build, and rewrite the table in docs/reference/ios-verification.md and the smoke_nav entry's exit."
+    },
+    {
+      "upstream": "mobile-next/mobilecli#629",
+      "local_issue": 440,
+      "workarounds": [
+        { "file": ".github/workflows/sample-app-e2e-ios.yml", "symbol": "xcrun simctl boot \"$UDID\"" }
+      ],
+      "exit": "When the pinned mobilecli includes the fix, drop the one-booted-simulator notes: the comment on the iOS leg's boot step, the checklist setup line in docs/reference/ios-verification.md, and the lines in sample-app/README.md and CLAUDE.md."
     },
     {
       "upstream": "mobile-next/mobilecli#539",

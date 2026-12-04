@@ -195,7 +195,8 @@ upstream [mobilecli#534](https://github.com/mobile-next/mobilecli/issues/534)).
 When `mauto elements` shows these symptoms, switch the workspace to it — see
 the next entry. On an iOS simulator the labels can be missing too: it depends
 on the version of Flutter the app was built with (listed on
-Flutter 3.35.6, missing on Flutter 3.47.7, [#440](https://github.com/sh3lan93/mobile-automator/issues/440)), and
+Flutter 3.35.6, missing on Flutter 3.47.7, [#440](https://github.com/sh3lan93/mobile-automator/issues/440),
+the same upstream [mobilecli#534](https://github.com/mobile-next/mobilecli/issues/534#issuecomment-7422819546)), and
 the legacy engine does not drive simulators, so target the field by
 coordinates there. The gap on the default engine closes when the mobilecli that
 mauto pins fixes mobilecli#534.
