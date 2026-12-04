@@ -7,7 +7,7 @@
 
 const path = require('path');
 const { normalizeConfig } = require('./coerce');
-const { getPath, setPath } = require('./dotted-path');
+const { getPath, setPath, deletePath } = require('./dotted-path');
 const { workspaceDir } = require('../workspace/layout');
 const { readWorkspaceFile } = require('../workspace/safe-fs');
 const { atomicWorkspaceWrite } = require('../util/atomic');
@@ -54,4 +54,15 @@ function set(projectRoot, key, value) {
   return cfg;
 }
 
-module.exports = { load, resolveMode, get, set, configPath, DEFAULT_MODE };
+// Remove the dotted path (#426). Returns whether a key was removed. Writes back
+// exactly like set() — only when something was removed: an absent key (or no
+// config at all) leaves the file, or its absence, untouched.
+function unset(projectRoot, key) {
+  const cfg = load(projectRoot);
+  if (cfg == null) return false;
+  if (!deletePath(cfg, key)) return false;
+  atomicWorkspaceWrite(projectRoot, configPath(projectRoot), JSON.stringify(cfg, null, 2) + '\n');
+  return true;
+}
+
+module.exports = { load, resolveMode, get, set, unset, configPath, DEFAULT_MODE };
