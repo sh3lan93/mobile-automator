@@ -4,14 +4,16 @@
 // `mauto run` writes them (#437). The one place a format is wired: what
 // `mauto result export --format` accepts, the flags `mauto run` checks and
 // writes, and the `data` keys that carry each written path all derive from it.
-// Adding a format is one entry here, plus its explicit commander option on
-// `mauto run` (src/cli.js) and its key in RUN_DATA_KEYS (src/run/summary.js),
-// which is frozen and changes only deliberately.
+// `mauto run` registers one option per entry and passes each one's value to
+// prepareRun under its format (src/run/report-options.js). Adding a format is
+// one entry here, plus its key in RUN_DATA_KEYS (src/run/summary.js), which is
+// frozen and changes only deliberately.
 //
 // Each entry:
-//   format       the `result export --format` value; also the prepareRun
-//                input naming the flag's raw value (`junit`, `html`)
-//   flag         the `mauto run` flag (`--junit`)
+//   format       the `result export --format` value; also the key of
+//                prepareRun's `reports` input carrying the flag's raw value
+//   flag         the `mauto run` flag (`--junit`), which takes a <path>
+//   description  the flag's `mauto run --help` text
 //   option       the replayAndFinalize input carrying the checked path
 //   dataKey      the `mauto run` data key carrying the written path
 //   documentKey  the `result export` data key carrying the document when
@@ -30,6 +32,7 @@ const REPORTS = Object.freeze([
   Object.freeze({
     format: 'junit',
     flag: '--junit',
+    description: 'also write the run as a JUnit XML report to this file (its directory must exist)',
     option: 'junitPath',
     dataKey: 'junit_path',
     documentKey: 'xml',
@@ -42,6 +45,7 @@ const REPORTS = Object.freeze([
   Object.freeze({
     format: 'html',
     flag: '--html',
+    description: 'also write the run as a self-contained HTML report to this file (its directory must exist)',
     option: 'htmlPath',
     dataKey: 'html_path',
     documentKey: 'html',

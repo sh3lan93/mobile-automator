@@ -13,6 +13,7 @@ const { resolveRunId } = require('../observe/settings');
 const { makeRunId } = require('./run-id');
 const { parsePositiveInt } = require('../util/parse-positive-int');
 const { REPORTS } = require('../result/reports');
+const { ownValue } = require('../util/own-key');
 
 function statOf(p) {
   try {
@@ -87,11 +88,12 @@ const refuse = (kind, message, hint) => ({ failure: { envelope: fail(kind, messa
 // junitPath, htmlPath }` — `sha256` is loadScenario's hash of the file, for
 // the run's executor; `timeoutMs` and each report's path (under its `option`,
 // resolved against `cwd`) are null when not given — or
-// `{ failure: { envelope, exitKind } }`. Each report flag's raw value comes in
-// under its `format` (`junit`, `html`); the reports are src/result/reports.js.
+// `{ failure: { envelope, exitKind } }`. The report flags' raw values come in
+// as `reports`, keyed by each report's `format` (`junit`, `html`; see
+// src/result/reports.js and src/run/report-options.js).
 function prepareRun(input) {
   const {
-    validator, projectRoot, file, runId: flag, timeoutMs: timeoutFlag, judge = 'none',
+    validator, projectRoot, file, runId: flag, timeoutMs: timeoutFlag, judge = 'none', reports = {},
     cwd = process.cwd(), env = process.env, now = () => new Date(),
   } = input;
   // --judge names who decides the assertions only an agent can judge. Only
@@ -122,7 +124,7 @@ function prepareRun(input) {
 
   const reportPaths = {};
   for (const { format, flag: reportFlag, option } of REPORTS) {
-    const checked = checkedReportPath({ flag: reportFlag, value: input[format], projectRoot, cwd });
+    const checked = checkedReportPath({ flag: reportFlag, value: ownValue(reports, format), projectRoot, cwd });
     if (checked.failure) return checked;
     reportPaths[option] = checked.path;
   }

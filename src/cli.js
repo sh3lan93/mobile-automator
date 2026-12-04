@@ -54,6 +54,7 @@ const observeSpool = require('./observe/spool');
 const observeTransport = require('./observe/transport');
 const { makeFlusher } = require('./observe/flush');
 const { prepareRun } = require('./run/prepare');
+const { addReportOptions, reportValues } = require('./run/report-options');
 const { handleRun } = require('./run/handle');
 const { lookUpDevice } = require('./run/device');
 const { renderRunHuman } = require('./output/run-human');
@@ -2371,23 +2372,22 @@ function buildProgram(deps = {}) {
 
   // `mauto run <scenario>` (replay R1, #278; graduated in #284). prepareRun
   // (src/run/prepare.js) makes every refusal before connectBridge, so none
-  // touches a device.
-  program
+  // touches a device. Its report options (--junit, --html) and their values
+  // come from the report registry (src/run/report-options.js).
+  addReportOptions(program
     .command('run <scenario>')
     .description('Replay a scenario unattended and finalize its result')
     .option('--device <id>', 'target device id')
     .option('--run-id <id>', 'run identifier (run_YYYYMMDD_HHMMSS); minted when omitted')
     .option('--timeout-ms <ms>', 'cap, in milliseconds, on how long any one step waits (a positive integer)')
     .option('--update-references', 'record each screenshot_match capture as its reference image instead of comparing')
-    .option('--judge <who>', 'who decides the assertions only an agent can judge (accepted: none)', 'none')
-    .option('--junit <path>', 'also write the run as a JUnit XML report to this file (its directory must exist)')
-    .option('--html <path>', 'also write the run as a self-contained HTML report to this file (its directory must exist)')
+    .option('--judge <who>', 'who decides the assertions only an agent can judge (accepted: none)', 'none'))
     .option(...APP_VERSION_OPTION)
     .option(...ENVIRONMENT_OPTION)
     .action(withEnvelope(requireWorkspace(async (file, opts) => {
       const prepared = prepareRun({
         validator, projectRoot, file: path.resolve(cwd, file), runId: opts.runId, timeoutMs: opts.timeoutMs, judge: opts.judge,
-        junit: opts.junit, html: opts.html, cwd, env: process.env,
+        reports: reportValues(opts), cwd, env: process.env,
       });
       if (prepared.failure) return emit(prepared.failure, humanFlag());
       // The preAction hook saw only the flag and the environment; this covers
