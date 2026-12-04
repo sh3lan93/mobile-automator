@@ -37,12 +37,11 @@ const fs = require('fs');
 const path = require('path');
 
 const { REPO_ROOT, repoFiles, shippingDocs } = require('./docs-corpus');
-const { loadWorkflow } = require('./workflow-guard');
+const { allWorkflows, stepsUsing } = require('./workflow-guard');
 const configSchema = require('../../src/schemas/config_schema.json');
 const { entryFor } = require('../../sample-app/scripts/lib/known-failures');
 
 const PIN_FILE = 'sample-app/.fvmrc';
-const WORKFLOW_DIR = '.github/workflows';
 const KNOWN_FAILURES = 'sample-app/scenarios/golden/known-failures.json';
 const HARNESS = 'sample-app/scripts';
 const RESULTS_PAGE = 'docs/reference/ios-verification.md';
@@ -62,23 +61,16 @@ function pinOf(text) {
   return version;
 }
 
-// The steps of a parsed workflow that install Flutter.
-function flutterSteps(workflow) {
-  return Object.values((workflow && workflow.jobs) || {})
-    .flatMap((job) => (job && job.steps) || [])
-    .filter((step) => typeof step.uses === 'string' && step.uses.startsWith(`${FLUTTER_ACTION}@`));
-}
-
 function workflowProblems(workflows, pin) {
   const problems = [];
   for (const [rel, workflow] of Object.entries(workflows)) {
-    for (const step of flutterSteps(workflow)) {
+    for (const step of stepsUsing(workflow, FLUTTER_ACTION)) {
       const version = step.with ? step.with['flutter-version'] : undefined;
       if (version === undefined) problems.push(`${rel}: a ${FLUTTER_ACTION} step sets no flutter-version, so it installs the newest stable`);
       else if (String(version) !== pin) problems.push(`${rel} installs Flutter ${version}, but ${PIN_FILE} pins ${pin}`);
     }
   }
-  if (flutterSteps(workflows[IOS_LEG]).length === 0) problems.push(`${IOS_LEG} has no ${FLUTTER_ACTION} step`);
+  if (stepsUsing(workflows[IOS_LEG], FLUTTER_ACTION).length === 0) problems.push(`${IOS_LEG} has no ${FLUTTER_ACTION} step`);
   return problems;
 }
 
@@ -134,11 +126,7 @@ function entryProblems(knownFailures, pin) {
 // --- the real data ----------------------------------------------------------
 
 const pin = pinOf(read(PIN_FILE));
-const workflows = Object.fromEntries(
-  fs.readdirSync(path.join(REPO_ROOT, WORKFLOW_DIR))
-    .filter((f) => /\.ya?ml$/.test(f))
-    .map((f) => [`${WORKFLOW_DIR}/${f}`, loadWorkflow(`${WORKFLOW_DIR}/${f}`)]),
-);
+const workflows = Object.fromEntries(allWorkflows().map(({ file, wf }) => [file, wf]));
 const claims = Object.fromEntries([...new Set([...shippingDocs(), ...repoFiles(HARNESS), KNOWN_FAILURES])].map((rel) => [rel, read(rel)]));
 const knownFailures = JSON.parse(read(KNOWN_FAILURES));
 
