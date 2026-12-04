@@ -7,8 +7,8 @@ const { SEMANTIC_ACTIONS, pressSemantic } = require('../../device/semantic-press
 const SEMANTIC_HANDLERS = Object.fromEntries(
   SEMANTIC_ACTIONS.map((action) => [
     action,
-    async (_step, { bridge }) => {
-      await pressSemantic(bridge, action);
+    async (_step, { bridge, clock }) => {
+      await pressSemantic(bridge, action, { clock });
     },
   ])
 );

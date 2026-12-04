@@ -20,7 +20,7 @@ function isSemanticAction(token) {
 const STRATEGIES = { android: AndroidResolver, ios: IOSResolver };
 
 // Pick the per-platform resolver, or hard-fail (never silently forward).
-function selectResolver(platform, bridge) {
+function selectResolver(platform, bridge, clock) {
   const Strategy = ownValue(STRATEGIES, platform);
   if (!Strategy) {
     throw new SemanticResolutionError(
@@ -28,15 +28,17 @@ function selectResolver(platform, bridge) {
       'Connect a supported Android or iOS device/simulator.'
     );
   }
-  return new Strategy(bridge);
+  return new Strategy(bridge, clock);
 }
 
 // Perform one semantic action on the bridge's device: ask the device its
 // platform, pick that platform's resolver, run the action's method. Returns
-// what was done, `{ platform, mechanism }`. The one implementation behind
+// what was done, `{ platform, mechanism }`, with `verified` when the resolver
+// says whether it saw the action take effect. The one implementation behind
 // `mauto press <action>` and `mauto run`; a non-semantic token or an
 // unsupported platform throws SemanticResolutionError before any device input.
-async function pressSemantic(bridge, action) {
+// `clock` is what a resolver's wait reads time through (the real one if absent).
+async function pressSemantic(bridge, action, { clock } = {}) {
   if (!isSemanticAction(action)) {
     throw new SemanticResolutionError(
       `"${action}" is not a semantic action.`,
@@ -44,9 +46,9 @@ async function pressSemantic(bridge, action) {
     );
   }
   const platform = await bridge.getPlatform();
-  const resolver = selectResolver(platform, bridge);
-  const { mechanism } = await resolver[ownValue(ACTION_METHOD, action)]();
-  return { platform, mechanism };
+  const resolver = selectResolver(platform, bridge, clock);
+  const { mechanism, verified } = await resolver[ownValue(ACTION_METHOD, action)]();
+  return { platform, mechanism, ...(verified === undefined ? {} : { verified }) };
 }
 
 module.exports = {

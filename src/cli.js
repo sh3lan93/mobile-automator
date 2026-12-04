@@ -551,7 +551,7 @@ async function handleSwipe({ deviceBridge }, direction) {
   }
 }
 
-async function handlePress({ deviceBridge }, button) {
+async function handlePress({ deviceBridge, clock }, button) {
   const b = String(button || '');
   if (!b) {
     return {
@@ -564,9 +564,11 @@ async function handlePress({ deviceBridge }, button) {
   // resolution is a hard error, never a bogus token forwarded to mobile-mcp.
   if (isSemanticAction(b)) {
     try {
-      const { platform, mechanism } = await pressSemantic(deviceBridge, b);
+      // `resolved` is { platform, mechanism }, plus `verified` when the action
+      // reports whether it saw its effect (dismiss_keyboard on iOS, #439).
+      const resolved = await pressSemantic(deviceBridge, b, { clock });
       return {
-        envelope: ok({ pressed: b, resolved: { platform, mechanism } }),
+        envelope: ok({ pressed: b, resolved }),
         exitKind: 'ok',
       };
     } catch (err) {
@@ -2440,7 +2442,7 @@ function buildProgram(deps = {}) {
     .command('press <button>')
     .description('Press a system/hardware button (BACK, HOME, ENTER, ...)')
     .option('--device <id>', 'target device id')
-    .action(withEnvelope((button, opts) => withBridge(opts.device, (bridge) => handlePress({ deviceBridge: bridge }, button))));
+    .action(withEnvelope((button, opts) => withBridge(opts.device, (bridge) => handlePress({ deviceBridge: bridge, clock }, button))));
 
   program
     .command('long-press')

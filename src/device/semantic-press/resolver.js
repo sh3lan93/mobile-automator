@@ -1,6 +1,8 @@
 'use strict';
 
 const { ALLOW_LABELS, DENY_LABELS, findByLabels } = require('../../dialog/permission-labels');
+const { poll } = require('../../run/poll');
+const { realClock } = require('../../run/clock');
 
 // Raised when a semantic action cannot be performed on the current screen/
 // platform. `.kind`/`.hint` let the CLI map it onto the `device` envelope.
@@ -13,8 +15,14 @@ class SemanticResolutionError extends Error {
   }
 }
 
-// iOS return/confirm keys that dismiss the keyboard when tapped.
-const IOS_RETURN_KEYS = ['return', 'done', 'go', 'search', 'send', 'next'];
+// The type the engine gives a key of the iOS keyboard. A native app's keyboard
+// is listed this way; a Flutter app's is not listed at all.
+const IOS_KEYBOARD_KEY = 'Key';
+
+// How long a listed iOS keyboard gets to leave the screen after ENTER, and the
+// gap between two looks.
+const KEYBOARD_GONE_MS = 3000;
+const KEYBOARD_LOOK_MS = 500;
 
 // The most characters deleted between two looks at the field. It keeps one iOS
 // call well inside the engine's time limit (190 took 8 s, 800 failed), and
@@ -44,8 +52,10 @@ class SemanticResolver {
   // How much of a field's text the engine reports.
   readableLength = Infinity;
 
-  constructor(bridge) {
+  // `clock` is `{ now, sleep }`, what a wait reads time through.
+  constructor(bridge, clock = realClock) {
     this.bridge = bridge;
+    this.clock = clock;
   }
 
   async _tapByLabels(labels, intent) {
@@ -191,15 +201,32 @@ class IOSResolver extends SemanticResolver {
     return { mechanism: 'edge_swipe' };
   }
 
-  // Primary: tap a return/Done key. Fallback: swipe down to dismiss.
+  async _keyboardListed() {
+    return (await this.bridge.listElements()).some((el) => el.type === IOS_KEYBOARD_KEY);
+  }
+
+  // Press ENTER, which closes the keyboard of a single-line field (#439). No
+  // key or app control is tapped: a label such as "Search" also names buttons
+  // of the app. Success is checked only when the keyboard was listed before,
+  // because a keyboard that is never listed cannot be seen to leave.
   async dismissKeyboard() {
-    const el = findByLabels(await this.bridge.listElements(), IOS_RETURN_KEYS);
-    if (el) {
-      await this.bridge.tap({ x: el.element.center[0], y: el.element.center[1] });
-      return { mechanism: `tap:${el.label}` };
+    const listed = await this._keyboardListed();
+    await this.bridge.pressButton('ENTER');
+    if (!listed) return { mechanism: 'button:ENTER', verified: false };
+
+    const { done } = await poll(
+      KEYBOARD_GONE_MS,
+      async () => ({ done: !(await this._keyboardListed()) }),
+      this.clock,
+      KEYBOARD_LOOK_MS
+    );
+    if (!done) {
+      throw new SemanticResolutionError(
+        'dismiss_keyboard: the keyboard is still on screen after ENTER was pressed.',
+        'A multi-line field takes ENTER as a new line. Tap a control of the app that closes the keyboard instead.'
+      );
     }
-    await this.bridge.swipe({ direction: 'down' });
-    return { mechanism: 'swipe:down' };
+    return { mechanism: 'button:ENTER', verified: true };
   }
 
   async grantPermission() {

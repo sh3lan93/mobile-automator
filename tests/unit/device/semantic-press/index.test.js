@@ -67,6 +67,29 @@ describe('pressSemantic', () => {
     }
   });
 
+  // `verified` is dismiss_keyboard's on iOS (#439): passed through when the
+  // resolver gave one, and never invented for an action that has none.
+  test.each([true, false])('passes verified: %s through from the resolver', async (verified) => {
+    const spy = jest.spyOn(IOSResolver.prototype, 'dismissKeyboard').mockResolvedValue({ mechanism: 'button:ENTER', verified });
+    try {
+      await expect(pressSemantic(fakeBridge('ios'), 'dismiss_keyboard'))
+        .resolves.toEqual({ platform: 'ios', mechanism: 'button:ENTER', verified });
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  test('a result without verified gets no verified key', async () => {
+    const r = await pressSemantic(fakeBridge('android'), 'dismiss_keyboard');
+    expect(r).toEqual({ platform: 'android', mechanism: 'button:BACK' });
+    expect(r).not.toHaveProperty('verified');
+  });
+
+  test('hands its clock to the resolver', async () => {
+    const clock = { now: () => 0, sleep: async () => {} };
+    expect(selectResolver('ios', {}, clock).clock).toBe(clock);
+  });
+
   test('hard-fails on an unsupported platform without touching the device', async () => {
     const bridge = fakeBridge('windows');
     await expect(pressSemantic(bridge, 'press_back')).rejects.toBeInstanceOf(SemanticResolutionError);

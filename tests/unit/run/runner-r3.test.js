@@ -74,6 +74,30 @@ describe('preconditions', () => {
   });
 });
 
+describe('dismiss_keyboard on iOS (#439)', () => {
+  const steps = [
+    { id: 'hide', action: 'dismiss_keyboard', description: 'd' },
+    { id: 'after', action: 'press_back', description: 'd' },
+  ];
+
+  test('a listed keyboard that stays up fails the step and stops the run', async () => {
+    const b = makeFakeBridge({ platform: 'ios', elements: [[el('delete', { type: 'Key' })]] });
+    const r = await exec(scenarioOf(steps), b);
+    expect(r.failedStep).toBe('hide');
+    expect(r.failures.join('\n')).toMatch(/keyboard is still on screen/);
+    expect(r.file.steps_executed.map((s) => [s.step_id, s.status])).toEqual([['hide', 'failed']]);
+    expect(r.finalized.status).toBe('failed');
+    expect(b.of('swipe')).toEqual([]);
+  });
+
+  test('a listed keyboard that leaves passes the step', async () => {
+    const b = makeFakeBridge({ platform: 'ios', elements: [[el('delete', { type: 'Key' })], []] });
+    const r = await exec(scenarioOf(steps), b);
+    expect(r.failures).toEqual([]);
+    expect(r.file.steps_executed.map((s) => [s.step_id, s.status])).toEqual([['hide', 'passed'], ['after', 'passed']]);
+  });
+});
+
 describe('needs_agent', () => {
   test('an unsupported action is recorded skipped + needs_agent, the run stops, and finalizes incomplete', async () => {
     const b = makeFakeBridge();
