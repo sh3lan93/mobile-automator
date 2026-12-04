@@ -7,6 +7,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.45.0]
+
+### ✨ Added
+
+- **The JUnit report carries what the result file records**
+  ([#436](https://github.com/sh3lan93/mobile-automator/issues/436)). In
+  `mauto run --junit` and `mauto result export --format junit`:
+  - a step test case has `time` (from `step_duration_ms`), and every test
+    case and the suite have `file` (from `executor.scenario_path`);
+  - step test cases carry `retried` and `retry_count` as `<properties>`, and
+    assertion test cases carry `step_id`, `type` and `similarity_score`;
+  - a failed or errored step's screenshot, and a failed assertion's actual
+    and reference screenshots, are attached as `[[ATTACHMENT|path]]` lines in
+    the test case's `<system-out>`;
+  - crashes and observations are text in the `<system-out>` of the step they
+    name, or of the suite when they name no recorded step;
+  - the scenario's tags are a suite `<property name="tags">`.
+- **Result files record the scenario's `tags`**
+  ([#436](https://github.com/sh3lan93/mobile-automator/issues/436)): an
+  optional `tags` array, written by `mauto run` and by
+  `mauto result finalize --scenario`. The first tags recorded for a run are
+  kept. A run with no scenario, or a scenario with no tags, has no `tags` key.
+
+### 🔄 Changed
+
+- **Every step is now a JUnit test case**
+  ([#436](https://github.com/sh3lan93/mobile-automator/issues/436)). A passed
+  step is a plain `step: <step_id>` test case, and a skipped step, or one
+  with an unrecognised status, is `<skipped>`. Before, only failed, errored
+  and `needs_agent` steps were rendered. The `tests` and `skipped` counts of
+  a report, and of `result export`'s `data`, are therefore higher for the
+  same run; `failures` is unchanged.
+
 ## [0.44.2]
 
 ### 🐛 Fixed
