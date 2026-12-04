@@ -105,7 +105,7 @@ How it differs from its neighbours:
 
 - `element_exists` passes for any element in the list, on screen or not.
 - `element_visible` passes when some part of the element is on screen.
-- [`element_fully_visible`](#element_fully_visible) passes only when the whole element lies inside the screen.
+- [`element_fully_visible`](#element_fully_visible) passes only when the whole element (the first on-screen match) lies inside the screen.
 
 `mauto run` resolves step targets (`tap`, `long_press`, `double_tap`, `wait_for_element`, `wait_for_element_gone`, `scroll_to_element`, `capture_value`) by the same rule: it uses the first matching element that is on screen, and a target whose only matches are off-screen is not found.
 
@@ -466,7 +466,7 @@ Verify element is completely on screen (not clipped by the screen edges).
 
 **When to use:** Ensure an element is not cut off by the screen edges or scrolled partly off screen.
 
-**How `mauto assert` decides it:** it finds the element described by `element_description` and passes when the element's bounds lie fully inside the screen (`mauto` reads the screen size from the device). It fails when no element matches or when any edge of the element runs past the screen. It cannot see overlap: an element covered by another element, or clipped by a parent container inside the screen, still passes.
+**How `mauto assert` decides it:** it takes the first element described by `element_description` that is on screen (its bounds intersect the screen, the [`element_visible`](#element_visible) rule) and passes when that element's bounds lie fully inside the screen (`mauto` reads the screen size from the device). An off-screen copy the engine lists earlier does not decide it. It fails when no element matches, when every match is off-screen (the message says how many off-screen matches it ignored), or when any edge of the checked element runs past the screen. It cannot see overlap: an element covered by another element, or clipped by a parent container inside the screen, still passes.
 
 **Syntax:**
 ```json

@@ -356,6 +356,25 @@ describe('evaluate — element_fully_visible', () => {
     expect(ev([at('Buy', [-10, 100, 900, 200])]).pass).toBe(false);
   });
 
+  // #421: the engine can list an off-screen copy before the visible one.
+  test('checks the first on-screen match: an off-screen copy listed first is skipped', () => {
+    const r = ev([at('Buy', [1100, 100, 1900, 200]), at('Buy', [100, 100, 900, 200])]);
+    expect(r.pass).toBe(true);
+    expect(r.message).toContain('100,100,900,200');
+  });
+
+  test('fails when every match is off-screen, naming the bounds and the ignored matches', () => {
+    const r = ev([at('Buy', [1100, 100, 1900, 200])]);
+    expect(r.pass).toBe(false);
+    expect(r.message).toContain('1100,100,1900,200');
+    expect(r.message).toContain('is clipped by the edges of the 1000x2000 screen');
+    expect(r.message).toContain('(1 off-screen match ignored)');
+  });
+
+  test('a partly clipped first on-screen match still fails', () => {
+    expect(ev([at('Buy', [1100, 100, 1900, 200]), at('Buy', [800, 100, 1100, 200])]).pass).toBe(false);
+  });
+
   test('fails when no element matches the target', () => {
     const r = ev([at('Cancel', [0, 0, 10, 10])]);
     expect(r.pass).toBe(false);

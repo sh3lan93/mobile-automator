@@ -25,7 +25,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   targets `mauto run` resolves for `tap`, `long_press`, `double_tap`,
   `wait_for_element`, `wait_for_element_gone`, `scroll_to_element` and
   `capture_value`. A target whose only matches are off-screen is not found,
-  and the message says how many off-screen matches were ignored. These checks
+  and the message says how many off-screen matches were ignored.
+  `element_fully_visible` now checks the first on-screen match, so an
+  off-screen copy listed first no longer fails it; when every match is
+  off-screen it still fails as clipped, and says how many it ignored. These checks
   now read the screen size and fail, like `element_fully_visible`, when the
   device cannot report it. `element_exists`, `element_not_exists`,
   `element_count` and the text assertions are unchanged.

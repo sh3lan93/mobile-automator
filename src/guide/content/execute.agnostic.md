@@ -236,7 +236,7 @@ For each assertion, pick the type recorded in the scenario and evaluate it. The 
 
 > One assertion type, `element_state`, names a Tier-1 intent but its per-attribute state inspection is not represented in the element model the CLI reads, so `mauto assert` returns it as `needs_agent` — judge it from the element list / screenshot like a Tier-2 check.
 >
-> Three Tier-1 types read the element list more narrowly than a screenshot would, so an agent never needs to re-judge them: `element_fully_visible` checks only that the element is not clipped by the screen edges (it cannot see overlap); `screen_title` passes when an element whose text or label equals `expected_text` starts in the top quarter of the screen; `permission_dialog_shown` passes when an allow button and a deny button are both on screen.
+> Three Tier-1 types read the element list more narrowly than a screenshot would, so an agent never needs to re-judge them: `element_fully_visible` checks only that the first on-screen match is not clipped by the screen edges (it cannot see overlap); `screen_title` passes when an element whose text or label equals `expected_text` starts in the top quarter of the screen; `permission_dialog_shown` passes when an allow button and a deny button are both on screen.
 
 ---
 

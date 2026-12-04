@@ -22,9 +22,9 @@
 // list carries no platform-agnostic signal that a dialog is up. Three types
 // were promoted from Tier 2 by #276, each decided over what the element list
 // does carry, and each narrower than a screenshot judgment would be:
-//   element_fully_visible   — the bounds lie inside the screen (not clipped by
-//                             its edges; overlap by another element is NOT
-//                             detected);
+//   element_fully_visible   — the first on-screen match's bounds lie inside
+//                             the screen (not clipped by its edges; overlap by
+//                             another element is NOT detected);
 //   screen_title            — an element whose text/label equals the title
 //                             starts in the top quarter of the screen;
 //   permission_dialog_shown — a system allow button and a deny button are both
@@ -377,7 +377,11 @@ function evaluate(assertion = {}, ctx = {}) {
       break;
     }
     case 'element_fully_visible': {
-      const found = findFirst(elements, target);
+      // The first ON-SCREEN match is checked (#421): an off-screen copy the
+      // engine lists first must not decide it. When every match is
+      // off-screen, the first of them is reported as clipped.
+      const { shown, offScreen, ignored } = onScreenMatches(elements, screenSize, { target });
+      const found = shown[0] || offScreen[0];
       if (!found) {
         return result(type, true, false, `No element matching '${target}' found on screen.`);
       }
@@ -386,7 +390,7 @@ function evaluate(assertion = {}, ctx = {}) {
         b[0] >= 0 && b[1] >= 0 && b[2] <= screenSize.width && b[3] <= screenSize.height;
       message = pass
         ? `Element '${target}' at [${found.bounds}] lies inside the ${sizeOf(screenSize)} screen.`
-        : `Element '${target}' at [${found.bounds}] is clipped by the edges of the ${sizeOf(screenSize)} screen.`;
+        : `Element '${target}' at [${found.bounds}] is clipped by the edges of the ${sizeOf(screenSize)} screen${offScreenNote(ignored)}.`;
       break;
     }
     case 'screen_title': {
