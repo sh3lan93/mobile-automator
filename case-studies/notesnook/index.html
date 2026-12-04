@@ -1928,6 +1928,16 @@ an agent.</p>
 </table>
 <p>No scenario was flaky on either engine: every scenario gave the same outcome
 in all 5 runs.</p>
+<p><strong>Reproduced from <code>main</code>.</strong> The published dispatch ran from the pull
+request's branch. A later dispatch on <code>main</code>
+(<a href="https://github.com/sh3lan93/mobile-automator/actions/runs/47258814705">47258814705</a>,
+same mauto release, tables in
+<a href="https://github.com/sh3lan93/mobile-automator/tree/main/case-study/notesnook/results/47258814705"><code>results/47258814705/</code></a>)
+gave the same outcome for every scenario in every run: mobilecli 55/55,
+legacy 20/55 with the same 35 <code>clear_text</code> failures, nothing flaky. Only
+timings moved: the suite median was 217 s on mobilecli (published 203 s) and
+332 s on legacy (published 325 s), and per-scenario medians differed by at
+most 3.9 s.</p>
 <h3 id="per-scenario">Per scenario<a class="headerlink" href="#per-scenario" title="Permanent link">&para;</a></h3>
 <p>Times are per scenario run, from the JUnit <code>&lt;testsuite time&gt;</code>; p90 is
 nearest-rank over the 5 runs.</p>
@@ -2062,7 +2072,7 @@ gave the same results as the published one, but one mobilecli run was
 cancelled mid-replay from outside the workflow, so it is kept as a record and
 not published. The
 <a href="https://github.com/sh3lan93/mobile-automator/blob/main/case-study/notesnook/results/README.md">results index</a>
-lists all three.</p>
+lists every dispatch.</p>
 <h2 id="authoring-effort">Authoring effort<a class="headerlink" href="#authoring-effort" title="Permanent link">&para;</a></h2>
 <p>About 25 minutes for one exploration pass across every flow, then 5 to 25
 minutes per scenario to assemble and correct it: under two hours in all, by
