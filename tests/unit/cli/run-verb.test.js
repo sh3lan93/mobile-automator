@@ -148,6 +148,13 @@ describe('mauto run — refusals before any device work', () => {
     expect(factory).not.toHaveBeenCalled();
   });
 
+  test('--html into a missing directory is invalid_input before any device work (#437)', async () => {
+    const { r, factory } = await runCli([writeScenario(scenario()), '--run-id', RUN_ID, '--html', path.join(root, 'nope', 'r.html')]);
+    expect(r.exitKind).toBe('invalid_input');
+    expect(r.envelope.error.message).toBe(`--html directory does not exist: ${path.join(root, 'nope')}`);
+    expect(factory).not.toHaveBeenCalled();
+  });
+
   test('--junit through a symlinked workspace directory is refused before any device work (#347)', async () => {
     const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-run-verb-outside-'));
     try {

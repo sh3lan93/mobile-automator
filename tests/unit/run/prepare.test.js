@@ -247,3 +247,72 @@ describe('--junit (#282)', () => {
     expect(p.failure.envelope.error.message).toBe(`--junit names a directory: ${path.join(root, 'reports')}`);
   });
 });
+
+// #437: --html takes the same report-path checks as --junit, worded for its
+// own flag.
+describe('--html (#437)', () => {
+  test('absent: htmlPath is null', () => {
+    expect(prepare({ file: write(scenario()), runId: RUN_ID }).htmlPath).toBeNull();
+  });
+
+  test('resolved against cwd to an absolute path, beside --junit', () => {
+    fs.mkdirSync(path.join(root, 'reports'));
+    const p = prepare({
+      file: write(scenario()), runId: RUN_ID, junit: 'reports/r.xml', html: path.join('reports', 'r.html'), cwd: root,
+    });
+    expect(p.failure).toBeUndefined();
+    expect(p.htmlPath).toBe(path.join(root, 'reports', 'r.html'));
+    expect(p.junitPath).toBe(path.join(root, 'reports', 'r.xml'));
+  });
+
+  test('a path that is itself a directory is invalid_input', () => {
+    fs.mkdirSync(path.join(root, 'reports'));
+    const p = prepare({ file: write(scenario()), runId: RUN_ID, html: 'reports', cwd: root });
+    expect(p.failure.exitKind).toBe('invalid_input');
+    expect(p.failure.envelope.error.message).toBe(`--html names a directory: ${path.join(root, 'reports')}`);
+    expect(p.failure.envelope.hint).toMatch(/^Pass --html a file path/);
+  });
+
+  test('a missing parent directory is invalid_input, before the scenario is read', () => {
+    const p = prepare({ file: path.join(root, 'missing.json'), runId: RUN_ID, html: 'nope/r.html', cwd: root });
+    expect(p.failure.exitKind).toBe('invalid_input');
+    expect(p.failure.envelope.error.message).toBe(`--html directory does not exist: ${path.join(root, 'nope')}`);
+  });
+
+  test('a parent that is a file is invalid_input', () => {
+    fs.writeFileSync(path.join(root, 'afile'), 'x');
+    const p = prepare({ file: write(scenario()), runId: RUN_ID, html: 'afile/r.html', cwd: root });
+    expect(p.failure.exitKind).toBe('invalid_input');
+    expect(p.failure.envelope.error.message).toBe(`--html directory is not a directory: ${path.join(root, 'afile')}`);
+  });
+
+  test('a symlinked workspace directory is refused environment, before the scenario is read', () => {
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-prepare-outside-'));
+    try {
+      fs.mkdirSync(path.join(root, '.mobile-automator'));
+      fs.symlinkSync(outside, path.join(root, '.mobile-automator', 'reports'));
+      const p = prepare({
+        file: path.join(root, 'missing.json'), runId: RUN_ID, html: '.mobile-automator/reports/r.html', cwd: root,
+      });
+      expect(p.failure.exitKind).toBe('environment');
+      expect(p.failure.envelope.error.message).toMatch(/^Refusing to use workspace path /);
+      expect(p.failure.envelope.error.message).not.toContain(outside);
+      expect(fs.readdirSync(outside)).toEqual([]);
+    } finally {
+      fs.rmSync(outside, { recursive: true, force: true });
+    }
+  });
+
+  test('a symlinked project directory outside the workspace is refused environment', () => {
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-prepare-outside-'));
+    try {
+      fs.symlinkSync(outside, path.join(root, 'reports'));
+      const p = prepare({ file: path.join(root, 'missing.json'), runId: RUN_ID, html: 'reports/r.html', cwd: root });
+      expect(p.failure.exitKind).toBe('environment');
+      expect(p.failure.envelope.error.message).toMatch(/^Refusing to use path /);
+      expect(fs.readdirSync(outside)).toEqual([]);
+    } finally {
+      fs.rmSync(outside, { recursive: true, force: true });
+    }
+  });
+});

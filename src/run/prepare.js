@@ -13,10 +13,6 @@ const { resolveRunId } = require('../observe/settings');
 const { makeRunId } = require('./run-id');
 const { parsePositiveInt } = require('../util/parse-positive-int');
 
-// Why the --junit path cannot take the report, or null. Checked before the
-// run, so a CI job learns of a typo'd report directory before the device
-// work rather than after it (the report writer would otherwise create the
-// directory).
 function statOf(p) {
   try {
     return fs.statSync(p);
@@ -25,17 +21,21 @@ function statOf(p) {
   }
 }
 
-function junitRefusal(junitPath) {
-  const target = statOf(junitPath);
-  if (target && target.isDirectory()) return `--junit names a directory: ${junitPath}`;
-  const dir = path.dirname(junitPath);
+// Why a report path (--junit, --html) cannot take the report, or null.
+// Checked before the run, so a CI job learns of a typo'd report directory
+// before the device work rather than after it (the report writer would
+// otherwise create the directory).
+function reportStatRefusal(flag, reportPath) {
+  const target = statOf(reportPath);
+  if (target && target.isDirectory()) return `${flag} names a directory: ${reportPath}`;
+  const dir = path.dirname(reportPath);
   const parent = statOf(dir);
-  if (!parent) return `--junit directory does not exist: ${dir}`;
-  if (!parent.isDirectory()) return `--junit directory is not a directory: ${dir}`;
+  if (!parent) return `${flag} directory does not exist: ${dir}`;
+  if (!parent.isDirectory()) return `${flag} directory is not a directory: ${dir}`;
   return null;
 }
 
-// The rules for a --junit path in the project, before the run: the workspace
+// The rules for a report path in the project, before the run: the workspace
 // ones in .mobile-automator/ (#347), the path-scope ones anywhere else in the
 // project (#362). The stat checks above follow links, so a report directory
 // planted as a link would pass them and be refused only by the write, after
@@ -44,14 +44,31 @@ function junitRefusal(junitPath) {
 // its own kind, message and hint, lands first. Directories only: a link at the
 // report file itself is not refused, because the atomic writer replaces it (as
 // `result export --out` does). Returns the failure, or null.
-function junitPathRefusal(projectRoot, junitPath) {
+function reportScopeRefusal(projectRoot, reportPath) {
   try {
-    userFile(projectRoot, junitPath).preflight();
+    userFile(projectRoot, reportPath).preflight();
     return null;
   } catch (err) {
     if (isTypedRefusal(err)) return { failure: typedFail(err) };
     throw err;
   }
+}
+
+// One report flag's value (`--junit`, `--html`): `{ path }`, the path
+// resolved against `cwd` (null when the flag was not given), or
+// `{ failure }` when the path cannot take the report.
+function checkedReportPath({ flag, value, projectRoot, cwd }) {
+  if (value === undefined || value === null) return { path: null };
+  const resolved = path.resolve(cwd, String(value));
+  const refusal = reportStatRefusal(flag, resolved);
+  if (refusal) {
+    return refuse(
+      'invalid_input',
+      refusal,
+      `Pass ${flag} a file path whose directory already exists; mauto run writes the report there after the run.`
+    );
+  }
+  return reportScopeRefusal(projectRoot, resolved) || { path: resolved };
 }
 
 // The values `mauto run --judge` accepts. Private: src/result/flags.js
@@ -62,15 +79,15 @@ const RUN_JUDGES = Object.freeze(['none']);
 const refuse = (kind, message, hint) => ({ failure: { envelope: fail(kind, message, hint), exitKind: kind } });
 
 // Everything `mauto run` decides before it touches a device, in this order:
-// --judge, --timeout-ms, --junit, the scenario
+// --judge, --timeout-ms, --junit, --html, the scenario
 // (strict: a blocking replayability finding refuses), then the run id (the
 // --run-id flag, else MAUTO_RUN_ID, else minted from `now()`), which must
 // name a result file. Returns `{ scenario, runId, file, sha256, timeoutMs,
-// junitPath }` — `sha256` is loadScenario's hash of the file, for the run's
-// executor; `timeoutMs` and `junitPath` (resolved against `cwd`) are null
-// when not given — or `{ failure: { envelope, exitKind } }`.
+// junitPath, htmlPath }` — `sha256` is loadScenario's hash of the file, for
+// the run's executor; `timeoutMs`, `junitPath` and `htmlPath` (both resolved
+// against `cwd`) are null when not given — or `{ failure: { envelope, exitKind } }`.
 function prepareRun({
-  validator, projectRoot, file, runId: flag, timeoutMs: timeoutFlag, judge = 'none', junit,
+  validator, projectRoot, file, runId: flag, timeoutMs: timeoutFlag, judge = 'none', junit, html,
   cwd = process.cwd(), env = process.env, now = () => new Date(),
 }) {
   // --judge names who decides the assertions only an agent can judge. Only
@@ -99,20 +116,10 @@ function prepareRun({
     }
   }
 
-  let junitPath = null;
-  if (junit !== undefined && junit !== null) {
-    junitPath = path.resolve(cwd, String(junit));
-    const refusal = junitRefusal(junitPath);
-    if (refusal) {
-      return refuse(
-        'invalid_input',
-        refusal,
-        'Pass --junit a file path whose directory already exists; mauto run writes the report there after the run.'
-      );
-    }
-    const unsafe = junitPathRefusal(projectRoot, junitPath);
-    if (unsafe) return unsafe;
-  }
+  const junitReport = checkedReportPath({ flag: '--junit', value: junit, projectRoot, cwd });
+  if (junitReport.failure) return junitReport;
+  const htmlReport = checkedReportPath({ flag: '--html', value: html, projectRoot, cwd });
+  if (htmlReport.failure) return htmlReport;
 
   const loaded = loadScenario(validator, file, { strict: true, projectRoot });
   if (loaded.failure) return { failure: loaded.failure };
@@ -126,7 +133,9 @@ function prepareRun({
     );
   }
 
-  return { scenario: loaded.scenario, runId, file, sha256: loaded.sha256, timeoutMs, junitPath };
+  return {
+    scenario: loaded.scenario, runId, file, sha256: loaded.sha256, timeoutMs, junitPath: junitReport.path, htmlPath: htmlReport.path,
+  };
 }
 
 module.exports = { prepareRun };
