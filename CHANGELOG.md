@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.44.2]
+
+### 🐛 Fixed
+
+- **`dismiss_keyboard` on iOS reported success with the keyboard still up**
+  ([#439](https://github.com/sh3lan93/mobile-automator/issues/439)).
+  It now presses ENTER, and the result's mechanism is `button:ENTER`. It used
+  to tap any element labelled like a return key, which could be a control of
+  the app (the "Search" button in Settings), and otherwise swiped down, which
+  closes nothing; neither is done any more. When the keyboard's keys are in
+  the element list before the press (a native app), the list is read again:
+  keys that remain fail the verb after 3 seconds, and the `mauto run` step
+  after its own wait budget, with a `device` error (exit 2). This happens in
+  a multi-line field, where ENTER is a new line.
+- **Every semantic `mauto press` now reports `resolved.verified`**
+  ([#439](https://github.com/sh3lan93/mobile-automator/issues/439)), which
+  says whether the CLI saw the action take effect on screen. It is `true` for
+  `clear_text`, and for iOS `dismiss_keyboard` when the listed keys were seen
+  to leave. It is `false`, meaning "not checked", for iOS `dismiss_keyboard`
+  when no keys were listed (a Flutter app, or no keyboard up) and for
+  `press_back`, `grant_permission`, `deny_permission` and Android
+  `dismiss_keyboard`, whose behaviour is unchanged. The field is additive.
+
 ## [0.44.1]
 
 ### 🐛 Fixed

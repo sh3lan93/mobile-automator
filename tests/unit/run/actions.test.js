@@ -240,6 +240,38 @@ describe('semantic actions', () => {
     expect(b.methods()).toEqual(['getPlatform', 'getScreenSize', 'swipe']);
   });
 
+  // #439: a listed keyboard is `Key` elements; ENTER is pressed and the screen
+  // read again on the run's clock.
+  describe('dismiss_keyboard on iOS', () => {
+    const key = el('delete', { type: 'Key' });
+    const step = { id: 's', action: 'dismiss_keyboard' };
+
+    test('presses ENTER and passes once the listed keys are gone', async () => {
+      const b = makeFakeBridge({ platform: 'ios', elements: [[el('Search', { type: 'Button' }), key], [el('Search')]] });
+      await ACTION_HANDLERS.dismiss_keyboard(step, ctxFor(b));
+      expect(b.methods()).toEqual(['getPlatform', 'listElements', 'pressButton', 'listElements']);
+      expect(b.of('pressButton')[0].args).toEqual(['ENTER']);
+    });
+
+    // The wait is the step's own budget, as for every waiting handler, not
+    // the one-shot verb's 3 s.
+    test('fails the step when the listed keys stay, after waiting the step budget', async () => {
+      const b = makeFakeBridge({ platform: 'ios', elements: [[key]] });
+      const clock = makeFakeClock();
+      const timed = { ...step, wait_config: { timeout_ms: 1500 } };
+      await expect(ACTION_HANDLERS.dismiss_keyboard(timed, ctxFor(b, { clock })))
+        .rejects.toThrow(/keyboard is still on screen/);
+      expect(clock.now()).toBe(1500);
+      expect(b.of('pressButton')).toHaveLength(1);
+    });
+
+    test('with no keys listed it presses ENTER and reads the screen once', async () => {
+      const b = makeFakeBridge({ platform: 'ios', elements: [[el('Search')]] });
+      await ACTION_HANDLERS.dismiss_keyboard(step, ctxFor(b));
+      expect(b.methods()).toEqual(['getPlatform', 'listElements', 'pressButton']);
+    });
+  });
+
   test.each(['android', 'ios'])('clear_text on %s empties the focused field', async (platform) => {
     const field = makeFakeField({ text: 'abcd', caret: 1 });
     const b = makeFakeBridge({ platform, methods: fieldMethods(field) });

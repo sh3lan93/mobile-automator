@@ -105,6 +105,20 @@ In platform-agnostic mode, `mauto press` also resolves **semantic actions** to p
 
 An unresolvable semantic action fails honestly with a `device` error rather than a silent no-op. Hardware buttons (`BACK` / `HOME` / `ENTER`) keep their passthrough behavior.
 
+A semantic press returns what was done in `resolved`: `{"pressed": "press_back", "resolved": {"platform": "android", "mechanism": "button:BACK", "verified": false}}`.
+
+`resolved.verified` (new in 0.44.2) is on every semantic press and says whether the CLI saw the action take effect on screen:
+
+| Action | `verified` |
+|---|---|
+| `clear_text` | `true`: it reports ok only after reading the field empty |
+| `dismiss_keyboard` on iOS | `true` when the keyboard's keys were in the element list before the press and were gone after it; `false` when no keys were listed, so there was nothing to check (a Flutter app, whose keyboard is not in the element list, or no keyboard up) |
+| `dismiss_keyboard` on Android, `press_back`, `grant_permission`, `deny_permission` | `false`: the input is sent and the screen is not read again |
+
+`false` means "not checked", not "failed": look at the screen if the next step depends on the result.
+
+`mauto press dismiss_keyboard` on iOS presses ENTER; no key or app control is tapped. If the keyboard's keys are still listed 3 seconds after the press, the verb fails with a `device` error (exit 2). In `mauto run` the step waits its own budget (`wait_config.timeout_ms`, capped by `--timeout-ms`) instead of the 3 seconds. A multi-line field takes ENTER as a new line; tap a control of the app that closes the keyboard instead.
+
 `mauto press clear_text` empties the focused text field. Tap the field first, then follow with `mauto type <text>` to replace its text:
 
 ```bash
