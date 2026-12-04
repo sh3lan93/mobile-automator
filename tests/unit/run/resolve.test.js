@@ -105,4 +105,44 @@ describe('resolveTarget', () => {
       expect(() => resolveTarget([el('a')], undefined, evaluator, {})).toThrow(/target/);
     });
   });
+  // #421: the default engine lists off-screen copies (a search screen's
+  // results parked right of the screen, listed first). A run taps only what
+  // element_visible would call visible: bounds intersecting the screen.
+  describe('screenSize: only on-screen elements are candidates', () => {
+    const screenSize = { width: 1280, height: 2856 };
+    const off = el('Notes', { bounds: [1328, 561, 2513, 621], center: [1920, 591] });
+    const on = el('Notes', { bounds: [40, 561, 1240, 621], center: [640, 591] });
+
+    test('an off-screen first match is skipped', () => {
+      const r = resolveTarget([off, on], 'Notes', evaluator, { screenSize });
+      expect(r.element).toBe(on);
+      expect(r.center).toEqual([640, 591]);
+      expect(r.matches).toEqual([on]);
+    });
+
+    test('only off-screen matches is a miss that says how many were ignored', () => {
+      const other = el('Home', { bounds: [0, 0, 100, 100] });
+      const hidden = el('Hidden', { bounds: [1400, 0, 1500, 100] });
+      const err = (() => { try { resolveTarget([off, hidden, other], 'Notes', evaluator, { screenSize }); } catch (e) { return e; } return null; })();
+      expect(err).toBeInstanceOf(TargetNotFoundError);
+      expect(err.message).toBe('no element matches target "Notes" (1 off-screen match ignored); on screen: "Home"');
+      expect(err.seen).toEqual(['Home']);
+    });
+
+    test('a partly clipped element is a candidate', () => {
+      const clipped = el('Notes', { bounds: [1200, 561, 2400, 621], center: [1240, 591] });
+      expect(resolveTarget([clipped], 'Notes', evaluator, { screenSize }).element).toBe(clipped);
+    });
+
+    test('the filter is the injected onScreen, not a private copy', () => {
+      const fake = { ...evaluator, onScreen: (e) => e === on };
+      expect(resolveTarget([off, on], 'Notes', fake, { screenSize }).element).toBe(on);
+      const never = { ...evaluator, onScreen: () => false };
+      expect(() => resolveTarget([off, on], 'Notes', never, { screenSize })).toThrow(TargetNotFoundError);
+    });
+
+    test('without a screenSize nothing is filtered', () => {
+      expect(resolveTarget([off, on], 'Notes', evaluator).element).toBe(off);
+    });
+  });
 });

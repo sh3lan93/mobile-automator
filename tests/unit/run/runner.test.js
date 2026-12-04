@@ -120,6 +120,37 @@ describe('runScenario', () => {
     expect(b.of('tap')).toEqual([{ method: 'tap', args: [{ x: more.center[0], y: more.center[1] }] }]);
   });
 
+  // #421: on a search screen the default engine lists an off-screen copy of a
+  // result (parked right of the 1280-wide screen) before the visible one. The
+  // run taps the visible copy, and an element_visible assertion passes on it.
+  test('tap skips an off-screen copy listed first and lands on the on-screen one (#421)', async () => {
+    const off = el('Groceries', { bounds: [1328, 561, 2513, 621], center: [1920, 591] });
+    const on = el('Groceries', { bounds: [40, 900, 1240, 960], center: [640, 930] });
+    const b = makeFakeBridge({ elements: [[off, on]], screenSize: { width: 1280, height: 2856 } });
+    const r = await exec(
+      scenario(
+        [{ id: 'open', action: 'tap', description: 'd', target: 'Groceries' }],
+        [{ id: 'shown', after_step: 'open', type: 'element_visible', description: 'd', element_description: 'Groceries' }]
+      ),
+      b
+    );
+    expect(r.finalized.status).toBe('passed');
+    expect(b.of('tap')).toEqual([{ method: 'tap', args: [{ x: 640, y: 930 }] }]);
+  });
+
+  // #421: a step's element_visible condition reads the screen size through the
+  // runner's condition env, so an off-screen-only match skips the step.
+  test('an element_visible condition is false when the only match is off-screen (#421)', async () => {
+    const off = el('Promo', { bounds: [1328, 561, 2513, 621], center: [1920, 591] });
+    const b = makeFakeBridge({ elements: [[off]], screenSize: { width: 1280, height: 2856 } });
+    const r = await exec(
+      scenario([{ id: 'close_promo', action: 'tap', description: 'd', target: 'Promo', condition: { type: 'element_visible', element_description: 'Promo' } }]),
+      b
+    );
+    expect(r.file.steps_executed[0].status).toBe('skipped');
+    expect(b.of('tap')).toHaveLength(0);
+  });
+
   // executor: "tap on a missing target fails the step and lists what was on screen"
   test('tap on a missing target fails the step and lists what was on screen', async () => {
     const b = makeFakeBridge({ elements: [[el('Sample Shop')]] });
@@ -376,7 +407,8 @@ describe('runScenario', () => {
       expect.objectContaining({ assertion_id: 'no_results', status: 'passed', expected: 'No products match' }),
     ]);
     // The step is recorded before its assertions, which read the screen after it.
-    expect(b.methods()).toEqual(['listElements', 'tap', 'listElements', 'listElements']);
+    // A tap reads the screen size with the list, to resolve on-screen targets only (#421).
+    expect(b.methods()).toEqual(['listElements', 'getScreenSize', 'tap', 'listElements', 'listElements']);
   });
 
   // executor: "a failed assertion fails the scenario without stopping later steps"

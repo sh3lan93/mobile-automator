@@ -6,7 +6,9 @@ const { resolveTarget } = require('../resolve');
 const DIRECTIONS = ['up', 'down', 'left', 'right'];
 
 // Resolve a scenario target (or target_pattern) against the current screen
-// with the CLI's own matcher (ctx.evaluator). When the first-match rule had a
+// with the CLI's own matcher (ctx.evaluator). Only elements whose bounds
+// intersect the screen are candidates (#421): the size is read on every look,
+// never cached, since a rotation changes it. When the first-match rule had a
 // choice to make, it says so through ctx.observe, which runStep records on
 // the step.
 async function resolveOnScreen(target, { bridge, evaluator, observe }, pattern) {
@@ -18,7 +20,9 @@ async function resolveOnScreen(target, { bridge, evaluator, observe }, pattern) 
       throw new FatalStepError(`invalid target_pattern ${JSON.stringify(pattern)}: ${err.message}`);
     }
   }
-  const r = resolveTarget(await bridge.listElements(), target, evaluator, { pattern });
+  const elements = await bridge.listElements();
+  const screenSize = await bridge.getScreenSize();
+  const r = resolveTarget(elements, target, evaluator, { pattern, screenSize });
   if (r.matches.length > 1) {
     const what = typeof target === 'string' && target.trim() !== '' ? JSON.stringify(target) : `pattern /${pattern}/`;
     observe(`target ${what} matched ${r.matches.length} elements; used the first`);
