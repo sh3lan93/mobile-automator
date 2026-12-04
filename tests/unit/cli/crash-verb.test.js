@@ -85,6 +85,21 @@ describe('handleCrashList', () => {
     expect(r.envelope.hint).not.toMatch(/mobile_/);
   });
 
+  it('surfaces the engine-switch hint when the engine\'s crash tool cannot find the device (#423)', async () => {
+    const { CrashListUnavailableError } = require('../../../src/device/crash-model');
+    const bridge = {
+      listCrashes: async () => {
+        throw new CrashListUnavailableError('emulator-5554', 'device not found: emulator-5554');
+      },
+    };
+    const r = await handleCrashList({ deviceBridge: bridge, projectRoot: tmpRoot() });
+    expect(r.exitKind).toBe('device');
+    expect(r.envelope.ok).toBe(false);
+    expect(r.envelope.error.kind).toBe('device');
+    expect(r.envelope.hint).toContain('mauto config set engine mobilecli');
+    expect(r.envelope.hint).not.toMatch(/mobile_/);
+  });
+
   it('reports an honest empty list when the device genuinely has none', async () => {
     const r = await handleCrashList({ deviceBridge: bridgeReturning([]), projectRoot: tmpRoot() });
     expect(r.exitKind).toBe('ok');
@@ -153,6 +168,21 @@ describe('handleCrashGet', () => {
 // #371: the id reaches the engine, which reads an iOS-simulator report by that
 // name from a directory; an id that is not one report name is refused before
 // any device call or file write.
+describe('handleCrashGet when the engine\'s crash tool cannot find the device (#423)', () => {
+  it('fails `device` with the engine-switch hint', async () => {
+    const { CrashListUnavailableError } = require('../../../src/device/crash-model');
+    const bridge = {
+      getCrash: async () => {
+        throw new CrashListUnavailableError('emulator-5554', 'device not found: emulator-5554');
+      },
+    };
+    const r = await handleCrashGet({ deviceBridge: bridge }, 'r1');
+    expect(r.exitKind).toBe('device');
+    expect(r.envelope.error.kind).toBe('device');
+    expect(r.envelope.hint).toContain('mauto config set engine mobilecli');
+  });
+});
+
 describe('handleCrashGet refuses an id that is not a report name (#371)', () => {
   function spyBridge() {
     const calls = [];

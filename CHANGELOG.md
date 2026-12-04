@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.43.9]
+
+### 🐛 Fixed
+
+- **The legacy engine no longer warns `crash.probe_failed` on every failing
+  verb** ([#423](https://github.com/sh3lan93/mobile-automator/issues/423);
+  refs [#374](https://github.com/sh3lan93/mobile-automator/issues/374)). With
+  `engine: legacy` on an Android emulator, the engine's crash tools are looked
+  up by the adb serial (`emulator-5554`), which the crash-report helper does
+  not know (it names the emulator by AVD name), so each failed verb printed
+  `[warn] crash.probe_failed … device not found: emulator-5554` to stderr and
+  buried the real failure. That answer now means "crash reports unavailable":
+  the failure probe records it at info as `crash.probe_unavailable` and leaves
+  `crashes` absent ("could not check"), and `mauto crash list` / `crash get`
+  fail `device` with a hint to switch to `engine: mobilecli` (and unset
+  `MOBILEMCP_LEGACY_ROBOT`) for crash reports. Only a bridge known to run the
+  legacy engine reads it that way: on mobilecli the same answer means the
+  device went away, and it still warns like every other crash-probe failure.
+  The iOS-simulator empty-list guard is unchanged.
+
 ## [0.43.8]
 
 ### 🐛 Fixed

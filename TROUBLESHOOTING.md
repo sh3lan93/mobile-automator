@@ -225,9 +225,13 @@ run `mauto session end` before the next verb.
 
 Switching robots changes Android emulator ids (AVD name vs adb serial — see
 the next entry), which is why `config set engine` clears a device pinned with
-`mauto devices use`. In legacy mode `mauto crash list` fails with `device not
-found: emulator-5554` and the failure probe gathers no crash evidence: crash
-reports still go through `mobilecli`, which does not know the adb-serial id.
+`mauto devices use`. On an Android emulator in legacy mode, crash reports are
+unavailable: they still go through `mobilecli`, which does not know the
+adb-serial id. `mauto crash list` and `crash get` fail `device` (exit 2) with
+`The device engine's crash tools cannot find device "emulator-5554"` and a hint
+to switch engines, and a failed device verb carries no `crashes` key ("could not
+check"). The failure probe logs this once per verb at info
+(`crash.probe_unavailable` in the event log), not as a warning on stderr.
 
 iOS simulators use `mobilecli` either way. If the legacy robot behaves
 correctly and the default does not, please report the difference — with the

@@ -114,21 +114,64 @@ function crashTimestampMs(crash) {
 // evidence of "no crash": an iOS simulator on a macOS 27 host (mobilecli#539).
 const MOBILECLI_ISSUE_539 = 'https://github.com/mobile-next/mobilecli/issues/539';
 
+// The crash status is unknown because of an expected engine limitation, not a
+// broken engine. Typed (in the shape of device-resolver.js's
+// DeviceResolutionError) so the failure probe records every such case at info
+// under its own `probeEvent` with ONE branch, and so the `crash` verb maps it
+// onto the `device` envelope through err.kind / err.hint. The option is spelled
+// `event` so tests/lint/telemetry-vocab-drift.test.js finds each name here.
+// A new "could not check" case is a new subclass, not a new probe branch.
+class CrashStatusUnknownError extends Error {
+  constructor(message, { name, code, event, hint }) {
+    super(message);
+    this.name = name;
+    this.kind = 'device';
+    this.code = code;
+    this.probeEvent = event;
+    this.hint = hint;
+  }
+}
+
 // Thrown by DeviceBridge#listCrashes when the engine's answer cannot be trusted.
-// Typed (in the shape of device-resolver.js's DeviceResolutionError) so the
-// failure probe can record it as the expected condition it is rather than as a
-// broken engine, and so the `crash` verb maps it onto the `device` envelope.
-class CrashListUnverifiableError extends Error {
+class CrashListUnverifiableError extends CrashStatusUnknownError {
   constructor() {
     super(
-      'The device engine cannot confirm the absence of crashes on an iOS simulator: it reports none even after a crash.'
+      'The device engine cannot confirm the absence of crashes on an iOS simulator: it reports none even after a crash.',
+      {
+        name: 'CrashListUnverifiableError',
+        code: 'crash_list_unverifiable',
+        event: 'crash.probe_unverifiable',
+        hint:
+          `On an iOS simulator an empty crash list is not evidence that the app did not crash (upstream bug ${MOBILECLI_ISSUE_539}). ` +
+          'Treat the crash status as unknown, and check that the app is still running by other means (e.g. `mauto elements` or a screenshot).',
+      }
     );
-    this.name = 'CrashListUnverifiableError';
-    this.kind = 'device';
-    this.code = 'crash_list_unverifiable';
-    this.hint =
-      `On an iOS simulator an empty crash list is not evidence that the app did not crash (upstream bug ${MOBILECLI_ISSUE_539}). ` +
-      'Treat the crash status as unknown, and check that the app is still running by other means (e.g. `mauto elements` or a screenshot).';
+  }
+}
+
+// The engine's crash tools could not find the device at all (#423). Under the
+// legacy engine an Android emulator is named by its adb serial (`emulator-5554`),
+// but the engine reads crash reports through a tool that names it by AVD name,
+// so it answers `device not found`. Like CrashListUnverifiableError this is an
+// expected engine limitation, not a broken engine: callers treat it as "could
+// not check" (crash status unknown). `engineMessage` keeps the engine's own text.
+class CrashListUnavailableError extends CrashStatusUnknownError {
+  constructor(deviceId, engineMessage) {
+    super(
+      deviceId
+        ? `The device engine's crash tools cannot find device "${deviceId}".`
+        : "The device engine's crash tools cannot find this device.",
+      {
+        name: 'CrashListUnavailableError',
+        code: 'crash_list_unavailable',
+        event: 'crash.probe_unavailable',
+        hint:
+          'On the legacy engine an Android emulator is named by its adb serial, which the crash-report tool does not recognise, so the crash status is unknown. ' +
+          'To read crash reports, switch engines with `mauto config set engine mobilecli` (and unset `MOBILEMCP_LEGACY_ROBOT` if exported: it overrides the config).',
+      }
+    );
+    this.deviceId = deviceId || null;
+    this.engineMessage = engineMessage;
   }
 }
 
@@ -153,4 +196,11 @@ function crashIdRefusal(id) {
   return null;
 }
 
-module.exports = { normalizeCrashes, crashTimestampMs, crashIdRefusal, CrashListUnverifiableError };
+module.exports = {
+  normalizeCrashes,
+  crashTimestampMs,
+  crashIdRefusal,
+  CrashStatusUnknownError,
+  CrashListUnverifiableError,
+  CrashListUnavailableError,
+};

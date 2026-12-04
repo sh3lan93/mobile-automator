@@ -2,7 +2,7 @@
 
 const { normalize, parseElements, focusedFields } = require('./element-model');
 const { deviceRecords, normalizeDevices, isIosSimulator } = require('./device-model');
-const { normalizeCrashes, CrashListUnverifiableError } = require('./crash-model');
+const { normalizeCrashes, CrashListUnverifiableError, CrashListUnavailableError } = require('./crash-model');
 const { resolveSingleDevice } = require('./device-resolver');
 const { centredSwipe } = require('./swipe-geometry');
 const { isAppNotRunning } = require('./app-not-running');
@@ -23,13 +23,27 @@ const PLATFORM_UNKNOWN = 'platform_unknown';
 // touch-and-hold delay).
 const DEFAULT_LONG_PRESS_MS = 1000;
 
+// mobilecli's "no such device" text, as the engine's crash tools pass it on
+// (#423): `device not found: <id>`. The three words must be adjacent, so
+// mobile-mcp's own `Device "X" not found` never matches; the id, when present,
+// is captured for the message.
+const CRASH_DEVICE_NOT_FOUND = /\bdevice not found\b(?::\s*([^\s"'}]+))?/i;
+
 class DeviceBridge {
-  constructor({ call, device = null }) {
+  // `engine` is the robot actually serving this bridge ('mobilecli' |
+  // 'legacy'), or null when the caller does not know it. Only _crashCall reads
+  // it (#423).
+  constructor({ call, device = null, engine = null }) {
     if (typeof call !== 'function') {
       throw new TypeError('DeviceBridge requires a `call` function (toolName, args) => Promise');
     }
     this._call = call;
     this._device = device;
+    this._engine = engine;
+  }
+
+  get engine() {
+    return this._engine;
   }
 
   // Enumerate connected devices/simulators via mobile-mcp and return the
@@ -321,8 +335,14 @@ class DeviceBridge {
   // when the pinned mobilecli fixes #539: re-capture
   // tests/fixtures/device/mobile-mcp-<ver>/ios-sim.crashes.txt with a real
   // crash in it, then drop the guard and its tests.
+  //
+  // Separately (#423), on ANY platform: when the engine's crash tool cannot
+  // find the device at all (mobilecli's `device not found`, as under the legacy
+  // engine, which names an Android emulator by its adb serial), we throw the
+  // typed CrashListUnavailableError — also "could not check". See
+  // _crashCall.
   async listCrashes() {
-    const crashes = normalizeCrashes(await this._call('mobile_list_crashes', {}));
+    const crashes = normalizeCrashes(await this._crashCall(this._call('mobile_list_crashes', {})));
     if (crashes.length === 0 && isIosSimulator(await this._currentDevice())) {
       throw new CrashListUnverifiableError();
     }
@@ -332,13 +352,36 @@ class DeviceBridge {
   // The full text of one crash report. The engine returns a bare string (its
   // `response.data.content`), so coerce rather than assume: an engine that
   // starts wrapping it must not turn this into "[object Object]" at the CLI.
+  // Fails with CrashListUnavailableError like listCrashes (#423).
   async getCrash(id) {
-    const result = await this._call('mobile_get_crash', { id });
+    const result = await this._crashCall(this._call('mobile_get_crash', { id }));
     if (typeof result === 'string') return result;
     if (result && typeof result === 'object' && typeof result.content === 'string') {
       return result.content;
     }
     return String(result == null ? '' : result);
+  }
+
+  // Awaits a crash-tool call, turning mobilecli's `device not found: <id>` into
+  // the typed CrashListUnavailableError (#423). Takes the pending `_call` rather
+  // than the tool name so each call site stays a literal `_call('mobile_…')`,
+  // which tests/lint/mobile-mcp-tool-coverage.test.js reads. Only under the
+  // legacy engine: on mobilecli (or an engine not known) the same text means
+  // the device really went away, a real failure that must keep warning. The
+  // match is deliberately narrow: mobile-mcp's own `Device "X" not found` (an
+  // unknown device, a real error) does not match, and every other error is
+  // rethrown unchanged.
+  async _crashCall(pending) {
+    try {
+      return await pending;
+    } catch (err) {
+      const message = (err && err.message) || '';
+      const m = this._engine === 'legacy' && CRASH_DEVICE_NOT_FOUND.exec(message);
+      if (m) {
+        throw new CrashListUnavailableError(this._device || m[1] || null, message);
+      }
+      throw err;
+    }
   }
 }
 

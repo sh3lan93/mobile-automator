@@ -148,7 +148,7 @@ async function resolveDeviceConnection({
     try {
       log.write(logBanner('one-shot'));
       const { call, close } = await createCall({ device, engine, stderr: log.stderr });
-      return { bridge: new DeviceBridge({ call, device }), close, source: 'oneshot' };
+      return { bridge: new DeviceBridge({ call, device, engine }), close, source: 'oneshot' };
     } catch (err) {
       // Never clobber a more specific hint, nor name a log nothing reached. A
       // connect timeout's hint only says how to wait longer (#387), so it gets
@@ -170,7 +170,8 @@ async function resolveDeviceConnection({
     // Checked again now that the peer is known: it may not be the daemon the
     // strategy was chosen for (replaced since, or another verb's spawn won). The
     // handle is its own, written before it answers anyone (session-daemon.js).
-    const { handleDevice, perCallDevice } = handleDeviceFacts(readHandle(projectRoot));
+    const handle = readHandle(projectRoot);
+    const { handleDevice, perCallDevice } = handleDeviceFacts(handle);
     if (!deviceMatches(device, handleDevice, perCallDevice)) {
       await conn.close();
       return null;
@@ -183,7 +184,9 @@ async function resolveDeviceConnection({
     // timer can fire — wrap close to end the underlying socket but never stop
     // the shared daemon.
     return {
-      bridge: new DeviceBridge({ call, device: pinned }),
+      // The engine this daemon runs, from its own handle (#423), not the one the
+      // workspace requests: that is the robot that will answer.
+      bridge: new DeviceBridge({ call, device: pinned, engine: handleEngine(handle) }),
       close: async () => {
         try {
           await conn.close();
