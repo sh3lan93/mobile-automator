@@ -60,6 +60,15 @@ function subschemaAt(dottedKey) {
   return resolved || null;
 }
 
+// The schema `default` for a dotted key, or null when the key is undeclared or
+// declares no default (#426). null, never undefined, so it can stand in a JSON
+// envelope as is: it is what `mauto config unset` reports a removed key now
+// reads as.
+function defaultAt(dottedKey) {
+  const sub = subschemaAt(dottedKey);
+  return sub && sub.default !== undefined ? sub.default : null;
+}
+
 function declaredTypesAt(dottedKey) {
   const sub = subschemaAt(dottedKey);
   if (!sub || sub.type === undefined) return [];
@@ -121,6 +130,7 @@ function validateAt(dottedKey, value) {
 module.exports = {
   CONFIG_SCHEMA_PATH,
   subschemaAt,
+  defaultAt,
   declaredTypesAt,
   LIST_KEY_PATHS,
   validateAt,

@@ -49,6 +49,16 @@ describe('config/manager', () => {
     });
   });
 
+  // One source for the default mode: the schema's `default` (#426), which is
+  // also what `mauto config unset mode` reports.
+  it('DEFAULT_MODE is the schema default for mode', () => {
+    const { DEFAULT_MODE } = require('../../../src/config/manager');
+    const { CONFIG_SCHEMA_PATH } = require('../../../src/config/schema');
+    const schema = JSON.parse(fs.readFileSync(CONFIG_SCHEMA_PATH, 'utf8'));
+    expect(schema.properties.mode.default).toBe('platform-aware');
+    expect(DEFAULT_MODE).toBe(schema.properties.mode.default);
+  });
+
   describe('resolveMode', () => {
     it('defaults to platform-aware for null/empty config', () => {
       expect(resolveMode(null)).toBe('platform-aware');

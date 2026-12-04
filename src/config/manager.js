@@ -8,6 +8,7 @@
 const path = require('path');
 const { normalizeConfig } = require('./coerce');
 const { getPath, setPath, deletePath } = require('./dotted-path');
+const { defaultAt } = require('./schema');
 const { workspaceDir } = require('../workspace/layout');
 const { readWorkspaceFile } = require('../workspace/safe-fs');
 const { atomicWorkspaceWrite } = require('../util/atomic');
@@ -29,8 +30,9 @@ function load(projectRoot) {
 
 // The mode of a workspace that never chose one: what `mauto setup` writes into
 // a NEW config when no --mode is given, and what a config predating the field
-// is read as. One constant, so the two cannot disagree.
-const DEFAULT_MODE = 'platform-aware';
+// is read as. Read from the schema's `default` for `mode` (#426), so the
+// scaffold, the read side and `mauto config unset mode` share one source.
+const DEFAULT_MODE = defaultAt('mode');
 
 // Default to platform-aware for null/empty/legacy configs.
 function resolveMode(cfg) {
