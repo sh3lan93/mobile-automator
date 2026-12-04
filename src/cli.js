@@ -22,9 +22,7 @@ const {
   parseRunStatus, parseStepStatus,
 } = require('./result/flags');
 const { finalizeAgainstScenario } = require('./result/finalize-against-scenario');
-const { toJUnit } = require('./result/junit');
-const { toHtml } = require('./result/html');
-const { loadReportImages } = require('./result/report-images');
+const { REPORT_FORMATS, reportFor } = require('./result/reports');
 const { atomicOutputWrite } = require('./util/atomic');
 const { MemoryStore } = require('./memory/store');
 const { FILES: MEMORY_FILES, AGENT_KINDS } = require('./memory/paths');
@@ -947,25 +945,6 @@ function handleResultFinalize({ resultStoreFactory, memoryStoreFactory, projectR
   );
 }
 
-// What `mauto result export --format` renders, by format: the document and
-// the `data` key that carries it when there is no --out. junit is toJUnit
-// (src/result/junit.js); html is toHtml (src/result/html.js), with the
-// screenshots it embeds read by loadReportImages (src/result/report-images.js).
-// Both return the same counts {suites, tests, failures, skipped}.
-const REPORT_RENDERERS = Object.freeze({
-  junit: (projectRoot, results) => {
-    const { xml, ...counts } = toJUnit(results);
-    return { key: 'xml', document: xml, counts };
-  },
-  html: (projectRoot, results) => {
-    const { html, ...counts } = toHtml(results, { images: loadReportImages(projectRoot, results) });
-    return { key: 'html', document: html, counts };
-  },
-});
-
-// Formats `mauto result export --format` accepts: REPORT_RENDERERS' keys.
-const REPORT_FORMATS = Object.freeze(Object.keys(REPORT_RENDERERS));
-
 // `mauto result export` (#274): render finalized result files as a CI report.
 // Read-only by contract — tests/lint/result-coverage.test.js exempts it from
 // the capability catalog on that basis and checks the results directory is
@@ -992,10 +971,12 @@ function handleResultExport({ projectRoot, cwd = process.cwd() }, opts = {}) {
     results.push(result);
   }
 
-  const { key, document, counts } = ownValue(REPORT_RENDERERS, opts.format)(projectRoot, results);
+  // What it renders, by format: src/result/reports.js.
+  const report = reportFor(opts.format);
+  const { document, counts } = report.render(projectRoot, results);
 
   if (!opts.out) {
-    return { envelope: ok({ format: opts.format, path: null, ...counts, [key]: document }), exitKind: 'ok' };
+    return { envelope: ok({ format: opts.format, path: null, ...counts, [report.documentKey]: document }), exitKind: 'ok' };
   }
 
   // A path the user chose: the workspace rules when it lands in

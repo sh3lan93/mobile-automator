@@ -12,9 +12,7 @@ const { runScenario } = require('./runner');
 const { NO_TRACE } = require('./trace');
 const { runSettings } = require('./settings');
 const { runData } = require('./summary');
-const { toJUnit } = require('../result/junit');
-const { toHtml } = require('../result/html');
-const { loadReportImages } = require('../result/report-images');
+const { REPORTS } = require('../result/reports');
 const { atomicOutputWrite } = require('../util/atomic');
 const { typedFail } = require('../output/typed-fail');
 const { isTypedRefusal } = require('../output/typed-refusal');
@@ -22,21 +20,11 @@ const { isTimeoutError } = require('../device/device-call');
 const { isFailingStep, isFailingAssertion } = require('../result/outcome');
 const configManager = require('../config/manager');
 
-// The reports a run can write once it is finalized, in this order: each is
-// what `mauto result export --format <format>` would render for this run.
-// `option` is the replayAndFinalize input naming its path (--junit, --html).
-const RUN_REPORTS = [
-  { option: 'junitPath', label: 'JUnit', render: (result) => toJUnit([result]).xml },
-  {
-    option: 'htmlPath',
-    label: 'HTML',
-    render: (result, projectRoot) => toHtml([result], { images: loadReportImages(projectRoot, [result]) }).html,
-  },
-];
-
-// Write every report asked for, in RUN_REPORTS order. Returns { paths }, the
-// written reports' paths by option, or { failure } for the first write that
-// failed: that failure overrides any outcome (a CI job must never upload a
+// Write every report asked for, in REPORTS order (src/result/reports.js):
+// each is what `mauto result export --format <format>` would render for this
+// run, and `requested` holds its path under its `option`. Returns { paths },
+// the written reports' paths by option (null when not written), or
+// { failure } for the first write that failed: that failure overrides any outcome (a CI job must never upload a
 // report that is silently missing), and its data still names the saved result
 // and the reports already written, with the failed one and any after it null.
 // The path is the user's: one that lands in the workspace is written through
@@ -45,11 +33,11 @@ const RUN_REPORTS = [
 // refusal's own message and hint. Rendering is outside the write's try: a
 // renderer that throws is a bug, not an unwritable path.
 function writeRunReports({ projectRoot, writeFile, result, facts, hints }, requested) {
-  const paths = { junitPath: null, htmlPath: null };
-  for (const { option, label, render } of RUN_REPORTS) {
+  const paths = Object.fromEntries(REPORTS.map(({ option }) => [option, null]));
+  for (const { option, label, render } of REPORTS) {
     const file = requested[option];
     if (!file) continue;
-    const content = render(result, projectRoot);
+    const content = render(projectRoot, [result]).document;
     try {
       writeFile(projectRoot, file, content);
     } catch (err) {
@@ -110,12 +98,14 @@ async function replayAndFinalize(
     loadConfig = configManager.load,
     writeFile = atomicOutputWrite,
   },
-  {
-    scenario, runId, file, sha256, deviceId = null, device = null, timeoutMs = null, updateReferences = false, junitPath = null,
-    htmlPath = null,
-    appVersion, environment,
-  }
+  input
 ) {
+  // The report paths (--junit, --html) ride in `input` under each report's
+  // `option`; writeRunReports reads them from there.
+  const {
+    scenario, runId, file, sha256, deviceId = null, device = null, timeoutMs = null, updateReferences = false,
+    appVersion, environment,
+  } = input;
   const scenarioId = scenario.scenario_id;
   // The run's timings: the optional `run` block of the workspace config, with
   // --timeout-ms as a cap on every per-step wait.
@@ -180,7 +170,7 @@ async function replayAndFinalize(
   };
 
   // --junit, --html: the reports, written once the run is finalized.
-  const reports = writeRunReports({ projectRoot, writeFile, result, facts, hints }, { junitPath, htmlPath });
+  const reports = writeRunReports({ projectRoot, writeFile, result, facts, hints }, input);
   if (reports.failure) return reports.failure;
 
   const data = runData(result, { ...facts, ...reports.paths });

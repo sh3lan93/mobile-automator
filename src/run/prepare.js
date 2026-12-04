@@ -12,6 +12,7 @@ const { isResultRunId } = require('../result/store');
 const { resolveRunId } = require('../observe/settings');
 const { makeRunId } = require('./run-id');
 const { parsePositiveInt } = require('../util/parse-positive-int');
+const { REPORTS } = require('../result/reports');
 
 function statOf(p) {
   try {
@@ -84,12 +85,15 @@ const refuse = (kind, message, hint) => ({ failure: { envelope: fail(kind, messa
 // --run-id flag, else MAUTO_RUN_ID, else minted from `now()`), which must
 // name a result file. Returns `{ scenario, runId, file, sha256, timeoutMs,
 // junitPath, htmlPath }` — `sha256` is loadScenario's hash of the file, for
-// the run's executor; `timeoutMs`, `junitPath` and `htmlPath` (both resolved
-// against `cwd`) are null when not given — or `{ failure: { envelope, exitKind } }`.
-function prepareRun({
-  validator, projectRoot, file, runId: flag, timeoutMs: timeoutFlag, judge = 'none', junit, html,
-  cwd = process.cwd(), env = process.env, now = () => new Date(),
-}) {
+// the run's executor; `timeoutMs` and each report's path (under its `option`,
+// resolved against `cwd`) are null when not given — or
+// `{ failure: { envelope, exitKind } }`. Each report flag's raw value comes in
+// under its `format` (`junit`, `html`); the reports are src/result/reports.js.
+function prepareRun(input) {
+  const {
+    validator, projectRoot, file, runId: flag, timeoutMs: timeoutFlag, judge = 'none',
+    cwd = process.cwd(), env = process.env, now = () => new Date(),
+  } = input;
   // --judge names who decides the assertions only an agent can judge. Only
   // `none` exists: the runner has no judge (R2, see src/run/assertions.js),
   // so such an assertion is left needs_agent and the run ends incomplete.
@@ -116,10 +120,12 @@ function prepareRun({
     }
   }
 
-  const junitReport = checkedReportPath({ flag: '--junit', value: junit, projectRoot, cwd });
-  if (junitReport.failure) return junitReport;
-  const htmlReport = checkedReportPath({ flag: '--html', value: html, projectRoot, cwd });
-  if (htmlReport.failure) return htmlReport;
+  const reportPaths = {};
+  for (const { format, flag: reportFlag, option } of REPORTS) {
+    const checked = checkedReportPath({ flag: reportFlag, value: input[format], projectRoot, cwd });
+    if (checked.failure) return checked;
+    reportPaths[option] = checked.path;
+  }
 
   const loaded = loadScenario(validator, file, { strict: true, projectRoot });
   if (loaded.failure) return { failure: loaded.failure };
@@ -134,7 +140,7 @@ function prepareRun({
   }
 
   return {
-    scenario: loaded.scenario, runId, file, sha256: loaded.sha256, timeoutMs, junitPath: junitReport.path, htmlPath: htmlReport.path,
+    scenario: loaded.scenario, runId, file, sha256: loaded.sha256, timeoutMs, ...reportPaths,
   };
 }
 

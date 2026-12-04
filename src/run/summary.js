@@ -15,6 +15,7 @@ const {
 } = require('../result/outcome');
 const { pendingAssertions } = require('../result/pending-hint');
 const { asArray } = require('../util/as-array');
+const { REPORTS } = require('../result/reports');
 
 const RUN_DATA_KEYS = Object.freeze([
   'run_id', 'scenario_id', 'status', 'result_path', 'duration_seconds', 'steps', 'assertions',
@@ -51,13 +52,13 @@ function assertionCounts(assertions) {
 }
 
 // `result` is the finalized result; `resultFile` its absolute path, reported
-// relative to `projectRoot`; `failedStep` / `failures` are the runner's;
-// `junitPath` / `htmlPath` the absolute path of a written JUnit / HTML
-// report, else null.
-function runData(result, {
-  projectRoot, resultFile, failedStep = null, failures = [], junitPath = null, htmlPath = null,
-}) {
-  return {
+// relative to `projectRoot`; `failedStep` / `failures` are the runner's; each
+// report's `option` (src/result/reports.js: `junitPath`, `htmlPath`) the
+// absolute path of that written report, else null, carried under its
+// `dataKey`. The keys are laid out in RUN_DATA_KEYS order.
+function runData(result, facts) {
+  const { projectRoot, resultFile, failedStep = null, failures = [] } = facts;
+  const fields = {
     run_id: result.run_id,
     scenario_id: result.scenario_id,
     status: result.status,
@@ -70,10 +71,10 @@ function runData(result, {
     // What an agent still has to judge; empty unless the run is incomplete
     // or failed beside a pending assertion.
     pending: pendingAssertions(result),
-    junit_path: junitPath,
-    html_path: htmlPath,
     executor: result.executor,
   };
+  for (const { option, dataKey } of REPORTS) fields[dataKey] = facts[option] ?? null;
+  return Object.fromEntries(RUN_DATA_KEYS.map((key) => [key, fields[key]]));
 }
 
 module.exports = { runData, RUN_DATA_KEYS };
