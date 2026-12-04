@@ -1123,9 +1123,6 @@ const handleConfigGet = refusingForbiddenKey(({ projectRoot }, key) => {
   return { envelope: ok({ key, value }), exitKind: 'ok' };
 });
 
-// Coerce the raw CLI string into the type config_schema.json declares for this
-// key, then validate that one key before writing. Per-key (not whole-document)
-// so unrelated pre-existing drift never blocks an otherwise-valid write.
 // Keys whose writes have side effects beyond the config file, declared once:
 // `config set` and `config unset` both dispatch through this table and fall
 // back to a plain configManager write for every other key. Each owner takes
@@ -1144,6 +1141,9 @@ function configKeyOwner(key) {
   return ownValue(CONFIG_KEY_OWNERS, owned, null);
 }
 
+// Coerce the raw CLI string into the type config_schema.json declares for this
+// key, then validate that one key before writing. Per-key (not whole-document)
+// so unrelated pre-existing drift never blocks an otherwise-valid write.
 const handleConfigSet = refusingForbiddenKey(({ projectRoot, env = process.env, store = selectionStore }, key, rawValue) => {
   const value = coerceValue(key, rawValue);
   const { valid, errors } = validateAt(key, value);
@@ -1214,17 +1214,19 @@ function setEngine(ctx, key, value) {
   return { envelope: ok({ key, value, ...effects?.data }, effects?.hint), exitKind: 'ok' };
 }
 
-// `mauto config unset <key>` (#426): remove a dotted-path key. An absent key
-// is a no-op (removed: false; the file is not rewritten). `declared` says
-// whether config_schema.json knows the key, `default` what it now reads as
-// (null when the schema names none). Keys in CONFIG_KEY_OWNERS go through the
-// same owners their `config set` does.
+// The hint naming what a removed key now reads as; null when nothing was
+// removed or the schema names no default.
 function unsetFallbackHint(key, removed, fallback) {
   if (!removed || fallback === null) return null;
   const shown = typeof fallback === 'string' ? fallback : JSON.stringify(fallback);
   return `\`${key}\` now reads as its default, ${shown}.`;
 }
 
+// `mauto config unset <key>` (#426): remove a dotted-path key. An absent key
+// is a no-op (removed: false; the file is not rewritten). `declared` says
+// whether config_schema.json knows the key, `default` what it now reads as
+// (null when the schema names none). Keys in CONFIG_KEY_OWNERS go through the
+// same owners their `config set` does.
 const handleConfigUnset = refusingForbiddenKey(({ projectRoot, env = process.env, store = selectionStore }, key) => {
   const declared = subschemaAt(key) != null;
   const owner = configKeyOwner(key);
