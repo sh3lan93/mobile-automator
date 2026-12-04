@@ -50,6 +50,7 @@ const { makeFakeField } = require('../helpers/fake-field');
 const sessionPaths = require('../../src/device/session-paths');
 const { createCliAjv } = require('../../src/schemas/cli-ajv');
 const { DEFAULT_LONG_PRESS_MS } = require('../../src/device/bridge');
+const { UIAUTOMATION_HELD_HINT } = require('../../src/device/engine-hints');
 
 const RESULT_SCHEMA_PATH = path.resolve(
   __dirname,
@@ -1925,6 +1926,8 @@ describe('cli handlers', () => {
         expect(hint).toContain('`mauto devices`');
         expect(hint).toContain('`mauto devices use');
         expect(hint).toMatch(/next device verb/);
+        expect(hint).toContain(UIAUTOMATION_HELD_HINT);
+        expect(hint).toContain("reading 'node'");
         expect(hint).toContain('adb shell pkill -f com.mobilenext.mobilecli.DeviceServer');
         expect(hint).toContain('mobilecli#470');
         expect(hint).not.toContain('MOBILEMCP_LEGACY_ROBOT');

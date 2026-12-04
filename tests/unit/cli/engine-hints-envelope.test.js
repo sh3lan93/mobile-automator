@@ -14,6 +14,7 @@ const {
   handleCrashList,
 } = require('../../../src/cli');
 
+const { UIAUTOMATION_HELD_HINT } = require('../../../src/device/engine-hints');
 const fs = require('fs');
 const path = require('path');
 
@@ -84,6 +85,15 @@ describe('device-failure envelopes carry the engine hint', () => {
     expect((await handleDevicesUse({ deviceBridge: bridge }, 'emulator-5554')).envelope.hint).toContain('"emulator-5554"');
     expect((await handleCrashList({ deviceBridge: bridge, projectRoot: require('os').tmpdir() })).envelope.hint)
       .toMatch(/agent install/);
+  });
+
+  it("elements failing with \"reading 'node'\" gets the UiAutomation release hint (#422)", async () => {
+    const message = "Error: Cannot read properties of undefined (reading 'node')";
+    const { envelope, exitKind } = await handleElements({ deviceBridge: { listElements: throwing(message) } });
+    expect(exitKind).toBe('device');
+    expect(envelope.hint).toBe(UIAUTOMATION_HELD_HINT);
+    expect(envelope.hint).toContain("pkill -f 'mobilecli.* daemon'");
+    expect(envelope.hint).not.toMatch(/Ensure a device/);
   });
 
   it('an explicit err.hint from our own code still wins', async () => {

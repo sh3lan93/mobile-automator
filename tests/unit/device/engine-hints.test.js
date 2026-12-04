@@ -2,7 +2,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { engineHint } = require('../../../src/device/engine-hints');
+const { engineHint, UIAUTOMATION_HELD_HINT } = require('../../../src/device/engine-hints');
 
 // A REAL failed automatic agent install on an iOS simulator, captured through
 // the shipped CLI against mobile-mcp 1.0.13 (#248): the engine runs `agent
@@ -130,6 +130,26 @@ describe('engineHint — a button the legacy engine lacks (#378)', () => {
 
   it('is only for BACKSPACE', () => {
     expect(engineHint('Button "FOO" is not supported')).toBeNull();
+  });
+});
+
+describe('engineHint — UiAutomation held by a leftover DeviceServer (#422)', () => {
+  const MESSAGE = "Cannot read properties of undefined (reading 'node')";
+
+  it.each([MESSAGE, `Error: ${MESSAGE}`])('names both releases and cites mobilecli#470 for %j', (msg) => {
+    const hint = engineHint(msg);
+    expect(hint).toBe(UIAUTOMATION_HELD_HINT);
+    expect(hint).toContain("pkill -f 'mobilecli.* daemon'");
+    expect(hint).toContain('adb shell pkill -f com.mobilenext.mobilecli.DeviceServer');
+    expect(hint).toContain('30 minutes');
+    expect(hint).toContain('mobilecli#470');
+    expect(hint).not.toMatch(MCP_TOOL);
+  });
+
+  it('is only for that exact message', () => {
+    expect(engineHint("Cannot read properties of null (reading 'node')")).toBeNull();
+    expect(engineHint("Cannot read properties of undefined (reading 'nodes')")).toBeNull();
+    expect(engineHint("x is undefined (reading 'node')")).toBeNull();
   });
 });
 
