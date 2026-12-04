@@ -1,0 +1,220 @@
+{
+  "$schema_version": "2.1",
+  "scenario_id": "notebook_create_delete",
+  "name": "Create a notebook, then delete it",
+  "description": "Opens the side menu, switches to notebooks, adds a notebook named \"CS Notebook\", checks it is listed, then deletes it from its actions sheet and checks it is gone.",
+  "platform": "cross-platform",
+  "app_package": "com.streetwriters.notesnook",
+  "mode": "platform-agnostic",
+  "metadata": {
+    "app_version": "3.4.18",
+    "environment": "production"
+  },
+  "tags": [
+    "notesnook",
+    "notebooks"
+  ],
+  "steps": [
+    {
+      "id": "launch",
+      "action": "launch_app",
+      "description": "Launch Notesnook from a stopped state",
+      "cold": true
+    },
+    {
+      "id": "wait_first_screen",
+      "action": "wait_for_element",
+      "description": "Wait for either the welcome screen (fresh install) or the notes home (already set up)",
+      "target_pattern": "^(Get started|Search in Notes)$",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 30000
+      }
+    },
+    {
+      "id": "start_onboarding",
+      "action": "tap",
+      "description": "On a fresh install, start onboarding; skipped when the app is already set up",
+      "target": "Get started",
+      "condition": {
+        "type": "element_visible",
+        "element_description": "Get started"
+      },
+      "sub_steps": [
+        {
+          "id": "wait_use_offline",
+          "action": "wait_for_element",
+          "description": "Wait for the account screen",
+          "target": "Use offline",
+          "wait_config": {
+            "type": "element_visible",
+            "timeout_ms": 15000
+          }
+        },
+        {
+          "id": "tap_use_offline",
+          "action": "tap",
+          "description": "Choose to use the app without an account",
+          "target": "Use offline"
+        },
+        {
+          "id": "wait_offline_warning",
+          "action": "wait_for_element",
+          "description": "Wait for the offline-mode warning dialog",
+          "target": "I understand",
+          "wait_config": {
+            "type": "element_visible",
+            "timeout_ms": 15000
+          }
+        },
+        {
+          "id": "accept_offline",
+          "action": "tap",
+          "description": "Accept the offline-mode warning",
+          "target": "I understand"
+        }
+      ]
+    },
+    {
+      "id": "wait_home",
+      "action": "wait_for_element",
+      "description": "Wait for the notes home",
+      "target": "Search in Notes",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 20000
+      }
+    },
+    {
+      "id": "open_menu",
+      "action": "tap",
+      "description": "Open the side menu",
+      "target": "󰍜"
+    },
+    {
+      "id": "menu_home",
+      "action": "tap",
+      "description": "Show the side menu home section first (first icon in its bottom bar), so the next icon is the only one on screen",
+      "target": "󰚡"
+    },
+    {
+      "id": "menu_home_again",
+      "action": "tap",
+      "description": "Tap the home-section icon again when the first tap landed while the side menu was still sliding in",
+      "target": "󰚡",
+      "condition": {
+        "type": "element_visible",
+        "element_description": "Favorites",
+        "value": false
+      }
+    },
+    {
+      "id": "menu_home_wait",
+      "action": "wait_for_element",
+      "description": "Wait for the home section (Favorites) before using the bottom bar",
+      "target_pattern": "^Favorites$",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 15000
+      }
+    },
+    {
+      "id": "open_notebooks",
+      "action": "tap",
+      "description": "Switch the side menu to notebooks (second icon in its bottom bar)",
+      "target": "󰭤"
+    },
+    {
+      "id": "add_notebook",
+      "action": "tap",
+      "description": "Tap the add-notebook button in the side menu bottom bar",
+      "target": "󰐕"
+    },
+    {
+      "id": "wait_dialog",
+      "action": "wait_for_element",
+      "description": "Wait for the new-notebook dialog",
+      "target": "New notebook",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 15000
+      }
+    },
+    {
+      "id": "type_name",
+      "action": "type",
+      "description": "Type the notebook name; the title field has focus",
+      "value": "CS Notebook"
+    },
+    {
+      "id": "confirm_add",
+      "action": "tap",
+      "description": "Confirm with Add",
+      "target_pattern": "^Add$"
+    },
+    {
+      "id": "wait_added",
+      "action": "wait_for_element",
+      "description": "Wait for the new notebook in the list",
+      "target": "CS Notebook",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 15000
+      }
+    },
+    {
+      "id": "open_actions",
+      "action": "long_press",
+      "description": "Open the notebook actions sheet",
+      "target": "CS Notebook"
+    },
+    {
+      "id": "tap_trash",
+      "action": "tap",
+      "description": "Choose Move to trash",
+      "target": "Move to trash"
+    },
+    {
+      "id": "wait_confirm",
+      "action": "wait_for_element",
+      "description": "Wait for the delete confirmation",
+      "target": "Delete notebook",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 15000
+      }
+    },
+    {
+      "id": "confirm_delete",
+      "action": "tap",
+      "description": "Confirm the delete",
+      "target_pattern": "^Delete$"
+    },
+    {
+      "id": "wait_gone",
+      "action": "wait_for_element_gone",
+      "description": "Wait for the notebook to leave the list",
+      "target": "CS Notebook",
+      "wait_config": {
+        "type": "element_gone",
+        "timeout_ms": 15000
+      }
+    }
+  ],
+  "assertions": [
+    {
+      "id": "notebook_listed",
+      "after_step": "wait_added",
+      "type": "element_exists",
+      "description": "The new notebook is listed",
+      "element_description": "CS Notebook"
+    },
+    {
+      "id": "notebook_deleted",
+      "after_step": "wait_gone",
+      "type": "element_not_exists",
+      "description": "The notebook is gone after the delete",
+      "element_description": "CS Notebook"
+    }
+  ]
+}

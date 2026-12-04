@@ -32,16 +32,16 @@ const fs = require('fs');
 const path = require('path');
 
 const { REPO_ROOT, repoFiles, shippingDocs } = require('./docs-corpus');
-const { fencedBlocks, headings, requireSection } = require('./markdown');
+const { fencedBlocks, headings, requireSection, codeKeyedRows } = require('./markdown');
 const { loadWorkflow } = require('./workflow-guard');
 const { EXIT } = require('../../src/output/envelope');
+const { replayClasses } = require('./replay-classes');
 
 const README = 'showcase-app/README.md';
 const DOCS_PAGE = 'docs/examples/showcase.md';
 const MKDOCS = 'mkdocs.yml';
 const SCENARIOS = 'showcase-app/scenarios/';
 const WORKFLOW = '.github/workflows/showcase-replay.yml';
-const REPLAY = 'showcase-app/ci/replay.sh';
 const WALKTHROUGH_URL = 'https://github.com/sh3lan93/mobile-automator/blob/main/showcase-app/README.md#walkthrough';
 
 // The walkthrough's steps, in order: what the README's numbered headings must be.
@@ -103,7 +103,7 @@ describe('showcase walkthrough — the Scenarios table', () => {
   const files = repoFiles(SCENARIOS)
     .filter((f) => f.endsWith('.json') && !f.slice(SCENARIOS.length).includes('/'))
     .map((f) => f.slice(SCENARIOS.length));
-  const rows = [...requireSection(readme, '## Scenarios', README).matchAll(/^\| `([^`]+)` \|/gm)].map((m) => m[1]);
+  const rows = codeKeyedRows(requireSection(readme, '## Scenarios', README));
 
   test('showcase-app/scenarios holds at least one scenario (the rule below is not vacuous)', () => {
     expect(files.length).toBeGreaterThan(0);
@@ -195,7 +195,7 @@ describe('showcase walkthrough — step 8, the workflow to copy', () => {
   });
 
   test('the result table is exactly the classes replay.sh reports, with mauto\'s exit codes', () => {
-    const classes = unique(/\bclass=([a-z_]+)/g, read(REPLAY));
+    const classes = replayClasses();
     expect(classes.length).toBeGreaterThan(0);
     expect(unique(/^\| `([a-z_]+)` \|/gm, body)).toEqual(classes);
     const code = (name) => Number(new RegExp(`^\\| \`${name}\` \\| (\\d+)`, 'm').exec(body)[1]);

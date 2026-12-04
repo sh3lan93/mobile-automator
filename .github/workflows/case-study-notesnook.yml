@@ -1,0 +1,171 @@
+name: Case Study (Notesnook)
+
+# The real-app case study (#374, gate #267): replays the scenarios in
+# case-study/notesnook/scenarios/ with agent-free `mauto run` against the
+# Notesnook Android app (a pinned release APK from its GitHub releases,
+# downloaded and SHA-256 checked by ci/fetch-apk.sh, never built here), and
+# measures pass rate, flakiness and time.
+#
+# Method: the whole suite runs 5 times on each device engine (mobilecli and
+# legacy), each run on its own fresh emulator, with replay retries off: a
+# retry would turn a flake into a pass, and the flake rate is what this
+# measures. A failed scenario does not fail its job (a run is a measurement);
+# a broken harness (emulator, APK, install, device id) does. The `aggregate`
+# job folds every run into per-scenario pass/flake/time tables.
+#
+# Cost: dispatch only. It never runs on a pull request, a push or a schedule,
+# and it is never a required check. One dispatch is 10 parallel jobs on free
+# ubuntu runners (5 runs x 2 engines) plus the aggregate.
+#
+# Reuses showcase-app/ci/replay.sh and showcase-app/ci/device-id.sh unchanged.
+# Guard: tests/lint/case-study-workflow.test.js.
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: case-study-notesnook
+  cancel-in-progress: false
+
+env:
+  # The mobile-automator release measured, pinned so the write-up names it and
+  # a reader can rerun it: the first release carrying the engine bump (#419).
+  MAUTO_VERSION: 0.43.6
+  # Keep the device engine and mauto from sending usage telemetry from CI.
+  MOBILEMCP_DISABLE_TELEMETRY: '1'
+  MAUTO_TELEMETRY: '0'
+  # Retries off: the flake rate is the point.
+  REPLAY_RETRIES: '0'
+  # The case study's directory; the replay job's paths are relative to it.
+  CASE_DIR: case-study/notesnook
+  # The scenarios to replay, relative to CASE_DIR. A glob, so a new scenario
+  # is replayed without editing this file.
+  SCENARIOS: 'scenarios/*.json'
+
+jobs:
+  replay:
+    name: Replay (${{ matrix.engine }}, run ${{ matrix.run }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [mobilecli, legacy]
+        run: [1, 2, 3, 4, 5]
+    defaults:
+      run:
+        working-directory: ${{ env.CASE_DIR }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Check the scenarios exist
+        # $SCENARIOS is unquoted on purpose: the shell expands the glob, and
+        # an unmatched glob makes ls fail.
+        run: ls $SCENARIOS
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: Install mauto from npm
+        run: |
+          npm i -g "mobile-automator@${MAUTO_VERSION}"
+          mauto --version
+
+      - name: Fetch the pinned APK
+        run: bash ci/fetch-apk.sh x86_64 "$RUNNER_TEMP/notesnook.apk"
+
+      - name: Create the mauto workspace on this engine
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          mauto setup --mode agnostic
+          mauto config set engine "$ENGINE"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Replay every scenario on the emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ENGINE: ${{ matrix.engine }}
+          RUN: ${{ matrix.run }}
+          OUT: ${{ runner.temp }}/case-study-out
+        with:
+          api-level: 36
+          arch: x86_64
+          target: default
+          profile: pixel_6
+          disable-animations: true
+          emulator-boot-timeout: 300
+          working-directory: ${{ env.CASE_DIR }}
+          # Each line runs as its own `sh -c`, so keep commands single-line.
+          # The second line resolves the device id, times the suite and writes
+          # $OUT/meta.json, the aggregator's input next to replay.sh's
+          # summary.tsv and junit/. replay.sh exits 1 when a scenario failed,
+          # which is a result, not a broken run: only an exit above 1 (bad
+          # usage) or a failed device id fails the step.
+          # $SCENARIOS is unquoted on purpose: the shell expands the glob.
+          script: |
+            adb install "$RUNNER_TEMP/notesnook.apk"
+            ID="$(bash ../../showcase-app/ci/device-id.sh android)" && START="$(date +%s)" && { bash ../../showcase-app/ci/replay.sh "$ID" "$OUT" $SCENARIOS; RC=$?; } && END="$(date +%s)" && printf '{"engine":"%s","run":%s,"suite_seconds":%s}\n' "$ENGINE" "$RUN" "$((END - START))" > "$OUT/meta.json" && [ "$RC" -le 1 ]
+
+      # The artifact is one directory, so meta.json and summary.tsv sit at its
+      # root, where aggregate.js reads them: upload-artifact roots several
+      # paths at their common ancestor, which would nest them.
+      - name: Copy the result files and screenshots into the run
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/case-study-out/mauto"
+          for d in results screenshots; do
+            if [ -d ".mobile-automator/$d" ]; then cp -R ".mobile-automator/$d" "$RUNNER_TEMP/case-study-out/mauto/"; fi
+          done
+
+      - name: Upload the run
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: case-study-${{ matrix.engine }}-${{ matrix.run }}
+          path: ${{ runner.temp }}/case-study-out
+          if-no-files-found: warn
+
+  aggregate:
+    name: Aggregate the runs
+    needs: replay
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: Download every run
+        uses: actions/download-artifact@v8
+        with:
+          pattern: case-study-*
+          merge-multiple: false
+          path: ${{ runner.temp }}/runs
+
+      - name: Aggregate pass rate, flakiness and time
+        run: node case-study/notesnook/ci/aggregate.js "$RUNNER_TEMP/runs" "$RUNNER_TEMP/case-study-results"
+
+      - name: Upload the results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: case-study-results
+          path: ${{ runner.temp }}/case-study-results
+          if-no-files-found: warn
