@@ -8,7 +8,6 @@ const {
   SCREEN_SIZE_TYPES,
   PREVIOUS_SCREEN_TYPES,
   evaluate,
-  onScreen,
   onScreenMatches,
   offScreenNote,
 } = require('../../../src/assertion/evaluator');
@@ -499,8 +498,10 @@ describe('evaluate — permission_dialog_shown', () => {
 // #421: the default engine keeps off-screen elements in the list (Notesnook's
 // closed editor sits at [1328,561,2513,621] on a 1280x2856 screen), so
 // "visible" means the bounds intersect the screen rect.
-describe('onScreen', () => {
+// The on-screen rule's edges, through the one helper that applies it.
+describe('onScreenMatches: what counts as on screen', () => {
   const screen = { width: 1000, height: 2000 };
+  const onScreen = (e) => onScreenMatches([e], screen).shown.length === 1;
   test.each([
     [[100, 100, 900, 200], true],
     [[900, 100, 1100, 200], true], // clipped by the right edge
@@ -511,12 +512,12 @@ describe('onScreen', () => {
     [[100, -100, 200, 0], false], // ends exactly at the top edge
     [[1328, 561, 2513, 621], false],
   ])('%j -> %s', (bounds, expected) => {
-    expect(onScreen(el('x', { bounds }), screen)).toBe(expected);
+    expect(onScreen(el('x', { bounds }))).toBe(expected);
   });
 
   test('an element with non-finite or missing bounds counts as on screen (cannot prove off-screen)', () => {
-    expect(onScreen(el('x', { bounds: [NaN, 0, 10, 10] }), screen)).toBe(true);
-    expect(onScreen(el('x', { bounds: null }), screen)).toBe(true);
+    expect(onScreen(el('x', { bounds: [NaN, 0, 10, 10] }))).toBe(true);
+    expect(onScreen(el('x', { bounds: null }))).toBe(true);
   });
 });
 
@@ -568,22 +569,26 @@ describe('evaluate — element_visible (on screen, #421)', () => {
 // element_visible assertion, the run condition and run target resolution all
 // call it (#421).
 describe('onScreenMatches', () => {
+  test('is the only on-screen export: onScreen itself stays private', () => {
+    expect(require('../../../src/assertion/evaluator').onScreen).toBeUndefined();
+  });
+
   const screen = { width: 1000, height: 2000 };
   const off = el('Notes', { bounds: [1100, 0, 1200, 10] });
   const on = el('Notes 12', { bounds: [0, 0, 10, 10] });
   const other = el('Home', { bounds: [0, 0, 10, 10] });
 
   test('splits the target matches into on-screen ones and off-screen ones', () => {
-    expect(onScreenMatches([off, other, on], screen, { target: 'notes' })).toEqual({ shown: [on], offScreen: [off], ignored: 1 });
+    expect(onScreenMatches([off, other, on], screen, { target: 'notes' })).toEqual({ shown: [on], offScreen: [off] });
   });
 
   test('a pattern filters the target matches by text', () => {
     const on2 = el('Notes', { bounds: [0, 0, 10, 10] });
-    expect(onScreenMatches([off, on, on2], screen, { target: 'Notes', pattern: '\\d+$' })).toEqual({ shown: [on], offScreen: [], ignored: 0 });
+    expect(onScreenMatches([off, on, on2], screen, { target: 'Notes', pattern: '\\d+$' })).toEqual({ shown: [on], offScreen: [] });
   });
 
   test('with no target or pattern every element is a match', () => {
-    expect(onScreenMatches([off, other], screen)).toEqual({ shown: [other], offScreen: [off], ignored: 1 });
+    expect(onScreenMatches([off, other], screen)).toEqual({ shown: [other], offScreen: [off] });
   });
 });
 

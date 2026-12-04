@@ -76,14 +76,14 @@ describe('resolveTarget', () => {
     const fake = {
       onScreenMatches: (els, size, opts) => {
         calls.push([size, opts]);
-        return opts ? { shown: els.filter((e) => e.text === 'b'), ignored: 0 } : { shown: els, ignored: 0 };
+        return opts ? { shown: els.filter((e) => e.text === 'b'), offScreen: [] } : { shown: els, offScreen: [] };
       },
       offScreenNote: () => '',
     };
     const r = resolveTarget([el('a'), el('b')], 'anything', fake, { screenSize: SIZE });
     expect(r.element.text).toBe('b');
     expect(calls[0]).toEqual([SIZE, { target: 'anything', pattern: undefined }]);
-    const noted = { onScreenMatches: () => ({ shown: [], ignored: 2 }), offScreenNote: (n) => ` [note ${n}]` };
+    const noted = { onScreenMatches: () => ({ shown: [], offScreen: [el('x'), el('y')] }), offScreenNote: (n) => ` [note ${n}]` };
     expect(() => resolveTarget([el('a')], 'a', noted, { screenSize: SIZE })).toThrow('no element matches target "a" [note 2]; on screen: <nothing perceivable>');
   });
 

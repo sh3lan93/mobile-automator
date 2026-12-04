@@ -203,7 +203,7 @@ function onScreenMatches(elements, screenSize, { target, pattern } = {}) {
     if (!matches(e, target) || (re && !re.test(textOf(e)))) continue;
     (onScreen(e, screenSize) ? shown : offScreen).push(e);
   }
-  return { shown, offScreen, ignored: offScreen.length };
+  return { shown, offScreen };
 }
 
 // How a message says that off-screen matches were left out ('' for none).
@@ -251,9 +251,9 @@ function evaluate(assertion = {}, ctx = {}) {
     }
     case 'element_visible': {
       const wantVisible = boolFromFlag(assertion.expected, true);
-      const { shown, ignored } = onScreenMatches(elements, screenSize, { target });
+      const { shown, offScreen } = onScreenMatches(elements, screenSize, { target });
       const found = shown.length > 0;
-      const note = offScreenNote(ignored);
+      const note = offScreenNote(offScreen.length);
       pass = found === wantVisible;
       message = pass
         ? `Element '${target}' visibility=${found} matches expected=${wantVisible}${note}.`
@@ -380,11 +380,12 @@ function evaluate(assertion = {}, ctx = {}) {
       // The first ON-SCREEN match is checked (#421): an off-screen copy the
       // engine lists first must not decide it. Every off-screen match is
       // ignored and the message says how many.
-      const { shown, ignored } = onScreenMatches(elements, screenSize, { target });
+      const { shown, offScreen } = onScreenMatches(elements, screenSize, { target });
+      const note = offScreenNote(offScreen.length);
       const found = shown[0];
       if (!found) {
-        return result(type, true, false, ignored > 0
-          ? `No element matching '${target}' on the ${sizeOf(screenSize)} screen${offScreenNote(ignored)}.`
+        return result(type, true, false, offScreen.length > 0
+          ? `No element matching '${target}' on the ${sizeOf(screenSize)} screen${note}.`
           : `No element matching '${target}' found on screen.`);
       }
       const b = finiteBounds(found);
@@ -392,7 +393,7 @@ function evaluate(assertion = {}, ctx = {}) {
         b[0] >= 0 && b[1] >= 0 && b[2] <= screenSize.width && b[3] <= screenSize.height;
       message = pass
         ? `Element '${target}' at [${found.bounds}] lies inside the ${sizeOf(screenSize)} screen.`
-        : `Element '${target}' at [${found.bounds}] is clipped by the edges of the ${sizeOf(screenSize)} screen${offScreenNote(ignored)}.`;
+        : `Element '${target}' at [${found.bounds}] is clipped by the edges of the ${sizeOf(screenSize)} screen${note}.`;
       break;
     }
     case 'screen_title': {
@@ -449,5 +450,5 @@ function evaluate(assertion = {}, ctx = {}) {
 // (loading indicators, reference-screenshot masks, capture_value).
 module.exports = {
   MECHANICAL_TYPES, REFERENCE_SCREENSHOT_TYPES, SCREEN_SIZE_TYPES, PREVIOUS_SCREEN_TYPES,
-  evaluate, matches, findFirst, onScreen, onScreenMatches, offScreenNote, textOf, compare,
+  evaluate, matches, findFirst, onScreenMatches, offScreenNote, textOf, compare,
 };

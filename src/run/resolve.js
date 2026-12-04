@@ -27,15 +27,14 @@ const MAX_SEEN = 20;
 
 class TargetNotFoundError extends Error {
   // `described` is what was looked for, already rendered by describeTarget;
-  // `ignored` how many matches were dropped as off-screen, and `note` the
-  // evaluator's offScreenNote for them.
-  constructor(described, seen, { ignored = 0, note = '' } = {}) {
+  // `note` the evaluator's offScreenNote for the matches left out as
+  // off-screen ('' for none).
+  constructor(described, seen, note = '') {
     const listed = seen.length ? seen.map((s) => JSON.stringify(s)).join(', ') : '<nothing perceivable>';
     super(`no element matches target ${described}${note}; on screen: ${listed}`);
     this.name = 'TargetNotFoundError';
     this.target = described;
     this.seen = seen;
-    this.ignored = ignored;
   }
 }
 
@@ -93,14 +92,14 @@ function resolveTarget(elements, target, { onScreenMatches, offScreenNote }, { p
   // One pipeline: the target narrows, then the pattern filters, over the
   // on-screen elements only; the first survivor is the element and every
   // survivor a candidate.
-  const { shown: candidates, ignored } = onScreenMatches(elements, screenSize, {
+  const { shown: candidates, offScreen } = onScreenMatches(elements, screenSize, {
     target: hasTarget ? target : undefined,
     pattern: hasPattern ? pattern : undefined,
   });
   const element = candidates[0];
   if (!element) {
     const onScreenNow = onScreenMatches(elements, screenSize).shown;
-    throw new TargetNotFoundError(describeTarget(target, pattern), perceivable(onScreenNow), { ignored, note: offScreenNote(ignored) });
+    throw new TargetNotFoundError(describeTarget(target, pattern), perceivable(onScreenNow), offScreenNote(offScreen.length));
   }
   return {
     element,
