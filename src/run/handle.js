@@ -57,6 +57,7 @@ async function replayAndFinalize(
   },
   {
     scenario, runId, file, sha256, deviceId = null, device = null, timeoutMs = null, updateReferences = false, junitPath = null,
+    htmlPath = null,
     appVersion, environment,
   }
 ) {
@@ -151,7 +152,7 @@ async function replayAndFinalize(
     }
   }
 
-  const data = runData(result, { ...facts, junitPath });
+  const data = runData(result, { ...facts, junitPath, htmlPath });
   const resultPath = data.result_path;
 
   if (result.status === 'passed') {

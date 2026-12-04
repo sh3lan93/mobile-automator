@@ -369,7 +369,7 @@ describe('result metadata (#389)', () => {
 describe('the frozen data shape (#282)', () => {
   const KEYS = [
     'run_id', 'scenario_id', 'status', 'result_path', 'duration_seconds', 'steps', 'assertions',
-    'failed_step', 'failures', 'pending', 'junit_path', 'executor',
+    'failed_step', 'failures', 'pending', 'junit_path', 'html_path', 'executor',
   ];
 
   test('a passed run carries exactly the frozen keys, with counts from the result file', async () => {
@@ -380,6 +380,7 @@ describe('the frozen data shape (#282)', () => {
     expect(r.envelope.data.steps).toEqual({ total: 1, passed: 1, failed: 0, error: 0, skipped: 0, needs_agent: 0 });
     expect(r.envelope.data.assertions).toEqual({ total: 1, passed: 1, failed: 0, needs_agent: 0 });
     expect(r.envelope.data.junit_path).toBeNull();
+    expect(r.envelope.data.html_path).toBeNull();
     expect(r.envelope.data.duration_seconds).toBe(resultFile().duration_seconds);
   });
 
@@ -398,6 +399,16 @@ describe('the frozen data shape (#282)', () => {
     expect(r.exitKind).toBe('incomplete');
     expect(Object.keys(r.envelope.data)).toEqual(KEYS);
     expect(r.envelope.data.steps).toEqual({ total: 1, passed: 0, failed: 0, error: 0, skipped: 0, needs_agent: 1 });
+  });
+});
+
+describe('--html (#437)', () => {
+  test('the html path reaches data.html_path, beside junit_path', async () => {
+    const htmlPath = path.join(root, 'report.html');
+    const r = await replay(deps((args) => new ResultStore(args)), { ...prepared(scenario), htmlPath });
+    expect(r.exitKind).toBe('ok');
+    expect(r.envelope.data.html_path).toBe(htmlPath);
+    expect(r.envelope.data.junit_path).toBeNull();
   });
 });
 
