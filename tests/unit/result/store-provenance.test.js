@@ -313,7 +313,16 @@ describe('tags (#436)', () => {
     expect(schema.required).not.toContain('tags');
     const result = newStore().finalize({ tags: ['smoke'] });
     expect(validate(result)).toBe(true);
-    expect(validate({ ...result, tags: ['Not A Tag'] })).toBe(false);
+    expect(validate({ ...result, tags: [1] })).toBe(false);
+  });
+
+  // The scenario schema owns what a tag looks like. The result schema is
+  // frozen output: a copy of that shape here would reject the result of a
+  // scenario the scenario schema later learns to accept.
+  test('the result schema restates no tag shape: any string the store writes is valid', () => {
+    expect(schema.properties.tags.items).toEqual({ type: 'string' });
+    const result = newStore().finalize({ tags: ['A Tag The Scenario Schema May Accept One Day'] });
+    expect(validate(result)).toBe(true);
   });
 });
 

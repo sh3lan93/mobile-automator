@@ -289,7 +289,7 @@ describe('toJUnit', () => {
 
   // #436: every string the richer report adds goes through the same escaping.
   test('escapes and strips the fields #436 added: paths, tags, crash excerpt, observation message', () => {
-    // The schema's tag pattern admits no hostile tag, so the fixture has none.
+    // Hostile tags, which a scenario could not declare, are added here.
     const [suite] = suitesOf(toJUnit([{ ...HOSTILE, tags: ['<t&1>', 'two\u0005', '"q"'] }]).xml);
     expect(suite.attrs.file).toBe('scenarios/a&b "<s>".json');
     expect(propertiesOf(suite).tags).toBe('<t&1>,two,"q"');
