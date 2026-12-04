@@ -27,3 +27,10 @@ test('a device error propagates for the caller to classify', async () => {
   const b = makeFakeBridge({ elements: [ELEMENTS], methods: { getScreenSize: () => { throw boom; } } });
   await expect(observe(b, 'screen_title')).rejects.toBe(boom);
 });
+
+// #421: element_visible counts only on-screen matches, so it needs the size.
+test('element_visible: fetches the screen size', async () => {
+  const b = makeFakeBridge({ elements: [ELEMENTS], screenSize: SIZE });
+  expect(await observe(b, 'element_visible')).toEqual({ elements: ELEMENTS, screenSize: SIZE });
+  expect(b.of('getScreenSize')).toHaveLength(1);
+});

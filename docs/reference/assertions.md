@@ -95,9 +95,19 @@ Check that the error message is no longer visible
 ---
 
 ### element_visible
-Verify element is visible to user.
+Verify element is on screen.
 
-**When to use:** Element exists but might be hidden or clipped. This is stricter than `element_exists`.
+**When to use:** Element may be in the element list without being on screen: scrolled off, or parked outside the screen by a closed drawer, an editor that is not open, or a pager's other pages. This is stricter than `element_exists`.
+
+**Rule:** an element is visible when its bounds intersect the screen rectangle (`0,0` to the screen's width and height). A partly clipped element counts as visible. An element the engine lists entirely outside the screen does not count, so a target whose only matches are off-screen is not visible, and the verdict's message says how many off-screen matches it ignored. An element without usable bounds counts as visible, since nothing shows it is off-screen. The check reads the screen size: if the device cannot report it, the assertion fails.
+
+How it differs from its neighbours:
+
+- `element_exists` passes for any element in the list, on screen or not.
+- `element_visible` passes when some part of the element is on screen.
+- [`element_fully_visible`](#element_fully_visible) passes only when the whole element (the first on-screen match) lies inside the screen.
+
+`mauto run` resolves step targets (`tap`, `long_press`, `double_tap`, `wait_for_element`, `wait_for_element_gone`, `scroll_to_element`, `capture_value`) by the same rule: it uses the first matching element that is on screen, and a target whose only matches are off-screen is not found.
 
 **Syntax:**
 ```json
@@ -108,7 +118,7 @@ Verify element is visible to user.
 }
 ```
 
-`expected_visible` is a boolean: `true` = must be visible/showing, `false` = must be hidden/dismissed.
+`expected_visible` is a boolean: `true` = must be on screen, `false` = must not be (absent, or listed only off-screen).
 
 **Example scenario usage:**
 ```
@@ -456,7 +466,7 @@ Verify element is completely on screen (not clipped by the screen edges).
 
 **When to use:** Ensure an element is not cut off by the screen edges or scrolled partly off screen.
 
-**How `mauto assert` decides it:** it finds the element described by `element_description` and passes when the element's bounds lie fully inside the screen (`mauto` reads the screen size from the device). It fails when no element matches or when any edge of the element runs past the screen. It cannot see overlap: an element covered by another element, or clipped by a parent container inside the screen, still passes.
+**How `mauto assert` decides it:** it takes the first element described by `element_description` that is on screen (its bounds intersect the screen, the [`element_visible`](#element_visible) rule) and passes when that element's bounds lie fully inside the screen (`mauto` reads the screen size from the device). An off-screen copy the engine lists earlier does not decide it. It fails when no element matches, when every match is off-screen (the message says how many off-screen matches it ignored), or when any edge of the checked element runs past the screen. It cannot see overlap: an element covered by another element, or clipped by a parent container inside the screen, still passes.
 
 **Syntax:**
 ```json
