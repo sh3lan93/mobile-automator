@@ -131,6 +131,14 @@ scenario below lists only its own changes.
    `visual_state` is not a mechanical type, so `mauto run` would end every
    scenario `incomplete` (exit 7). The drafts used `element_exists` /
    `element_not_exists` / `pattern_match` instead (filed in [#424](https://github.com/sh3lan93/mobile-automator/issues/424)).
+9. **Wait for the generated title before tapping it** (scenario fault, found
+   by the first CI dispatch, after this log's local runs). The tap on
+   `^Note \d{2}-\d{2}-\d{4}` came straight after typing the body. Locally
+   the title was always set by then; on the slower CI emulator the editor
+   had not yet saved, the title field was still the unlabelled `Note title`
+   placeholder, and 7 of 11 scenarios failed on mobilecli in every run that
+   got that far. Each of those taps now follows a `wait_for_element` on the
+   same pattern (15 s). Replayed locally afterwards: 11/11, suite 3:33.
 
 ## Per scenario
 
