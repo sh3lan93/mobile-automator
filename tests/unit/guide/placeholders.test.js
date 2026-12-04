@@ -125,6 +125,81 @@ describe('guide/placeholders', () => {
     expect(out).not.toContain('{{');
   });
 
+  // #424: a config value that is itself a sentence ("A rich-text editor.")
+  // dropped into prose that ends the sentence after the token rendered `..`.
+  describe('sentence punctuation after a token (#424)', () => {
+    const tpl = 'Understands the project\'s UI patterns and {{business_domain}}.';
+
+    it('collapses the template period when the value already ends with a period', () => {
+      const root = tmpProject({ business_domain: 'A rich-text editor.' });
+      expect(interpolate(tpl, { projectRoot: root })).toBe(
+        'Understands the project\'s UI patterns and A rich-text editor.',
+      );
+    });
+
+    it('collapses the template period after a value ending with ? or !', () => {
+      const q = tmpProject({ business_domain: 'banking?' });
+      expect(interpolate('{{business_domain}}.', { projectRoot: q })).toBe('banking?');
+      const e = tmpProject({ business_domain: 'banking!' });
+      expect(interpolate('{{business_domain}}.', { projectRoot: e })).toBe('banking!');
+    });
+
+    it('keeps the template period when the value has no terminal punctuation', () => {
+      const root = tmpProject({ business_domain: 'banking' });
+      expect(interpolate(tpl, { projectRoot: root })).toBe(
+        'Understands the project\'s UI patterns and banking.',
+      );
+    });
+
+    it('leaves a value ending with a period alone when the template has none after it', () => {
+      const root = tmpProject({ business_domain: 'A rich-text editor.' });
+      expect(interpolate('{{business_domain}} and more', { projectRoot: root })).toBe(
+        'A rich-text editor. and more',
+      );
+    });
+
+    it('never consumes the template period after fallback text', () => {
+      const root = tmpProject({});
+      expect(interpolate('{{business_domain}}.', { projectRoot: root })).toBe(
+        'not configured — mauto config set business_domain.',
+      );
+    });
+  });
+
+  // #424: a key set to [] is configured (the user said "none"), not unset.
+  describe('empty list values (#424)', () => {
+    it('renders a key set to an empty list as none', () => {
+      const root = tmpProject({ protected_directories: [] });
+      expect(interpolate('{{protected_directories}}', { projectRoot: root })).toBe('none');
+    });
+
+    it('keeps the fallback when the key is absent', () => {
+      const root = tmpProject({});
+      expect(interpolate('{{protected_directories}}', { projectRoot: root })).toBe(
+        'not configured — mauto config set protected_directories',
+      );
+    });
+
+    it('still treats an empty string as unset', () => {
+      const root = tmpProject({ project_name: '' });
+      expect(interpolate('{{project_name}}', { projectRoot: root })).toBe(
+        'not configured — mauto config set project_name',
+      );
+    });
+
+    it('renders an optional slot set to an empty list as nothing', () => {
+      const root = tmpProject({ automation_extras: [] });
+      expect(interpolate('the `mauto` CLI{{automation_extras}}.', { projectRoot: root })).toBe(
+        'the `mauto` CLI.',
+      );
+    });
+
+    it('comma-joins an array even for a slot not marked join', () => {
+      const root = tmpProject({ loading_indicators: ['a spinner', 'a skeleton'] });
+      expect(interpolate('{{loading_indicators}}', { projectRoot: root })).toBe('a spinner, a skeleton');
+    });
+  });
+
   it('replaces unknown {{tokens}} too so no token can survive', () => {
     const root = tmpProject({});
     const out = interpolate('{{totally_unknown_token}}', { projectRoot: root, mode: 'platform-aware' });
