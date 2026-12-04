@@ -22,7 +22,8 @@
       "upstream": "mobile-next/mobilecli#470",
       "local_issue": null,
       "workarounds": [
-        { "file": "src/cli.js", "symbol": "setEngine" }
+        { "file": "src/cli.js", "symbol": "setEngine" },
+        { "file": "src/device/engine-hints.js", "symbol": "UIAUTOMATION_HELD_HINT" }
       ],
       "exit": "None: keep the pkill hint.",
       "acknowledged": "2026-12-03 (#405): upstream closed with a partial fix (mobilecli#476). The host mobilecli daemon is per-user and shared by every mobilecli client, and exits after 30 idle minutes, so `mauto session end` does not stop it; the pkill hint stays."

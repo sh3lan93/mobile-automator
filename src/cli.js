@@ -47,6 +47,7 @@ const { readSessionId } = require('./device/session-handle');
 const { captureOnFailure } = require('./observe/failure-capture');
 const { crashTimestampMs, crashIdRefusal } = require('./device/crash-model');
 const { probeCrashes } = require('./device/failure-probe');
+const { UIAUTOMATION_HELD_HINT } = require('./device/engine-hints');
 const { DEFAULT_LONG_PRESS_MS } = require('./device/bridge');
 const observeTelemetry = require('./observe/telemetry');
 const observeSpool = require('./observe/spool');
@@ -1172,10 +1173,9 @@ function setEngine({ projectRoot, env, store }, value) {
         : 'if you pin a device, take its id from `mauto devices`, then `mauto devices use <id>`.'),
   ];
   if (resolved.engine === 'legacy') {
-    hints.push(
-      'On Android, if a verb then fails with a uiautomator error, a leftover mobilecli DeviceServer is holding ' +
-        'UiAutomation: run `adb shell pkill -f com.mobilenext.mobilecli.DeviceServer` (upstream mobilecli#470).'
-    );
+    // Upstream mobilecli#470: the default engine's DeviceServer can still hold
+    // UiAutomation. The remedy text lives once, in engine-hints (#422).
+    hints.push(`On Android, if a verb then fails with a uiautomator or "reading 'node'" error: ${UIAUTOMATION_HELD_HINT}`);
   }
   return {
     envelope: ok(
