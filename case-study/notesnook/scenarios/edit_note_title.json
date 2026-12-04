@@ -108,6 +108,16 @@
       "value": "Note to rename"
     },
     {
+      "id": "setup_wait_default_title",
+      "action": "wait_for_element",
+      "description": "Wait until the editor has saved the note and set its generated default title",
+      "target_pattern": "^Note \\d{2}-\\d{2}-\\d{4}",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 15000
+      }
+    },
+    {
       "id": "setup_focus_title",
       "action": "tap",
       "description": "Focus the title, which now shows the generated default title",
