@@ -7,17 +7,16 @@
 //
 // A scenario target is an on-screen string ("More", "Sample Shop"), never an
 // OS element id: that is a locked invariant of agnostic mode, and the old
-// harness broke it. The string is resolved with the CLI's OWN matcher —
-// `findFirst`/`matches` from src/assertion/evaluator.js, INJECTED by the
-// caller — so a run and `mauto assert` cannot disagree about what a target
-// means. There is deliberately no fallback matcher in this file.
-//
-// The same goes for what counts as on screen (#421): the default engine keeps
-// off-screen elements in the list (a search screen's results parked right of
-// the screen, listed before the visible copy), so the candidates are the
-// on-screen matches the INJECTED `onScreenMatches` returns — the computation
-// `element_visible` uses — and a miss names the off-screen matches it left
-// out with the injected `offScreenNote`. The screen size is required: a
+// harness broke it. The string is resolved by the CLI's OWN evaluator
+// (src/assertion/evaluator.js), INJECTED by the caller: its `onScreenMatches`
+// applies the evaluator's `matches` to the target (and `target_pattern`) and
+// keeps only the elements whose bounds intersect the screen, the rule of the
+// `element_visible` assertion (#421) — the default engine lists off-screen
+// elements too, such as a search screen's results parked right of the screen
+// ahead of the visible copy. A miss says what it left out with the injected
+// `offScreenNote`. So a run and `mauto assert` cannot disagree about what a
+// target means or whether it is on screen. There is deliberately no fallback
+// matcher or on-screen rule in this file, and the screen size is required: a
 // resolver that could run without it would silently tap off-screen copies
 // again.
 
@@ -70,9 +69,10 @@ function describeTarget(target, pattern) {
  * @param {object[]} elements  the `data` of `mauto elements`
  * @param {string} target      on-screen string from the scenario (may be absent when a pattern is given)
  * @param {{onScreenMatches: Function, offScreenNote: Function}} matcher  the CLI's evaluator
- * @param {{pattern?: string, screenSize?: {width: number, height: number}}} [options]  `pattern`: a regex
+ * @param {{pattern?: string, screenSize: {width: number, height: number}}} options  `pattern`: a regex
  *   the element's text must match, for a label that cannot be a static string; with a target, the target
- *   narrows first and the pattern filters. `screenSize`: keep only elements `onScreen` keeps (#421)
+ *   narrows first and the pattern filters. `screenSize` (required): only elements on that screen are
+ *   candidates, as `onScreenMatches` decides (#421)
  * @returns {{element: object, center: number[], matches: object[]}}
  */
 function resolveTarget(elements, target, { onScreenMatches, offScreenNote }, { pattern, screenSize } = {}) {
