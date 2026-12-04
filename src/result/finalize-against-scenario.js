@@ -71,6 +71,8 @@ function finalizeAgainstScenario(
       // With it, the store derives a run that never recorded a declared step
       // or assertion `incomplete`, deciding under its lock (#335).
       scenario: context ? context.scenario : undefined,
+      // Its tags reach the result file (#436); none without --scenario.
+      tags: context ? context.scenario.tags : undefined,
     }
   );
 

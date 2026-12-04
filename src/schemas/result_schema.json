@@ -300,6 +300,11 @@
         "mode": { "type": ["string", "null"], "description": "Workspace mode (platform-aware | platform-agnostic)" }
       }
     },
+    "tags": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "The scenario's `tags` (the scenario schema defines what a tag may be), copied at finalize from the scenario the run was replayed (`mauto run`) or checked against (`mauto result finalize --scenario`). Absent when no scenario was named or it declares no tags."
+    },
     "summary": {
       "type": "string",
       "description": "Human-readable overall summary"

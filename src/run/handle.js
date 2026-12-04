@@ -82,7 +82,8 @@ async function replayAndFinalize(
   const metadata = completeMetadata({ app_version: appVersion, ...deviceMetadata(device), environment });
   const finalize = () => finalizeRun(
     { resultStoreFactory, memoryStoreFactory, projectRoot },
-    { runId, scenarioId, metadata, executor }
+    // The scenario's tags (#436), for the reports rendered from the file.
+    { runId, scenarioId, metadata, executor, tags: scenario.tags }
   );
 
   const earlierFailure = hasEarlierFailure(store);
