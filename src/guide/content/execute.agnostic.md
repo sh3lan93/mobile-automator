@@ -145,6 +145,7 @@ For each step in the scenario:
 **4.0 Pre-step: Evaluate condition**
 
 - If the step has a `condition` field, evaluate it (`device_property`, `previous_step_skipped`, `variable_value`, `element_visible`). If the condition is **false** → skip this step and all its `sub_steps`. Mark as `skipped`.
+- Decide an `element_visible` condition with `mauto assert element_visible --target "<element_description>"`: the condition holds when the verdict passes, and a failing verdict (exit `6`) only means it is false. An element listed off-screen does not count as visible.
 
 **4.1 Execute the step**
 
@@ -241,7 +242,7 @@ For each assertion, pick the type recorded in the scenario and evaluate it. The 
 
 **Tier 1 — mechanical, evaluated with `mauto assert <type>` over `mauto elements`**
 
-`element_exists`, `element_not_exists`, `element_visible` (`expected_visible: true/false`), `element_text` (`expected_value`), `text_contains` (`expected_substring`), `text_not_empty`, `element_hint` (`expected_text`), `pattern_match` (`pattern`), `element_state` (`state_property` — see note above; resolved by the agent), `element_count` / `list_item_count` (`operator` + `expected_count`), `list_is_empty`, `content_description` (`label_value`), `has_accessibility_label` (`label_value` optional), `value_matches_variable` (`variable_name`), `text_changed`, `element_fully_visible` (`element_description`), `screen_title` (`expected_text`), `permission_dialog_shown` (`permission_name` optional, passed as `--permission`).
+`element_exists`, `element_not_exists`, `element_visible` (`expected_visible: true/false`; on screen means the bounds intersect the screen, so an element listed off-screen fails it while `element_exists` passes), `element_text` (`expected_value`), `text_contains` (`expected_substring`), `text_not_empty`, `element_hint` (`expected_text`), `pattern_match` (`pattern`), `element_state` (`state_property` — see note above; resolved by the agent), `element_count` / `list_item_count` (`operator` + `expected_count`), `list_is_empty`, `content_description` (`label_value`), `has_accessibility_label` (`label_value` optional), `value_matches_variable` (`variable_name`), `text_changed`, `element_fully_visible` (`element_description`), `screen_title` (`expected_text`), `permission_dialog_shown` (`permission_name` optional, passed as `--permission`).
 
 ---
 

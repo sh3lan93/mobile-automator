@@ -137,7 +137,7 @@ For each step in the scenario:
   - `device_property`: query the device (e.g., API level) and compare using the operator.
   - `previous_step_skipped`: check if the referenced step's status is `skipped`.
   - `variable_value`: look up the variable in the session variable map and compare.
-  - `element_visible`: run `mauto elements` to check element presence.
+  - `element_visible`: run `mauto assert element_visible --target "<element_description>"`; the condition holds when the verdict passes. A failing verdict (exit `6`) here only means the condition is false. An element listed off-screen does not count as visible.
   - If the condition is **false** → skip this step and all its `sub_steps`. Mark as `skipped`.
 
 **4.1 Execute the step**
@@ -291,7 +291,7 @@ For each assertion in the scenario (evaluated after the referenced step), pick t
 
 - **`element_exists`:** the element described in `element_description` is present in the on-screen element list.
 - **`element_not_exists`:** the element is NOT present in the on-screen element list.
-- **`element_visible`:** pass if the element appears in the result. `expected_visible: true` = must be present, `false` = must be absent. Intended for elements that may be scrolled off or conditionally hidden, as distinct from fully absent elements (`element_exists` / `element_not_exists`). If you need to confirm the element is actually within the viewport (not clipped or scrolled off), use `element_fully_visible` instead.
+- **`element_visible`:** pass if a matching element is on screen: its bounds intersect the screen, so a partly clipped element counts. An element the list carries entirely off-screen (scrolled off, or parked outside the screen by a closed panel) does not count, which is how it differs from `element_exists`. `expected_visible: true` = must be on screen, `false` = must not be. The CLI reads the screen size for it. To confirm the whole element lies inside the screen, use `element_fully_visible` instead.
 - **`element_text`:** the element's text exactly matches `expected_value`.
 - **`text_contains`:** the element's text includes `expected_substring` as a substring.
 - **`text_not_empty`:** the target element's text has length > 0.
