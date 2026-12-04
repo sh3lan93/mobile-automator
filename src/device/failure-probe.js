@@ -59,7 +59,7 @@
 // the genuinely undetermined case (skipped, failed, timed out, unscoped)
 // leaves the envelope untouched.
 
-const { crashTimestampMs, CrashListUnverifiableError } = require('./crash-model');
+const { crashTimestampMs, CrashListUnverifiableError, CrashListUnavailableError } = require('./crash-model');
 const { record } = require('../observe/recorder');
 
 // The probe's own budget, deliberately far below the daemon's per-call timeout
@@ -197,6 +197,12 @@ async function probeCrashes({
       // the user's stderr. Either way `crashes` stays absent ("unknown").
       if (err instanceof CrashListUnverifiableError) {
         record({ level: 'info', src: 'cli', event: 'crash.probe_unverifiable', verb }, recordOpts);
+        return;
+      }
+      // Likewise when the engine's crash tool cannot find the device at all
+      // (#423: the legacy engine names an Android emulator by its adb serial).
+      if (err instanceof CrashListUnavailableError) {
+        record({ level: 'info', src: 'cli', event: 'crash.probe_unavailable', verb }, recordOpts);
         return;
       }
       record(
