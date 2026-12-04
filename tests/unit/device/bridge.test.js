@@ -712,3 +712,86 @@ describe('listCrashes: an empty iOS-simulator list is not evidence (mobilecli#53
     await expect(bridge.listCrashes()).rejects.toThrow('Cannot determine the platform of device "sim-gone".');
   });
 });
+
+// #423: under the legacy engine an Android emulator is named by its adb serial
+// (`emulator-5554`), but the engine's crash tools shell out to mobilecli, which
+// names it by AVD name — so they fail with `device not found: <serial>`. That
+// is an engine limitation, not a broken engine: it becomes the typed
+// CrashListUnavailableError. Any other error, including mobile-mcp's own
+// `Device "X" not found`, is rethrown unchanged.
+describe('crash tools on an engine that cannot find the device (#423)', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const { parseToolResult } = require('../../../src/device/mobile-mcp-client');
+  const { CrashListUnavailableError, CrashListUnverifiableError } = require('../../../src/device/crash-model');
+
+  // ASSUMPTION pending a real-device capture: the `Command failed:` line is
+  // execFileSync's real shape, but mobilecli's exact JSON wrapper around
+  // `device not found: emulator-5554` is hand-written. The orchestrator will
+  // replace the fixture with captured text; the narrow match on
+  // `device not found` must keep passing against it.
+  const LEGACY_CRASH_ERROR = fs.readFileSync(
+    path.join(__dirname, '../../fixtures/device/mobile-mcp-1.0.13/android-legacy.crashes-error.txt'),
+    'utf8'
+  );
+
+  // What makeCall does with mobile-mcp's real-exception result: the server
+  // wraps it as `Error: <message>` with isError, and parseToolResult throws it.
+  const engineThrows = (text) => () =>
+    parseToolResult({ content: [{ type: 'text', text }], isError: true });
+
+  const failingBridge = (text) =>
+    new DeviceBridge({ device: 'emulator-5554', call: async () => engineThrows(text)() });
+
+  const caught = (p) => p.then(() => null, (e) => e);
+
+  it('listCrashes maps mobilecli\'s `device not found` to CrashListUnavailableError', async () => {
+    const err = await caught(failingBridge(`Error: ${LEGACY_CRASH_ERROR}`).listCrashes());
+    expect(err).toBeInstanceOf(CrashListUnavailableError);
+    expect(err.kind).toBe('device');
+    expect(err.code).toBe('crash_list_unavailable');
+    expect(err.name).toBe('CrashListUnavailableError');
+    expect(err.deviceId).toBe('emulator-5554');
+    expect(err.cause).toContain('device not found: emulator-5554');
+    expect(err.hint).toContain('mauto config set engine mobilecli');
+    expect(err.hint).toMatch(/legacy engine/);
+    expect(err.hint).toMatch(/unknown/);
+    expect(err.hint).not.toMatch(/mobile_/);
+  });
+
+  it('getCrash maps the same failure to CrashListUnavailableError', async () => {
+    const text = `Error: ${LEGACY_CRASH_ERROR.replace('crashes list', 'crashes get r1')}`;
+    const err = await caught(failingBridge(text).getCrash('r1'));
+    expect(err).toBeInstanceOf(CrashListUnavailableError);
+    expect(err.kind).toBe('device');
+  });
+
+  it('rethrows mobile-mcp\'s own `Device "X" not found` unchanged', async () => {
+    const text =
+      'Device "emulator-5554" not found. Use the mobile_list_available_devices tool to see available devices.. Please fix the issue and try again.';
+    for (const op of [(b) => b.listCrashes(), (b) => b.getCrash('r1')]) {
+      const err = await caught(op(failingBridge(text)));
+      expect(err).not.toBeInstanceOf(CrashListUnavailableError);
+      expect(err.message).toBe(text);
+    }
+  });
+
+  it('rethrows an unrelated engine error unchanged', async () => {
+    const original = new Error('mobilecli is not available or not working properly');
+    for (const op of [(b) => b.listCrashes(), (b) => b.getCrash('r1')]) {
+      const bridge = new DeviceBridge({ call: async () => { throw original; } });
+      await expect(op(bridge)).rejects.toBe(original);
+    }
+  });
+
+  it('keeps the iOS-simulator empty-list guard (mobilecli#539)', async () => {
+    const bridge = new DeviceBridge({
+      device: 'sim-1',
+      call: async (tool) =>
+        tool === 'mobile_list_crashes'
+          ? []
+          : { devices: [{ id: 'sim-1', name: 'iPhone 15', platform: 'ios', type: 'simulator', state: 'online' }] },
+    });
+    await expect(bridge.listCrashes()).rejects.toBeInstanceOf(CrashListUnverifiableError);
+  });
+});

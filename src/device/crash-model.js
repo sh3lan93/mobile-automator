@@ -132,6 +132,30 @@ class CrashListUnverifiableError extends Error {
   }
 }
 
+// The engine's crash tools could not find the device at all (#423). Under the
+// legacy engine an Android emulator is named by its adb serial (`emulator-5554`),
+// but the engine reads crash reports through a tool that names it by AVD name,
+// so it answers `device not found`. Like CrashListUnverifiableError this is an
+// expected engine limitation, not a broken engine: callers treat it as "could
+// not check" (crash status unknown). `cause` keeps the engine's own message.
+class CrashListUnavailableError extends Error {
+  constructor(deviceId, cause) {
+    super(
+      deviceId
+        ? `The device engine's crash tools cannot find device "${deviceId}".`
+        : "The device engine's crash tools cannot find this device."
+    );
+    this.name = 'CrashListUnavailableError';
+    this.kind = 'device';
+    this.code = 'crash_list_unavailable';
+    this.deviceId = deviceId || null;
+    this.cause = cause;
+    this.hint =
+      'On the legacy engine an Android emulator is named by its adb serial, which the crash-report tool does not recognise, so the crash status is unknown. ' +
+      'To read crash reports, switch engines with `mauto config set engine mobilecli`.';
+  }
+}
+
 // Why a crash id cannot be a report name, or null when it can (#371).
 // `crash get` forwards an agent-supplied id to the engine, which on an iOS
 // simulator reads the report by that name from ~/Library/Logs/DiagnosticReports.
@@ -153,4 +177,10 @@ function crashIdRefusal(id) {
   return null;
 }
 
-module.exports = { normalizeCrashes, crashTimestampMs, crashIdRefusal, CrashListUnverifiableError };
+module.exports = {
+  normalizeCrashes,
+  crashTimestampMs,
+  crashIdRefusal,
+  CrashListUnverifiableError,
+  CrashListUnavailableError,
+};
