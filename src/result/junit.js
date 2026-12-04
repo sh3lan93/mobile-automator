@@ -129,9 +129,12 @@ function stepTime(step) {
 // A <system-out> line is either text or an `{ attachment }` built here from a
 // recorded screenshot path; systemOutLines writes the directive around it. A
 // path that could end the directive early or start a second line (`]]`, CR,
-// LF) is not attached at all.
-const attachable = (p) => typeof p === 'string' && p !== '' && !/\]\]|[\r\n]/.test(p);
-const attachmentLines = (paths) => paths.filter(attachable).map((p) => ({ attachment: p }));
+// LF) is not attached at all. That is judged on the path as it will be
+// printed (cleaned): dropping the illegal character from `]\u0000]` makes a
+// `]]`.
+const attachable = (p) => p !== '' && !/\]\]|[\r\n]/.test(p);
+const attachmentLines = (paths) =>
+  paths.filter((p) => typeof p === 'string').map(clean).filter(attachable).map((p) => ({ attachment: p }));
 const systemOutLine = (line) => (isPlainObject(line) ? `[[ATTACHMENT|${escapeText(line.attachment)}]]` : escapeText(line));
 
 // "label (key: value, ...)", with only the details that can be printed.

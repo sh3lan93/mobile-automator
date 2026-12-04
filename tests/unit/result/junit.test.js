@@ -297,6 +297,8 @@ describe('toJUnit', () => {
       ['a line feed', 'shots/a.png\n[[ATTACHMENT|/etc/passwd]]'],
       ['a carriage return', 'shots/a.png\r[[ATTACHMENT|/etc/passwd]]'],
       ['a closing ]]', 'shots/a.png]][[ATTACHMENT|/etc/passwd'],
+      ['a closing ]] hidden behind a control', 'x]\u0000]tail'],
+      ['a closing ]] hidden behind a lone surrogate', 'x]\uD800] [\u0000[ATTACHMENT|/etc/passwd'],
     ])('a recorded path with %s is not attached', (_label, screenshot) => {
       const { xml } = toJUnit([failedStep({ screenshot })]);
       expect(directives(xml)).toEqual([]);
