@@ -16,8 +16,8 @@
 // off-screen elements in the list (a search screen's results parked right of
 // the screen, listed before the visible copy), so given a `screenSize` the
 // candidates are only the elements the INJECTED `onScreen` keeps — the rule
-// `element_visible` uses. Without a screenSize nothing is filtered; every
-// `mauto run` caller passes one (src/run/actions/gestures.js).
+// `element_visible` uses. The screen size is required: a resolver that could
+// run without it would silently tap off-screen copies again.
 
 // How many perceivable strings a miss lists. Enough to see what screen the
 // device is on; not a full dump.
@@ -82,8 +82,14 @@ function resolveTarget(elements, target, { matches, textOf, onScreen }, { patter
   if (!hasTarget && !hasPattern) {
     throw new Error('step has no target to resolve');
   }
+  if (!screenSize || typeof screenSize !== 'object') {
+    throw new Error('resolveTarget needs the screenSize to tell on-screen elements from off-screen ones');
+  }
+  if (typeof onScreen !== 'function') {
+    throw new Error('resolveTarget needs the evaluator\'s onScreen');
+  }
   const all = Array.isArray(elements) ? elements : [];
-  const list = screenSize ? all.filter((e) => onScreen(e, screenSize)) : all;
+  const list = all.filter((e) => onScreen(e, screenSize));
   // One pipeline: the target narrows, then the pattern filters; the first
   // survivor is the element and every survivor a candidate.
   const narrow = (from) => {
@@ -97,7 +103,7 @@ function resolveTarget(elements, target, { matches, textOf, onScreen }, { patter
   const candidates = narrow(list);
   const element = candidates[0];
   if (!element) {
-    const ignored = list === all ? 0 : narrow(all).length;
+    const ignored = narrow(all).length;
     throw new TargetNotFoundError(describeTarget(target, pattern), perceivable(list), ignored);
   }
   return {
