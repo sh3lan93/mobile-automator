@@ -66,8 +66,17 @@ const ILLEGAL_XML_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F￾￿]|[\uD80
 
 const METADATA_KEYS = [...METADATA_FIELDS, 'timestamp'];
 
+// The line CI reporters (GitLab, Jenkins' junit-attachments, Allure) read to
+// attach a file to a testcase is `[[ATTACHMENT|<path>]]`. It is a directive:
+// the reporter uploads the file it names from the CI host. So only the
+// renderer writes one (attachmentLines, below), and no recorded string can:
+// clean() is the one door every string takes into the document, and it breaks
+// the directive's opening. It does so AFTER dropping the illegal characters,
+// since dropping one from `[\u0000[ATTACHMENT|` would put an opening together.
+const ATTACHMENT_OPENING = /\[\[(?=ATTACHMENT\|)/gi;
+
 function clean(value) {
-  return String(value).replace(ILLEGAL_XML_CHARS, '');
+  return String(value).replace(ILLEGAL_XML_CHARS, '').replace(ATTACHMENT_OPENING, '[ [');
 }
 
 function escapeText(value) {
@@ -117,19 +126,13 @@ function stepTime(step) {
   return typeof ms === 'number' && Number.isFinite(ms) && ms >= 0 ? seconds(ms / 1000) : null;
 }
 
-// The line CI reporters (GitLab, Jenkins' junit-attachments, Allure) read from
-// <system-out> to attach a file to a testcase. It is a directive: the reporter
-// uploads the file it names from the CI host. So only the renderer writes one,
-// and only for a recorded screenshot path: a <system-out> line is either an
-// `{ attachment }` built here or text, and text (a crash excerpt, an
-// observation: whatever the app or device said) has the directive's opening
-// broken by freeText before it is printed. A path that could end the directive
-// early or start a second line (`]]`, CR, LF) is not attached at all.
-const ATTACHMENT_OPENING = /\[\[(?=ATTACHMENT\|)/gi;
+// A <system-out> line is either text or an `{ attachment }` built here from a
+// recorded screenshot path; systemOutLines writes the directive around it. A
+// path that could end the directive early or start a second line (`]]`, CR,
+// LF) is not attached at all.
 const attachable = (p) => typeof p === 'string' && p !== '' && !/\]\]|[\r\n]/.test(p);
 const attachmentLines = (paths) => paths.filter(attachable).map((p) => ({ attachment: p }));
-const freeText = (value) => String(value).replace(ATTACHMENT_OPENING, '[ [');
-const systemOutLine = (line) => (isPlainObject(line) ? `[[ATTACHMENT|${line.attachment}]]` : freeText(line));
+const systemOutLine = (line) => (isPlainObject(line) ? `[[ATTACHMENT|${escapeText(line.attachment)}]]` : escapeText(line));
 
 // "label (key: value, ...)", with only the details that can be printed.
 function labelled(label, details) {
@@ -268,7 +271,7 @@ function propertiesLines(props, indent) {
 }
 
 function systemOutLines(lines, indent) {
-  return lines.length ? [`${indent}<system-out>${escapeText(lines.map(systemOutLine).join('\n'))}</system-out>`] : [];
+  return lines.length ? [`${indent}<system-out>${lines.map(systemOutLine).join('\n')}</system-out>`] : [];
 }
 
 function caseLines(testcase, { classname, file }) {
@@ -281,7 +284,7 @@ function caseLines(testcase, { classname, file }) {
   const children = [...propertiesLines(testcase.properties || [], '      ')];
   if (testcase.failure) {
     const { type, message, body } = testcase.failure;
-    children.push(`      <failure${attrs([['message', message], ['type', type]])}>${escapeText(freeText(body))}</failure>`);
+    children.push(`      <failure${attrs([['message', message], ['type', type]])}>${escapeText(body)}</failure>`);
   } else if (testcase.skipped) {
     children.push(`      <skipped${attrs([['message', testcase.skipped.message]])}/>`);
   }

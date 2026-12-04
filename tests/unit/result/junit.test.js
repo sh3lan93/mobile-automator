@@ -272,6 +272,22 @@ describe('toJUnit', () => {
       expect(xml).toContain('id_rsa');
     });
 
+    // Characters XML forbids are stripped from the output. Stripping after the
+    // opening is broken would put a directive back together.
+    test.each([
+      ['a C0 control', '[\u0000[ATTACHMENT|/etc/passwd]]'],
+      ['a control inside the word', '[[ATT\u0001ACHMENT|/etc/passwd]]'],
+      ['a lone surrogate', '[\uD800[attachment|/etc/passwd]]'],
+    ])('text hiding the opening behind %s cannot forge one', (_label, text) => {
+      const { xml } = toJUnit([{
+        ...failedStep({ error_message: text, observations: text }),
+        crashes: [{ crash_id: 'c1', detected_at: 't', step_id: 'a', excerpt: text }, { crash_id: 'c2', detected_at: 't', excerpt: text }],
+        observations: [{ type: 'state_context', message: text }],
+      }]);
+      expect(directives(xml)).toEqual(['[[ATTACHMENT|shots/a.png]]']);
+      expect(xml.match(/\/etc\/passwd/g).length).toBeGreaterThanOrEqual(5);
+    });
+
     test("a step's own observation string cannot forge one", () => {
       const { xml } = toJUnit([failedStep({ observations: forged })]);
       expect(directives(xml)).toEqual(['[[ATTACHMENT|shots/a.png]]']);
