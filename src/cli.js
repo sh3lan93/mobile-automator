@@ -1144,6 +1144,14 @@ const handleConfigSet = refusingForbiddenKey(({ projectRoot, env = process.env, 
   return { envelope: ok({ key, value }, null), exitKind: 'ok' };
 });
 
+// The engine in effect for this workspace: the stored key when it names an
+// engine, else the default. Read before a write that may change it.
+function effectiveEngine(projectRoot) {
+  const engineModule = require('./device/engine');
+  const stored = configManager.get(projectRoot, 'engine');
+  return engineModule.isEngine(stored) ? stored : engineModule.DEFAULT_ENGINE;
+}
+
 // #251: switching the engine invalidates device ids — the default robot lists
 // Android emulators by AVD name, the legacy one by adb serial — so a persisted
 // `devices use` selection is cleared rather than left to fail every verb. The
@@ -1151,23 +1159,17 @@ const handleConfigSet = refusingForbiddenKey(({ projectRoot, env = process.env, 
 // the stale engine on its own. Writing the effective value again (a missing
 // key is the default) has no side effects.
 //
-// The one path for every write that can change the engine: `config set
-// engine` and `config unset engine` (#426), which switches to the default.
-// `write` performs the config change and its return value is passed back;
-// `next` is the engine in effect once it lands. `switched` is null when the
-// effective engine did not change, else what the envelope reports about it.
-function changeEngine({ projectRoot, env, store }, next, write) {
-  const engineModule = require('./device/engine');
-  const stored = configManager.get(projectRoot, 'engine');
-  const previous = engineModule.isEngine(stored) ? stored : engineModule.DEFAULT_ENGINE;
-  const written = write();
-  if (next === previous) return { written, switched: null };
-
+// Called after every write that can change the engine: `config set engine`
+// and `config unset engine` (#426), which switches to the default. Returns
+// null when the effective engine did not change, else the fields and hint the
+// envelope reports about the switch.
+function engineSwitchEffects({ projectRoot, env, store }, previous, next) {
+  if (next === previous) return null;
   const cleared = store.read(projectRoot) != null;
   store.clear(projectRoot);
   // The engine that will actually run: an exported MOBILEMCP_LEGACY_ROBOT
   // beats the key, so promising a restart onto `next` would be a lie.
-  const resolved = engineModule.resolveEngine({ config: { engine: next }, env });
+  const resolved = require('./device/engine').resolveEngine({ config: { engine: next }, env });
   const overridden = resolved.source === 'env';
   const hints = [
     overridden
@@ -1183,17 +1185,14 @@ function changeEngine({ projectRoot, env, store }, next, write) {
     // UiAutomation. The remedy text lives once, in engine-hints (#422).
     hints.push(`On Android, if a verb then fails with a uiautomator or "reading 'node'" error: ${UIAUTOMATION_HELD_HINT}`);
   }
-  return {
-    written,
-    switched: { previous, device_selection_cleared: cleared, hint: hints.join(' ') },
-  };
+  return { data: { previous, device_selection_cleared: cleared }, hint: hints.join(' ') };
 }
 
 function setEngine(ctx, value) {
-  const { switched } = changeEngine(ctx, value, () => configManager.set(ctx.projectRoot, 'engine', value));
-  if (!switched) return { envelope: ok({ key: 'engine', value }), exitKind: 'ok' };
-  const { hint, ...data } = switched;
-  return { envelope: ok({ key: 'engine', value, ...data }, hint), exitKind: 'ok' };
+  const previous = effectiveEngine(ctx.projectRoot);
+  configManager.set(ctx.projectRoot, 'engine', value);
+  const effects = engineSwitchEffects(ctx, previous, value);
+  return { envelope: ok({ key: 'engine', value, ...effects?.data }, effects?.hint), exitKind: 'ok' };
 }
 
 // `mauto config unset <key>` (#426): remove a dotted-path key. An absent key
@@ -1210,7 +1209,7 @@ function unsetFallbackHint(key, removed, fallback) {
 const handleConfigUnset = refusingForbiddenKey(({ projectRoot, env = process.env, store = selectionStore }, key) => {
   const declared = subschemaAt(key) != null;
   const fallback = defaultAt(key);
-  if (key === 'engine') return unsetEngine({ projectRoot, env, store }, { declared, fallback });
+  if (key === 'engine') return unsetEngine({ projectRoot, env, store }, declared);
   const removed =
     key === 'telemetry.enabled' ? observeTelemetry.unsetConfigOptIn(projectRoot) : configManager.unset(projectRoot, key);
   return {
@@ -1219,19 +1218,19 @@ const handleConfigUnset = refusingForbiddenKey(({ projectRoot, env = process.env
   };
 });
 
-// Unsetting the engine is switching to the default one, so it shares
-// setEngine's path: the same clearing and hints when the effective engine
+// Unsetting the engine is switching to the default one, so it has
+// setEngine's effects: the same clearing and hints when the effective engine
 // changes, none when it does not.
-function unsetEngine(ctx, { declared, fallback }) {
-  const { written: removed, switched } = changeEngine(ctx, fallback, () => configManager.unset(ctx.projectRoot, 'engine'));
-  const data = { key: 'engine', removed, declared, default: fallback };
-  const hints = [unsetFallbackHint('engine', removed, fallback)];
-  if (switched) {
-    const { hint: switchHint, ...rest } = switched;
-    Object.assign(data, rest);
-    hints.push(switchHint);
-  }
-  return { envelope: ok(data, hints.filter(Boolean).join(' ') || null), exitKind: 'ok' };
+function unsetEngine(ctx, declared) {
+  const fallback = require('./device/engine').DEFAULT_ENGINE;
+  const previous = effectiveEngine(ctx.projectRoot);
+  const removed = configManager.unset(ctx.projectRoot, 'engine');
+  const effects = engineSwitchEffects(ctx, previous, fallback);
+  const hint = [unsetFallbackHint('engine', removed, fallback), effects?.hint].filter(Boolean).join(' ');
+  return {
+    envelope: ok({ key: 'engine', removed, declared, default: fallback, ...effects?.data }, hint),
+    exitKind: 'ok',
+  };
 }
 
 // --- Slice 5: telemetry consent surface -----------------------------------
