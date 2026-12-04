@@ -3,11 +3,12 @@
 // The screenshots a report embeds (#437), read once per path. Its input is
 // what the renderers take: finalized result objects, tolerated as junit.js
 // tolerates them (a malformed entry or a non-string path is skipped). Every
-// path a result names (a step's `screenshot`, an assertion's
-// `actual_screenshot` and `reference_screenshot`) is read through
-// readPngBytes (src/run/screenshots.js), i.e. safe-fs's readUserFile: inside
-// the project a link on the way or at the leaf is refused, never followed
-// (#347, #363), and a file past the PNG cap is refused unread.
+// path a result names under report-context.js's image fields (a step's
+// `screenshot`, an assertion's `reference_screenshot` and `actual_screenshot`)
+// is read through readPngBytes (src/run/screenshots.js), i.e. safe-fs's
+// readUserFile: inside the project a link on the way or at the leaf is
+// refused, never followed (#347, #363), and a file past the PNG cap is
+// refused unread.
 //
 // A result stores these paths relative to the project root (the runner and
 // `result add-*` write them so), not to the shell's cwd, so a relative path is
@@ -28,22 +29,18 @@ const path = require('path');
 const screenshots = require('../run/screenshots');
 const { isTypedRefusal } = require('../output/typed-refusal');
 const { isFsError } = require('../output/fs-error');
-const { asArray } = require('../util/as-array');
-const { isPlainObject } = require('../util/is-plain-object');
+const { objectsOf, resultImages } = require('./report-context');
 
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
 // Every non-empty string screenshot path the results name, first-seen order.
+// Which fields name one is report-context.js's list, the one the HTML
+// renderer shows.
 function imagePaths(results) {
   const paths = new Set();
-  const add = (value) => {
-    if (typeof value === 'string' && value !== '') paths.add(value);
-  };
-  for (const result of asArray(results).filter(isPlainObject)) {
-    for (const step of asArray(result.steps_executed).filter(isPlainObject)) add(step.screenshot);
-    for (const assertion of asArray(result.assertion_results).filter(isPlainObject)) {
-      add(assertion.actual_screenshot);
-      add(assertion.reference_screenshot);
+  for (const result of objectsOf(results)) {
+    for (const { file } of resultImages(result)) {
+      if (typeof file === 'string' && file !== '') paths.add(file);
     }
   }
   return [...paths];

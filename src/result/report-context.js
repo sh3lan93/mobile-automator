@@ -62,6 +62,27 @@ const printablePairs = (pairs) => pairs.filter(([, v]) => printable(v));
 // A container as an array of its object entries; anything else is empty.
 const objectsOf = (value) => asArray(value).filter(isPlainObject);
 
+// The screenshots a report shows, as [field, caption] in display order: the
+// one list of which result fields name an image. loadReportImages
+// (src/result/report-images.js) loads exactly these and the HTML renderer
+// (src/result/html.js) shows exactly these, so an image field cannot be shown
+// without being loaded, or loaded without being shown.
+const STEP_IMAGE_FIELDS = Object.freeze([['screenshot', 'screenshot']]);
+const ASSERTION_IMAGE_FIELDS = Object.freeze([
+  ['reference_screenshot', 'reference'],
+  ['actual_screenshot', 'actual'],
+]);
+
+// The images `entry` (a step or an assertion object) names under `fields`:
+// [{ file, caption }], one per field, `file` as written (it may be anything).
+const imagesOf = (entry, fields) => fields.map(([field, caption]) => ({ file: entry[field], caption }));
+
+// Every image a step or an assertion of `result` names, steps first.
+const resultImages = (result) => [
+  ...objectsOf(result.steps_executed).flatMap((step) => imagesOf(step, STEP_IMAGE_FIELDS)),
+  ...objectsOf(result.assertion_results).flatMap((assertion) => imagesOf(assertion, ASSERTION_IMAGE_FIELDS)),
+];
+
 // Seconds as a plain decimal, rounded to the millisecond so summed floats do
 // not render as 50.50000000001.
 function seconds(value) {
@@ -206,6 +227,10 @@ module.exports = {
   printable,
   printablePairs,
   objectsOf,
+  STEP_IMAGE_FIELDS,
+  ASSERTION_IMAGE_FIELDS,
+  imagesOf,
+  resultImages,
   seconds,
   stepTime,
   stripUnsafeChars,

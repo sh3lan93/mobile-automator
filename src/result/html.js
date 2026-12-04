@@ -42,7 +42,8 @@
 //     -> { html, suites, tests, failures, skipped }
 
 const {
-  METADATA_KEYS, classifyRun, printable, printablePairs, seconds, stepTime, stripUnsafeChars, tagsOf,
+  ASSERTION_IMAGE_FIELDS, METADATA_KEYS, STEP_IMAGE_FIELDS, classifyRun, imagesOf, printable, printablePairs, seconds,
+  stepTime, stripUnsafeChars, tagsOf,
 } = require('./report-context');
 const { isPlainObject } = require('../util/is-plain-object');
 const { ownValue } = require('../util/own-key');
@@ -200,7 +201,7 @@ function stepHtml({ step, outcome, notes }, images) {
     extra: [
       text(step.observations) ? `<p class="note"><span class="note-label">observation</span>: ${text(step.observations)}</p>` : '',
       ...notes.map(noteHtml),
-      shots([image(images, step.screenshot, 'screenshot')]),
+      shots(imagesOf(step, STEP_IMAGE_FIELDS).map(({ file, caption }) => image(images, file, caption))),
     ].join(''),
   });
 }
@@ -228,10 +229,7 @@ function assertionHtml({ assertion, outcome }, images) {
       ['similarity score', assertion.similarity_score],
     ]),
     message: outcome.kind === 'failed' ? '' : outcomeMessage(outcome),
-    extra: shots([
-      image(images, assertion.reference_screenshot, 'reference'),
-      image(images, assertion.actual_screenshot, 'actual'),
-    ]),
+    extra: shots(imagesOf(assertion, ASSERTION_IMAGE_FIELDS).map(({ file, caption }) => image(images, file, caption))),
   });
 }
 

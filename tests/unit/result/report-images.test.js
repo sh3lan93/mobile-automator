@@ -91,3 +91,45 @@ test('non-string and empty values, and malformed entries, are ignored', () => {
   ]);
   expect(images.size).toBe(0);
 });
+
+// One list of image fields (#437): report-context.js's STEP_IMAGE_FIELDS and
+// ASSERTION_IMAGE_FIELDS are what loadReportImages loads and toHtml shows.
+// The schema's screenshot fields are read, not restated, so a new one fails
+// here until it is listed; and a fixture naming a distinct PNG under every
+// field must render with every image embedded, so the loader and the renderer
+// cannot read different lists.
+describe('the image fields are one list, loaded and shown alike', () => {
+  const schema = require('../../../src/schemas/result_schema.json');
+  const { toHtml } = require('../../../src/result/html');
+  const { STEP_IMAGE_FIELDS, ASSERTION_IMAGE_FIELDS } = require('../../../src/result/report-context');
+
+  const screenshotFields = (node) => Object.keys(node.properties).filter((k) => /screenshot/.test(k)).sort();
+  const fieldsOf = (table) => table.map(([field]) => field).sort();
+
+  test('the tables list exactly the schema\'s screenshot fields of a step and an assertion', () => {
+    expect(fieldsOf(STEP_IMAGE_FIELDS)).toEqual(screenshotFields(schema.properties.steps_executed.items));
+    expect(fieldsOf(ASSERTION_IMAGE_FIELDS)).toEqual(screenshotFields(schema.properties.assertion_results.items));
+  });
+
+  test('every screenshot field of the schema is loaded and embedded, none left unloaded', () => {
+    const shot = (field) => {
+      const file = `${field}.png`;
+      writePng(path.join(root, file), png);
+      return file;
+    };
+    const step = { step_id: 's1', status: 'passed' };
+    for (const field of screenshotFields(schema.properties.steps_executed.items)) step[field] = shot(`step_${field}`);
+    const assertion = { assertion_id: 'a1', status: 'failed', type: 'screenshot_match' };
+    for (const field of screenshotFields(schema.properties.assertion_results.items)) assertion[field] = shot(`assertion_${field}`);
+    const results = [{ run_id: 'run_20260101_000001', status: 'failed', steps_executed: [step], assertion_results: [assertion] }];
+
+    const images = loadReportImages(root, results);
+    const files = [...Object.values(step), ...Object.values(assertion)].filter((v) => /\.png$/.test(v));
+    expect([...images.keys()].sort()).toEqual([...files].sort());
+
+    const { html } = toHtml(results, { images });
+    expect(html).not.toMatch(/image unavailable/);
+    expect(html.split(dataUriOf(png)).length - 1).toBe(files.length);
+    for (const file of files) expect(html).toMatch(new RegExp(`<figcaption>[a-z]+: ${file}</figcaption>`));
+  });
+});
