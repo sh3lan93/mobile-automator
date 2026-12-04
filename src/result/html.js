@@ -42,7 +42,7 @@
 //     -> { html, suites, tests, failures, skipped }
 
 const {
-  METADATA_KEYS, classifyRun, printable, seconds, stepTime, stripUnsafeChars, tagsOf,
+  METADATA_KEYS, classifyRun, printable, printablePairs, seconds, stepTime, stripUnsafeChars, tagsOf,
 } = require('./report-context');
 const { isPlainObject } = require('../util/is-plain-object');
 const { ownValue } = require('../util/own-key');
@@ -121,9 +121,9 @@ const yesNo = (value) => (typeof value === 'boolean' ? (value ? 'yes' : 'no') : 
 const badge = (cls, label) => `<span class="badge ${cls}">${escapeHtml(label)}</span>`;
 
 // A <dl> of [label, value] pairs, without those whose value cannot be
-// printed. Labels are this file's own, never the result's.
+// printed (printablePairs). Labels are this file's own, never the result's.
 function factList(pairs) {
-  const shown = pairs.filter(([, v]) => printable(v));
+  const shown = printablePairs(pairs);
   if (!shown.length) return '';
   return `<dl class="facts">${shown.map(([k, v]) => `<dt>${escapeHtml(k)}</dt><dd>${escapeHtml(v)}</dd>`).join('')}</dl>`;
 }
