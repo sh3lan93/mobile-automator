@@ -2077,6 +2077,7 @@
 ├─ Observations Array (regression/flakiness/state context insights)
 ├─ Captured Variables (values extracted via capture_value steps)
 ├─ Executor (who produced the result, from which scenario file)
+├─ Tags (the scenario's tags, when a scenario was named)
 └─ Summary (human-readable overall result)
 </code></pre></div>
 <h2 id="key-fields">Key Fields<a class="headerlink" href="#key-fields" title="Permanent link">&para;</a></h2>
@@ -2174,6 +2175,12 @@
 <td>object</td>
 <td>No</td>
 <td>Who produced the result and from what scenario file (see <a href="#executor-object">executor Object</a>)</td>
+</tr>
+<tr>
+<td><code>tags</code></td>
+<td>array of strings</td>
+<td>No</td>
+<td>The scenario's <a href="../schema/"><code>tags</code></a>, copied at finalize: <code>mauto run</code> takes them from the scenario it replays, <code>mauto result finalize --scenario &lt;path&gt;</code> from the scenario it checks the run against. Absent when no scenario was named or it declares no tags. The first tags recorded for a run are kept by a later finalize. The JUnit report renders them as the suite's <code>tags</code> property</td>
 </tr>
 <tr>
 <td><code>summary</code></td>

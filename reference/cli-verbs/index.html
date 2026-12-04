@@ -2103,7 +2103,7 @@ mauto<span class="w"> </span><span class="nb">type</span><span class="w"> </span
 </tr>
 <tr>
 <td><code>mauto result export --run-id &lt;id&gt; [--run-id &lt;id&gt;…] --format junit [--out &lt;path&gt;]</code></td>
-<td>Render finalized result files as JUnit XML for a CI test reporter; read-only. Returns <code>{format, path, suites, tests, failures, skipped}</code>, with the XML in <code>data.xml</code> when <code>--out</code> is omitted. A <code>needs_agent</code> assertion or step is a <code>&lt;skipped&gt;</code> test case, not a failure</td>
+<td>Render finalized result files as JUnit XML for a CI test reporter; read-only. Returns <code>{format, path, suites, tests, failures, skipped}</code>, with the XML in <code>data.xml</code> when <code>--out</code> is omitted. Every assertion and every step is a test case, so <code>tests</code> counts both; a <code>needs_agent</code> assertion or step and a skipped step are <code>&lt;skipped&gt;</code> test cases, not failures. See <a href="#result-export-and-junit"><code>result export</code> and JUnit</a> for the mapping</td>
 </tr>
 </tbody>
 </table>
@@ -2122,7 +2122,7 @@ mauto<span class="w"> </span><span class="nb">type</span><span class="w"> </span
 </li>
 </ul>
 <p>Any failure that is not an engine timeout makes the run <code>test_failed</code>, so a timeout never hides an app failure. That includes a failure an earlier run recorded under the same run id. <code>result finalize</code> on a timed-out run still exits <code>6</code>. A wait step that lapses (<code>timed out after N ms</code>) is an app failure, not an engine timeout. An engine that dies during a call also still ends the run <code>test_failed</code>.</p>
-<p><code>data.steps</code> counts <code>{total, passed, failed, error, skipped, needs_agent}</code> and <code>data.assertions</code> counts <code>{total, passed, failed, needs_agent}</code>. With <code>--junit</code>, the report is written for all four outcomes and <code>data.junit_path</code> names it; a <code>needs_agent</code> assertion is a <code>&lt;skipped&gt;</code> test case. If only the report cannot be written, the run fails with <code>environment</code> (exit <code>5</code>) and still carries the run's <code>data</code>. A timeout before the first step, while reading the device, also exits <code>2</code> (<code>timeout</code>), without the run's <code>data</code>: nothing ran and no result is written. It is an ordinary device failure, so <code>data</code> can carry the crash check's <code>crashes</code> and <code>unattributed</code>. Any other failure (<code>device</code>, exit <code>2</code>) is not a verdict about the app. See the <a href="../../faq/#how-do-i-integrate-with-cicd">CI recipe</a>.</p>
+<p><code>data.steps</code> counts <code>{total, passed, failed, error, skipped, needs_agent}</code> and <code>data.assertions</code> counts <code>{total, passed, failed, needs_agent}</code>. With <code>--junit</code>, the report is written for all four outcomes and <code>data.junit_path</code> names it. It is the report <code>result export</code> renders for the run: a test case per assertion and per step, with durations, the scenario file, screenshot attachments, crashes, observations and the scenario's tags (see <a href="#result-export-and-junit"><code>result export</code> and JUnit</a>); a <code>needs_agent</code> assertion is a <code>&lt;skipped&gt;</code> test case. If only the report cannot be written, the run fails with <code>environment</code> (exit <code>5</code>) and still carries the run's <code>data</code>. A timeout before the first step, while reading the device, also exits <code>2</code> (<code>timeout</code>), without the run's <code>data</code>: nothing ran and no result is written. It is an ordinary device failure, so <code>data</code> can carry the crash check's <code>crashes</code> and <code>unattributed</code>. Any other failure (<code>device</code>, exit <code>2</code>) is not a verdict about the app. See the <a href="../../faq/#how-do-i-integrate-with-cicd">CI recipe</a>.</p>
 </div>
 <div class="admonition note">
 <p class="admonition-title"><code>validate</code> and replay warnings</p>
@@ -2200,9 +2200,47 @@ mauto<span class="w"> </span><span class="nb">type</span><span class="w"> </span
 </ul>
 <p>A match exits <code>0</code>; a mismatch exits <code>6</code> (<code>test_failed</code>) and writes a diff image; a dimension mismatch fails naming both sizes (images are never resampled). A missing reference screenshot is not a failure: the verdict is <code>needs_agent</code> (exit <code>0</code>) with a hint to re-run with <code>--update-references</code> once the user confirms the screen is correct, or otherwise to record the assertion with <code>--pass pending</code>. <code>data</code> adds <code>reference_screenshot</code>, <code>actual_screenshot</code>, <code>similarity_score</code> and <code>diff_screenshot</code> to the usual verdict fields. See <a href="../assertions/#screenshot_match">screenshot_match</a>.</p>
 </div>
+<p><a id="result-export-and-junit"></a></p>
 <div class="admonition note">
 <p class="admonition-title"><code>result export</code> and JUnit</p>
-<p><code>result export</code> reads the <a href="../result-schema/">result files</a> of the given runs and renders one JUnit document: a <code>&lt;testsuite&gt;</code> per run (named by <code>scenario_id</code>, or the run id when it has none), a <code>&lt;testcase&gt;</code> per assertion, plus one per failed or errored step (<code>step: &lt;step_id&gt;</code>). A failed assertion or step carries a <code>&lt;failure&gt;</code>. Any status other than <code>passed</code> reads red: a run with such a status and nothing failing recorded gets one <code>run status</code> failure, so a red run never reads green. The run id, status and <code>metadata</code> appear as <code>&lt;properties&gt;</code>.</p>
+<p><code>result export</code> reads the <a href="../result-schema/">result files</a> of the given runs and renders one JUnit document, the same one <code>mauto run --junit</code> writes for its run. Each run is a <code>&lt;testsuite&gt;</code>, named by <code>scenario_id</code> (or the run id when it has none), with <code>time</code> from <code>duration_seconds</code>.</p>
+<table>
+<thead>
+<tr>
+<th>In the result file</th>
+<th>In the report</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Each entry of <code>assertion_results</code></td>
+<td>A <code>&lt;testcase&gt;</code> named by its <code>assertion_id</code>. <code>failed</code> carries a <code>&lt;failure&gt;</code>, <code>needs_agent</code> a <code>&lt;skipped&gt;</code>. Its <code>&lt;properties&gt;</code> hold <code>step_id</code>, <code>type</code> and <code>similarity_score</code> when recorded. An assertion has no duration, so no <code>time</code></td>
+</tr>
+<tr>
+<td>Each entry of <code>steps_executed</code></td>
+<td>A <code>&lt;testcase&gt;</code> named <code>step: &lt;step_id&gt;</code>, for every top-level step: <code>passed</code> is an empty test case, <code>failed</code> and <code>error</code> carry a <code>&lt;failure&gt;</code>, a step with <code>needs_agent</code> and a <code>skipped</code> step carry a <code>&lt;skipped&gt;</code> whose message says which. <code>time</code> is <code>step_duration_ms</code> in seconds, when the step records one. Its <code>&lt;properties&gt;</code> hold <code>retried</code> and <code>retry_count</code>. Sub-steps are not test cases</td>
+</tr>
+<tr>
+<td><code>executor.scenario_path</code></td>
+<td>The <code>file</code> attribute of the suite and of every test case</td>
+</tr>
+<tr>
+<td>A failed or errored step's <code>screenshot</code>; a failed assertion's <code>actual_screenshot</code> and <code>reference_screenshot</code></td>
+<td>One attachment line each in the test case's <code>&lt;system-out&gt;</code> (see below). No diff image is attached: the result file records no path for it</td>
+</tr>
+<tr>
+<td><code>crashes</code>, <code>observations</code>, and a step's own <code>observations</code> text</td>
+<td>Text lines in the <code>&lt;system-out&gt;</code> of the step test case whose <code>step_id</code> they name; those naming no step in the report go in the suite's <code>&lt;system-out&gt;</code></td>
+</tr>
+<tr>
+<td><code>run_id</code>, <code>status</code>, <code>metadata</code>, <a href="../result-schema/#root-level-fields"><code>tags</code></a></td>
+<td>The suite's <code>&lt;properties&gt;</code>; the tags are one <code>tags</code> property, joined by commas</td>
+</tr>
+</tbody>
+</table>
+<p>An attachment line is <code>[[ATTACHMENT|&lt;path&gt;]]</code>, the form GitLab, Jenkins (JUnit Attachments plugin) and Allure pick up, with the path exactly as the result file records it. A failed step keeps its <code>screenshot: &lt;path&gt;</code> line in the <code>&lt;failure&gt;</code> body as well.</p>
+<p>Any status other than <code>passed</code> reads red: a run with such a status and nothing failing recorded gets one <code>run status</code> failure, so a red run never reads green. An <code>incomplete</code> run with nothing pending recorded gets a <code>run status</code> <code>&lt;skipped&gt;</code> instead. A step's <code>error</code> is a <code>&lt;failure&gt;</code>, so <code>errors</code> is always <code>0</code>.</p>
+<p><strong>Counts changed with the richer report.</strong> Reports used to hold a test case only for a failed, errored or pending step. Every step is now one, so <code>tests</code> rises by the number of passed and skipped steps and <code>skipped</code> by the number of skipped steps; <code>failures</code> is unchanged. A dashboard or threshold keyed on <code>tests</code> or <code>skipped</code> needs the new numbers. Tags reach the report only for runs finalized with a scenario (<code>mauto run</code>, or <code>mauto result finalize --scenario</code>) by a version that records them; <code>result export</code> renders what the result file holds and never reads the scenario.</p>
 <p>Only finalized runs export: an unknown run id, a run id containing a path separator, a file that is not JSON, a run that was never finalized, or a file that is not a result <code>result finalize</code> wrote for that run (a JSON value other than an object, or a different <code>run_id</code>) fails the whole export with <code>invalid_input</code> and writes nothing. The export exits 0 whatever the runs' outcome — it is a report, not a gate. It never modifies the result files.</p>
 </div>
 <div class="admonition note">
