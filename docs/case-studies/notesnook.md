@@ -86,6 +86,17 @@ From dispatch
 No scenario was flaky on either engine: every scenario gave the same outcome
 in all 5 runs.
 
+**Reproduced from `main`.** The published dispatch ran from the pull
+request's branch. A later dispatch on `main`
+([47258814705](https://github.com/sh3lan93/mobile-automator/actions/runs/47258814705),
+same mauto release, tables in
+[`results/47258814705/`](https://github.com/sh3lan93/mobile-automator/tree/main/case-study/notesnook/results/47258814705))
+gave the same outcome for every scenario in every run: mobilecli 55/55,
+legacy 20/55 with the same 35 `clear_text` failures, nothing flaky. Only
+timings moved: the suite median was 217 s on mobilecli (published 203 s) and
+332 s on legacy (published 325 s), and per-scenario medians differed by at
+most 3.9 s.
+
 ### Per scenario
 
 Times are per scenario run, from the JUnit `<testsuite time>`; p90 is
@@ -151,7 +162,7 @@ gave the same results as the published one, but one mobilecli run was
 cancelled mid-replay from outside the workflow, so it is kept as a record and
 not published. The
 [results index](https://github.com/sh3lan93/mobile-automator/blob/main/case-study/notesnook/results/README.md)
-lists all three.
+lists every dispatch.
 
 ## Authoring effort
 
