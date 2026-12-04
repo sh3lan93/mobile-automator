@@ -4,6 +4,7 @@ const {
   AndroidResolver,
   IOSResolver,
   SemanticResolutionError,
+  oneShotWait,
 } = require('../../../../src/device/semantic-press/resolver');
 
 function fakeBridge(overrides = {}) {
@@ -23,21 +24,21 @@ describe('AndroidResolver', () => {
   test('press_back presses the BACK button', async () => {
     const b = fakeBridge();
     const r = await new AndroidResolver(b).pressBack();
-    expect(r).toEqual({ mechanism: 'button:BACK' });
+    expect(r).toEqual({ mechanism: 'button:BACK', verified: false });
     expect(b.calls).toEqual([['pressButton', 'BACK']]);
   });
 
   test('dismiss_keyboard presses BACK', async () => {
     const b = fakeBridge();
     const r = await new AndroidResolver(b).dismissKeyboard();
-    expect(r).toEqual({ mechanism: 'button:BACK' });
+    expect(r).toEqual({ mechanism: 'button:BACK', verified: false });
     expect(b.calls).toEqual([['pressButton', 'BACK']]);
   });
 
   test('grant_permission taps the Allow affordance center', async () => {
     const b = fakeBridge({ elements: [{ text: 'Allow', center: [500, 1500] }] });
     const r = await new AndroidResolver(b).grantPermission();
-    expect(r).toEqual({ mechanism: 'tap:Allow' });
+    expect(r).toEqual({ mechanism: 'tap:Allow', verified: false });
     expect(b.calls).toEqual([['tap', { x: 500, y: 1500 }]]);
   });
 
@@ -51,7 +52,7 @@ describe('IOSResolver', () => {
   test('press_back edge-swipes right from the left edge at mid-height', async () => {
     const b = fakeBridge({ size: { width: 1000, height: 2000 } });
     const r = await new IOSResolver(b).pressBack();
-    expect(r).toEqual({ mechanism: 'edge_swipe' });
+    expect(r).toEqual({ mechanism: 'edge_swipe', verified: false });
     expect(b.calls).toEqual([['swipe', { direction: 'right', x: 1, y: 1000, distance: 600 }]]);
   });
 
@@ -89,7 +90,7 @@ describe('IOSResolver', () => {
         return captured(screens[Math.min(reads, screens.length) - 1]);
       };
       const tools = () => calls.map(([t]) => t);
-      return { calls, tools, resolver: new IOSResolver(new DeviceBridge({ call }), makeFakeClock()) };
+      return { calls, tools, resolver: new IOSResolver(new DeviceBridge({ call }), oneShotWait(makeFakeClock())) };
     }
     const READ = 'mobile_list_elements_on_screen';
     const PRESS = 'mobile_press_button';
@@ -161,7 +162,7 @@ describe('IOSResolver', () => {
   test('grant_permission accepts an iOS-specific label', async () => {
     const b = fakeBridge({ elements: [{ accessibility_label: 'Allow While Using App', center: [400, 1600] }] });
     const r = await new IOSResolver(b).grantPermission();
-    expect(r).toEqual({ mechanism: 'tap:Allow While Using App' });
+    expect(r).toEqual({ mechanism: 'tap:Allow While Using App', verified: false });
     expect(b.calls).toEqual([['tap', { x: 400, y: 1600 }]]);
   });
 });

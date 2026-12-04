@@ -128,8 +128,10 @@ This is the fallback: the per-step recipe an agent follows with the one-shot ver
 
 When you encounter a semantic action — `press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission`, `clear_text` — run `mauto press <action>` and let the CLI resolve it for the connected device's `platform`. Never record or hardcode the per-platform mechanics; the scenario stays portable.
 
+Every result carries `resolved.verified`. `true` means the CLI saw the action take effect on screen. `false` means it did not look, not that the action failed: check the screen before a step that depends on the result.
+
 - `press_back` — go back / dismiss the current screen.
-- `dismiss_keyboard` — close the on-screen keyboard. When the result has `resolved.verified: false`, the CLI could not see whether the keyboard closed: check the screen before a step that needs it closed. When it fails, the keyboard was seen still open; record the step as failed with the error and its hint.
+- `dismiss_keyboard` — close the on-screen keyboard. When it fails, the keyboard was seen still open; record the step as failed with the error and its hint.
 - `grant_permission` — allow a permission prompt (optional `permission_name` if specific).
 - `deny_permission` — refuse a permission prompt.
 - `clear_text` — empty the focused text field (an earlier step taps it). It reports ok only after seeing the field empty, and fails when no focused text field is visible: some self-drawn fields report no focus to the default engine, and the legacy engine has no delete key on some platforms. On a failure, do not clear the field another way; record the step as failed with the error and its hint.

@@ -52,7 +52,7 @@ describe('pressSemantic', () => {
 
   test('resolves press_back on android to the BACK button and reports the mechanism', async () => {
     const bridge = fakeBridge('android');
-    await expect(pressSemantic(bridge, 'press_back')).resolves.toEqual({ platform: 'android', mechanism: 'button:BACK' });
+    await expect(pressSemantic(bridge, 'press_back')).resolves.toEqual({ platform: 'android', mechanism: 'button:BACK', verified: false });
     expect(bridge.calls).toEqual([['pressButton', 'BACK']]);
   });
 
@@ -67,8 +67,8 @@ describe('pressSemantic', () => {
     }
   });
 
-  // `verified` is dismiss_keyboard's on iOS (#439): passed through when the
-  // resolver gave one, and never invented for an action that has none.
+  // `verified` is the resolver's word on whether it saw the effect (#439):
+  // every action carries it, passed on as given.
   test.each([true, false])('passes verified: %s through from the resolver', async (verified) => {
     const spy = jest.spyOn(IOSResolver.prototype, 'dismissKeyboard').mockResolvedValue({ mechanism: 'button:ENTER', verified });
     try {
@@ -79,15 +79,9 @@ describe('pressSemantic', () => {
     }
   });
 
-  test('a result without verified gets no verified key', async () => {
-    const r = await pressSemantic(fakeBridge('android'), 'dismiss_keyboard');
-    expect(r).toEqual({ platform: 'android', mechanism: 'button:BACK' });
-    expect(r).not.toHaveProperty('verified');
-  });
-
-  test('hands its clock to the resolver', async () => {
-    const clock = { now: () => 0, sleep: async () => {} };
-    expect(selectResolver('ios', {}, clock).clock).toBe(clock);
+  test('hands its wait to the resolver', async () => {
+    const wait = async () => ({ done: true });
+    expect(selectResolver('ios', {}, wait).wait).toBe(wait);
   });
 
   test('hard-fails on an unsupported platform without touching the device', async () => {

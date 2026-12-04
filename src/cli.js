@@ -36,7 +36,7 @@ const { ADAPTERS } = require('./init/adapters');
 const { inspectHosts, ADVISORY_FS_CODES } = require('./init/host-plan');
 const { renderStaleNotice, installedBefore, refreshHint } = require('./init/stale-notice');
 const { doctorReport } = require('./init/doctor');
-const { isSemanticAction, pressSemantic } = require('./device/semantic-press');
+const { isSemanticAction, pressSemantic, oneShotWait } = require('./device/semantic-press');
 const connection = require('./device/connection');
 const { isSupportedHost, unsupportedHostError } = require('./device/host-support');
 const { record } = require('./observe/recorder');
@@ -564,9 +564,9 @@ async function handlePress({ deviceBridge, clock }, button) {
   // resolution is a hard error, never a bogus token forwarded to mobile-mcp.
   if (isSemanticAction(b)) {
     try {
-      // `resolved` is { platform, mechanism }, plus `verified` when the action
-      // reports whether it saw its effect (dismiss_keyboard on iOS, #439).
-      const resolved = await pressSemantic(deviceBridge, b, { clock });
+      // `resolved` is { platform, mechanism, verified }: `verified` says
+      // whether the action saw its effect on screen (#439).
+      const resolved = await pressSemantic(deviceBridge, b, { wait: oneShotWait(clock) });
       return {
         envelope: ok({ pressed: b, resolved }),
         exitKind: 'ok',

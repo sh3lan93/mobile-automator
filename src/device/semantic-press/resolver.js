@@ -19,10 +19,16 @@ class SemanticResolutionError extends Error {
 // is listed this way; a Flutter app's is not listed at all.
 const IOS_KEYBOARD_KEY = 'Key';
 
-// How long a listed iOS keyboard gets to leave the screen after ENTER, and the
-// gap between two looks.
-const KEYBOARD_GONE_MS = 3000;
-const KEYBOARD_LOOK_MS = 500;
+// How long a one-shot `mauto press` waits to see its effect, and the gap
+// between two looks. `mauto run` waits on the step's own budget instead.
+const ONE_SHOT_WAIT_MS = 3000;
+const ONE_SHOT_LOOK_MS = 500;
+
+// A `wait(probe)`: look until the probe returns `{ done: true }` or the time is
+// up, and return the last outcome. This is the one-shot verb's.
+function oneShotWait(clock = realClock) {
+  return (probe) => poll(ONE_SHOT_WAIT_MS, probe, clock, ONE_SHOT_LOOK_MS);
+}
 
 // The most characters deleted between two looks at the field. It keeps one iOS
 // call well inside the engine's time limit (190 took 8 s, 800 failed), and
@@ -52,10 +58,12 @@ class SemanticResolver {
   // How much of a field's text the engine reports.
   readableLength = Infinity;
 
-  // `clock` is `{ now, sleep }`, what a wait reads time through.
-  constructor(bridge, clock = realClock) {
+  // Every action returns `{ mechanism, verified }`: `verified` is true only
+  // when the action saw its effect on screen, and false when it did not look.
+  // `wait` is how an action that looks waits for that effect (see oneShotWait).
+  constructor(bridge, wait = oneShotWait()) {
     this.bridge = bridge;
-    this.clock = clock;
+    this.wait = wait;
   }
 
   async _tapByLabels(labels, intent) {
@@ -67,7 +75,7 @@ class SemanticResolver {
       );
     }
     await this.bridge.tap({ x: el.element.center[0], y: el.element.center[1] });
-    return { mechanism: `tap:${el.label}` };
+    return { mechanism: `tap:${el.label}`, verified: false };
   }
 
   // Read the focused field again and require it to be `field`. Fields have no
@@ -107,7 +115,7 @@ class SemanticResolver {
           'Android, so clear_text cannot clear one there.'
       );
     }
-    if (before.value === '') return { mechanism: 'already_empty' };
+    if (before.value === '') return { mechanism: 'already_empty', verified: true };
     if (before.value.length >= this.readableLength) {
       throw new SemanticResolutionError(
         `clear_text: the field holds ${this.readableLength} characters or more, which cannot be read in full.`,
@@ -122,7 +130,7 @@ class SemanticResolver {
     }
     field = await this._deletePass(field);
     if (field.value !== '') throw notSeenEmpty('it still holds text');
-    return { mechanism: this.deleteMechanism };
+    return { mechanism: this.deleteMechanism, verified: true };
   }
 }
 
@@ -142,14 +150,14 @@ class AndroidResolver extends SemanticResolver {
 
   async pressBack() {
     await this.bridge.pressButton('BACK');
-    return { mechanism: 'button:BACK' };
+    return { mechanism: 'button:BACK', verified: false };
   }
 
   // BACK also hides the IME on Android. Caveat: with no keyboard open this pops
   // the screen — accepted; mobile-mcp exposes no reliable IME-visible signal.
   async dismissKeyboard() {
     await this.bridge.pressButton('BACK');
-    return { mechanism: 'button:BACK' };
+    return { mechanism: 'button:BACK', verified: false };
   }
 
   async grantPermission() {
@@ -198,7 +206,7 @@ class IOSResolver extends SemanticResolver {
       y: Math.round(height / 2),
       distance: Math.round(width * 0.6),
     });
-    return { mechanism: 'edge_swipe' };
+    return { mechanism: 'edge_swipe', verified: false };
   }
 
   async _keyboardListed() {
@@ -214,12 +222,7 @@ class IOSResolver extends SemanticResolver {
     await this.bridge.pressButton('ENTER');
     if (!listed) return { mechanism: 'button:ENTER', verified: false };
 
-    const { done } = await poll(
-      KEYBOARD_GONE_MS,
-      async () => ({ done: !(await this._keyboardListed()) }),
-      this.clock,
-      KEYBOARD_LOOK_MS
-    );
+    const { done } = await this.wait(async () => ({ done: !(await this._keyboardListed()) }));
     if (!done) {
       throw new SemanticResolutionError(
         'dismiss_keyboard: the keyboard is still on screen after ENTER was pressed.',
@@ -238,4 +241,4 @@ class IOSResolver extends SemanticResolver {
   }
 }
 
-module.exports = { SemanticResolver, AndroidResolver, IOSResolver, SemanticResolutionError };
+module.exports = { SemanticResolver, AndroidResolver, IOSResolver, SemanticResolutionError, oneShotWait };

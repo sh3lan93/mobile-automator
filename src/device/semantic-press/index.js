@@ -1,6 +1,6 @@
 'use strict';
 
-const { AndroidResolver, IOSResolver, SemanticResolutionError } = require('./resolver');
+const { AndroidResolver, IOSResolver, SemanticResolutionError, oneShotWait } = require('./resolver');
 const { ownValue } = require('../../util/own-key');
 
 const ACTION_METHOD = {
@@ -20,7 +20,7 @@ function isSemanticAction(token) {
 const STRATEGIES = { android: AndroidResolver, ios: IOSResolver };
 
 // Pick the per-platform resolver, or hard-fail (never silently forward).
-function selectResolver(platform, bridge, clock) {
+function selectResolver(platform, bridge, wait) {
   const Strategy = ownValue(STRATEGIES, platform);
   if (!Strategy) {
     throw new SemanticResolutionError(
@@ -28,17 +28,18 @@ function selectResolver(platform, bridge, clock) {
       'Connect a supported Android or iOS device/simulator.'
     );
   }
-  return new Strategy(bridge, clock);
+  return new Strategy(bridge, wait);
 }
 
 // Perform one semantic action on the bridge's device: ask the device its
 // platform, pick that platform's resolver, run the action's method. Returns
-// what was done, `{ platform, mechanism }`, with `verified` when the resolver
-// says whether it saw the action take effect. The one implementation behind
+// what was done, `{ platform, mechanism, verified }`: `verified` says whether
+// the action saw its effect on screen. The one implementation behind
 // `mauto press <action>` and `mauto run`; a non-semantic token or an
 // unsupported platform throws SemanticResolutionError before any device input.
-// `clock` is what a resolver's wait reads time through (the real one if absent).
-async function pressSemantic(bridge, action, { clock } = {}) {
+// `wait(probe)` is how an action waits to see its effect: the caller's own
+// budget in `mauto run`, oneShotWait() if absent.
+async function pressSemantic(bridge, action, { wait } = {}) {
   if (!isSemanticAction(action)) {
     throw new SemanticResolutionError(
       `"${action}" is not a semantic action.`,
@@ -46,9 +47,9 @@ async function pressSemantic(bridge, action, { clock } = {}) {
     );
   }
   const platform = await bridge.getPlatform();
-  const resolver = selectResolver(platform, bridge, clock);
+  const resolver = selectResolver(platform, bridge, wait);
   const { mechanism, verified } = await resolver[ownValue(ACTION_METHOD, action)]();
-  return { platform, mechanism, ...(verified === undefined ? {} : { verified }) };
+  return { platform, mechanism, verified };
 }
 
 module.exports = {
@@ -57,5 +58,6 @@ module.exports = {
   isSemanticAction,
   selectResolver,
   pressSemantic,
+  oneShotWait,
   SemanticResolutionError,
 };

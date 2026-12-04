@@ -253,12 +253,15 @@ describe('semantic actions', () => {
       expect(b.of('pressButton')[0].args).toEqual(['ENTER']);
     });
 
-    test('fails the step when the listed keys stay, waiting on the run clock', async () => {
+    // The wait is the step's own budget, as for every waiting handler, not
+    // the one-shot verb's 3 s.
+    test('fails the step when the listed keys stay, after waiting the step budget', async () => {
       const b = makeFakeBridge({ platform: 'ios', elements: [[key]] });
       const clock = makeFakeClock();
-      await expect(ACTION_HANDLERS.dismiss_keyboard(step, ctxFor(b, { clock })))
+      const timed = { ...step, wait_config: { timeout_ms: 1500 } };
+      await expect(ACTION_HANDLERS.dismiss_keyboard(timed, ctxFor(b, { clock })))
         .rejects.toThrow(/keyboard is still on screen/);
-      expect(clock.now()).toBeGreaterThan(0);
+      expect(clock.now()).toBe(1500);
       expect(b.of('pressButton')).toHaveLength(1);
     });
 

@@ -7,8 +7,10 @@ const { SEMANTIC_ACTIONS, pressSemantic } = require('../../device/semantic-press
 const SEMANTIC_HANDLERS = Object.fromEntries(
   SEMANTIC_ACTIONS.map((action) => [
     action,
-    async (_step, { bridge, clock }) => {
-      await pressSemantic(bridge, action, { clock });
+    async (step, { bridge, pollUntil }) => {
+      // An action that waits to see its effect waits on the step's budget.
+      const wait = async (probe) => (await pollUntil(step, probe)).outcome;
+      await pressSemantic(bridge, action, { wait });
     },
   ])
 );

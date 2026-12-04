@@ -775,7 +775,7 @@ describe('cli handlers', () => {
       expect(exitKind).toBe('ok');
       expect(envelope.data).toEqual({
         pressed: 'press_back',
-        resolved: { platform: 'android', mechanism: 'button:BACK' },
+        resolved: { platform: 'android', mechanism: 'button:BACK', verified: false },
       });
       expect(calls).toEqual([['pressButton', 'BACK']]);
     });
@@ -823,7 +823,7 @@ describe('cli handlers', () => {
         let t = 0;
         const clock = { now: () => t, sleep: async (ms) => { t += ms; } };
         const { envelope, exitKind } = await handlePress({ deviceBridge: bridge, clock }, 'dismiss_keyboard');
-        expect(t).toBeGreaterThan(0);
+        expect(t).toBe(3000);
         expect(exitKind).toBe('device');
         expect(envelope.ok).toBe(false);
         expect(envelope.error.kind).toBe('device');
@@ -851,7 +851,7 @@ describe('cli handlers', () => {
       expect(envelope.ok).toBe(true);
       expect(envelope.data).toEqual({
         pressed: 'clear_text',
-        resolved: { platform: 'ios', mechanism: 'type:backspace' },
+        resolved: { platform: 'ios', mechanism: 'type:backspace', verified: true },
       });
       expect(field.state.text).toBe('');
     });
