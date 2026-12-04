@@ -363,16 +363,20 @@ describe('evaluate — element_fully_visible', () => {
     expect(r.message).toContain('100,100,900,200');
   });
 
-  test('fails when every match is off-screen, naming the bounds and the ignored matches', () => {
-    const r = ev([at('Buy', [1100, 100, 1900, 200])]);
+  test('fails when every match is off-screen, without calling it clipped', () => {
+    const r = ev([at('Buy', [1100, 100, 1900, 200]), at('Buy', [100, 2100, 900, 2200])]);
     expect(r.pass).toBe(false);
-    expect(r.message).toContain('1100,100,1900,200');
-    expect(r.message).toContain('is clipped by the edges of the 1000x2000 screen');
-    expect(r.message).toContain('(1 off-screen match ignored)');
+    expect(r.message).toBe("No element matching 'Buy' on the 1000x2000 screen (2 off-screen matches ignored).");
   });
 
-  test('a partly clipped first on-screen match still fails', () => {
-    expect(ev([at('Buy', [1100, 100, 1900, 200]), at('Buy', [800, 100, 1100, 200])]).pass).toBe(false);
+  test('a partly clipped first on-screen match still fails, counting only the off-screen copies as ignored', () => {
+    const r = ev([at('Buy', [1100, 100, 1900, 200]), at('Buy', [800, 100, 1100, 200])]);
+    expect(r.pass).toBe(false);
+    expect(r.message).toBe("Element 'Buy' at [800,100,1100,200] is clipped by the edges of the 1000x2000 screen (1 off-screen match ignored).");
+  });
+
+  test('a clipped match with no off-screen copies carries no note', () => {
+    expect(ev([at('Buy', [800, 100, 1100, 200])]).message).toBe("Element 'Buy' at [800,100,1100,200] is clipped by the edges of the 1000x2000 screen.");
   });
 
   test('fails when no element matches the target', () => {

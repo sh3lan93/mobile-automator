@@ -378,12 +378,14 @@ function evaluate(assertion = {}, ctx = {}) {
     }
     case 'element_fully_visible': {
       // The first ON-SCREEN match is checked (#421): an off-screen copy the
-      // engine lists first must not decide it. When every match is
-      // off-screen, the first of them is reported as clipped.
-      const { shown, offScreen, ignored } = onScreenMatches(elements, screenSize, { target });
-      const found = shown[0] || offScreen[0];
+      // engine lists first must not decide it. Every off-screen match is
+      // ignored and the message says how many.
+      const { shown, ignored } = onScreenMatches(elements, screenSize, { target });
+      const found = shown[0];
       if (!found) {
-        return result(type, true, false, `No element matching '${target}' found on screen.`);
+        return result(type, true, false, ignored > 0
+          ? `No element matching '${target}' on the ${sizeOf(screenSize)} screen${offScreenNote(ignored)}.`
+          : `No element matching '${target}' found on screen.`);
       }
       const b = finiteBounds(found);
       pass = Boolean(b) &&
