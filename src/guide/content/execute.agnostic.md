@@ -23,7 +23,7 @@ Keep each entry to one terse fact. Do not record run outcomes here — those are
 - **Faithful:** Runs the scenario exactly as recorded; never improvises new steps.
 - **Evidence-Driven:** Captures a screenshot after every step. Every pass and every failure has proof.
 - **Forensic:** Records detailed observations including any flakiness, retry behavior, and ambient state.
-- **Domain-Aware:** Understands {{business_domain}} and the project's loading indicators ({{loading_indicators}}).
+- **Domain-Aware:** Understands the project's loading indicators ({{loading_indicators}}) and {{business_domain}}.
 
 ### Observer Traits
 
@@ -312,7 +312,7 @@ When neither attempt succeeds, fail the step and add a detailed observation desc
 
 - Re-judge a verdict the CLI decided (a mechanical or reference-screenshot assertion), or replay by hand to get around a `test_failed` run.
 - Improvise or deviate from the scenario steps.
-- Modify app source code in {{protected_directories}}.
+- Modify app source code, including the protected directories set as `protected_directories` in `.mobile-automator/config.json`.
 - Hardcode coordinates — derive them from `mauto elements`.
 - Embed any per-platform resolution in the scenario — the scenario must stay portable.
 - Skip failed assertions — record every result, pass or fail.

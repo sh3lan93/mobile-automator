@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.44.1]
+
+### 🐛 Fixed
+
+- **Generate and setup guide fixes from the Notesnook case study**
+  ([#424](https://github.com/sh3lan93/mobile-automator/issues/424)).
+  A config value that already ends a sentence no longer renders a doubled
+  period (`editor..`), and a list key set to an empty list (such as
+  `protected_directories: []`) renders `none` instead of "not configured";
+  the generate guide's DON'T line no longer drops that slot mid-sentence.
+  The Auto-Assertion Rule now auto-adds only mechanical assertions
+  (`element_exists`, `pattern_match`, …): `visual_state` is added only on
+  request, because `mauto run` cannot decide it and ends `incomplete`
+  (exit 7). A new "Scenarios that replay unattended" section covers
+  first-launch screens via `condition` + `sub_steps`, cleanup, waiting before
+  `type` after a navigating tap, and substring / first-match targets. The
+  setup guide gains a "Prebuilt app only (no source)" path.
+
 ## [0.44.0]
 
 ### ✨ Added
