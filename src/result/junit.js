@@ -31,7 +31,7 @@
 //                             testcase's <system-out>: a failed or errored
 //                             step's screenshot, a failed assertion's
 //                             actual_screenshot and reference_screenshot.
-//                             Paths are emitted exactly as recorded
+//                             Paths are emitted as recorded, cleaned like any string
 //   crashes[], observations[], a step's own `observations` string
 //                          -> text lines in the <system-out> of the step
 //                             testcase whose step_id they name (the first one,
@@ -61,8 +61,21 @@ const { isPlainObject } = require('../util/is-plain-object');
 // A character XML 1.0 forbids anywhere in a document (one is enough to make
 // the whole report unparseable) is dropped by stripUnsafeChars, before
 // escaping: escaping does not make it legal.
+
+// The line CI reporters (GitLab, Jenkins' junit-attachments, Allure) read to
+// attach a file to a testcase is `[[ATTACHMENT|<path>]]`. It is a directive:
+// the reporter uploads the file it names from the CI host. So only the
+// renderer writes one (attachmentLines, below), and no recorded string can:
+// clean() is the one door every string takes into the document, and it breaks
+// the directive's opening. It does so AFTER dropping the illegal characters,
+// since dropping one from `[\u0000[ATTACHMENT|` would put an opening together.
+const ATTACHMENT_OPENING = /\[\[(?=ATTACHMENT\|)/gi;
+
+function clean(value) {
+  return stripUnsafeChars(value).replace(ATTACHMENT_OPENING, '[ [');
+}
 function escapeText(value) {
-  return stripUnsafeChars(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return clean(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
 // Attribute values additionally escape quotes, and encode whitespace a parser
@@ -83,9 +96,16 @@ function attrs(pairs) {
     .join('');
 }
 
-// The line CI reporters (GitLab, Jenkins' junit-attachments, Allure) read from
-// <system-out> to attach a file to a testcase.
-const attachmentLines = (paths) => paths.filter(printable).map((p) => `[[ATTACHMENT|${p}]]`);
+// A <system-out> line is either text or an `{ attachment }` built here from a
+// recorded screenshot path; systemOutLines writes the directive around it. A
+// path that could end the directive early or start a second line (`]]`, CR,
+// LF) is not attached at all. That is judged on the path as it will be
+// printed (cleaned): dropping the illegal character from `]\u0000]` makes a
+// `]]`.
+const attachable = (p) => p !== '' && !/\]\]|[\r\n]/.test(p);
+const attachmentLines = (paths) =>
+  paths.filter((p) => typeof p === 'string').map(clean).filter(attachable).map((p) => ({ attachment: p }));
+const systemOutLine = (line) => (isPlainObject(line) ? `[[ATTACHMENT|${escapeText(line.attachment)}]]` : escapeText(line));
 
 // "label (key: value, ...)", with only the details that can be printed.
 function labelled(label, details) {
@@ -193,7 +213,7 @@ function propertiesLines(props, indent) {
 }
 
 function systemOutLines(lines, indent) {
-  return lines.length ? [`${indent}<system-out>${escapeText(lines.join('\n'))}</system-out>`] : [];
+  return lines.length ? [`${indent}<system-out>${lines.map(systemOutLine).join('\n')}</system-out>`] : [];
 }
 
 function caseLines(testcase, { classname, file }) {
