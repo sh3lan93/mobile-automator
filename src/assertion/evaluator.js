@@ -29,6 +29,12 @@
 //                             starts in the top quarter of the screen;
 //   permission_dialog_shown — a system allow button and a deny button are both
 //                             on screen (+ the permission named, if given).
+//
+// `element_visible` reads the screen size too (#421): the default engine keeps
+// off-screen elements in the list (a closed panel parked right of the screen),
+// so an element is visible only when its bounds intersect the screen rect
+// (`onScreen`; partly clipped counts). `element_exists` stays a plain list
+// check, and `element_fully_visible` asks for the whole element inside.
 
 const { ALLOW_LABELS, DENY_LABELS, findByLabels } = require('../dialog/permission-labels');
 
@@ -56,7 +62,7 @@ const MECHANICAL_TYPES = new Set([
 // The mechanical types that need `ctx.screenSize` ({width, height}, in the
 // element bounds' coordinate space). Callers fetch the screen size only for
 // these, so every other assertion costs no extra device call.
-const SCREEN_SIZE_TYPES = new Set(['element_fully_visible', 'screen_title']);
+const SCREEN_SIZE_TYPES = new Set(['element_visible', 'element_fully_visible', 'screen_title']);
 
 // The mechanical types that compare against `ctx.previous`, the screen before the
 // step they follow. `mauto run` reads that screen only for these.
@@ -167,6 +173,24 @@ function validScreenSize(s) {
 
 const sizeOf = (s) => `${s.width}x${s.height}`;
 
+// The element's bounds as four finite numbers, or null.
+function finiteBounds(e) {
+  const b = e && e.bounds;
+  return Array.isArray(b) && b.length === 4 && b.every(Number.isFinite) ? b : null;
+}
+
+// Whether the element's bounds intersect the screen rect [0,0,width,height]
+// (#421). Partly clipped counts; touching an edge from outside does not. An
+// element without finite bounds counts as on screen: nothing proves it off.
+// `mauto run` uses this same rule for its targets (src/run/resolve.js) and
+// its element_visible condition.
+function onScreen(e, screenSize) {
+  const b = finiteBounds(e);
+  if (!b) return true;
+  const [x1, y1, x2, y2] = b;
+  return x1 < screenSize.width && x2 > 0 && y1 < screenSize.height && y2 > 0;
+}
+
 // Evaluate a single assertion.
 //   assertion: { type, target?, expected?, operator?, count?, pattern?, variable_name?, permission_name? }
 //   ctx:       { elements, variables = {}, previous = null, screenSize = null }
@@ -207,11 +231,15 @@ function evaluate(assertion = {}, ctx = {}) {
     }
     case 'element_visible': {
       const wantVisible = boolFromFlag(assertion.expected, true);
-      const found = Boolean(findFirst(elements, target));
+      const all = elements.filter((e) => matches(e, target));
+      const shown = all.filter((e) => onScreen(e, screenSize));
+      const found = shown.length > 0;
+      const ignored = all.length - shown.length;
+      const note = ignored > 0 ? ` (${ignored} off-screen match${ignored === 1 ? '' : 'es'} ignored)` : '';
       pass = found === wantVisible;
       message = pass
-        ? `Element '${target}' visibility=${found} matches expected=${wantVisible}.`
-        : `Element '${target}' visibility=${found} but expected=${wantVisible}.`;
+        ? `Element '${target}' visibility=${found} matches expected=${wantVisible}${note}.`
+        : `Element '${target}' visibility=${found} but expected=${wantVisible}${note}.`;
       break;
     }
     case 'element_text': {
@@ -335,10 +363,9 @@ function evaluate(assertion = {}, ctx = {}) {
       if (!found) {
         return result(type, true, false, `No element matching '${target}' found on screen.`);
       }
-      const [x1, y1, x2, y2] = found.bounds;
-      const inside = [x1, y1, x2, y2].every(Number.isFinite) &&
-        x1 >= 0 && y1 >= 0 && x2 <= screenSize.width && y2 <= screenSize.height;
-      pass = inside;
+      const b = finiteBounds(found);
+      pass = Boolean(b) &&
+        b[0] >= 0 && b[1] >= 0 && b[2] <= screenSize.width && b[3] <= screenSize.height;
       message = pass
         ? `Element '${target}' at [${found.bounds}] lies inside the ${sizeOf(screenSize)} screen.`
         : `Element '${target}' at [${found.bounds}] is clipped by the edges of the ${sizeOf(screenSize)} screen.`;
@@ -391,5 +418,9 @@ function evaluate(assertion = {}, ctx = {}) {
 // (src/run/resolve.js), which resolves tap targets with THIS matcher so a run
 // and `mauto assert` can never disagree about what a target string means
 // (#94). The real-device E2E harness had its own copy of that resolver until
-// replay R7 (#283); it now calls `mauto run`.
-module.exports = { MECHANICAL_TYPES, REFERENCE_SCREENSHOT_TYPES, SCREEN_SIZE_TYPES, PREVIOUS_SCREEN_TYPES, evaluate, matches, findFirst, textOf, compare };
+// replay R7 (#283); it now calls `mauto run`. `onScreen` is exported for the
+// same reason: a run taps only targets `element_visible` would call visible.
+module.exports = {
+  MECHANICAL_TYPES, REFERENCE_SCREENSHOT_TYPES, SCREEN_SIZE_TYPES, PREVIOUS_SCREEN_TYPES,
+  evaluate, matches, findFirst, onScreen, textOf, compare,
+};

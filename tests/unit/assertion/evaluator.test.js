@@ -8,6 +8,7 @@ const {
   SCREEN_SIZE_TYPES,
   PREVIOUS_SCREEN_TYPES,
   evaluate,
+  onScreen,
 } = require('../../../src/assertion/evaluator');
 const { normalize, parseElements } = require('../../../src/device/element-model');
 
@@ -57,7 +58,7 @@ describe('MECHANICAL_TYPES', () => {
   });
 
   test('SCREEN_SIZE_TYPES are the mechanical types that need the screen size', () => {
-    expect([...SCREEN_SIZE_TYPES].sort()).toEqual(['element_fully_visible', 'screen_title']);
+    expect([...SCREEN_SIZE_TYPES].sort()).toEqual(['element_fully_visible', 'element_visible', 'screen_title']);
     for (const t of SCREEN_SIZE_TYPES) expect(MECHANICAL_TYPES.has(t)).toBe(true);
   });
 });
@@ -93,16 +94,17 @@ describe('evaluate — mechanical types', () => {
   });
 
   test('element_visible honors expected flag', () => {
+    const screenSize = { width: 100, height: 100 };
     expect(
       evaluate(
         { type: 'element_visible', target: 'Login', expected: 'false' },
-        { elements: [el('Cancel')] }
+        { elements: [el('Cancel')], screenSize }
       ).pass
     ).toBe(true);
     expect(
       evaluate(
         { type: 'element_visible', target: 'Login' },
-        { elements: [el('Login')] }
+        { elements: [el('Login')], screenSize }
       ).pass
     ).toBe(true);
   });
@@ -466,5 +468,73 @@ describe('evaluate — permission_dialog_shown', () => {
 
   test('needs no screen size', () => {
     expect(SCREEN_SIZE_TYPES.has('permission_dialog_shown')).toBe(false);
+  });
+});
+
+// #421: the default engine keeps off-screen elements in the list (Notesnook's
+// closed editor sits at [1328,561,2513,621] on a 1280x2856 screen), so
+// "visible" means the bounds intersect the screen rect.
+describe('onScreen', () => {
+  const screen = { width: 1000, height: 2000 };
+  test.each([
+    [[100, 100, 900, 200], true],
+    [[900, 100, 1100, 200], true], // clipped by the right edge
+    [[-50, -50, 10, 10], true], // clipped by the top-left corner
+    [[1000, 100, 1100, 200], false], // starts exactly at the right edge
+    [[-100, 100, 0, 200], false], // ends exactly at the left edge
+    [[100, 2000, 200, 2100], false], // starts exactly at the bottom edge
+    [[100, -100, 200, 0], false], // ends exactly at the top edge
+    [[1328, 561, 2513, 621], false],
+  ])('%j -> %s', (bounds, expected) => {
+    expect(onScreen(el('x', { bounds }), screen)).toBe(expected);
+  });
+
+  test('an element with non-finite or missing bounds counts as on screen (cannot prove off-screen)', () => {
+    expect(onScreen(el('x', { bounds: [NaN, 0, 10, 10] }), screen)).toBe(true);
+    expect(onScreen(el('x', { bounds: null }), screen)).toBe(true);
+  });
+});
+
+describe('evaluate — element_visible (on screen, #421)', () => {
+  const ev = (elements, extra = {}, screenSize = ANDROID_SCREEN) =>
+    evaluate({ type: 'element_visible', target: 'Start writing your note', ...extra }, { elements, screenSize });
+  const NOTE = 'Start writing your note';
+
+  test('is a screen-size type', () => {
+    expect(SCREEN_SIZE_TYPES.has('element_visible')).toBe(true);
+  });
+
+  test('fails for an element listed off-screen to the right (Notesnook closed editor), saying it was ignored', () => {
+    const r = ev([at(NOTE, [1328, 561, 2513, 621])]);
+    expect(r.mechanical).toBe(true);
+    expect(r.pass).toBe(false);
+    expect(r.message).toContain('1 off-screen match ignored');
+  });
+
+  test('passes for a partly clipped element', () => {
+    expect(ev([at(NOTE, [1200, 561, 2513, 621])]).pass).toBe(true);
+  });
+
+  test('expected=false passes when the only match is off-screen', () => {
+    expect(ev([at(NOTE, [1328, 561, 2513, 621])], { expected: 'false' }).pass).toBe(true);
+  });
+
+  test('passes when an off-screen copy is listed before an on-screen one', () => {
+    expect(ev([at(NOTE, [1328, 561, 2513, 621]), at(NOTE, [40, 561, 1240, 621])]).pass).toBe(true);
+  });
+
+  test('an element with non-finite bounds counts as visible', () => {
+    expect(ev([at(NOTE, [NaN, NaN, NaN, NaN])]).pass).toBe(true);
+  });
+
+  test('fails mechanically when the screen size is unknown', () => {
+    const r = ev([at(NOTE, [40, 561, 1240, 621])], {}, null);
+    expect(r.mechanical).toBe(true);
+    expect(r.pass).toBe(false);
+    expect(r.message).toMatch(/No screen size/);
+  });
+
+  test('element_exists is unchanged: an off-screen-only element still exists', () => {
+    expect(evaluate({ type: 'element_exists', target: NOTE }, { elements: [at(NOTE, [1328, 561, 2513, 621])] }).pass).toBe(true);
   });
 });
