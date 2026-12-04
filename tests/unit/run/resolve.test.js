@@ -71,15 +71,24 @@ describe('resolveTarget', () => {
     expect(() => resolveTarget([el('a')], '', evaluator, { screenSize: SIZE })).toThrow(/target/);
   });
 
-  test('uses the injected matcher, not a private copy', () => {
+  test('uses the injected onScreenMatches and offScreenNote, not private copies', () => {
     const calls = [];
     const fake = {
-      matches: (e, t) => { calls.push(['matches', t]); return e === undefined ? false : e.text === 'b'; },
-      onScreen: () => true,
+      onScreenMatches: (els, size, opts) => {
+        calls.push([size, opts]);
+        return opts ? { shown: els.filter((e) => e.text === 'b'), ignored: 0 } : { shown: els, ignored: 0 };
+      },
+      offScreenNote: () => '',
     };
     const r = resolveTarget([el('a'), el('b')], 'anything', fake, { screenSize: SIZE });
     expect(r.element.text).toBe('b');
-    expect(calls[0]).toEqual(['matches', 'anything']);
+    expect(calls[0]).toEqual([SIZE, { target: 'anything', pattern: undefined }]);
+    const noted = { onScreenMatches: () => ({ shown: [], ignored: 2 }), offScreenNote: (n) => ` [note ${n}]` };
+    expect(() => resolveTarget([el('a')], 'a', noted, { screenSize: SIZE })).toThrow('no element matches target "a" [note 2]; on screen: <nothing perceivable>');
+  });
+
+  test('an evaluator without onScreenMatches is a programming error', () => {
+    expect(() => resolveTarget([el('a')], 'a', { matches: () => true }, { screenSize: SIZE })).toThrow(/onScreenMatches/);
   });
 
   describe('target_pattern', () => {
@@ -137,13 +146,6 @@ describe('resolveTarget', () => {
     test('a partly clipped element is a candidate', () => {
       const clipped = el('Notes', { bounds: [1200, 561, 2400, 621], center: [1240, 591] });
       expect(resolveTarget([clipped], 'Notes', evaluator, { screenSize }).element).toBe(clipped);
-    });
-
-    test('the filter is the injected onScreen, not a private copy', () => {
-      const fake = { ...evaluator, onScreen: (e) => e === on };
-      expect(resolveTarget([off, on], 'Notes', fake, { screenSize }).element).toBe(on);
-      const never = { ...evaluator, onScreen: () => false };
-      expect(() => resolveTarget([off, on], 'Notes', never, { screenSize })).toThrow(TargetNotFoundError);
     });
 
     test('a missing screenSize is a programming error, not a miss', () => {

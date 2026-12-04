@@ -14,10 +14,12 @@
 //
 // The same goes for what counts as on screen (#421): the default engine keeps
 // off-screen elements in the list (a search screen's results parked right of
-// the screen, listed before the visible copy), so given a `screenSize` the
-// candidates are only the elements the INJECTED `onScreen` keeps — the rule
-// `element_visible` uses. The screen size is required: a resolver that could
-// run without it would silently tap off-screen copies again.
+// the screen, listed before the visible copy), so the candidates are the
+// on-screen matches the INJECTED `onScreenMatches` returns — the computation
+// `element_visible` uses — and a miss names the off-screen matches it left
+// out with the injected `offScreenNote`. The screen size is required: a
+// resolver that could run without it would silently tap off-screen copies
+// again.
 
 // How many perceivable strings a miss lists. Enough to see what screen the
 // device is on; not a full dump.
@@ -25,10 +27,10 @@ const MAX_SEEN = 20;
 
 class TargetNotFoundError extends Error {
   // `described` is what was looked for, already rendered by describeTarget;
-  // `ignored` how many matches were dropped as off-screen.
-  constructor(described, seen, ignored = 0) {
+  // `ignored` how many matches were dropped as off-screen, and `note` the
+  // evaluator's offScreenNote for them.
+  constructor(described, seen, { ignored = 0, note = '' } = {}) {
     const listed = seen.length ? seen.map((s) => JSON.stringify(s)).join(', ') : '<nothing perceivable>';
-    const note = ignored > 0 ? ` (${ignored} off-screen match${ignored === 1 ? '' : 'es'} ignored)` : '';
     super(`no element matches target ${described}${note}; on screen: ${listed}`);
     this.name = 'TargetNotFoundError';
     this.target = described;
@@ -68,13 +70,13 @@ function describeTarget(target, pattern) {
 /**
  * @param {object[]} elements  the `data` of `mauto elements`
  * @param {string} target      on-screen string from the scenario (may be absent when a pattern is given)
- * @param {{matches: Function, textOf?: Function, onScreen?: Function}} matcher  the CLI's evaluator
+ * @param {{onScreenMatches: Function, offScreenNote: Function}} matcher  the CLI's evaluator
  * @param {{pattern?: string, screenSize?: {width: number, height: number}}} [options]  `pattern`: a regex
  *   the element's text must match, for a label that cannot be a static string; with a target, the target
  *   narrows first and the pattern filters. `screenSize`: keep only elements `onScreen` keeps (#421)
  * @returns {{element: object, center: number[], matches: object[]}}
  */
-function resolveTarget(elements, target, { matches, textOf, onScreen }, { pattern, screenSize } = {}) {
+function resolveTarget(elements, target, { onScreenMatches, offScreenNote }, { pattern, screenSize } = {}) {
   const hasTarget = typeof target === 'string' && target.trim() !== '';
   const hasPattern = typeof pattern === 'string' && pattern !== '';
   // The CLI matcher treats an empty target as "matches everything", which is
@@ -85,26 +87,20 @@ function resolveTarget(elements, target, { matches, textOf, onScreen }, { patter
   if (!screenSize || typeof screenSize !== 'object') {
     throw new Error('resolveTarget needs the screenSize to tell on-screen elements from off-screen ones');
   }
-  if (typeof onScreen !== 'function') {
-    throw new Error('resolveTarget needs the evaluator\'s onScreen');
+  if (typeof onScreenMatches !== 'function' || typeof offScreenNote !== 'function') {
+    throw new Error('resolveTarget needs the evaluator\'s onScreenMatches and offScreenNote');
   }
-  const all = Array.isArray(elements) ? elements : [];
-  const list = all.filter((e) => onScreen(e, screenSize));
-  // One pipeline: the target narrows, then the pattern filters; the first
-  // survivor is the element and every survivor a candidate.
-  const narrow = (from) => {
-    let found = hasTarget ? from.filter((e) => matches(e, target)) : from;
-    if (hasPattern) {
-      const re = new RegExp(pattern);
-      found = found.filter((e) => re.test(textOf(e)));
-    }
-    return found;
-  };
-  const candidates = narrow(list);
+  // One pipeline: the target narrows, then the pattern filters, over the
+  // on-screen elements only; the first survivor is the element and every
+  // survivor a candidate.
+  const { shown: candidates, ignored } = onScreenMatches(elements, screenSize, {
+    target: hasTarget ? target : undefined,
+    pattern: hasPattern ? pattern : undefined,
+  });
   const element = candidates[0];
   if (!element) {
-    const ignored = narrow(all).length;
-    throw new TargetNotFoundError(describeTarget(target, pattern), perceivable(list), ignored);
+    const onScreenNow = onScreenMatches(elements, screenSize).shown;
+    throw new TargetNotFoundError(describeTarget(target, pattern), perceivable(onScreenNow), { ignored, note: offScreenNote(ignored) });
   }
   return {
     element,

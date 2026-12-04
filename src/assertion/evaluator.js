@@ -182,13 +182,33 @@ function finiteBounds(e) {
 // Whether the element's bounds intersect the screen rect [0,0,width,height]
 // (#421). Partly clipped counts; touching an edge from outside does not. An
 // element without finite bounds counts as on screen: nothing proves it off.
-// `mauto run` uses this same rule for its targets (src/run/resolve.js) and
-// its element_visible condition.
 function onScreen(e, screenSize) {
   const b = finiteBounds(e);
   if (!b) return true;
   const [x1, y1, x2, y2] = b;
   return x1 < screenSize.width && x2 > 0 && y1 < screenSize.height && y2 > 0;
+}
+
+// THE one place on-screen matches are computed (#421): the elements matching
+// `target` (and, given one, whose text matches `pattern`), split by onScreen,
+// in list order. The element_visible assertion, `mauto run`'s element_visible
+// condition (src/run/condition.js) and its target resolution
+// (src/run/resolve.js) all call it, so they cannot disagree about what is on
+// screen. No target and no pattern: every element matches.
+function onScreenMatches(elements, screenSize, { target, pattern } = {}) {
+  const re = typeof pattern === 'string' && pattern !== '' ? new RegExp(pattern) : null;
+  const shown = [];
+  const offScreen = [];
+  for (const e of Array.isArray(elements) ? elements : []) {
+    if (!matches(e, target) || (re && !re.test(textOf(e)))) continue;
+    (onScreen(e, screenSize) ? shown : offScreen).push(e);
+  }
+  return { shown, offScreen, ignored: offScreen.length };
+}
+
+// How a message says that off-screen matches were left out ('' for none).
+function offScreenNote(ignored) {
+  return ignored > 0 ? ` (${ignored} off-screen match${ignored === 1 ? '' : 'es'} ignored)` : '';
 }
 
 // Evaluate a single assertion.
@@ -231,11 +251,9 @@ function evaluate(assertion = {}, ctx = {}) {
     }
     case 'element_visible': {
       const wantVisible = boolFromFlag(assertion.expected, true);
-      const all = elements.filter((e) => matches(e, target));
-      const shown = all.filter((e) => onScreen(e, screenSize));
+      const { shown, ignored } = onScreenMatches(elements, screenSize, { target });
       const found = shown.length > 0;
-      const ignored = all.length - shown.length;
-      const note = ignored > 0 ? ` (${ignored} off-screen match${ignored === 1 ? '' : 'es'} ignored)` : '';
+      const note = offScreenNote(ignored);
       pass = found === wantVisible;
       message = pass
         ? `Element '${target}' visibility=${found} matches expected=${wantVisible}${note}.`
@@ -414,13 +432,16 @@ function evaluate(assertion = {}, ctx = {}) {
   return result(type, true, pass, message);
 }
 
-// `matches`/`findFirst` are exported for `mauto run`'s target resolver
-// (src/run/resolve.js), which resolves tap targets with THIS matcher so a run
-// and `mauto assert` can never disagree about what a target string means
-// (#94). The real-device E2E harness had its own copy of that resolver until
-// replay R7 (#283); it now calls `mauto run`. `onScreen` is exported for the
-// same reason: a run taps only targets `element_visible` would call visible.
+// `onScreenMatches` and `offScreenNote` are exported for `mauto run`'s
+// target resolver (src/run/resolve.js) and its element_visible condition
+// (src/run/condition.js): a run resolves targets with THIS matcher (#94), over
+// the elements `element_visible` would call visible (#421), and says what it
+// left out in the same words, so a run and `mauto assert` can never disagree
+// about what a target string means. The real-device E2E harness had its own
+// copy of that resolver until replay R7 (#283); it now calls `mauto run`.
+// `matches`, `findFirst` and `textOf` serve the run's other readers
+// (loading indicators, reference-screenshot masks, capture_value).
 module.exports = {
   MECHANICAL_TYPES, REFERENCE_SCREENSHOT_TYPES, SCREEN_SIZE_TYPES, PREVIOUS_SCREEN_TYPES,
-  evaluate, matches, findFirst, onScreen, textOf, compare,
+  evaluate, matches, findFirst, onScreen, onScreenMatches, offScreenNote, textOf, compare,
 };

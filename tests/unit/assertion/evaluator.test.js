@@ -9,6 +9,8 @@ const {
   PREVIOUS_SCREEN_TYPES,
   evaluate,
   onScreen,
+  onScreenMatches,
+  offScreenNote,
 } = require('../../../src/assertion/evaluator');
 const { normalize, parseElements } = require('../../../src/device/element-model');
 
@@ -536,5 +538,34 @@ describe('evaluate — element_visible (on screen, #421)', () => {
 
   test('element_exists is unchanged: an off-screen-only element still exists', () => {
     expect(evaluate({ type: 'element_exists', target: NOTE }, { elements: [at(NOTE, [1328, 561, 2513, 621])] }).pass).toBe(true);
+  });
+});
+
+// The one place on-screen matches and the ignored count are computed; the
+// element_visible assertion, the run condition and run target resolution all
+// call it (#421).
+describe('onScreenMatches', () => {
+  const screen = { width: 1000, height: 2000 };
+  const off = el('Notes', { bounds: [1100, 0, 1200, 10] });
+  const on = el('Notes 12', { bounds: [0, 0, 10, 10] });
+  const other = el('Home', { bounds: [0, 0, 10, 10] });
+
+  test('splits the target matches into on-screen ones and off-screen ones', () => {
+    expect(onScreenMatches([off, other, on], screen, { target: 'notes' })).toEqual({ shown: [on], offScreen: [off], ignored: 1 });
+  });
+
+  test('a pattern filters the target matches by text', () => {
+    const on2 = el('Notes', { bounds: [0, 0, 10, 10] });
+    expect(onScreenMatches([off, on, on2], screen, { target: 'Notes', pattern: '\\d+$' })).toEqual({ shown: [on], offScreen: [], ignored: 0 });
+  });
+
+  test('with no target or pattern every element is a match', () => {
+    expect(onScreenMatches([off, other], screen)).toEqual({ shown: [other], offScreen: [off], ignored: 1 });
+  });
+});
+
+describe('offScreenNote', () => {
+  test.each([[0, ''], [1, ' (1 off-screen match ignored)'], [3, ' (3 off-screen matches ignored)']])('%s -> %j', (n, note) => {
+    expect(offScreenNote(n)).toBe(note);
   });
 });
