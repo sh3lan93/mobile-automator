@@ -7,6 +7,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.46.0]
+
+### ✨ Added
+
+- **A self-contained HTML report of a run**
+  ([#437](https://github.com/sh3lan93/mobile-automator/issues/437)), for a
+  person to open from a CI artifact. `mauto run --html <path>` writes it for
+  the run, beside or instead of `--junit`, and
+  `mauto result export --format html` renders it for one or more finalized
+  runs (in `data.html` when `--out` is omitted). Per run it shows the header
+  (scenario, run id, status, duration, tags, metadata, executor), every step
+  with its screenshot, every assertion (for a `screenshot_match`, the
+  reference and actual screenshots and the score), and the crashes and
+  observations; several runs get a summary table on top.
+  - Screenshots are embedded as PNG data, read through the same checks as
+    every other project file: an image that is missing, not a PNG or refused
+    shows as unavailable with its reason, and the report still renders.
+  - A `needs_agent` step or assertion shows as pending, never passed or
+    failed, and a red run never renders green. The counts match the JUnit
+    report's.
+  - The page has no script and no external URL, and its
+    Content-Security-Policy allows neither.
+  - No diff image yet: the result file records no path for it
+    ([#458](https://github.com/sh3lan93/mobile-automator/issues/458)).
+- **`mauto run`'s `data` has `html_path`**
+  ([#437](https://github.com/sh3lan93/mobile-automator/issues/437)), right
+  after `junit_path`: the HTML report's path, `null` when `--html` is not
+  given or the report could not be written. An `--html` path is refused
+  before the run as a `--junit` one is (`invalid_input`, exit `3`), and a
+  failed write ends the run `environment` (exit `5`) with its `data`.
+
+### 🔄 Changed
+
+- **`mauto run` renders a report before it tries to write it**
+  ([#437](https://github.com/sh3lan93/mobile-automator/issues/437)). Only the
+  write is caught as an `environment` failure now, so a bug in a report
+  renderer surfaces as one instead of reading as an unwritable report path.
+
 ## [0.45.0]
 
 ### ✨ Added
