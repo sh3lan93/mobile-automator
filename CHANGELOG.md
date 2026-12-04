@@ -7,6 +7,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.44.0]
+
+### ✨ Added
+
+- **`mauto config unset <key>`**
+  ([#426](https://github.com/sh3lan93/mobile-automator/issues/426)). Removes
+  a dotted-path key from `.mobile-automator/config.json`, so it reads as its
+  schema default again; until now the only way back was editing the file by
+  hand. `data` is `{key, removed, declared, default}`: an absent key is still
+  `ok` with `removed: false` and the file untouched, `declared` says whether
+  the config schema knows the key, and `default` is its schema default (or
+  `null`), which the hint names. `config unset engine` is a switch to the
+  default engine and shares `config set engine`'s path: when the engine
+  changes it clears the pinned device and gives the same hints.
+  `config unset telemetry.enabled` (or its parent, `telemetry`) changes only
+  the project config, like `config set`, and records or withdraws no consent;
+  `config set telemetry <json>` now goes through the same path as
+  `config set telemetry.enabled`. The config schema now
+  declares `mode`'s default (`platform-aware`), the one source for what a
+  workspace without a mode reads as.
+
+## [0.43.10]
+
+### 🐛 Fixed
+
+- **`mauto elements --human` lists the elements instead of a count**
+  ([#425](https://github.com/sh3lan93/mobile-automator/issues/425);
+  refs [#374](https://github.com/sh3lan93/mobile-automator/issues/374)). The
+  generic `--human` render collapses any array to a count, so the verb whose
+  whole job is showing what is on screen printed only `ok: 31 item(s)`. It now
+  prints one line per element: index, type (`-` when unknown), quoted text,
+  `label="…"`, bounds and center, omitting text and label when the element has
+  none. Device strings are quoted with escapes, so a newline in a label cannot
+  split an element across lines, and control characters (C1 included) are
+  neutralised as in every other human-facing output
+  ([#349](https://github.com/sh3lan93/mobile-automator/issues/349)). The JSON
+  envelope is unchanged, and a failing `elements` keeps the generic render.
+
 ## [0.43.9]
 
 ### 🐛 Fixed

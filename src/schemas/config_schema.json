@@ -19,6 +19,7 @@
     "mode": {
       "type": "string",
       "enum": ["platform-aware", "platform-agnostic"],
+      "default": "platform-aware",
       "description": "Selected at setup. Configs predating this field are treated as platform-aware."
     },
     "engine": {

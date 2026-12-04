@@ -1,6 +1,6 @@
 'use strict';
 
-const { getPath, setPath } = require('../../../src/config/dotted-path');
+const { getPath, setPath, deletePath } = require('../../../src/config/dotted-path');
 const { ForbiddenSegmentError } = require('../../../src/util/own-key');
 
 // #342: the walker reads and writes own properties only, so an inherited
@@ -68,4 +68,57 @@ describe('setPath', () => {
       expect({}.polluted342).toBeUndefined();
     }
   );
+});
+
+// #426: the walker behind `mauto config unset`.
+describe('deletePath', () => {
+  it('removes a top-level key and keeps its siblings', () => {
+    const cfg = { mode: 'platform-agnostic', project_name: 'Demo' };
+    expect(deletePath(cfg, 'mode')).toBe(true);
+    expect(cfg).toEqual({ project_name: 'Demo' });
+  });
+
+  it('removes a nested key and leaves its (possibly empty) parent in place', () => {
+    const cfg = { run: { poll_ms: 500, default_timeout_ms: 9000 }, app: { pkg: 'x' } };
+    expect(deletePath(cfg, 'run.poll_ms')).toBe(true);
+    expect(cfg).toEqual({ run: { default_timeout_ms: 9000 }, app: { pkg: 'x' } });
+    expect(deletePath(cfg, 'app.pkg')).toBe(true);
+    expect(cfg).toEqual({ run: { default_timeout_ms: 9000 }, app: {} });
+  });
+
+  it('returns false for an absent key or intermediate', () => {
+    const cfg = { run: { poll_ms: 500 } };
+    expect(deletePath(cfg, 'mode')).toBe(false);
+    expect(deletePath(cfg, 'run.scroll_max_swipes')).toBe(false);
+    expect(deletePath(cfg, 'app.pkg')).toBe(false);
+    expect(cfg).toEqual({ run: { poll_ms: 500 } });
+  });
+
+  it('returns false through a non-object intermediate', () => {
+    const cfg = { app: 'x', nil: null };
+    expect(deletePath(cfg, 'app.length')).toBe(false);
+    expect(deletePath(cfg, 'nil.x')).toBe(false);
+    expect(cfg).toEqual({ app: 'x', nil: null });
+  });
+
+  it.each(['toString', 'hasOwnProperty', 'app.toString'])(
+    'returns false for the inherited name %s and deletes nothing',
+    (key) => {
+      const cfg = { app: { pkg: 'x' } };
+      expect(deletePath(cfg, key)).toBe(false);
+      expect(cfg).toEqual({ app: { pkg: 'x' } });
+      expect(typeof {}.toString).toBe('function');
+    }
+  );
+
+  it('never deletes from an inherited object', () => {
+    const proto = { shared: { a: 1 } };
+    const cfg = Object.create(proto);
+    expect(deletePath(cfg, 'shared.a')).toBe(false);
+    expect(proto.shared).toEqual({ a: 1 });
+  });
+
+  it.each(['__proto__', 'a.__proto__', 'constructor.prototype'])('refuses %s', (key) => {
+    expect(() => deletePath({ a: {} }, key)).toThrow(ForbiddenSegmentError);
+  });
 });

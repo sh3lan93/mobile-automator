@@ -70,6 +70,17 @@ These verbs drive the screen. Each accepts `--device <id>` to target a specific 
 | `mauto open-url <url>` | Open a URL on the device — web (`https://…`) or deep link (`myapp://…`). To restore the engine's http(s)-only guard, `export MOBILEMCP_ALLOW_UNSAFE_URLS=0` and run `mauto session end` ([#212](https://github.com/sh3lan93/mobile-automator/issues/212)) **(new in 0.21.0)** |
 | `mauto orientation <portrait\|landscape>` | Set device orientation **(new in 0.21.0)** |
 
+!!! note "`elements --human` lists every element (since 0.43.10)"
+    With `--human`, `mauto elements` prints one line per element instead of a count: its index, type (`-` when unknown), text in quotes, `label="…"`, bounds and center. Text and label are left out when the element has none, and quotes or newlines inside them are escaped so each element stays on one line ([#425](https://github.com/sh3lan93/mobile-automator/issues/425)).
+
+    ```text
+    $ mauto elements --human
+    ok: 3 element(s)
+      1. android.widget.TextView "Sign in" bounds=[40,120,360,168] center=200,144
+      2. android.widget.EditText label="Email" bounds=[40,200,680,260] center=360,230
+      3. android.widget.Button "Go" label="Submit form" bounds=[40,300,680,360] center=360,330
+    ```
+
 !!! tip "New in v0.21.0"
     Seven device verbs were added in **v0.21.0**: `long-press`, `double-tap`, `launch`, `install`, `uninstall`, `open-url`, and `orientation`.
 
@@ -190,6 +201,7 @@ Scaffold and configure the `.mobile-automator/` workspace.
 | `mauto setup [--mode aware\|agnostic]` | Scaffold `.mobile-automator/` (subdirs `scenarios/`, `screenshots/`, `results/`, `memory/`) and write `config.json` |
 | `mauto config get <key>` | Read a config value by dotted path |
 | `mauto config set <key> <value>` | Write a config value by dotted path. `config set engine <mobilecli\|legacy>` also clears the pinned device when the engine changes, since device ids differ between engines |
+| `mauto config unset <key>` | Remove a config value by dotted path; it then reads as its schema default, if any. `data` is `{key, removed, declared, default}`: `removed` is `false` (and the file is left as is) when the key was already absent, `declared` says whether `mauto schema config` knows the key, and `default` is its schema default or `null`. `config unset engine` is a switch to the default engine, so like `config set engine` it clears the pinned device when the engine changes (adding `previous` and `device_selection_cleared` to `data`) |
 
 The mode is chosen at setup and stored as `mode` in `config.json`: `--mode aware` → `platform-aware` (single-OS / OS-specific UI tests); `--mode agnostic` → `platform-agnostic` (one scenario runs across platforms such as Flutter / RN / KMP / CMP). Configs predating the field are treated as `platform-aware`. A new workspace without `--mode` gets `platform-aware`; re-running `setup` on an existing workspace keeps its mode unless `--mode` is given, and `data.mode_changed` is `{from, to}` when that switches it (else `null`).
 

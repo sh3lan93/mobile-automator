@@ -34,7 +34,7 @@ The deterministic surface the agent drives. Every verb emits `{ok,data,error,hin
 
 - **Device actions:** `elements`, `tap`, `type <text>`, `swipe`, `press <button>`, `screenshot <path>`, `long-press`, `double-tap`, `launch <appId>`, `terminate <appId>`, `install <path>`, `uninstall <appId>`, `open-url <url>`, `orientation <portrait|landscape>`
 - **Author & verify:** `validate <file>`, `run <scenario>` (unattended replay), `assert <type>`, `result add-step`, `result add-assertion`, `result finalize`
-- **Workspace:** `setup`, `config get <key>`, `config set <key> <value>`
+- **Workspace:** `setup`, `config get <key>`, `config set <key> <value>`, `config unset <key>`
 - **Reasoning:** `guide <topic>`, `bootstrap`, `schema <name>`
 - **Agent integration:** `init --agent <host>`, `mcp` (MCP prompts server)
 - **Device session:** `session start|status|end`; `devices`, `devices use <id>`, `devices clear`
