@@ -313,6 +313,16 @@
       ],
       "options": {}
     },
+    "mauto config unset": {
+      "arguments": [
+        {
+          "name": "key",
+          "required": true,
+          "variadic": false
+        }
+      ],
+      "options": {}
+    },
     "mauto guide": {
       "arguments": [
         {

@@ -27,6 +27,7 @@ const {
   handleSetup,
   handleConfigGet,
   handleConfigSet,
+  handleConfigUnset,
   handleGuide,
   handleSchema,
   handleBootstrap,
@@ -1987,6 +1988,157 @@ describe('cli handlers', () => {
         expect(store.calls.clear).toBe(0);
       });
     });
+  });
+
+  // #426: `mauto config unset <key>`.
+  describe('handleConfigUnset', () => {
+    const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-cfg-unset-'));
+    const cfgFile = (root) => path.join(root, '.mobile-automator', 'config.json');
+    const seed = (config) => {
+      const projectRoot = tmp();
+      fs.mkdirSync(path.join(projectRoot, '.mobile-automator'), { recursive: true });
+      fs.writeFileSync(cfgFile(projectRoot), JSON.stringify(config));
+      return projectRoot;
+    };
+    const read = (root) => JSON.parse(fs.readFileSync(cfgFile(root), 'utf8'));
+    function fakeStore(initial) {
+      let device = initial;
+      const calls = { clear: 0 };
+      return {
+        calls,
+        read: () => device,
+        write: (_root, id) => (device = String(id)),
+        clear: () => {
+          calls.clear += 1;
+          device = null;
+        },
+      };
+    }
+
+    test('removes a declared key with no default and keeps the rest', () => {
+      const projectRoot = seed({ mode: 'platform-aware', project_name: 'Demo' });
+      const r = handleConfigUnset({ projectRoot }, 'project_name');
+      expect(r.exitKind).toBe('ok');
+      expect(r.envelope.ok).toBe(true);
+      expect(r.envelope.data).toEqual({ key: 'project_name', removed: true, declared: true, default: null });
+      expect(r.envelope.hint).toBeUndefined();
+      expect(read(projectRoot)).toEqual({ mode: 'platform-aware' });
+    });
+
+    test('removes a nested key and names its default in the hint', () => {
+      const projectRoot = seed({ run: { poll_ms: 500, default_timeout_ms: 9000 } });
+      const r = handleConfigUnset({ projectRoot }, 'run.poll_ms');
+      expect(r.envelope.data).toEqual({ key: 'run.poll_ms', removed: true, declared: true, default: 1500 });
+      expect(r.envelope.hint).toBe('`run.poll_ms` now reads as its default, 1500.');
+      expect(read(projectRoot)).toEqual({ run: { default_timeout_ms: 9000 } });
+    });
+
+    test('an absent key is ok with removed:false and leaves the file untouched', () => {
+      const before = '{"mode":"platform-agnostic"}';
+      const projectRoot = seed({});
+      fs.writeFileSync(cfgFile(projectRoot), before);
+      const r = handleConfigUnset({ projectRoot }, 'run.poll_ms');
+      expect(r.exitKind).toBe('ok');
+      expect(r.envelope.data).toEqual({ key: 'run.poll_ms', removed: false, declared: true, default: 1500 });
+      expect(r.envelope.hint).toBeUndefined();
+      expect(fs.readFileSync(cfgFile(projectRoot), 'utf8')).toBe(before);
+    });
+
+    test('an undeclared key is removed with declared:false', () => {
+      const projectRoot = seed({ team_convention: 'Pixel 7', mode: 'platform-aware' });
+      const r = handleConfigUnset({ projectRoot }, 'team_convention');
+      expect(r.envelope.data).toEqual({ key: 'team_convention', removed: true, declared: false, default: null });
+      expect(read(projectRoot)).toEqual({ mode: 'platform-aware' });
+    });
+
+    test('mode: the hint names the platform-aware fallback, and the mode reads as it', () => {
+      const projectRoot = seed({ mode: 'platform-agnostic' });
+      const r = handleConfigUnset({ projectRoot }, 'mode');
+      expect(r.envelope.data).toEqual({ key: 'mode', removed: true, declared: true, default: 'platform-aware' });
+      expect(r.envelope.hint).toBe('`mode` now reads as its default, platform-aware.');
+      expect(require('../../src/config/manager').resolveMode(read(projectRoot))).toBe('platform-aware');
+    });
+
+    // Unsetting the engine is switching to the default one: the same path as
+    // `config set engine`, so the same device-selection clearing and hints.
+    describe('engine', () => {
+      test('from legacy: clears the stored device selection and reports previous', () => {
+        const projectRoot = seed({ engine: 'legacy' });
+        const store = fakeStore('emulator-5554');
+        const r = handleConfigUnset({ projectRoot, env: {}, store }, 'engine');
+        expect(r.exitKind).toBe('ok');
+        expect(r.envelope.data).toEqual({
+          key: 'engine',
+          removed: true,
+          declared: true,
+          default: 'mobilecli',
+          previous: 'legacy',
+          device_selection_cleared: true,
+        });
+        expect(store.calls.clear).toBe(1);
+        expect(read(projectRoot)).toEqual({});
+        const { hint } = r.envelope;
+        expect(hint).toContain('`engine` now reads as its default, mobilecli.');
+        expect(hint).toContain('Engine switched from legacy to mobilecli');
+        expect(hint).toContain('`mauto devices use');
+        // Same text `config set engine mobilecli` gives for the same switch.
+        const twin = seed({ engine: 'legacy' });
+        const set = handleConfigSet({ projectRoot: twin, env: {}, store: fakeStore('emulator-5554') }, 'engine', 'mobilecli');
+        expect(hint).toContain(set.envelope.hint);
+      });
+
+      test('already the default: removed, but no switch and no clearing', () => {
+        const projectRoot = seed({ engine: 'mobilecli' });
+        const store = fakeStore('Pixel_9_Pro');
+        const r = handleConfigUnset({ projectRoot, env: {}, store }, 'engine');
+        expect(r.envelope.data).toEqual({ key: 'engine', removed: true, declared: true, default: 'mobilecli' });
+        expect(r.envelope.hint).toBe('`engine` now reads as its default, mobilecli.');
+        expect(store.calls.clear).toBe(0);
+        expect(store.read()).toBe('Pixel_9_Pro');
+      });
+
+      test('absent: removed:false, no clearing, file untouched', () => {
+        const before = '{"mode":"platform-aware"}';
+        const projectRoot = seed({});
+        fs.writeFileSync(cfgFile(projectRoot), before);
+        const store = fakeStore('Pixel_9_Pro');
+        const r = handleConfigUnset({ projectRoot, env: {}, store }, 'engine');
+        expect(r.envelope.data).toEqual({ key: 'engine', removed: false, declared: true, default: 'mobilecli' });
+        expect(r.envelope.hint).toBeUndefined();
+        expect(store.calls.clear).toBe(0);
+        expect(fs.readFileSync(cfgFile(projectRoot), 'utf8')).toBe(before);
+      });
+    });
+
+    test('telemetry.enabled: the cached decision reflects the removal at once', () => {
+      const telemetry = require('../../src/observe/telemetry');
+      telemetry._resetMemo();
+      const projectRoot = seed({ telemetry: { enabled: true } });
+      const env = userConfigEnv({ MAUTO_TELEMETRY_TOKEN: 'phc_real' });
+      grantLocalConsent(projectRoot, env);
+      jest.useFakeTimers();
+      try {
+        expect(telemetry.decideForProject(projectRoot, env)).toEqual({ enabled: true, reason: 'enabled' });
+        const r = handleConfigUnset({ projectRoot, env }, 'telemetry.enabled');
+        expect(r.envelope.data).toEqual({ key: 'telemetry.enabled', removed: true, declared: true, default: null });
+        expect(telemetry.decideForProject(projectRoot, env)).toEqual({ enabled: false, reason: 'not_configured' });
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    test.each(['__proto__', '__proto__.mode', 'constructor.prototype.x'])(
+      '%s is invalid_input and leaves the file unchanged',
+      (key) => {
+        const projectRoot = seed({ mode: 'platform-aware' });
+        const before = fs.readFileSync(cfgFile(projectRoot), 'utf8');
+        const r = handleConfigUnset({ projectRoot }, key);
+        expect(r.exitKind).toBe('invalid_input');
+        expect(r.envelope.error.kind).toBe('invalid_input');
+        expect(r.envelope.hint).toBe('`__proto__`, `constructor` and `prototype` are not config keys');
+        expect(fs.readFileSync(cfgFile(projectRoot), 'utf8')).toBe(before);
+      }
+    );
   });
 
   describe('handleGuide (raw content / fail on unknown)', () => {

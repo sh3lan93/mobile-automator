@@ -29,7 +29,7 @@ const { FILES: MEMORY_FILES, AGENT_KINDS } = require('./memory/paths');
 const { validateEntryText, MAX_ENTRY_LEN } = require('./memory/entries');
 const configManager = require('./config/manager');
 const { coerceValue } = require('./config/coerce');
-const { validateAt } = require('./config/schema');
+const { validateAt, subschemaAt, defaultAt } = require('./config/schema');
 const { scaffold } = require('./setup/scaffold');
 const guideEmitter = require('./guide/emitter');
 const { ADAPTERS } = require('./init/adapters');
@@ -1098,7 +1098,7 @@ function handleSetup({ projectRoot, workspace, env = process.env }, opts = {}) {
 // is refused (#342). The refusal is pathSegments' own: every config reader,
 // coercer and writer splits the key through it, which throws before anything
 // is read, coerced or written. Here it only becomes the `invalid_input`
-// envelope, for `config get` and `config set` alike.
+// envelope, for `config get`, `config set` and `config unset` alike.
 function refusingForbiddenKey(handler) {
   return (ctx, key, ...rest) => {
     try {
@@ -1148,25 +1148,31 @@ const handleConfigSet = refusingForbiddenKey(({ projectRoot, env = process.env, 
 // Android emulators by AVD name, the legacy one by adb serial — so a persisted
 // `devices use` selection is cleared rather than left to fail every verb. The
 // session is NOT ended here: the next device verb restarts a daemon running
-// the stale engine on its own. Setting the effective value again (a missing
-// key is the default) is a plain write with no side effects.
-function setEngine({ projectRoot, env, store }, value) {
+// the stale engine on its own. Writing the effective value again (a missing
+// key is the default) has no side effects.
+//
+// The one path for every write that can change the engine: `config set
+// engine` and `config unset engine` (#426), which switches to the default.
+// `write` performs the config change and its return value is passed back;
+// `next` is the engine in effect once it lands. `switched` is null when the
+// effective engine did not change, else what the envelope reports about it.
+function changeEngine({ projectRoot, env, store }, next, write) {
   const engineModule = require('./device/engine');
   const stored = configManager.get(projectRoot, 'engine');
   const previous = engineModule.isEngine(stored) ? stored : engineModule.DEFAULT_ENGINE;
-  configManager.set(projectRoot, 'engine', value);
-  if (value === previous) return { envelope: ok({ key: 'engine', value }), exitKind: 'ok' };
+  const written = write();
+  if (next === previous) return { written, switched: null };
 
   const cleared = store.read(projectRoot) != null;
   store.clear(projectRoot);
   // The engine that will actually run: an exported MOBILEMCP_LEGACY_ROBOT
-  // beats the key, so promising a restart onto `value` would be a lie.
-  const resolved = engineModule.resolveEngine({ config: { engine: value }, env });
+  // beats the key, so promising a restart onto `next` would be a lie.
+  const resolved = engineModule.resolveEngine({ config: { engine: next }, env });
   const overridden = resolved.source === 'env';
   const hints = [
     overridden
       ? `MOBILEMCP_LEGACY_ROBOT is exported in this environment and overrides the engine key — the ${resolved.engine} engine keeps running until you unset it.`
-      : `Engine switched from ${previous} to ${value}; the next device verb restarts the session on it.`,
+      : `Engine switched from ${previous} to ${next}; the next device verb restarts the session on it.`,
     'Device ids differ between engines (Android emulators: AVD name on mobilecli, adb serial on legacy) — ' +
       (cleared
         ? 'the persisted device selection was cleared; run `mauto devices`, then `mauto devices use <id>` to pin one again.'
@@ -1178,12 +1184,54 @@ function setEngine({ projectRoot, env, store }, value) {
     hints.push(`On Android, if a verb then fails with a uiautomator or "reading 'node'" error: ${UIAUTOMATION_HELD_HINT}`);
   }
   return {
-    envelope: ok(
-      { key: 'engine', value, previous, device_selection_cleared: cleared },
-      hints.join(' ')
-    ),
+    written,
+    switched: { previous, device_selection_cleared: cleared, hint: hints.join(' ') },
+  };
+}
+
+function setEngine(ctx, value) {
+  const { switched } = changeEngine(ctx, value, () => configManager.set(ctx.projectRoot, 'engine', value));
+  if (!switched) return { envelope: ok({ key: 'engine', value }), exitKind: 'ok' };
+  const { hint, ...data } = switched;
+  return { envelope: ok({ key: 'engine', value, ...data }, hint), exitKind: 'ok' };
+}
+
+// `mauto config unset <key>` (#426): remove a dotted-path key. An absent key
+// is a no-op (removed: false; the file is not rewritten). `declared` says
+// whether config_schema.json knows the key, `default` what it now reads as
+// (null when the schema names none). The engine and the telemetry opt-in go
+// through the same owners their `config set` does.
+function unsetFallbackHint(key, removed, fallback) {
+  if (!removed || fallback === null) return null;
+  const shown = typeof fallback === 'string' ? fallback : JSON.stringify(fallback);
+  return `\`${key}\` now reads as its default, ${shown}.`;
+}
+
+const handleConfigUnset = refusingForbiddenKey(({ projectRoot, env = process.env, store = selectionStore }, key) => {
+  const declared = subschemaAt(key) != null;
+  const fallback = defaultAt(key);
+  if (key === 'engine') return unsetEngine({ projectRoot, env, store }, { declared, fallback });
+  const removed =
+    key === 'telemetry.enabled' ? observeTelemetry.unsetConfigOptIn(projectRoot) : configManager.unset(projectRoot, key);
+  return {
+    envelope: ok({ key, removed, declared, default: fallback }, unsetFallbackHint(key, removed, fallback)),
     exitKind: 'ok',
   };
+});
+
+// Unsetting the engine is switching to the default one, so it shares
+// setEngine's path: the same clearing and hints when the effective engine
+// changes, none when it does not.
+function unsetEngine(ctx, { declared, fallback }) {
+  const { written: removed, switched } = changeEngine(ctx, fallback, () => configManager.unset(ctx.projectRoot, 'engine'));
+  const data = { key: 'engine', removed, declared, default: fallback };
+  const hints = [unsetFallbackHint('engine', removed, fallback)];
+  if (switched) {
+    const { hint: switchHint, ...rest } = switched;
+    Object.assign(data, rest);
+    hints.push(switchHint);
+  }
+  return { envelope: ok(data, hints.filter(Boolean).join(' ') || null), exitKind: 'ok' };
 }
 
 // --- Slice 5: telemetry consent surface -----------------------------------
@@ -2638,6 +2686,10 @@ function buildProgram(deps = {}) {
     .command('set <key> <value>')
     .description('Set a dotted-path config value (coerced to its declared type per `mauto schema config`)')
     .action(withEnvelope(requireWorkspace((key, value) => emit(handleConfigSet({ projectRoot }, key, value), humanFlag()))));
+  config
+    .command('unset <key>')
+    .description('Remove a dotted-path config key (it then reads as its schema default, if any)')
+    .action(withEnvelope(requireWorkspace((key) => emit(handleConfigUnset({ projectRoot }, key), humanFlag()))));
 
   program
     .command('guide <topic>')
@@ -3099,6 +3151,7 @@ module.exports = {
   handleSetup,
   handleConfigGet,
   handleConfigSet,
+  handleConfigUnset,
   handleGuide,
   handleSchema,
   handleBootstrap,

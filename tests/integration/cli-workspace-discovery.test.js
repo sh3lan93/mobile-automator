@@ -66,6 +66,16 @@ describe('workspace discovery (integration, #188)', () => {
       fs.mkdirSync(nested, { recursive: true });
     });
 
+    test('config unset from a subdirectory removes the key from the root config', () => {
+      runCli(['config', 'set', 'app_id', 'com.acme.app'], nested);
+      const r = runCli(['config', 'unset', 'app_id'], nested);
+      expect(r.status).toBe(0);
+      expect(envelopeOf(r)).toMatchObject({ ok: true, data: { key: 'app_id', removed: true, declared: false } });
+      const cfg = JSON.parse(fs.readFileSync(path.join(root, '.mobile-automator', 'config.json'), 'utf8'));
+      expect(cfg.app_id).toBeUndefined();
+      expect(fs.existsSync(path.join(nested, '.mobile-automator'))).toBe(false);
+    });
+
     test('config get from a subdirectory returns the root workspace value', () => {
       const r = runCli(['config', 'get', 'mode'], nested);
       expect(r.status).toBe(0);
@@ -179,6 +189,11 @@ describe('workspace discovery (integration, #188)', () => {
 
     test('config set fails and creates no .mobile-automator/', () => {
       expectNoWorkspace(runCli(['config', 'set', 'app_id', 'com.acme.app'], sub));
+      expect(fs.existsSync(path.join(sub, '.mobile-automator'))).toBe(false);
+    });
+
+    test('config unset fails and creates no .mobile-automator/', () => {
+      expectNoWorkspace(runCli(['config', 'unset', 'mode'], sub));
       expect(fs.existsSync(path.join(sub, '.mobile-automator'))).toBe(false);
     });
 
