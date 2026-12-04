@@ -28,7 +28,7 @@ const path = require('path');
 const yaml = require('js-yaml');
 
 const { REPO_ROOT, shippingDocs } = require('./docs-corpus');
-const { loadWorkflow, executedScripts, isAlways } = require('./workflow-guard');
+const { allWorkflows, executedScripts, isAlways } = require('./workflow-guard');
 const { fencedBlocks, requireSection } = require('./markdown');
 
 const FAQ = 'docs/faq.md';
@@ -46,11 +46,7 @@ const USES = /^([\w.-]+\/[\w./-]+)@(\S+)$/;
 
 function workflowRefs() {
   const refs = new Map();
-  const files = fs
-    .readdirSync(path.join(REPO_ROOT, WORKFLOW_DIR))
-    .filter((f) => f.endsWith('.yml') || f.endsWith('.yaml'));
-  for (const file of files) {
-    const wf = loadWorkflow(`${WORKFLOW_DIR}/${file}`);
+  for (const { wf } of allWorkflows()) {
     for (const job of Object.values((wf && wf.jobs) || {})) {
       for (const step of (job.steps || []).filter(Boolean)) {
         const m = USES.exec(String(step.uses || ''));

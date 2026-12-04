@@ -30,6 +30,37 @@ function loadWorkflow(rel) {
   return yaml.load(fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8'));
 }
 
+const WORKFLOW_DIR = '.github/workflows';
+
+/**
+ * Every workflow file of the repo, parsed, as `{ file, wf }` with `file`
+ * repo-root-relative. The one enumeration: a guard that reads "all workflows"
+ * calls this rather than listing the directory itself.
+ *
+ * @returns {{file: string, wf: object}[]}
+ */
+function allWorkflows() {
+  return fs
+    .readdirSync(path.join(REPO_ROOT, WORKFLOW_DIR))
+    .filter((f) => f.endsWith('.yml') || f.endsWith('.yaml'))
+    .sort()
+    .map((f) => ({ file: `${WORKFLOW_DIR}/${f}`, wf: loadWorkflow(`${WORKFLOW_DIR}/${f}`) }));
+}
+
+/**
+ * The steps of a parsed workflow, over all its jobs, that use `action` at any
+ * ref (`uses: <action>@<ref>`).
+ *
+ * @param {object} workflow
+ * @param {string} action e.g. `subosito/flutter-action`
+ * @returns {object[]}
+ */
+function stepsUsing(workflow, action) {
+  return Object.values((workflow && workflow.jobs) || {})
+    .flatMap((job) => (job && job.steps) || [])
+    .filter((step) => step && typeof step.uses === 'string' && step.uses.startsWith(`${action}@`));
+}
+
 /**
  * A list of steps' `run` commands in job order, `''` for steps that have none
  * (`uses:` steps), so indexOf/findIndex reasoning works on a flat array.
@@ -238,6 +269,8 @@ function expandJobNames(job, id) {
 
 module.exports = {
   loadWorkflow,
+  allWorkflows,
+  stepsUsing,
   runs,
   executedScripts,
   isAlways,

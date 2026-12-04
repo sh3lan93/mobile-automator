@@ -61,7 +61,7 @@ A scenario can also be FLAKY. With `E2E_RETRIES=1`, a scenario whose `mauto run`
 A failure other than the pinned one is never excused, and a missing or mismatched golden fixture fails the job on its own, whatever the classification. The current entries:
 
 - `golden_search_empty` on Android, `mobilecli` engine, until #251 is fixed: the default engine drops the "Search products" field's label, so `tap_search` cannot resolve. On the legacy engine the label is there from API 36 (the CI level), so the same scenario must PASS and match its golden — run it locally on an API 35 or older emulator and it fails on the legacy leg too.
-- `smoke_nav` on iOS, `mobilecli` engine ([#415](https://github.com/sh3lan93/mobile-automator/issues/415)): the assertions `home_tab_active`, `more_tab_active` and `categories_tab_active` fail, because the app-bar title is missing from the element list and each tab label is merged with its hint.
+- `smoke_nav` on iOS, `mobilecli` engine, with the app built on the pinned Flutter 3.35.6 ([#415](https://github.com/sh3lan93/mobile-automator/issues/415)): the assertions `home_tab_active`, `more_tab_active` and `categories_tab_active` fail, because the app-bar title is missing from the element list and each tab label is merged with its hint.
 
 ### Running it locally
 
@@ -108,5 +108,7 @@ MAUTO_BIN=$(command -v mauto) node sample-app/scripts/run-e2e.mjs
 ```
 
 Leave `E2E_ENGINE` unset or set it to `mobilecli`. On the simulator the runs report `ios`, so the iOS entries apply ([#415](https://github.com/sh3lan93/mobile-automator/issues/415)): `smoke_nav` is an XFAIL when exactly its listed assertions fail, and `golden_search_empty` must PASS: the Android-only #251 entry does not apply, so a failure at `tap_search` is a plain FAIL.
+
+Build the app with the pinned Flutter 3.35.6 (`.fvmrc`), as CI does. These two results are reversed when the app is built with Flutter 3.47.7: `smoke_nav` passes and `golden_search_empty` fails at `tap_search`, because the engine then lists the text fields without their labels ([#440](https://github.com/sh3lan93/mobile-automator/issues/440); the table is in [iOS Support and Verification](https://sh3lan93.github.io/mobile-automator/reference/ios-verification/#results-depend-on-the-apps-flutter-version)). Run it with one simulator booted.
 
 The harness logic lives in `scripts/lib/` (CommonJS, unit-tested under `tests/unit/e2e-harness/`); `scripts/` has no `package.json` and no dependencies of its own.
