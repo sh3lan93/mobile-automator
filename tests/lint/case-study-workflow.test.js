@@ -34,8 +34,13 @@
 //      below where aggregate.js reads it), a replay-job step after the
 //      emulator lacks `if: always()`, or the aggregate job's download is not
 //      `case-study-*` with merge-multiple false (one directory per run).
+//   p. the emulator script's first line is not `bash ci/settle-emulator.sh`:
+//      a boot-time ANR dialog over the app would be counted as failed
+//      scenarios (the first dispatch lost 5 of 10 runs to one).
 //   And fetch-apk.sh itself: a checksum mismatch exits 1 and deletes the file,
-//   a match exits 0, an unknown ABI exits 64.
+//   a match exits 0, an unknown ABI exits 64. And settle-emulator.sh, against a
+//   stub adb: it answers "Wait" on an ANR dialog and then settles, and exits 1
+//   when the device never settles.
 
 const fs = require('fs');
 const os = require('os');
@@ -63,6 +68,7 @@ const CASE_ROOT = 'case-study';
 const FETCH_APK = 'case-study/notesnook/ci/fetch-apk.sh';
 const SHARED = { 'replay.sh': REPLAY_SCRIPT, 'device-id.sh': 'showcase-app/ci/device-id.sh' };
 const AGGREGATE = 'case-study/notesnook/ci/aggregate.js';
+const SETTLE = 'case-study/notesnook/ci/settle-emulator.sh';
 const EMULATOR = /^reactivecircus\/android-emulator-runner@/;
 const UPLOAD = /^actions\/upload-artifact@/;
 
@@ -248,6 +254,71 @@ describe('case-study workflow (#374)', () => {
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
+  });
+
+  test('p. the emulator settles before anything else runs on it', () => {
+    const lines = String((emulator[0].with || {}).script || '').split('\n').filter((l) => l.trim());
+    expect(lines[0].trim()).toBe('bash ci/settle-emulator.sh');
+    expect(path.posix.join(String(emulator[0].with['working-directory']).replace('${{ env.CASE_DIR }}', env.CASE_DIR), 'ci/settle-emulator.sh')).toBe(SETTLE);
+  });
+});
+
+describe('settle-emulator.sh (#374)', () => {
+  const script = path.join(REPO_ROOT, SETTLE);
+  let tmp;
+
+  beforeEach(() => {
+    tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'settle-'));
+  });
+  afterEach(() => fs.rmSync(tmp, { recursive: true, force: true }));
+
+  // A stub adb: `dumpsys window` prints the next line of focus.txt (the last
+  // one repeats), `cat` prints a UI dump with a "Wait" button, and every call
+  // is logged to calls.txt.
+  const run = (focusLines, extraEnv = {}) => {
+    fs.writeFileSync(path.join(tmp, 'focus.txt'), `${focusLines.join('\n')}\n`);
+    const adb = path.join(tmp, 'adb');
+    fs.writeFileSync(
+      adb,
+      [
+        '#!/usr/bin/env bash',
+        `dir=${JSON.stringify(tmp)}`,
+        'echo "$*" >> "$dir/calls.txt"',
+        'case "$*" in',
+        '  "shell dumpsys window")',
+        '    n=$(cat "$dir/n" 2>/dev/null || echo 1)',
+        '    line=$(sed -n "${n}p" "$dir/focus.txt"); [ -n "$line" ] || line=$(tail -n 1 "$dir/focus.txt")',
+        '    echo "$((n + 1))" > "$dir/n"',
+        '    echo "  mCurrentFocus=$line" ;;',
+        '  "shell cat /sdcard/settle.xml")',
+        '    echo \'<node index="0" text="Close app" bounds="[0,0][10,10]" /><node index="1" text="Wait" resource-id="" bounds="[100,200][300,400]" />\' ;;',
+        'esac',
+        'exit 0',
+      ].join('\n')
+    );
+    fs.chmodSync(adb, 0o755);
+    const res = spawnSync('bash', [script], {
+      env: { ...process.env, PATH: `${tmp}:${process.env.PATH}`, SETTLE_INTERVAL: '0', ...extraEnv },
+      encoding: 'utf8',
+    });
+    const calls = fs.readFileSync(path.join(tmp, 'calls.txt'), 'utf8').split('\n');
+    return { status: res.status, calls, stderr: res.stderr };
+  };
+
+  test('turns error dialogs off, answers Wait on an ANR dialog, then settles', () => {
+    const anr = 'Window{1 u0 Application Not Responding: com.android.systemui}';
+    const home = 'Window{2 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity}';
+    const r = run([anr, home], { SETTLE_STABLE: '3' });
+    expect(r.status).toBe(0);
+    expect(r.calls[0]).toBe('shell settings put global hide_error_dialogs 1');
+    expect(r.calls).toContain('shell input tap 200 300');
+    expect(r.calls.filter((c) => c === 'shell dumpsys window')).toHaveLength(4);
+  });
+
+  test('exits 1 when the device never settles', () => {
+    const r = run(['null'], { SETTLE_TIMEOUT: '1' });
+    expect(r.status).toBe(1);
+    expect(r.stderr).toMatch(/did not settle/);
   });
 });
 
