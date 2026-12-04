@@ -775,9 +775,61 @@ describe('cli handlers', () => {
       expect(exitKind).toBe('ok');
       expect(envelope.data).toEqual({
         pressed: 'press_back',
-        resolved: { platform: 'android', mechanism: 'button:BACK' },
+        resolved: { platform: 'android', mechanism: 'button:BACK', verified: false },
       });
       expect(calls).toEqual([['pressButton', 'BACK']]);
+    });
+
+    // #439: on iOS dismiss_keyboard presses ENTER and says whether it could
+    // check that the keyboard left. `key` is a listed keyboard key.
+    describe('dismiss_keyboard on iOS', () => {
+      const key = { type: 'Key', text: 'delete', center: [370, 725] };
+      const button = { type: 'Button', text: 'Search', center: [200, 580] };
+      function iosBridge(screens) {
+        const calls = [];
+        let reads = 0;
+        return {
+          calls,
+          getPlatform: async () => 'ios',
+          listElements: async () => { reads += 1; return screens[Math.min(reads, screens.length) - 1]; },
+          pressButton: async (b) => { calls.push(['pressButton', b]); },
+          tap: async (at) => { calls.push(['tap', at]); },
+          swipe: async (a) => { calls.push(['swipe', a]); },
+        };
+      }
+
+      test('keys listed, then gone: resolved.verified is true', async () => {
+        const bridge = iosBridge([[button, key], [button]]);
+        const { envelope, exitKind } = await handlePress({ deviceBridge: bridge }, 'dismiss_keyboard');
+        expect(exitKind).toBe('ok');
+        expect(envelope.data).toEqual({
+          pressed: 'dismiss_keyboard',
+          resolved: { platform: 'ios', mechanism: 'button:ENTER', verified: true },
+        });
+        expect(bridge.calls).toEqual([['pressButton', 'ENTER']]);
+      });
+
+      test('no keys listed: resolved.verified is false', async () => {
+        const bridge = iosBridge([[button]]);
+        const { envelope, exitKind } = await handlePress({ deviceBridge: bridge }, 'dismiss_keyboard');
+        expect(exitKind).toBe('ok');
+        expect(envelope.data.resolved).toEqual({ platform: 'ios', mechanism: 'button:ENTER', verified: false });
+        expect(bridge.calls).toEqual([['pressButton', 'ENTER']]);
+      });
+
+      test('keys still listed: a device failure with the hint', async () => {
+        const bridge = iosBridge([[button, key]]);
+        // The wait runs on the handler's clock, not the real one.
+        let t = 0;
+        const clock = { now: () => t, sleep: async (ms) => { t += ms; } };
+        const { envelope, exitKind } = await handlePress({ deviceBridge: bridge, clock }, 'dismiss_keyboard');
+        expect(t).toBe(3000);
+        expect(exitKind).toBe('device');
+        expect(envelope.ok).toBe(false);
+        expect(envelope.error.kind).toBe('device');
+        expect(envelope.error.message).toMatch(/keyboard is still on screen/);
+        expect(envelope.hint).toMatch(/new line/);
+      });
     });
 
     test('an unresolvable semantic action hard-fails (ok:false), never forwards', async () => {
@@ -799,7 +851,7 @@ describe('cli handlers', () => {
       expect(envelope.ok).toBe(true);
       expect(envelope.data).toEqual({
         pressed: 'clear_text',
-        resolved: { platform: 'ios', mechanism: 'type:backspace' },
+        resolved: { platform: 'ios', mechanism: 'type:backspace', verified: true },
       });
       expect(field.state.text).toBe('');
     });

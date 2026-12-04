@@ -69,7 +69,7 @@ The app id is `io.github.sh3lan93.mobileautomator.sampleShop` on both platforms.
 - [ ] `mauto elements` lists the Home screen, including the three bottom-nav tabs.
 - [ ] `mauto tap --at <x,y>` on the More tab's centre (from `elements`) opens More.
 - [ ] `mauto tap --at <x,y>` on the search field, then `mauto type "zzz"`, puts the text in the field. The field's label ("Search products") is listed in `elements`. On an app built with Flutter 3.47.7 it is missing ([#440](https://github.com/sh3lan93/mobile-automator/issues/440)).
-- [ ] `mauto press dismiss_keyboard` hides the keyboard and reports `resolved.platform` `ios` with `resolved.mechanism` `tap:<key label>` or `swipe:down`.
+- [ ] `mauto press dismiss_keyboard` hides the keyboard and reports `resolved.platform` `ios` with `resolved.mechanism` `button:ENTER`. `resolved.verified` is `false` in the sample app (Flutter), whose keyboard is not in the element list, and `true` in a native app such as Settings, where the keyboard's keys are listed and were seen to leave.
 - [ ] Open a category from the Categories tab (a pushed screen), then `mauto press press_back` returns to Categories and reports `resolved.mechanism` `edge_swipe`.
 - [ ] `mauto screenshot /tmp/mauto-ios-check/shot.png` writes a PNG of the current screen.
 - [ ] `mauto crash list` on a simulator with no crash reports fails with `error.kind` `device`, exit code `2`, and a `hint` citing mobilecli#539.

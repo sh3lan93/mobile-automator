@@ -1,6 +1,7 @@
 'use strict';
 
-const { poll, timeoutFor, makePollUntil } = require('../../../src/run/poll');
+const { timeoutFor, makePollUntil } = require('../../../src/run/poll');
+const { poll } = require('../../../src/util/poll');
 const { runSettings } = require('../../../src/run/settings');
 
 const POLL_MS = 1500;
