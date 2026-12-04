@@ -290,6 +290,11 @@ adb -s <serial> shell pkill -f com.mobilenext.mobilecli.DeviceServer   # or on t
 
 Or wait 30 minutes.
 
+Since 0.43.8 a verb that fails with `Cannot read properties of undefined
+(reading 'node')` carries this remedy in its error hint
+([#422](https://github.com/sh3lan93/mobile-automator/issues/422)), in place of
+the generic "Ensure a device or simulator is connected".
+
 ### ❌ `mauto open-url myapp://…` fails with "Only http:// and https:// URLs are allowed"
 
 The device engine only accepts non-web URLs when `MOBILEMCP_ALLOW_UNSAFE_URLS=1`.
