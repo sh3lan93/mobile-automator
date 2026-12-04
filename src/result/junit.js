@@ -9,6 +9,10 @@
 // missing metadata/container is empty, and non-object entries are dropped.
 // Pure: no fs, no clock, no input mutation, so the same results always render
 // to the same bytes. It is consumed by `mauto result export`.
+// What failed, what is pending, which step a crash or observation belongs to
+// and when the run status itself becomes a case is report-context.js's
+// classification, shared with the HTML report (#437); this file maps it to
+// JUnit elements.
 //
 // Mapping, one result at a time (#274, #436):
 //   result                 -> <testsuite name=scenario_id, else run_id>, time
@@ -49,29 +53,16 @@
 // tests/lint/junit-coverage.test.js fails when the result schema gains a field
 // that is neither rendered here nor listed there as deliberately left out.
 
-const { METADATA_FIELDS } = require('./metadata');
 const {
-  isErroredStep, isFailingAssertion, isFailingStep, isPassedStep, isPendingAssertion, isPendingStep, isSkippedStep,
-} = require('./outcome');
-const { asArray } = require('../util/as-array');
+  METADATA_KEYS, classifyRun, present, printable, printablePairs, seconds, stepTime, stripUnsafeChars, tagsOf,
+} = require('./report-context');
 const { isPlainObject } = require('../util/is-plain-object');
 
-// Characters XML 1.0 forbids anywhere in a document: C0 controls other than
-// tab/LF/CR, lone surrogates, U+FFFE and U+FFFF. A crash excerpt or an OCR'd
-// label can carry any of them, and one is enough to make the whole report
-// unparseable, so they are dropped rather than escaped (escaping does not make
-// them legal).
-// eslint-disable-next-line no-control-regex
-const ILLEGAL_XML_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F￾￿]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
-
-const METADATA_KEYS = [...METADATA_FIELDS, 'timestamp'];
-
-function clean(value) {
-  return String(value).replace(ILLEGAL_XML_CHARS, '');
-}
-
+// A character XML 1.0 forbids anywhere in a document (one is enough to make
+// the whole report unparseable) is dropped by stripUnsafeChars, before
+// escaping: escaping does not make it legal.
 function escapeText(value) {
-  return clean(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return stripUnsafeChars(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
 // Attribute values additionally escape quotes, and encode whitespace a parser
@@ -90,31 +81,6 @@ function attrs(pairs) {
     .filter(([, v]) => v !== undefined && v !== null)
     .map(([k, v]) => ` ${k}="${escapeAttr(v)}"`)
     .join('');
-}
-
-const present = (v) => v !== undefined && v !== null && v !== '';
-
-// A value the report can print: a non-empty string, a number or a boolean.
-// Results are read as written (see the header), so a field may hold anything.
-const printable = (v) => present(v) && ['string', 'number', 'boolean'].includes(typeof v);
-
-// [name, value] pairs, without those whose value cannot be printed.
-const printablePairs = (pairs) => pairs.filter(([, v]) => printable(v));
-
-// A container as an array of its object entries; anything else is empty.
-const objectsOf = (value) => asArray(value).filter(isPlainObject);
-
-// Seconds as a plain decimal, rounded to the millisecond so summed floats do
-// not render as 50.50000000001.
-function seconds(value) {
-  const n = Number(value);
-  return String(Number.isFinite(n) && n > 0 ? Math.round(n * 1000) / 1000 : 0);
-}
-
-// A step's duration as a `time` value, or null when it records none.
-function stepTime(step) {
-  const ms = step.step_duration_ms;
-  return typeof ms === 'number' && Number.isFinite(ms) && ms >= 0 ? seconds(ms / 1000) : null;
 }
 
 // The line CI reporters (GitLab, Jenkins' junit-attachments, Allure) read from
@@ -144,27 +110,8 @@ function observationLines(observation) {
   return [printable(observation.message) ? `${head}: ${observation.message}` : head];
 }
 
-// The run's crashes and typed observations as text, split by where they are
-// shown: `forStep(id)` hands over the lines naming that step, once, and
-// `rest()` is everything no step claimed.
-function runNotes(result, stepIds) {
-  const byStep = new Map();
-  const unclaimed = [];
-  const file = (entry, lines) => {
-    if (!stepIds.has(entry.step_id)) return unclaimed.push(...lines);
-    return byStep.set(entry.step_id, [...(byStep.get(entry.step_id) || []), ...lines]);
-  };
-  for (const crash of objectsOf(result.crashes)) file(crash, crashLines(crash));
-  for (const observation of objectsOf(result.observations)) file(observation, observationLines(observation));
-  return {
-    forStep(id) {
-      const lines = byStep.get(id) || [];
-      byStep.delete(id);
-      return lines;
-    },
-    rest: () => unclaimed,
-  };
-}
+// A crash or typed observation (as classifyRun hands them over) as text.
+const noteLines = ({ kind, entry }) => (kind === 'crash' ? crashLines(entry) : observationLines(entry));
 
 function suiteProperties(result, metadata) {
   const props = [
@@ -174,63 +121,45 @@ function suiteProperties(result, metadata) {
   for (const key of METADATA_KEYS) {
     if (present(metadata[key])) props.push([`metadata.${key}`, metadata[key]]);
   }
-  const tags = asArray(result.tags).filter((tag) => present(tag) && typeof tag === 'string');
+  const tags = tagsOf(result);
   if (tags.length) props.push(['tags', tags.join(',')]);
   return props.filter(([, v]) => present(v));
 }
 
 // A testcase, before rendering: { name, time, properties, failure | skipped,
 // pending, systemOut }. `pending` marks a <skipped> that is waiting for an
-// agent, as opposed to a step that did not run.
-function assertionCase(assertion) {
-  const testcase = {
+// agent, as opposed to a step that did not run. The outcome (report-context's
+// classification) decides which child it gets: verdict `failure` a
+// <failure>, verdict `skipped` a <skipped>, none an empty testcase.
+function outcomeChild({ kind, verdict, message }, failure) {
+  if (verdict === 'failure') return { failure: { message, ...failure } };
+  if (verdict === 'skipped') return { skipped: { message }, ...(kind === 'pending' ? { pending: true } : {}) };
+  return {};
+}
+
+function assertionCase({ assertion, outcome }) {
+  const type = printable(assertion.type) ? assertion.type : null;
+  const body = [];
+  if (present(assertion.expected)) body.push(`expected: ${assertion.expected}`);
+  if (present(assertion.actual)) body.push(`actual: ${assertion.actual}`);
+  const child = outcomeChild(outcome, { type: type ? `${type}_failed` : 'assertion_failed', body: body.join('\n') });
+  return {
     name: assertion.assertion_id,
     properties: printablePairs([
       ['step_id', assertion.step_id],
       ['type', assertion.type],
       ['similarity_score', assertion.similarity_score],
     ]),
-    systemOut: [],
+    ...child,
+    systemOut: child.failure ? attachmentLines([assertion.actual_screenshot, assertion.reference_screenshot]) : [],
   };
-  const type = printable(assertion.type) ? assertion.type : null;
-  if (isFailingAssertion(assertion)) {
-    const body = [];
-    if (present(assertion.expected)) body.push(`expected: ${assertion.expected}`);
-    if (present(assertion.actual)) body.push(`actual: ${assertion.actual}`);
-    testcase.failure = {
-      type: type ? `${type}_failed` : 'assertion_failed',
-      message: assertion.message || `${assertion.assertion_id} failed`,
-      body: body.join('\n'),
-    };
-    testcase.systemOut = attachmentLines([assertion.actual_screenshot, assertion.reference_screenshot]);
-  } else if (isPendingAssertion(assertion)) {
-    testcase.skipped = { message: `${assertion.assertion_id} needs agent judgment${type ? ` (${type})` : ''}` };
-    testcase.pending = true;
-  }
-  return testcase;
 }
 
-function stepOutcome(step) {
-  if (isFailingStep(step)) {
-    const body = [];
-    if (present(step.error_message)) body.push(step.error_message);
-    if (printable(step.screenshot)) body.push(`screenshot: ${step.screenshot}`);
-    return {
-      failure: {
-        type: isErroredStep(step) ? 'step_error' : 'step_failed',
-        message: step.error_message || `step ${step.step_id} ${step.status}`,
-        body: body.join('\n'),
-      },
-    };
-  }
-  if (isPendingStep(step)) return { skipped: { message: `step ${step.step_id} needs agent judgment` }, pending: true };
-  if (isSkippedStep(step)) return { skipped: { message: `step ${step.step_id} was skipped` } };
-  if (isPassedStep(step)) return {};
-  return { skipped: { message: `step ${step.step_id} has an unrecognised status (${String(step.status)})` } };
-}
-
-function stepCase(step, notes) {
-  const outcome = stepOutcome(step);
+function stepCase({ step, outcome, notes }) {
+  const body = [];
+  if (present(step.error_message)) body.push(step.error_message);
+  if (printable(step.screenshot)) body.push(`screenshot: ${step.screenshot}`);
+  const child = outcomeChild(outcome, { type: outcome.kind === 'error' ? 'step_error' : 'step_failed', body: body.join('\n') });
   return {
     name: `step: ${step.step_id}`,
     time: stepTime(step),
@@ -238,14 +167,20 @@ function stepCase(step, notes) {
       ['retried', step.retried],
       ['retry_count', step.retry_count],
     ]),
-    ...outcome,
+    ...child,
     systemOut: [
-      ...(outcome.failure ? attachmentLines([step.screenshot]) : []),
+      ...(child.failure ? attachmentLines([step.screenshot]) : []),
       ...(printable(step.observations) ? [`observation: ${step.observations}`] : []),
-      ...notes.forStep(step.step_id),
+      ...notes.flatMap(noteLines),
     ],
   };
 }
+
+// The run-status fallback (report-context's runStatusFallback) as a testcase.
+const fallbackCase = (fallback) => ({
+  name: 'run status',
+  ...outcomeChild(fallback, { type: 'run_status', body: fallback.detail }),
+});
 
 // The elements shared by a testcase and a suite, in the XSD's order.
 function propertiesLines(props, indent) {
@@ -280,42 +215,16 @@ function caseLines(testcase, { classname, file }) {
 }
 
 function suiteFor(result) {
-  const scenario = result.scenario_id ?? result.run_id;
+  const run = classifyRun(result);
+  const scenario = run.name;
   const metadata = isPlainObject(result.metadata) ? result.metadata : {};
   const executor = isPlainObject(result.executor) ? result.executor : {};
   const file = printable(executor.scenario_path) && typeof executor.scenario_path === 'string' ? executor.scenario_path : null;
-  const steps = objectsOf(result.steps_executed);
-  const notes = runNotes(result, new Set(steps.map((step) => step.step_id)));
   const cases = [
-    ...objectsOf(result.assertion_results).map(assertionCase),
-    ...steps.map((step) => stepCase(step, notes)),
+    ...run.assertions.map(assertionCase),
+    ...run.steps.map(stepCase),
+    ...(run.fallback ? [fallbackCase(run.fallback)] : []),
   ];
-
-  // A red result must never render as a green report. When the run says
-  // anything but passed yet recorded nothing that fails (e.g. an agent
-  // finalized with --status failed after an abort, or a pre-0.38.0 "FAILED"),
-  // the status itself becomes the failure. `incomplete` is not red: its
-  // pending cases are already skipped, and only when none was recorded does
-  // the status itself become a skipped case, so it never reads green either.
-  // A step that was merely skipped is not pending (#436), so it does not
-  // stand in for the status.
-  if (result.status === 'incomplete') {
-    if (!cases.some((c) => c.failure || c.pending)) {
-      cases.push({
-        name: 'run status',
-        skipped: { message: 'result status is incomplete but no pending step or assertion was recorded' },
-      });
-    }
-  } else if (result.status !== 'passed' && !cases.some((c) => c.failure)) {
-    cases.push({
-      name: 'run status',
-      failure: {
-        type: 'run_status',
-        message: `result status is ${result.status} but no failed step or assertion was recorded`,
-        body: result.summary,
-      },
-    });
-  }
 
   const failures = cases.filter((c) => c.failure).length;
   const skipped = cases.filter((c) => c.skipped).length;
@@ -333,7 +242,7 @@ function suiteFor(result) {
     ])}>`,
     ...propertiesLines(suiteProperties(result, metadata), '    '),
     ...cases.flatMap((c) => caseLines(c, { classname: scenario, file })),
-    ...systemOutLines(notes.rest(), '    '),
+    ...systemOutLines(run.rest.flatMap(noteLines), '    '),
     '  </testsuite>',
   ];
 
