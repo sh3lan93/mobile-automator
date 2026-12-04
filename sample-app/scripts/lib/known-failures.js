@@ -30,7 +30,7 @@
 // does not exist — the scenario must pass, and a failure there is a plain
 // FAIL. #251 is the case: the default mobilecli robot drops TextField labels
 // on Android, the legacy robot does not, and the iOS simulator does not either
-// while the app is built with the pinned Flutter (3.35.6; on 3.47.7 it does, #440),
+// while the app is built with the pinned Flutter 3.35.6 (on Flutter 3.47.7 it does, #440),
 // so golden_search_empty is excused at tap_search on Android mobilecli only;
 // on iOS it fails later, on an assertion (#415). A scoped entry with no
 // current engine / platform given (a run whose platform the bridge could not

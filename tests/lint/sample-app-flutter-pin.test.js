@@ -17,9 +17,14 @@
 //      workflow) does not set `flutter-version` to the pin: without the key
 //      the action installs the newest stable. Or the iOS E2E leg, whose
 //      results the docs state, has no such step.
-//   c. a file that states the measured results does not name the pin, or
-//      names another version as the pin ("pinned Flutter X.Y.Z",
-//      "Flutter X.Y.Z (the CI pin)").
+//   c. anywhere in the shipping docs, the E2E harness or the known-failures
+//      file, a line that names Flutter carries a version other than the pin
+//      or one in COMPARED (the builds the pin was measured against), another
+//      product's version (`mobilecli X`) aside; or one of
+//      those versions is written without "Flutter " in front of it, a form
+//      this rule could not follow after a bump; or the page that holds the
+//      measurements stops naming the pin, or a COMPARED version is the pin or
+//      is named nowhere.
 //   d. a known-failure entry scoped to iOS does not name the pin in its
 //      `reason`: its result was measured on that build only.
 //
@@ -29,13 +34,16 @@
 const fs = require('fs');
 const path = require('path');
 
-const { REPO_ROOT } = require('./docs-corpus');
+const { REPO_ROOT, repoFiles, shippingDocs } = require('./docs-corpus');
 const { loadWorkflow } = require('./workflow-guard');
 
 const PIN_FILE = 'sample-app/.fvmrc';
 const WORKFLOW_DIR = '.github/workflows';
 const KNOWN_FAILURES = 'sample-app/scenarios/golden/known-failures.json';
-const CLAIM_FILES = ['docs/reference/ios-verification.md', 'sample-app/README.md', 'CLAUDE.md'];
+const HARNESS = 'sample-app/scripts';
+const RESULTS_PAGE = 'docs/reference/ios-verification.md';
+// The Flutter builds the docs compare the pin with. Each was measured (#440).
+const COMPARED = ['3.47.7'];
 const IOS_LEG = '.github/workflows/sample-app-e2e-ios.yml';
 const FLUTTER_ACTION = 'subosito/flutter-action';
 
@@ -69,16 +77,33 @@ function workflowProblems(workflows, pin) {
   return problems;
 }
 
-const PIN_PHRASES = [/pinned Flutter (\d+\.\d+\.\d+)/g, /Flutter (\d+\.\d+\.\d+) \(the CI pin\)/g];
+const SEMVER = /\d+\.\d+\.\d+/g;
+// A version right after one of these names is that product's, not Flutter's.
+const OTHER_PRODUCT = /(?:mobilecli|mobile-mcp|mauto)[ @]$/;
 
-function claimProblems(files, pin) {
+function claimProblems(files, pin, compared = COMPARED) {
   const problems = [];
+  const allowed = [pin, ...compared];
+  const named = new Set();
   for (const [rel, text] of Object.entries(files)) {
-    const named = PIN_PHRASES.flatMap((re) => [...text.matchAll(re)].map((m) => m[1]));
-    if (named.length === 0) problems.push(`${rel} does not say which Flutter its iOS results are for ("pinned Flutter ${pin}")`);
-    for (const version of named) {
-      if (version !== pin) problems.push(`${rel} calls Flutter ${version} the pin, but ${PIN_FILE} pins ${pin}`);
-    }
+    text.split('\n').forEach((line, i) => {
+      const at = `${rel}:${i + 1}`;
+      for (const m of line.matchAll(SEMVER)) {
+        const version = m[0];
+        if (OTHER_PRODUCT.test(line.slice(0, m.index))) continue;
+        const prefixed = line.slice(0, m.index).endsWith('Flutter ');
+        if (/flutter/i.test(line) && !allowed.includes(version)) {
+          problems.push(`${at} names Flutter with ${version}; ${PIN_FILE} pins ${pin} (compared builds: ${compared.join(', ')})`);
+        } else if (allowed.includes(version) && !prefixed) {
+          problems.push(`${at} writes ${version} without "Flutter " in front of it`);
+        } else if (prefixed) named.add(`${rel} ${version}`);
+      }
+    });
+  }
+  if (!named.has(`${RESULTS_PAGE} ${pin}`)) problems.push(`${RESULTS_PAGE} does not name Flutter ${pin}, the build its results are for`);
+  for (const version of compared) {
+    if (version === pin) problems.push(`Flutter ${version} is the pin, so it cannot also be a compared build: measure again`);
+    else if (![...named].some((n) => n.endsWith(` ${version}`))) problems.push(`no file names the compared build Flutter ${version}`);
   }
   return problems;
 }
@@ -104,7 +129,7 @@ const workflows = Object.fromEntries(
     .filter((f) => /\.ya?ml$/.test(f))
     .map((f) => [`${WORKFLOW_DIR}/${f}`, loadWorkflow(`${WORKFLOW_DIR}/${f}`)]),
 );
-const claims = Object.fromEntries(CLAIM_FILES.map((rel) => [rel, read(rel)]));
+const claims = Object.fromEntries([...new Set([...shippingDocs(), ...repoFiles(HARNESS), KNOWN_FAILURES])].map((rel) => [rel, read(rel)]));
 const knownFailures = JSON.parse(read(KNOWN_FAILURES));
 
 describe('the sample-app Flutter pin vs the iOS results that depend on it (#440)', () => {
@@ -112,7 +137,7 @@ describe('the sample-app Flutter pin vs the iOS results that depend on it (#440)
     expect(workflowProblems(workflows, pin)).toEqual([]);
   });
 
-  test('c. every file that states the iOS results names the pin', () => {
+  test('c. every Flutter version the docs and the harness name is the pin or a compared build', () => {
     expect(claimProblems(claims, pin)).toEqual([]);
   });
 
@@ -151,15 +176,48 @@ describe('the predicates bite', () => {
     ]);
   });
 
-  test('c. a file naming no pin, or another version as the pin, fails', () => {
-    expect(claimProblems({ 'a.md': 'the label is listed on iOS' }, pin)).toHaveLength(1);
-    expect(claimProblems({ 'a.md': `built with the pinned Flutter ${OTHER}` }, pin)).toHaveLength(1);
-    expect(claimProblems({ 'a.md': `| Flutter ${OTHER} (the CI pin) | 6 |` }, pin)).toHaveLength(1);
-    expect(claimProblems(claims, OTHER).length).toBeGreaterThanOrEqual(CLAIM_FILES.length);
+  const page = (text) => ({ [RESULTS_PAGE]: `built with Flutter ${pin}; on Flutter ${COMPARED[0]} it differs\n${text}` });
+
+  test('c. the real corpus holds the results page, the harness and the known-failures file', () => {
+    expect(Object.keys(claims)).toEqual(expect.arrayContaining([RESULTS_PAGE, KNOWN_FAILURES, `${HARNESS}/lib/known-failures.js`, 'TROUBLESHOOTING.md']));
+    expect(claimProblems(page(''), pin)).toEqual([]);
   });
 
-  test('c. another version that is not called the pin is fine', () => {
-    expect(claimProblems({ 'a.md': `the pinned Flutter ${pin}; on Flutter ${OTHER} it differs` }, pin)).toEqual([]);
+  test.each([
+    `built on Flutter ${OTHER}`,
+    `the pinned Flutter (${OTHER})`,
+    `depends on the Flutter version (listed on ${OTHER})`,
+    `| flutter-version | ${OTHER} |`,
+  ])('c. another version on a line that names Flutter fails: %s', (line) => {
+    expect(claimProblems(page(line), pin)).toHaveLength(1);
+  });
+
+  test.each([`For the ${pin} build`, `missing on ${COMPARED[0]}`, `the pinned Flutter (${pin})`])(
+    'c. the pin or a compared build without "Flutter " in front fails: %s',
+    (line) => {
+      expect(claimProblems(page(line), pin)).toEqual([`${RESULTS_PAGE}:2 writes ${line.match(SEMVER)[0]} without "Flutter " in front of it`]);
+    },
+  );
+
+  test('c. after a bump, every line still naming the old pin fails', () => {
+    const stale = claimProblems(claims, OTHER).filter((p) => p.includes(`names Flutter with ${pin}`));
+    const mentions = Object.values(claims).join('\n').split(`Flutter ${pin}`).length - 1;
+    expect(mentions).toBeGreaterThan(3);
+    expect(stale.length).toBeGreaterThan(3);
+  });
+
+  test('c. a results page that does not name the pin, and a compared build that is the pin or unnamed, fail', () => {
+    expect(claimProblems({ [RESULTS_PAGE]: `on Flutter ${COMPARED[0]} it differs` }, pin)).toHaveLength(1);
+    expect(claimProblems(page(''), pin, [pin])).toContain(`Flutter ${pin} is the pin, so it cannot also be a compared build: measure again`);
+    expect(claimProblems(page(''), pin, [...COMPARED, OTHER])).toEqual([`no file names the compared build Flutter ${OTHER}`]);
+  });
+
+  test('c. a version on a line that does not name Flutter is not a claim', () => {
+    expect(claimProblems(page('mauto 0.44.1 on Xcode 27.2.0'), pin)).toEqual([]);
+  });
+
+  test('c. another product\'s version on a line that names Flutter is not a claim', () => {
+    expect(claimProblems(page(`a Flutter app on mobilecli ${OTHER}, mobile-mcp@${OTHER}`), pin)).toEqual([]);
   });
 
   test('d. an iOS entry that does not name the pin fails; an Android one is not asked to', () => {
