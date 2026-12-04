@@ -152,7 +152,7 @@ class CrashListUnavailableError extends Error {
     this.cause = cause;
     this.hint =
       'On the legacy engine an Android emulator is named by its adb serial, which the crash-report tool does not recognise, so the crash status is unknown. ' +
-      'To read crash reports, switch engines with `mauto config set engine mobilecli`.';
+      'To read crash reports, switch engines with `mauto config set engine mobilecli` (and unset `MOBILEMCP_LEGACY_ROBOT` if exported: it overrides the config).';
   }
 }
 

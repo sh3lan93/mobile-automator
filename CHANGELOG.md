@@ -21,9 +21,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   buried the real failure. That answer now means "crash reports unavailable":
   the failure probe records it at info as `crash.probe_unavailable` and leaves
   `crashes` absent ("could not check"), and `mauto crash list` / `crash get`
-  fail `device` with a hint to switch to `engine: mobilecli` for crash reports.
-  Other crash-probe failures still warn, and the iOS-simulator empty-list guard
-  is unchanged.
+  fail `device` with a hint to switch to `engine: mobilecli` (and unset
+  `MOBILEMCP_LEGACY_ROBOT`) for crash reports. Only a bridge known to run the
+  legacy engine reads it that way: on mobilecli the same answer means the
+  device went away, and it still warns like every other crash-probe failure.
+  The iOS-simulator empty-list guard is unchanged.
 
 ## [0.43.7]
 

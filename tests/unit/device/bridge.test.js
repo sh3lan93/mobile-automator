@@ -740,8 +740,8 @@ describe('crash tools on an engine that cannot find the device (#423)', () => {
   const engineThrows = (text) => () =>
     parseToolResult({ content: [{ type: 'text', text }], isError: true });
 
-  const failingBridge = (text) =>
-    new DeviceBridge({ device: 'emulator-5554', call: async () => engineThrows(text)() });
+  const failingBridge = (text, engine = 'legacy') =>
+    new DeviceBridge({ device: 'emulator-5554', engine, call: async () => engineThrows(text)() });
 
   const caught = (p) => p.then(() => null, (e) => e);
 
@@ -756,6 +756,7 @@ describe('crash tools on an engine that cannot find the device (#423)', () => {
     expect(err.hint).toContain('mauto config set engine mobilecli');
     expect(err.hint).toMatch(/legacy engine/);
     expect(err.hint).toMatch(/unknown/);
+    expect(err.hint).toContain('MOBILEMCP_LEGACY_ROBOT');
     expect(err.hint).not.toMatch(/mobile_/);
   });
 
@@ -764,6 +765,26 @@ describe('crash tools on an engine that cannot find the device (#423)', () => {
     const err = await caught(failingBridge(text).getCrash('r1'));
     expect(err).toBeInstanceOf(CrashListUnavailableError);
     expect(err.kind).toBe('device');
+  });
+
+  // On the default engine (or one not known) the same text means the device
+  // really went away (an emulator killed mid-run): a real failure, never the
+  // legacy limitation, so it is rethrown untouched and still warns.
+  for (const engine of ['mobilecli', null]) {
+    it(`rethrows \`device not found\` unchanged when the engine is ${engine}`, async () => {
+      for (const op of [(b) => b.listCrashes(), (b) => b.getCrash('r1')]) {
+        const original = new Error(LEGACY_CRASH_ERROR);
+        const bridge = new DeviceBridge({ device: 'emulator-5554', engine, call: async () => { throw original; } });
+        await expect(op(bridge)).rejects.toBe(original);
+      }
+    });
+  }
+
+  it('defaults to an unknown engine, which never maps', async () => {
+    const original = new Error(LEGACY_CRASH_ERROR);
+    const bridge = new DeviceBridge({ device: 'emulator-5554', call: async () => { throw original; } });
+    expect(bridge.engine).toBeNull();
+    await expect(bridge.listCrashes()).rejects.toBe(original);
   });
 
   it('rethrows mobile-mcp\'s own `Device "X" not found` unchanged', async () => {

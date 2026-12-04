@@ -229,6 +229,47 @@ describe('resolve-connection', () => {
       expect(seen).toEqual({ device: 'A', engine: 'legacy', stderr: expect.any(Number) });
     });
 
+    // #423: the bridge needs the engine actually serving it, so a crash tool's
+    // `device not found` is read as the legacy limitation only under legacy.
+    test('a one-shot bridge carries the resolved engine', async () => {
+      const root = tmpRoot();
+      const createCall = async () => ({ call: async () => {}, close: async () => {} });
+      const client = fakeClient({ alive: false });
+      const r = await resolveDeviceConnection({ device: 'A', projectRoot: root, autostart: false, client, createCall, resolveEngine: legacy });
+      expect(r.source).toBe('oneshot');
+      expect(r.bridge.engine).toBe('legacy');
+    });
+
+    test('a daemon-backed bridge carries the engine the live daemon runs, from its handle', async () => {
+      const root = tmpRoot();
+      writeHandleObj(root, { device: 'A', engine: 'legacy' });
+      const client = fakeClient({ alive: true, conn: fakeDaemonConn() });
+      const end = async () => { throw new Error('must not end'); };
+      const r = await resolveDeviceConnection({ device: 'A', projectRoot: root, client, end, resolveEngine: legacy });
+      expect(r.source).toBe('daemon');
+      expect(r.bridge.engine).toBe('legacy');
+    });
+
+    test('a daemon-backed bridge reads the handle, not the requested engine', async () => {
+      const root = tmpRoot();
+      // No engine requested: the live daemon is reused whatever it runs.
+      writeHandleObj(root, { device: 'A', engine: 'legacy' });
+      const client = fakeClient({ alive: true, conn: fakeDaemonConn() });
+      const end = async () => { throw new Error('must not end'); };
+      const r = await resolveDeviceConnection({ device: 'A', projectRoot: root, client, end, resolveEngine: () => ({ engine: null, source: null }) });
+      expect(r.source).toBe('daemon');
+      expect(r.bridge.engine).toBe('legacy');
+    });
+
+    test('a daemon-backed bridge on a pre-#251 handle is the default engine', async () => {
+      const root = tmpRoot();
+      writeHandleObj(root, { device: 'A' });
+      const client = fakeClient({ alive: true, conn: fakeDaemonConn() });
+      const end = async () => { throw new Error('must not end'); };
+      const r = await resolveDeviceConnection({ device: 'A', projectRoot: root, client, end, resolveEngine: mobilecli });
+      expect(r.bridge.engine).toBe('mobilecli');
+    });
+
     test('device AND engine mismatch -> one-shot on the requested engine, the daemon is left alone', async () => {
       const root = tmpRoot();
       writeHandleObj(root, { device: 'A', engine: 'mobilecli' });

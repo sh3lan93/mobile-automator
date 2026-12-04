@@ -30,12 +30,20 @@ const DEFAULT_LONG_PRESS_MS = 1000;
 const CRASH_DEVICE_NOT_FOUND = /\bdevice not found\b(?::\s*([^\s"'}]+))?/i;
 
 class DeviceBridge {
-  constructor({ call, device = null }) {
+  // `engine` is the robot actually serving this bridge ('mobilecli' |
+  // 'legacy'), or null when the caller does not know it. Only _crashCall reads
+  // it (#423).
+  constructor({ call, device = null, engine = null }) {
     if (typeof call !== 'function') {
       throw new TypeError('DeviceBridge requires a `call` function (toolName, args) => Promise');
     }
     this._call = call;
     this._device = device;
+    this._engine = engine;
+  }
+
+  get engine() {
+    return this._engine;
   }
 
   // Enumerate connected devices/simulators via mobile-mcp and return the
@@ -357,16 +365,18 @@ class DeviceBridge {
   // Awaits a crash-tool call, turning mobilecli's `device not found: <id>` into
   // the typed CrashListUnavailableError (#423). Takes the pending `_call` rather
   // than the tool name so each call site stays a literal `_call('mobile_…')`,
-  // which tests/lint/mobile-mcp-tool-coverage.test.js reads. The match is
-  // deliberately narrow: mobile-mcp's own `Device "X" not found` (an unknown
-  // device, a real error) does not match, and every other error is rethrown
-  // unchanged.
+  // which tests/lint/mobile-mcp-tool-coverage.test.js reads. Only under the
+  // legacy engine: on mobilecli (or an engine not known) the same text means
+  // the device really went away, a real failure that must keep warning. The
+  // match is deliberately narrow: mobile-mcp's own `Device "X" not found` (an
+  // unknown device, a real error) does not match, and every other error is
+  // rethrown unchanged.
   async _crashCall(pending) {
     try {
       return await pending;
     } catch (err) {
       const message = (err && err.message) || '';
-      const m = CRASH_DEVICE_NOT_FOUND.exec(message);
+      const m = this._engine === 'legacy' && CRASH_DEVICE_NOT_FOUND.exec(message);
       if (m) {
         throw new CrashListUnavailableError(this._device || m[1] || null, message);
       }
