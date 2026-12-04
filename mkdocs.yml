@@ -98,6 +98,8 @@ nav:
       - Showcase App: examples/showcase.md
       - Android Examples: examples/android.md
       - iOS Examples: examples/ios.md
+  - Case Studies:
+      - Notesnook (React Native): case-studies/notesnook.md
   - FAQ & Troubleshooting: faq.md
   - Contributing: contributing.md
   - Changelog: changelog.md
