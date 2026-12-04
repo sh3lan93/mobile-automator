@@ -1160,6 +1160,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#results-depend-on-the-apps-flutter-version" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Results depend on the app's Flutter version
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#what-only-fixtures-cover" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1588,6 +1599,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#results-depend-on-the-apps-flutter-version" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Results depend on the app's Flutter version
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#what-only-fixtures-cover" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1644,7 +1666,7 @@
 <p>This page says what is checked on iOS, how, and what is not. iOS needs a macOS host with Xcode installed.</p>
 <h2 id="support-level">Support level<a class="headerlink" href="#support-level" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>iOS simulators</strong> are verified by CI every week, on an iPhone simulator with the newest iOS runtime the hosted macOS runner has. These runs are not a required check and do not gate a release: a red iOS run does not block a merge or a publish.</li>
+<li><strong>iOS simulators</strong> are verified by CI every week, on an iPhone simulator with the newest iOS runtime the hosted macOS runner has. These runs are not a required check and do not gate a release: a red iOS run does not block a merge or a publish. The E2E leg builds the Sample Shop app with the Flutter version pinned in <code>sample-app/.fvmrc</code>, Flutter 3.35.6, and its results hold for that build (see <a href="#results-depend-on-the-apps-flutter-version">Results depend on the app's Flutter version</a>).</li>
 <li><strong>Real iOS devices</strong> are not verified. No CI job and no recorded manual run drives one. They are expected to work through the same engine, but treat them as unverified.</li>
 <li><strong>Engine.</strong> iOS simulators always use the default <code>mobilecli</code> engine. The <code>legacy</code> engine covers Android and real iOS devices, not simulators, so the iOS legs run on <code>mobilecli</code> only.</li>
 </ul>
@@ -1677,8 +1699,37 @@
 </tbody>
 </table>
 <p>The E2E leg proves the code being merged. The showcase replay proves what users install from npm today.</p>
-<p>The E2E leg runs green with one known failure. On the iOS simulator every step of both scenarios passes, and <code>golden_search_empty</code> passes outright. In <code>smoke_nav</code> three assertions fail, and <code>sample-app/scenarios/golden/known-failures.json</code> excuses exactly those, for iOS only (<a href="https://github.com/sh3lan93/mobile-automator/issues/415">#415</a>): <code>home_tab_active</code>, <code>more_tab_active</code> and <code>categories_tab_active</code>. The Flutter app-bar title is missing from <code>mauto elements</code>, and each tab label is merged with its hint (<code>More\nTab 3 of 3</code>).</p>
-<p>If those assertions start passing, or anything else fails, the leg goes red. The hosted macOS runner's engine sometimes does not answer in time: the leg retries a scenario once after such an engine timeout, and a scenario that passes on the retry is reported as flaky (a warning, not a red run). The TextField-label drop of <a href="https://github.com/sh3lan93/mobile-automator/issues/251">#251</a>, which stops <code>golden_search_empty</code> at <code>tap_search</code>, happens on Android only; on iOS the search field's label is listed.</p>
+<p>The E2E leg runs green with one known failure. With the app built on Flutter 3.35.6, on the iOS simulator every step of both scenarios passes, and <code>golden_search_empty</code> passes outright. In <code>smoke_nav</code> three assertions fail, and <code>sample-app/scenarios/golden/known-failures.json</code> excuses exactly those, for iOS only (<a href="https://github.com/sh3lan93/mobile-automator/issues/415">#415</a>): <code>home_tab_active</code>, <code>more_tab_active</code> and <code>categories_tab_active</code>. The Flutter app-bar title is missing from <code>mauto elements</code>, and each tab label is merged with its hint (<code>More\nTab 3 of 3</code>).</p>
+<p>If those assertions start passing, or anything else fails, the leg goes red. The hosted macOS runner's engine sometimes does not answer in time: the leg retries a scenario once after such an engine timeout, and a scenario that passes on the retry is reported as flaky (a warning, not a red run). The TextField-label drop of <a href="https://github.com/sh3lan93/mobile-automator/issues/251">#251</a>, which stops <code>golden_search_empty</code> at <code>tap_search</code> on Android, does not happen on this build: the search field's label is listed.</p>
+<h2 id="results-depend-on-the-apps-flutter-version">Results depend on the app's Flutter version<a class="headerlink" href="#results-depend-on-the-apps-flutter-version" title="Permanent link">&para;</a></h2>
+<p>The iOS results above are not a property of the iOS runtime. They change with the Flutter version the app under test was built with (<a href="https://github.com/sh3lan93/mobile-automator/issues/440">#440</a>). Measured on 2026-12-04 on one iPhone 17 simulator (iOS 26.5, Xcode 27.2, mobilecli 1.0.25), with the same debug app built twice:</p>
+<table>
+<thead>
+<tr>
+<th>Sample Shop built with</th>
+<th><code>smoke_nav</code></th>
+<th><code>golden_search_empty</code></th>
+<th>Text-field labels in <code>mauto elements</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Flutter 3.35.6 (the CI pin)</td>
+<td>exit <code>6</code>: the three tab assertions fail</td>
+<td>exit <code>0</code></td>
+<td>listed</td>
+</tr>
+<tr>
+<td>Flutter 3.47.7</td>
+<td>exit <code>0</code></td>
+<td>exit <code>6</code> at <code>tap_search</code></td>
+<td>missing</td>
+</tr>
+</tbody>
+</table>
+<p>The engine reads a Flutter debug app in one of two ways. For the Flutter 3.35.6 build it lists the iOS accessibility tree: each text field has its label, the app-bar title is missing, and each tab label is merged with its hint. For the Flutter 3.47.7 build it lists Flutter's own render tree: the app-bar title is there as a <code>Header</code>, but an element that has a Flutter semantics identifier is listed with no label at all. That covers the three text fields and the switch on the More tab, the category rows and the product cards. The label is still in the engine's unfiltered tree, so the engine's own filtering drops it; <code>mauto</code> receives no field that carries it. This is the same label drop as #251 on Android.</p>
+<p>So on a Flutter app built with a recent Flutter, expect unlabelled text fields in <code>mauto elements</code> on an iOS simulator too. Target such a field by coordinates (<code>mauto tap --at &lt;x,y&gt;</code>). Release builds were not measured: Flutter does not build one for a simulator.</p>
+<p><code>tests/lint/sample-app-flutter-pin.test.js</code> keeps the version named here, the one in <code>sample-app/.fvmrc</code> and the one the sample-app workflows install equal, so a Flutter bump cannot leave these results standing unmeasured.</p>
 <h2 id="what-only-fixtures-cover">What only fixtures cover<a class="headerlink" href="#what-only-fixtures-cover" title="Permanent link">&para;</a></h2>
 <p>These iOS paths are covered only by recorded engine output and unit tests. No CI job reaches them on a device:</p>
 <ul>
@@ -1687,8 +1738,8 @@
 <li><strong>Real iOS devices</strong>, as above.</li>
 </ul>
 <h2 id="pre-10-manual-checklist">Pre-1.0 manual checklist<a class="headerlink" href="#pre-10-manual-checklist" title="Permanent link">&para;</a></h2>
-<p>Run this once against an iPhone simulator before 1.0, from a scratch directory on a macOS host with Xcode. Post the results as a comment on <a href="https://github.com/sh3lan93/mobile-automator/issues/267">#267</a> with the date, the <code>mauto --version</code> output, the Xcode version (<code>xcodebuild -version</code>) and the iOS runtime of the simulator.</p>
-<p>Setup: build the Sample Shop app for the simulator and install it (see the <a href="https://github.com/sh3lan93/mobile-automator/blob/main/sample-app/README.md#ios">sample app README</a>), then create a workspace and copy the two scenarios in:</p>
+<p>Run this once against an iPhone simulator before 1.0, from a scratch directory on a macOS host with Xcode. Post the results as a comment on <a href="https://github.com/sh3lan93/mobile-automator/issues/267">#267</a> with the date, the <code>mauto --version</code> output, the Xcode version (<code>xcodebuild -version</code>), the iOS runtime of the simulator and the Flutter version the app was built with (<code>flutter --version</code>).</p>
+<p>Setup: build the Sample Shop app for the simulator with the pinned Flutter 3.35.6 (<code>sample-app/.fvmrc</code>) and install it (see the <a href="https://github.com/sh3lan93/mobile-automator/blob/main/sample-app/README.md#ios">sample app README</a>). The expected results below are for that build; with a newer Flutter, checks 6, 11 and 12 come out as the table above says. Keep one simulator booted: with the app running on two booted simulators, the engine listed the other simulator's screen (<a href="https://github.com/sh3lan93/mobile-automator/issues/440">#440</a>). Then create a workspace and copy the two scenarios in:</p>
 <div class="highlight"><pre><span></span><code>mkdir<span class="w"> </span>/tmp/mauto-ios-check<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>/tmp/mauto-ios-check
 mauto<span class="w"> </span>setup<span class="w"> </span>--mode<span class="w"> </span>agnostic
 cp<span class="w"> </span>&lt;repo&gt;/sample-app/scenarios/smoke_nav.json<span class="w"> </span>&lt;repo&gt;/sample-app/scenarios/golden_search_empty.json<span class="w"> </span>.mobile-automator/scenarios/
@@ -1700,13 +1751,13 @@ cp<span class="w"> </span>&lt;repo&gt;/sample-app/scenarios/smoke_nav.json<span 
 <li>[ ] <code>mauto launch io.github.sh3lan93.mobileautomator.sampleShop</code> returns <code>{"launched": "io.github.sh3lan93.mobileautomator.sampleShop", "cold": true}</code> and the app is in front.</li>
 <li>[ ] <code>mauto elements</code> lists the Home screen, including the three bottom-nav tabs.</li>
 <li>[ ] <code>mauto tap --at &lt;x,y&gt;</code> on the More tab's centre (from <code>elements</code>) opens More.</li>
-<li>[ ] <code>mauto tap --at &lt;x,y&gt;</code> on the search field, then <code>mauto type "zzz"</code>, puts the text in the field. The field's label is listed in <code>elements</code> on iOS (the #251 label drop is Android-only).</li>
+<li>[ ] <code>mauto tap --at &lt;x,y&gt;</code> on the search field, then <code>mauto type "zzz"</code>, puts the text in the field. The field's label ("Search products") is listed in <code>elements</code>. On an app built with Flutter 3.47.7 it is missing (<a href="https://github.com/sh3lan93/mobile-automator/issues/440">#440</a>).</li>
 <li>[ ] <code>mauto press dismiss_keyboard</code> hides the keyboard and reports <code>resolved.platform</code> <code>ios</code> with <code>resolved.mechanism</code> <code>button:ENTER</code>. <code>resolved.verified</code> is <code>false</code> in the sample app (Flutter), whose keyboard is not in the element list, and <code>true</code> in a native app such as Settings, where the keyboard's keys are listed and were seen to leave.</li>
 <li>[ ] Open a category from the Categories tab (a pushed screen), then <code>mauto press press_back</code> returns to Categories and reports <code>resolved.mechanism</code> <code>edge_swipe</code>.</li>
 <li>[ ] <code>mauto screenshot /tmp/mauto-ios-check/shot.png</code> writes a PNG of the current screen.</li>
 <li>[ ] <code>mauto crash list</code> on a simulator with no crash reports fails with <code>error.kind</code> <code>device</code>, exit code <code>2</code>, and a <code>hint</code> citing mobilecli#539.</li>
-<li>[ ] <code>mauto run .mobile-automator/scenarios/smoke_nav.json</code> exits <code>6</code> with <code>failed_step</code> <code>null</code> and exactly the assertions <code>home_tab_active</code>, <code>more_tab_active</code> and <code>categories_tab_active</code> failed, the known iOS failure (<a href="https://github.com/sh3lan93/mobile-automator/issues/415">#415</a>). If it exits <code>0</code> instead, record that: the known-failure entry would then XPASS on the iOS leg.</li>
-<li>[ ] <code>mauto run .mobile-automator/scenarios/golden_search_empty.json</code> exits <code>0</code>: <code>tap_search</code> passes on iOS, and <code>wait_empty_state</code> waits for the "no results" text before the assertions read the screen.</li>
+<li>[ ] <code>mauto run .mobile-automator/scenarios/smoke_nav.json</code> exits <code>6</code> with <code>failed_step</code> <code>null</code> and exactly the assertions <code>home_tab_active</code>, <code>more_tab_active</code> and <code>categories_tab_active</code> failed, the known iOS failure (<a href="https://github.com/sh3lan93/mobile-automator/issues/415">#415</a>). If it exits <code>0</code> instead, record that with the app's Flutter version: it is the expected result on Flutter 3.47.7, and on the pinned Flutter the known-failure entry would XPASS on the iOS leg.</li>
+<li>[ ] <code>mauto run .mobile-automator/scenarios/golden_search_empty.json</code> exits <code>0</code>: <code>tap_search</code> passes on the pinned Flutter build, and <code>wait_empty_state</code> waits for the "no results" text before the assertions read the screen.</li>
 <li>[ ] <code>mauto session end</code> stops the session daemon and returns ok.</li>
 </ul>
 <p>A result that differs from the expected one is a finding: open an issue and link it from the #267 comment.</p>
