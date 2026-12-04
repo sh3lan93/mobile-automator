@@ -173,7 +173,7 @@ function decideForProject(projectRoot, env = process.env) {
 // `mauto config set telemetry.enabled` does not come through here, by
 // decision (#348): it changes the project's config, and consent is a separate,
 // per-user act that only `mauto telemetry enable` records. It goes through
-// setConfigOptIn below.
+// setConfigOptIn (and its `config unset` twin, unsetConfigOptIn) below.
 function setEnabled(projectRoot, value, env = process.env) {
   writeInvalidating(projectRoot, () => {
     configManager.set(projectRoot, 'telemetry.enabled', value);
@@ -186,6 +186,18 @@ function setEnabled(projectRoot, value, env = process.env) {
 // like setEnabled does.
 function setConfigOptIn(projectRoot, value) {
   writeInvalidating(projectRoot, () => configManager.set(projectRoot, 'telemetry.enabled', value));
+}
+
+// The write behind `mauto config unset telemetry.enabled` (#426): removes the
+// config key only, like setConfigOptIn never touching the consent record, and
+// invalidates the cached decision the same way. Returns whether a key was
+// removed.
+function unsetConfigOptIn(projectRoot) {
+  let removed = false;
+  writeInvalidating(projectRoot, () => {
+    removed = configManager.unset(projectRoot, 'telemetry.enabled');
+  });
+  return removed;
 }
 
 // Every write through this module drops that root's cached decision, in a
@@ -227,6 +239,7 @@ module.exports = {
   DECISION_MAX_AGE_MS,
   setEnabled,
   setConfigOptIn,
+  unsetConfigOptIn,
   _resetMemo,
   sentFields,
   neverSentFields,
