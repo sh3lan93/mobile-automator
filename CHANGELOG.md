@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.43.8]
+
+### 🐛 Fixed
+
+- **`elements` failing with "reading 'node'" now says how to release the
+  device** ([#422](https://github.com/sh3lan93/mobile-automator/issues/422)).
+  After a session on the default engine, switching an Android workspace to
+  the legacy engine made `mauto elements` fail with `Cannot read properties
+  of undefined (reading 'node')` and the generic "Ensure a device or simulator
+  is connected" hint. The cause is a leftover mobilecli DeviceServer holding
+  Android's UiAutomation (upstream
+  [mobilecli#470](https://github.com/mobile-next/mobilecli/issues/470)). The
+  error hint now names the release: stop the host daemon with
+  `pkill -f 'mobilecli.* daemon'`, or run
+  `adb shell pkill -f com.mobilenext.mobilecli.DeviceServer`, or wait 30
+  minutes. `mauto config set engine legacy` gives the same text, which now
+  also names the host-daemon release.
+
 ## [0.43.7]
 
 ### 🐛 Fixed
