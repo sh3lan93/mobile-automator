@@ -21,8 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `null`), which the hint names. `config unset engine` is a switch to the
   default engine and shares `config set engine`'s path: when the engine
   changes it clears the pinned device and gives the same hints.
-  `config unset telemetry.enabled` changes only the project config, like
-  `config set`, and records or withdraws no consent. The config schema now
+  `config unset telemetry.enabled` (or its parent, `telemetry`) changes only
+  the project config, like `config set`, and records or withdraws no consent;
+  `config set telemetry <json>` now goes through the same path as
+  `config set telemetry.enabled`. The config schema now
   declares `mode`'s default (`platform-aware`), the one source for what a
   workspace without a mode reads as.
 

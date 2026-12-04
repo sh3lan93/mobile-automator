@@ -1693,6 +1693,32 @@ describe('cli handlers', () => {
         }
       });
 
+      // `config set telemetry <json>` replaces the object holding the opt-in,
+      // so it goes through the same owner: invalidation, and the hint when the
+      // new object opts in.
+      test('the parent `telemetry` invalidates the cached decision and hints when it opts in', () => {
+        const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-cfg-tel-'));
+        fs.mkdirSync(path.join(projectRoot, '.mobile-automator'), { recursive: true });
+        fs.writeFileSync(
+          path.join(projectRoot, '.mobile-automator', 'config.json'),
+          JSON.stringify({ telemetry: { enabled: true } }, null, 2)
+        );
+        const env = userConfigEnv({ MAUTO_TELEMETRY_TOKEN: 'phc_real' });
+        grantLocalConsent(projectRoot, env);
+        jest.useFakeTimers();
+        try {
+          expect(telemetry.decideForProject(projectRoot, env)).toEqual({ enabled: true, reason: 'enabled' });
+          const off = handleConfigSet({ projectRoot, env }, 'telemetry', '{"enabled":false}');
+          expect(off.envelope.data).toEqual({ key: 'telemetry', value: { enabled: false } });
+          expect(off.envelope.hint).toBeUndefined();
+          expect(telemetry.decideForProject(projectRoot, env)).toEqual({ enabled: false, reason: 'not_configured' });
+        } finally {
+          jest.useRealTimers();
+        }
+        const on = handleConfigSet({ projectRoot, env }, 'telemetry', '{"enabled":true}');
+        expect(on.envelope.hint).toMatch(/mauto telemetry enable/);
+      });
+
       test('other keys carry no hint', () => {
         const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-cfg-tel-'));
         const r = handleConfigSet({ projectRoot, env: userConfigEnv() }, 'project_name', 'Demo');
@@ -2125,6 +2151,26 @@ describe('cli handlers', () => {
       } finally {
         jest.useRealTimers();
       }
+    });
+
+    // Removing the parent object removes the opt-in with it, so it must drop
+    // the cached decision exactly like unsetting telemetry.enabled does.
+    test('telemetry (the parent of the opt-in): the cached decision reflects the removal at once', () => {
+      const telemetry = require('../../src/observe/telemetry');
+      telemetry._resetMemo();
+      const projectRoot = seed({ telemetry: { enabled: true }, mode: 'platform-aware' });
+      const env = userConfigEnv({ MAUTO_TELEMETRY_TOKEN: 'phc_real' });
+      grantLocalConsent(projectRoot, env);
+      jest.useFakeTimers();
+      try {
+        expect(telemetry.decideForProject(projectRoot, env)).toEqual({ enabled: true, reason: 'enabled' });
+        const r = handleConfigUnset({ projectRoot, env }, 'telemetry');
+        expect(r.envelope.data).toEqual({ key: 'telemetry', removed: true, declared: true, default: null });
+        expect(telemetry.decideForProject(projectRoot, env)).toEqual({ enabled: false, reason: 'not_configured' });
+      } finally {
+        jest.useRealTimers();
+      }
+      expect(read(projectRoot)).toEqual({ mode: 'platform-aware' });
     });
 
     test.each(['__proto__', '__proto__.mode', 'constructor.prototype.x'])(

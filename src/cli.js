@@ -1125,6 +1125,24 @@ const handleConfigGet = refusingForbiddenKey(({ projectRoot }, key) => {
 // Coerce the raw CLI string into the type config_schema.json declares for this
 // key, then validate that one key before writing. Per-key (not whole-document)
 // so unrelated pre-existing drift never blocks an otherwise-valid write.
+// Keys whose writes have side effects beyond the config file, declared once:
+// `config set` and `config unset` both dispatch through this table and fall
+// back to a plain configManager write for every other key. Each owner takes
+// (ctx, key, value) to set and (ctx, key, declared) to unset, and returns the
+// verb's result.
+const CONFIG_KEY_OWNERS = {
+  engine: { set: setEngine, unset: unsetEngine },
+  'telemetry.enabled': { set: setTelemetryKey, unset: unsetTelemetryKey },
+};
+
+// The owner of a write to `key`: the key's own, or, for a parent object whose
+// write replaces or removes an owned key (`telemetry` holds
+// `telemetry.enabled`), that key's. Otherwise null.
+function configKeyOwner(key) {
+  const owned = Object.keys(CONFIG_KEY_OWNERS).find((k) => k === key || k.startsWith(`${key}.`));
+  return ownValue(CONFIG_KEY_OWNERS, owned, null);
+}
+
 const handleConfigSet = refusingForbiddenKey(({ projectRoot, env = process.env, store = selectionStore }, key, rawValue) => {
   const value = coerceValue(key, rawValue);
   const { valid, errors } = validateAt(key, value);
@@ -1138,8 +1156,8 @@ const handleConfigSet = refusingForbiddenKey(({ projectRoot, env = process.env, 
       exitKind: 'invalid_input',
     };
   }
-  if (key === 'engine') return setEngine({ projectRoot, env, store }, value);
-  if (key === 'telemetry.enabled') return setTelemetryKey({ projectRoot, env }, value);
+  const owner = configKeyOwner(key);
+  if (owner) return owner.set({ projectRoot, env, store }, key, value);
   configManager.set(projectRoot, key, value);
   return { envelope: ok({ key, value }, null), exitKind: 'ok' };
 });
@@ -1188,18 +1206,18 @@ function engineSwitchEffects({ projectRoot, env, store }, previous, next) {
   return { data: { previous, device_selection_cleared: cleared }, hint: hints.join(' ') };
 }
 
-function setEngine(ctx, value) {
+function setEngine(ctx, key, value) {
   const previous = effectiveEngine(ctx.projectRoot);
-  configManager.set(ctx.projectRoot, 'engine', value);
+  configManager.set(ctx.projectRoot, key, value);
   const effects = engineSwitchEffects(ctx, previous, value);
-  return { envelope: ok({ key: 'engine', value, ...effects?.data }, effects?.hint), exitKind: 'ok' };
+  return { envelope: ok({ key, value, ...effects?.data }, effects?.hint), exitKind: 'ok' };
 }
 
 // `mauto config unset <key>` (#426): remove a dotted-path key. An absent key
 // is a no-op (removed: false; the file is not rewritten). `declared` says
 // whether config_schema.json knows the key, `default` what it now reads as
-// (null when the schema names none). The engine and the telemetry opt-in go
-// through the same owners their `config set` does.
+// (null when the schema names none). Keys in CONFIG_KEY_OWNERS go through the
+// same owners their `config set` does.
 function unsetFallbackHint(key, removed, fallback) {
   if (!removed || fallback === null) return null;
   const shown = typeof fallback === 'string' ? fallback : JSON.stringify(fallback);
@@ -1208,29 +1226,31 @@ function unsetFallbackHint(key, removed, fallback) {
 
 const handleConfigUnset = refusingForbiddenKey(({ projectRoot, env = process.env, store = selectionStore }, key) => {
   const declared = subschemaAt(key) != null;
-  const fallback = defaultAt(key);
-  if (key === 'engine') return unsetEngine({ projectRoot, env, store }, declared);
-  const removed =
-    key === 'telemetry.enabled' ? observeTelemetry.unsetConfigOptIn(projectRoot) : configManager.unset(projectRoot, key);
-  return {
-    envelope: ok({ key, removed, declared, default: fallback }, unsetFallbackHint(key, removed, fallback)),
-    exitKind: 'ok',
-  };
+  const owner = configKeyOwner(key);
+  if (owner) return owner.unset({ projectRoot, env, store }, key, declared);
+  return unsetResult(key, configManager.unset(projectRoot, key), declared, defaultAt(key));
 });
+
+// The `config unset` envelope; `effects` is an owner's extra { data, hint }.
+function unsetResult(key, removed, declared, fallback, effects = null) {
+  const hint = [unsetFallbackHint(key, removed, fallback), effects?.hint].filter(Boolean).join(' ');
+  return { envelope: ok({ key, removed, declared, default: fallback, ...effects?.data }, hint), exitKind: 'ok' };
+}
 
 // Unsetting the engine is switching to the default one, so it has
 // setEngine's effects: the same clearing and hints when the effective engine
 // changes, none when it does not.
-function unsetEngine(ctx, declared) {
+function unsetEngine(ctx, key, declared) {
   const fallback = require('./device/engine').DEFAULT_ENGINE;
   const previous = effectiveEngine(ctx.projectRoot);
-  const removed = configManager.unset(ctx.projectRoot, 'engine');
-  const effects = engineSwitchEffects(ctx, previous, fallback);
-  const hint = [unsetFallbackHint('engine', removed, fallback), effects?.hint].filter(Boolean).join(' ');
-  return {
-    envelope: ok({ key: 'engine', removed, declared, default: fallback, ...effects?.data }, hint),
-    exitKind: 'ok',
-  };
+  const removed = configManager.unset(ctx.projectRoot, key);
+  return unsetResult(key, removed, declared, fallback, engineSwitchEffects(ctx, previous, fallback));
+}
+
+// `telemetry.enabled` or its parent `telemetry`: removed through the module
+// that owns the telemetry decision, so the cached decision is dropped with it.
+function unsetTelemetryKey({ projectRoot }, key, declared) {
+  return unsetResult(key, observeTelemetry.unsetConfigOptIn(projectRoot, key), declared, defaultAt(key));
 }
 
 // --- Slice 5: telemetry consent surface -----------------------------------
@@ -1307,10 +1327,13 @@ function handleTelemetryDisable({ projectRoot, env = process.env }) {
 const CONFIG_OPT_IN_HINT =
   'This changes only the project config; it records no consent. Telemetry stays off on this machine unless `mauto telemetry enable` has recorded your consent, outside the repository.';
 
-function setTelemetryKey({ projectRoot }, value) {
-  observeTelemetry.setConfigOptIn(projectRoot, value);
-  const hint = value === true ? CONFIG_OPT_IN_HINT : null;
-  return { envelope: ok({ key: 'telemetry.enabled', value }, hint), exitKind: 'ok' };
+// `key` is `telemetry.enabled`, or its parent `telemetry` with an object
+// value that may carry the opt-in.
+function setTelemetryKey({ projectRoot }, key, value) {
+  observeTelemetry.setConfigOptIn(projectRoot, value, key);
+  const optIn = key === 'telemetry.enabled' ? value : value?.enabled;
+  const hint = optIn === true ? CONFIG_OPT_IN_HINT : null;
+  return { envelope: ok({ key, value }, hint), exitKind: 'ok' };
 }
 
 // The explicit escape hatch. This is the ONE verb allowed a network round trip,

@@ -183,19 +183,21 @@ function setEnabled(projectRoot, value, env = process.env) {
 
 // The write behind `mauto config set telemetry.enabled`: the config key only,
 // never the consent record. Owned here so it invalidates the cached decision
-// like setEnabled does.
-function setConfigOptIn(projectRoot, value) {
-  writeInvalidating(projectRoot, () => configManager.set(projectRoot, 'telemetry.enabled', value));
+// like setEnabled does. `key` is the opt-in or a telemetry key holding it
+// (`config set telemetry <json>` replaces the whole object).
+function setConfigOptIn(projectRoot, value, key = 'telemetry.enabled') {
+  writeInvalidating(projectRoot, () => configManager.set(projectRoot, key, value));
 }
 
-// The write behind `mauto config unset telemetry.enabled` (#426): removes the
-// config key only, like setConfigOptIn never touching the consent record, and
-// invalidates the cached decision the same way. Returns whether a key was
+// The write behind `mauto config unset telemetry.enabled` (#426), and
+// `config unset telemetry`, which removes the opt-in with its parent: removes
+// the config key only, like setConfigOptIn never touching the consent record,
+// and invalidates the cached decision the same way. Returns whether a key was
 // removed.
-function unsetConfigOptIn(projectRoot) {
+function unsetConfigOptIn(projectRoot, key = 'telemetry.enabled') {
   let removed = false;
   writeInvalidating(projectRoot, () => {
-    removed = configManager.unset(projectRoot, 'telemetry.enabled');
+    removed = configManager.unset(projectRoot, key);
   });
   return removed;
 }
