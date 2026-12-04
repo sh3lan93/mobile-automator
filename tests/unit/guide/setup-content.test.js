@@ -1,6 +1,7 @@
 'use strict';
 
 const { emitGuide } = require('../../../src/guide/emitter');
+const { requireSection } = require('../../lint/markdown');
 
 const MCP_TOOL = /\bmobile_[a-z_]+/;
 
@@ -101,4 +102,18 @@ describe('guide emitter — real setup content', () => {
       expect(out).not.toMatch(/\.gemini\//);
     });
   });
+});
+
+describe('setup guide — prebuilt app only (#424)', () => {
+  for (const mode of ['platform-aware', 'platform-agnostic']) {
+    it(`${mode} covers a project with only a built app`, () => {
+      const out = emitGuide('setup', { mode });
+      const body = requireSection(out, '## Prebuilt app only (no source)', `setup (${mode})`);
+      expect(body).toContain('mauto install <path>');
+      expect(body).toContain('mauto launch <appId>');
+      expect(body).toContain('mauto elements');
+      expect(body).toContain('mauto config set protected_directories "[]"');
+      expect(body).not.toMatch(/config unset/);
+    });
+  }
 });

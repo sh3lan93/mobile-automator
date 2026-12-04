@@ -14,6 +14,17 @@ mauto config set <key> <value>
 
 For list-valued keys (e.g. `protected_directories`), pass a comma-separated value. Run `mauto schema config` to see the declared type of any key. When a value is uncertain, confirm it with the user before persisting. When you truly cannot infer a value, ask the user directly and persist their answer.
 
+## Prebuilt app only (no source)
+
+If the project has only a built app artifact (an `.apk`, `.app` or `.ipa`) and no source, the file-reading steps below have nothing to read. Learn the app from the device instead:
+
+1. Ask the user for the app identifier and persist it as section 3 describes: `android_package` for an Android build, `ios_bundle_id` for an iOS one.
+2. Install and launch the app: `mauto install <path>`, then `mauto launch <appId>`.
+3. Move through its main screens and read each with `mauto elements` to infer the business domain, the business-critical paths and the loading indicators. Confirm each with the user before persisting it.
+4. There is no source to protect, so persist an empty list: `mauto config set protected_directories "[]"`.
+
+Ask the user for anything nothing on the device proves (the platform, build system, build command, architecture), and leave a value unset when neither the app nor the user can supply it.
+
 ## 1. Detect the platform
 
 Inspect the project files to determine the mobile platform. First honor any `.gitignore` patterns, then run these checks in order and stop at the first match:
