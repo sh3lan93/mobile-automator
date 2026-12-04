@@ -50,7 +50,7 @@
 // system-out. A value that is not a string, number or boolean is left out
 // rather than stringified.
 //
-// tests/lint/junit-coverage.test.js fails when the result schema gains a field
+// tests/lint/report-coverage.test.js fails when the result schema gains a field
 // that is neither rendered here nor listed there as deliberately left out.
 
 const {
