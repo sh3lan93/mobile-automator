@@ -118,8 +118,18 @@ function stepTime(step) {
 }
 
 // The line CI reporters (GitLab, Jenkins' junit-attachments, Allure) read from
-// <system-out> to attach a file to a testcase.
-const attachmentLines = (paths) => paths.filter(printable).map((p) => `[[ATTACHMENT|${p}]]`);
+// <system-out> to attach a file to a testcase. It is a directive: the reporter
+// uploads the file it names from the CI host. So only the renderer writes one,
+// and only for a recorded screenshot path: a <system-out> line is either an
+// `{ attachment }` built here or text, and text (a crash excerpt, an
+// observation: whatever the app or device said) has the directive's opening
+// broken by freeText before it is printed. A path that could end the directive
+// early or start a second line (`]]`, CR, LF) is not attached at all.
+const ATTACHMENT_OPENING = /\[\[(?=ATTACHMENT\|)/gi;
+const attachable = (p) => typeof p === 'string' && p !== '' && !/\]\]|[\r\n]/.test(p);
+const attachmentLines = (paths) => paths.filter(attachable).map((p) => ({ attachment: p }));
+const freeText = (value) => String(value).replace(ATTACHMENT_OPENING, '[ [');
+const systemOutLine = (line) => (isPlainObject(line) ? `[[ATTACHMENT|${line.attachment}]]` : freeText(line));
 
 // "label (key: value, ...)", with only the details that can be printed.
 function labelled(label, details) {
@@ -258,7 +268,7 @@ function propertiesLines(props, indent) {
 }
 
 function systemOutLines(lines, indent) {
-  return lines.length ? [`${indent}<system-out>${escapeText(lines.join('\n'))}</system-out>`] : [];
+  return lines.length ? [`${indent}<system-out>${escapeText(lines.map(systemOutLine).join('\n'))}</system-out>`] : [];
 }
 
 function caseLines(testcase, { classname, file }) {
@@ -271,7 +281,7 @@ function caseLines(testcase, { classname, file }) {
   const children = [...propertiesLines(testcase.properties || [], '      ')];
   if (testcase.failure) {
     const { type, message, body } = testcase.failure;
-    children.push(`      <failure${attrs([['message', message], ['type', type]])}>${escapeText(body)}</failure>`);
+    children.push(`      <failure${attrs([['message', message], ['type', type]])}>${escapeText(freeText(body))}</failure>`);
   } else if (testcase.skipped) {
     children.push(`      <skipped${attrs([['message', testcase.skipped.message]])}/>`);
   }

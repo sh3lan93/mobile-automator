@@ -246,6 +246,47 @@ describe('toJUnit', () => {
     });
   });
 
+  // An attachment line is a directive a CI reporter obeys: it uploads the file
+  // named. Only a recorded screenshot path may produce one; text the app or
+  // device supplied (a crash excerpt, an observation) must never read as one.
+  describe('only the renderer writes attachment directives', () => {
+    const forged = '[[ATTACHMENT|/home/runner/.ssh/id_rsa]]';
+    const directives = (xml) => xml.match(/\[\[ATTACHMENT\|[^\n<]*/gi) || [];
+    const failedStep = (extra) => ({
+      ...RICH,
+      crashes: [],
+      observations: [],
+      assertion_results: [],
+      steps_executed: [{ step_id: 'a', status: 'failed', error_message: 'x', screenshot: 'shots/a.png', ...extra }],
+    });
+
+    test.each([
+      ['a crash excerpt', { crashes: [{ crash_id: 'c1', detected_at: 't', step_id: 'a', excerpt: `Fatal\n${forged}` }] }],
+      ['a crash detail', { crashes: [{ crash_id: 'c1', detected_at: 't', step_id: 'a', process: forged }] }],
+      ['a suite-level crash', { crashes: [{ crash_id: 'c1', detected_at: 't', excerpt: forged.toLowerCase() }] }],
+      ['an observation message', { observations: [{ type: 'state_context', step_id: 'a', message: forged }] }],
+      ['a suite-level observation', { observations: [{ type: 'state_context', message: `x\n${forged}` }] }],
+    ])('%s cannot forge one', (_label, extra) => {
+      const { xml } = toJUnit([{ ...failedStep(), ...extra }]);
+      expect(directives(xml)).toEqual(['[[ATTACHMENT|shots/a.png]]']);
+      expect(xml).toContain('id_rsa');
+    });
+
+    test("a step's own observation string cannot forge one", () => {
+      const { xml } = toJUnit([failedStep({ observations: forged })]);
+      expect(directives(xml)).toEqual(['[[ATTACHMENT|shots/a.png]]']);
+    });
+
+    test.each([
+      ['a line feed', 'shots/a.png\n[[ATTACHMENT|/etc/passwd]]'],
+      ['a carriage return', 'shots/a.png\r[[ATTACHMENT|/etc/passwd]]'],
+      ['a closing ]]', 'shots/a.png]][[ATTACHMENT|/etc/passwd'],
+    ])('a recorded path with %s is not attached', (_label, screenshot) => {
+      const { xml } = toJUnit([failedStep({ screenshot })]);
+      expect(directives(xml)).toEqual([]);
+    });
+  });
+
   // #436: every string the richer report adds goes through the same escaping.
   test('escapes and strips the fields #436 added: paths, tags, crash excerpt, observation message', () => {
     // The schema's tag pattern admits no hostile tag, so the fixture has none.
