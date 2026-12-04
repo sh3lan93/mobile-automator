@@ -11,7 +11,8 @@ const { neutraliseControls } = require('./neutralise');
 // Device strings are quoted with JSON.stringify so an embedded quote or newline
 // is escaped and every element stays on its own line.
 function elementLine(e, i) {
-  const parts = [`  ${i + 1}.`, e.type == null ? '-' : e.type];
+  // The type is printed bare but is device text too, so its newlines are escaped.
+  const parts = [`  ${i + 1}.`, e.type == null ? '-' : neutraliseControls(e.type, { escapeNewlines: true })];
   if (e.text != null) parts.push(JSON.stringify(e.text));
   if (e.accessibility_label != null) parts.push(`label=${JSON.stringify(e.accessibility_label)}`);
   parts.push(`bounds=[${e.bounds.join(',')}]`, `center=${e.center.join(',')}`);

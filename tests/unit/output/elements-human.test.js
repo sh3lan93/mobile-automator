@@ -68,6 +68,13 @@ test('a newline or quote inside text is escaped, so each element stays on one li
   );
 });
 
+test('a newline inside the type is escaped too, so the element stays on one line', () => {
+  const out = renderElementsHuman(ok([el({ type: 'Odd\nType' })]));
+  const lines = out.split('\n');
+  expect(lines).toHaveLength(2);
+  expect(lines[1]).toMatch(/^ {2}1\. Odd\\x0AType /);
+});
+
 test('a C1 control (U+009B CSI) in a label is neutralised (#349)', () => {
   const out = renderElementsHuman(ok([el({ accessibility_label: 'x\u009b2Jy' })]));
   expect(out).not.toContain('\u009b');
