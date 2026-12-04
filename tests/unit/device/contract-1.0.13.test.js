@@ -15,11 +15,6 @@
 //                      MOBILEMCP_LEGACY_ROBOT=1 (uiautomator). Device id
 //                      `emulator-5554`. No crashes capture: the crash tool
 //                      fails in legacy mode (known, documented).
-//                      ONE EXCEPTION to "real capture": crashes-error.txt
-//                      (#423) is hand-written — the `Command failed:` line
-//                      is execFileSync's shape, the JSON wrapper around
-//                      `device not found: emulator-5554` is an assumption
-//                      pending a real-device capture.
 //   ios-sim.*          iPhone 15 simulator (iOS 17.0), Settings root screen,
 //                      on a macOS 27 host. Its crash list is `[]` although
 //                      Settings had just been killed with SIGABRT and the

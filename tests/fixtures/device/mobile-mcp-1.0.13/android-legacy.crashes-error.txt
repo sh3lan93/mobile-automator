@@ -1,2 +1,0 @@
-Command failed: /x/node_modules/@mobilenext/mobilecli/bin/mobilecli device crashes list --device emulator-5554
-{"status":"error","error":"device not found: emulator-5554"}

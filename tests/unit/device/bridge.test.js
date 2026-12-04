@@ -725,13 +725,11 @@ describe('crash tools on an engine that cannot find the device (#423)', () => {
   const { parseToolResult } = require('../../../src/device/mobile-mcp-client');
   const { CrashListUnavailableError, CrashListUnverifiableError } = require('../../../src/device/crash-model');
 
-  // ASSUMPTION pending a real-device capture: the `Command failed:` line is
-  // execFileSync's real shape, but mobilecli's exact JSON wrapper around
-  // `device not found: emulator-5554` is hand-written. The orchestrator will
-  // replace the fixture with captured text; the narrow match on
-  // `device not found` must keep passing against it.
+  // Real capture: the pinned mobilecli's stderr for a device it cannot find
+  // (provenance in the fixture folder's README). err.message holds only
+  // stderr; mobilecli's JSON goes to stdout and never reaches us.
   const LEGACY_CRASH_ERROR = fs.readFileSync(
-    path.join(__dirname, '../../fixtures/device/mobile-mcp-1.0.13/android-legacy.crashes-error.txt'),
+    path.join(__dirname, '../../fixtures/device/mobile-mcp-1.0.21/crashes-device-not-found.txt'),
     'utf8'
   );
 
@@ -752,7 +750,7 @@ describe('crash tools on an engine that cannot find the device (#423)', () => {
     expect(err.code).toBe('crash_list_unavailable');
     expect(err.name).toBe('CrashListUnavailableError');
     expect(err.deviceId).toBe('emulator-5554');
-    expect(err.cause).toContain('device not found: emulator-5554');
+    expect(err.cause).toContain('error finding device: device not found: emulator-5554');
     expect(err.hint).toContain('mauto config set engine mobilecli');
     expect(err.hint).toMatch(/legacy engine/);
     expect(err.hint).toMatch(/unknown/);
