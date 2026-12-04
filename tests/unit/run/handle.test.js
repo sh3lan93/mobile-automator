@@ -63,6 +63,15 @@ test('a passing run is finalized once and reported ok', async () => {
   expect(resultFile().status).toBe('passed');
 });
 
+// #436: the scenario's tags reach the result file, for the JUnit report.
+test('the scenario\'s tags are written to the result file; a scenario without tags writes none', async () => {
+  await replay(deps((args) => new ResultStore(args)), prepared({ ...scenario, tags: ['smoke', 'p0'] }));
+  expect(resultFile().tags).toEqual(['smoke', 'p0']);
+  fs.rmSync(path.join(root, '.mobile-automator'), { recursive: true, force: true });
+  await replay(deps((args) => new ResultStore(args)), prepared(scenario));
+  expect(resultFile()).not.toHaveProperty('tags');
+});
+
 test.each([
   ['ok', scenario, {}],
   ['test_failed', { ...scenario, steps: [{ ...scenario.steps[0], target: 'Nope' }] }, {}],

@@ -300,6 +300,15 @@
         "mode": { "type": ["string", "null"], "description": "Workspace mode (platform-aware | platform-agnostic)" }
       }
     },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9-]*$",
+        "maxLength": 20
+      },
+      "description": "The scenario's `tags`, copied at finalize from the scenario the run was replayed (`mauto run`) or checked against (`mauto result finalize --scenario`). Absent when no scenario was named or it declares no tags."
+    },
     "summary": {
       "type": "string",
       "description": "Human-readable overall summary"

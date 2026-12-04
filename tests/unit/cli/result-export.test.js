@@ -34,7 +34,7 @@ describe('handleResultExport', () => {
     const r = exportWith(root, { runIds: [PASSED.run_id], format: 'junit' });
     expect(r.exitKind).toBe('ok');
     expect(r.envelope.ok).toBe(true);
-    expect(r.envelope.data).toMatchObject({ format: 'junit', path: null, suites: 1, tests: 2, failures: 0 });
+    expect(r.envelope.data).toMatchObject({ format: 'junit', path: null, suites: 1, tests: 4, failures: 0 });
     const [suite] = findAll(parseXml(r.envelope.data.xml), 'testsuite');
     expect(suite.attrs.name).toBe('login_flow');
   });
@@ -44,7 +44,7 @@ describe('handleResultExport', () => {
     writeResult(root, PASSED);
     const r = exportWith(root, { runIds: [PASSED.run_id], format: 'junit', out: 'reports/nested/junit.xml' });
     const expected = path.join(root, 'reports', 'nested', 'junit.xml');
-    expect(r.envelope.data).toEqual({ format: 'junit', path: expected, suites: 1, tests: 2, failures: 0, skipped: 0 });
+    expect(r.envelope.data).toEqual({ format: 'junit', path: expected, suites: 1, tests: 4, failures: 0, skipped: 0 });
     expect(parseXml(fs.readFileSync(expected, 'utf8')).name).toBe('testsuites');
   });
 
@@ -53,9 +53,44 @@ describe('handleResultExport', () => {
     writeResult(root, PASSED);
     writeResult(root, FAILED);
     const r = exportWith(root, { runIds: [FAILED.run_id, PASSED.run_id], format: 'junit' });
-    expect(r.envelope.data).toMatchObject({ suites: 2, tests: 6, failures: 3 });
+    expect(r.envelope.data).toMatchObject({ suites: 2, tests: 10, failures: 3, skipped: 1 });
     const names = findAll(parseXml(r.envelope.data.xml), 'testsuite').map((s) => s.attrs.name);
     expect(names).toEqual(['checkout_flow', 'login_flow']);
+  });
+
+  // #436: what a real finalize wrote reaches the report, through the reader.
+  test('a run recorded and finalized through the store exports its durations, evidence, file and tags', () => {
+    const { ResultStore } = require('../../../src/result/store');
+    const root = tmpRoot();
+    const runId = 'run_20261205_100000';
+    const store = new ResultStore({ runId, scenarioId: 'checkout', projectRoot: root });
+    store.addStep({ step_id: 'launch', status: 'pass', step_duration_ms: 1500 });
+    store.addStep({ step_id: 'tap_pay', status: 'fail', attempts: 3, screenshot: 'shots/tap_pay.png', error_message: 'not found', step_duration_ms: 250 });
+    store.addStep({ step_id: 'rate_app', status: 'skipped' });
+    store.addCrash({ crash_id: 'c1', process: 'com.example.app', step_id: 'tap_pay', excerpt: 'Fatal signal 11' });
+    store.addAssertion({
+      step_id: 'launch', assertion_id: 'looks', type: 'screenshot_match', pass: false, message: 'differs',
+      reference_screenshot: 'refs/looks.png', actual_screenshot: 'shots/looks.png', similarity_score: 0.5,
+    });
+    store.finalize({
+      tags: ['smoke', 'p0'],
+      executor: { kind: 'runner', mauto_version: '0.0.0', scenario_path: 'scenarios/checkout.json', scenario_sha256: null },
+    });
+
+    const r = exportWith(root, { runIds: [runId], format: 'junit' });
+    expect(r.envelope.data).toMatchObject({ suites: 1, tests: 4, failures: 2, skipped: 1 });
+    const [suite] = findAll(parseXml(r.envelope.data.xml), 'testsuite');
+    const byName = Object.fromEntries(suite.children.filter((c) => c.name === 'testcase').map((c) => [c.attrs.name, c]));
+    const text = (node, name) => node.children.find((c) => c.name === name).text;
+    expect(suite.attrs.file).toBe('scenarios/checkout.json');
+    expect(findAll(suite.children[0], 'property').find((p) => p.attrs.name === 'tags').attrs.value).toBe('smoke,p0');
+    expect(byName['step: launch'].attrs).toMatchObject({ time: '1.5', file: 'scenarios/checkout.json' });
+    expect(findAll(byName['step: tap_pay'], 'property').map((p) => [p.attrs.name, p.attrs.value])).toEqual([
+      ['retried', 'true'], ['retry_count', '2'],
+    ]);
+    expect(text(byName['step: tap_pay'], 'system-out')).toContain('[[ATTACHMENT|shots/tap_pay.png]]');
+    expect(text(byName['step: tap_pay'], 'system-out')).toContain('Fatal signal 11');
+    expect(text(byName.looks, 'system-out')).toBe('[[ATTACHMENT|shots/looks.png]]\n[[ATTACHMENT|refs/looks.png]]');
   });
 
   test('a run with failures still exports ok: export reports, it does not gate', () => {

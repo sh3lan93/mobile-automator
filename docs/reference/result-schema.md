@@ -37,6 +37,7 @@ Run Result
 ├─ Observations Array (regression/flakiness/state context insights)
 ├─ Captured Variables (values extracted via capture_value steps)
 ├─ Executor (who produced the result, from which scenario file)
+├─ Tags (the scenario's tags, when a scenario was named)
 └─ Summary (human-readable overall result)
 ```
 
@@ -60,6 +61,7 @@ Run Result
 | `assertion_results` | array | Yes | Array of assertion verdicts with expected vs. actual values |
 | `observations` | array | Yes | Array of intelligent observations (regression, flakiness, state context) |
 | `executor` | object | No | Who produced the result and from what scenario file (see [executor Object](#executor-object)) |
+| `tags` | array of strings | No | The scenario's [`tags`](schema.md), copied at finalize: `mauto run` takes them from the scenario it replays, `mauto result finalize --scenario <path>` from the scenario it checks the run against. Absent when no scenario was named or it declares no tags. The first tags recorded for a run are kept by a later finalize. The JUnit report renders them as the suite's `tags` property |
 | `summary` | string | Yes | Human-readable overall summary of the result |
 
 ### Run status

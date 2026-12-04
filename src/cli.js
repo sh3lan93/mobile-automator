@@ -854,7 +854,7 @@ function measureRun({ projectRoot, runId, reported }) {
 // with the callers.
 function finalizeRun(
   { resultStoreFactory, memoryStoreFactory, projectRoot },
-  { runId, scenarioId, status, duration, metadata, summary, executor, scenario }
+  { runId, scenarioId, status, duration, metadata, summary, executor, scenario, tags }
 ) {
   // Measure BEFORE constructing the store: the trace is read-only here, and
   // deriving first keeps the store's lock window as small as it already is.
@@ -880,6 +880,8 @@ function finalizeRun(
     // The loaded scenario, from `result finalize --scenario` only (#335): the
     // store reads the declared entries never recorded under its lock.
     scenario,
+    // The scenario's tags (#436); the store keeps the first ones it saw.
+    tags,
   });
 
   // Retention, at the only moment a run is known to be over and the only place
