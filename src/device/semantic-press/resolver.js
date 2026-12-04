@@ -1,8 +1,8 @@
 'use strict';
 
 const { ALLOW_LABELS, DENY_LABELS, findByLabels } = require('../../dialog/permission-labels');
-const { poll } = require('../../run/poll');
-const { realClock } = require('../../run/clock');
+const { poll } = require('../../util/poll');
+const { realClock } = require('../../util/clock');
 
 // Raised when a semantic action cannot be performed on the current screen/
 // platform. `.kind`/`.hint` let the CLI map it onto the `device` envelope.
