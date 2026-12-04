@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.43.10]
+
+### 🐛 Fixed
+
+- **`mauto elements --human` lists the elements instead of a count**
+  ([#425](https://github.com/sh3lan93/mobile-automator/issues/425);
+  refs [#374](https://github.com/sh3lan93/mobile-automator/issues/374)). The
+  generic `--human` render collapses any array to a count, so the verb whose
+  whole job is showing what is on screen printed only `ok: 31 item(s)`. It now
+  prints one line per element: index, type (`-` when unknown), quoted text,
+  `label="…"`, bounds and center, omitting text and label when the element has
+  none. Device strings are quoted with escapes, so a newline in a label cannot
+  split an element across lines, and control characters (C1 included) are
+  neutralised as in every other human-facing output
+  ([#349](https://github.com/sh3lan93/mobile-automator/issues/349)). The JSON
+  envelope is unchanged, and a failing `elements` keeps the generic render.
+
 ## [0.43.9]
 
 ### 🐛 Fixed
