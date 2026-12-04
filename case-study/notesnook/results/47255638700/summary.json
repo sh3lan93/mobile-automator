@@ -1,0 +1,343 @@
+{
+  "engines": [
+    {
+      "engine": "legacy",
+      "jobs": 5,
+      "suite_seconds": {
+        "median": 325,
+        "min": 317,
+        "max": 341
+      },
+      "scenario_count": 11,
+      "pass_rate": 0.36363636363636365,
+      "flaky_scenarios": 0,
+      "missing": 0,
+      "scenarios": [
+        {
+          "name": "create_note",
+          "runs": 5,
+          "passed": 0,
+          "pass_rate": 0,
+          "outcomes": {
+            "failed": 5
+          },
+          "flaky": false,
+          "missing": 0,
+          "timed_runs": 5,
+          "median_seconds": 35.717,
+          "p90_seconds": 39.958
+        },
+        {
+          "name": "edit_note_title",
+          "runs": 5,
+          "passed": 0,
+          "pass_rate": 0,
+          "outcomes": {
+            "failed": 5
+          },
+          "flaky": false,
+          "missing": 0,
+          "timed_runs": 5,
+          "median_seconds": 25.713,
+          "p90_seconds": 31.238
+        },
+        {
+          "name": "first_run_offline_home",
+          "runs": 5,
+          "passed": 5,
+          "pass_rate": 1,
+          "outcomes": {
+            "passed": 5
+          },
+          "flaky": false,
+          "missing": 0,
+          "timed_runs": 5,
+          "median_seconds": 12.65,
+          "p90_seconds": 13.461
+        },
+        {
+          "name": "notebook_create_delete",
+          "runs": 5,
+          "passed": 5,
+          "pass_rate": 1,
+          "outcomes": {
+            "passed": 5
+          },
+          "flaky": false,
+          "missing": 0,
+          "timed_runs": 5,
+          "median_seconds": 47.229,
+          "p90_seconds": 48.64
+        },
+        {
+          "name": "pin_note",
+          "runs": 5,
+          "passed": 0,
+          "pass_rate": 0,
+          "outcomes": {
+            "failed": 5
+          },
+          "flaky": false,
+          "missing": 0,
+          "timed_runs": 5,
+          "median_seconds": 25.029,
+          "p90_seconds": 25.831
+        },
+        {
+          "name": "search_finds_note",
+          "runs": 5,
+          "passed": 0,
+          "pass_rate": 0,
+          "outcomes": {
+            "failed": 5
+          },
+          "flaky": false,
+          "missing": 0,
+          "timed_runs": 5,
+          "median_seconds": 25.312,
+          "p90_seconds": 26.121
+        },
+        {
+          "name": "search_no_results",
+          "runs": 5,
+          "passed": 5,
+          "pass_rate": 1,
+          "outcomes": {
+            "passed": 5
+          },
+          "flaky": false,
+          "missing": 0,
+          "timed_runs": 5,
+          "median_seconds": 19.763,
+          "p90_seconds": 20.409
+        },
+        {
+          "name": "settings_font_size",
+          "runs": 5,
+          "passed": 5,
+          "pass_rate": 1,
+          "outcomes": {
+            "passed": 5
+          },
+          "flaky": false,
+          "missing": 0,
+          "timed_runs": 5,
+          "median_seconds": 41.426,
+          "p90_seconds": 44.444
+        },
+        {
+          "name": "sort_by_title",
+          "runs": 5,
+          "passed": 0,
+          "pass_rate": 0,
+          "outcomes": {
+            "failed": 5
+          },
+          "flaky": false,
+          "missing": 0,
+          "timed_runs": 5,
+          "median_seconds": 24.234,
+          "p90_seconds": 30.512
+        },
+        {
+          "name": "tag_note",
+          "runs": 5,
+          "passed": 0,
+          "pass_rate": 0,
+          "outcomes": {
+            "failed": 5
+          },
+          "flaky": false,
+          "missing": 0,
+          "timed_runs": 5,
+          "median_seconds": 25.078,
+          "p90_seconds": 26.092
+        },
+        {
+          "name": "trash_and_restore",
+          "runs": 5,
+          "passed": 0,
+          "pass_rate": 0,
+          "outcomes": {
+            "failed": 5
+          },
+          "flaky": false,
+          "missing": 0,
+          "timed_runs": 5,
+          "median_seconds": 25.015,
+          "p90_seconds": 26.419
+        }
+      ]
+    },
+    {
+      "engine": "mobilecli",
+      "jobs": 5,
+      "suite_seconds": {
+        "median": 203,
+        "min": 202,
+        "max": 243
+      },
+      "scenario_count": 11,
+      "pass_rate": 1,
+      "flaky_scenarios": 0,
+      "missing": 0,
+      "scenarios": [
+        {
+          "name": "create_note",
+          "runs": 5,
+          "passed": 5,
+          "pass_rate": 1,
+          "outcomes": {
+            "passed": 5
+          },
+          "flaky": false,
+          "missing": 0,
+          "timed_runs": 5,
+          "median_seconds": 20.693,
+          "p90_seconds": 23.482
+        },
+        {
+          "name": "edit_note_title",
+          "runs": 5,
+          "passed": 5,
+          "pass_rate": 1,
+          "outcomes": {
+            "passed": 5
+          },
+          "flaky": false,
+          "missing": 0,
+          "timed_runs": 5,
+          "median_seconds": 22.393,
+          "p90_seconds": 28.175
+        },
+        {
+          "name": "first_run_offline_home",
+          "runs": 5,
+          "passed": 5,
+          "pass_rate": 1,
+          "outcomes": {
+            "passed": 5
+          },
+          "flaky": false,
+          "missing": 0,
+          "timed_runs": 5,
+          "median_seconds": 4.697,
+          "p90_seconds": 5.293
+        },
+        {
+          "name": "notebook_create_delete",
+          "runs": 5,
+          "passed": 5,
+          "pass_rate": 1,
+          "outcomes": {
+            "passed": 5
+          },
+          "flaky": false,
+          "missing": 0,
+          "timed_runs": 5,
+          "median_seconds": 13.313,
+          "p90_seconds": 14.743
+        },
+        {
+          "name": "pin_note",
+          "runs": 5,
+          "passed": 5,
+          "pass_rate": 1,
+          "outcomes": {
+            "passed": 5
+          },
+          "flaky": false,
+          "missing": 0,
+          "timed_runs": 5,
+          "median_seconds": 20.348,
+          "p90_seconds": 23.26
+        },
+        {
+          "name": "search_finds_note",
+          "runs": 5,
+          "passed": 5,
+          "pass_rate": 1,
+          "outcomes": {
+            "passed": 5
+          },
+          "flaky": false,
+          "missing": 0,
+          "timed_runs": 5,
+          "median_seconds": 21.031,
+          "p90_seconds": 26.526
+        },
+        {
+          "name": "search_no_results",
+          "runs": 5,
+          "passed": 5,
+          "pass_rate": 1,
+          "outcomes": {
+            "passed": 5
+          },
+          "flaky": false,
+          "missing": 0,
+          "timed_runs": 5,
+          "median_seconds": 7.175,
+          "p90_seconds": 8.037
+        },
+        {
+          "name": "settings_font_size",
+          "runs": 5,
+          "passed": 5,
+          "pass_rate": 1,
+          "outcomes": {
+            "passed": 5
+          },
+          "flaky": false,
+          "missing": 0,
+          "timed_runs": 5,
+          "median_seconds": 9.704,
+          "p90_seconds": 12.027
+        },
+        {
+          "name": "sort_by_title",
+          "runs": 5,
+          "passed": 5,
+          "pass_rate": 1,
+          "outcomes": {
+            "passed": 5
+          },
+          "flaky": false,
+          "missing": 0,
+          "timed_runs": 5,
+          "median_seconds": 20.422,
+          "p90_seconds": 23.052
+        },
+        {
+          "name": "tag_note",
+          "runs": 5,
+          "passed": 5,
+          "pass_rate": 1,
+          "outcomes": {
+            "passed": 5
+          },
+          "flaky": false,
+          "missing": 0,
+          "timed_runs": 5,
+          "median_seconds": 36.261,
+          "p90_seconds": 41.118
+        },
+        {
+          "name": "trash_and_restore",
+          "runs": 5,
+          "passed": 5,
+          "pass_rate": 1,
+          "outcomes": {
+            "passed": 5
+          },
+          "flaky": false,
+          "missing": 0,
+          "timed_runs": 5,
+          "median_seconds": 29.229,
+          "p90_seconds": 33.429
+        }
+      ]
+    }
+  ],
+  "errors": []
+}
