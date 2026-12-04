@@ -15,14 +15,25 @@ const FAILED = fixture('failed');
 const HOSTILE = fixture('hostile-strings');
 const NOTHING_RECORDED = fixture('failed-nothing-recorded');
 const INCOMPLETE = fixture('incomplete');
-const FIXTURES = { PASSED, FAILED, HOSTILE, NOTHING_RECORDED, INCOMPLETE };
+const RICH = fixture('rich');
+const FIXTURES = { PASSED, FAILED, HOSTILE, NOTHING_RECORDED, INCOMPLETE, RICH };
 
 const suitesOf = (xml) => findAll(parseXml(xml), 'testsuite');
 const casesOf = (suite) => suite.children.filter((c) => c.name === 'testcase');
 const caseNamed = (suite, name) => casesOf(suite).find((c) => c.attrs.name === name);
 const child = (node, name) => node.children.find((c) => c.name === name);
-const propertiesOf = (suite) =>
-  Object.fromEntries(findAll(child(suite, 'properties'), 'property').map((p) => [p.attrs.name, p.attrs.value]));
+// The <properties> of a suite or of a testcase: its own child, never a
+// descendant's, since both levels carry one.
+const propertiesOf = (node) => {
+  const bag = child(node, 'properties');
+  return bag ? Object.fromEntries(bag.children.map((p) => [p.attrs.name, p.attrs.value])) : {};
+};
+const outcomeOf = (testcase) => testcase.children.filter((c) => c.name === 'failure' || c.name === 'skipped').map((c) => c.name);
+const systemOutLines = (node) => {
+  const out = child(node, 'system-out');
+  return out ? out.text.split('\n') : [];
+};
+const clone = (value) => JSON.parse(JSON.stringify(value));
 
 describe('parse-xml helper rejects what it should', () => {
   test.each([
@@ -44,7 +55,8 @@ describe('parse-xml helper rejects what it should', () => {
 });
 
 // Every fixture is something the reader actually hands a renderer: a result
-// valid against the shipped schema.
+// valid against the shipped schema (schema-provenance.test.js validates each
+// file in fixtures/ against it).
 test.each(Object.entries(FIXTURES))('fixture %s is a finalized result readFinalizedResult accepts', (_name, result) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-junit-fixture-'));
   fs.mkdirSync(path.join(workspaceDir(root), 'results'), { recursive: true });
@@ -67,14 +79,19 @@ describe('toJUnit', () => {
     expect(suites[1].attrs.time).toBe('12.5');
   });
 
-  test('a passed result: one empty testcase per assertion, no step cases', () => {
+  // #436, decision 1: every step is a test case, so a green run shows its
+  // steps as well as its assertions.
+  test('a passed result: a passing testcase per assertion, then one per step', () => {
     const [suite] = suitesOf(toJUnit([PASSED]).xml);
-    expect(casesOf(suite).map((c) => c.attrs.name)).toEqual(['assert_home_visible', 'assert_greeting']);
+    expect(casesOf(suite).map((c) => c.attrs.name)).toEqual([
+      'assert_home_visible', 'assert_greeting', 'step: launch', 'step: tap_login',
+    ]);
     for (const c of casesOf(suite)) {
       expect(c.attrs.classname).toBe('login_flow');
-      expect(c.children).toEqual([]);
+      expect(outcomeOf(c)).toEqual([]);
     }
-    expect(suite.attrs).toMatchObject({ tests: '2', failures: '0', errors: '0', skipped: '0' });
+    expect(caseNamed(suite, 'assert_home_visible').children).toEqual([]);
+    expect(suite.attrs).toMatchObject({ tests: '4', failures: '0', errors: '0', skipped: '0' });
   });
 
   test('a failed assertion carries a <failure> with message, expected and actual', () => {
@@ -87,15 +104,16 @@ describe('toJUnit', () => {
     expect(caseNamed(suite, 'assert_cart_count').children).toEqual([]);
   });
 
-  test('failed and errored steps become their own failing testcases; passed and skipped do not', () => {
+  test('failed and errored steps are failing testcases, a passed step passes, a skipped step is <skipped>', () => {
     const [suite] = suitesOf(toJUnit([FAILED]).xml);
     const failedStep = child(caseNamed(suite, 'step: tap_pay'), 'failure');
     expect(failedStep.attrs).toMatchObject({ type: 'step_failed', message: 'Pay button not found' });
     expect(failedStep.text).toContain('shots/tap_pay.png');
     expect(child(caseNamed(suite, 'step: read_receipt'), 'failure').attrs.type).toBe('step_error');
-    expect(caseNamed(suite, 'step: open_cart')).toBeUndefined();
-    expect(caseNamed(suite, 'step: rate_app')).toBeUndefined();
-    expect(suite.attrs).toMatchObject({ tests: '4', failures: '3', skipped: '0' });
+    expect(outcomeOf(caseNamed(suite, 'step: open_cart'))).toEqual([]);
+    expect(outcomeOf(caseNamed(suite, 'step: rate_app'))).toEqual(['skipped']);
+    expect(child(caseNamed(suite, 'step: rate_app'), 'skipped').attrs.message).toBe('step rate_app was skipped');
+    expect(suite.attrs).toMatchObject({ tests: '6', failures: '3', skipped: '1' });
   });
 
   test('properties carry run id, status and metadata', () => {
@@ -116,7 +134,8 @@ describe('toJUnit', () => {
     const failure = child(caseNamed(suite, 'run status'), 'failure');
     expect(failure.attrs.type).toBe('run_status');
     expect(failure.attrs.message).toMatch(/status is error/);
-    expect(suite.attrs).toMatchObject({ tests: '1', failures: '1' });
+    expect(outcomeOf(caseNamed(suite, 'step: launch'))).toEqual([]);
+    expect(suite.attrs).toMatchObject({ tests: '2', failures: '1' });
   });
 
   // #275, plan decision 6: pending is skipped, not failed. CI gates on the
@@ -128,16 +147,16 @@ describe('toJUnit', () => {
       expect(avatar.attrs.message).toBe('assert_avatar_looks_right needs agent judgment (visual_state)');
       expect(child(caseNamed(suite, 'assert_dark_mode'), 'skipped')).toBeDefined();
       expect(child(caseNamed(suite, 'step: toggle_theme'), 'skipped').attrs.message).toBe('step toggle_theme needs agent judgment');
-      expect(caseNamed(suite, 'assert_profile_visible').children).toEqual([]);
-      expect(caseNamed(suite, 'step: open_profile')).toBeUndefined();
-      expect(suite.attrs).toMatchObject({ tests: '4', failures: '0', skipped: '3' });
+      expect(outcomeOf(caseNamed(suite, 'assert_profile_visible'))).toEqual([]);
+      expect(outcomeOf(caseNamed(suite, 'step: open_profile'))).toEqual([]);
+      expect(suite.attrs).toMatchObject({ tests: '5', failures: '0', skipped: '3' });
     });
 
     test('an incomplete run gets no synthetic run-status failure', () => {
       const report = toJUnit([INCOMPLETE]);
       expect(caseNamed(suitesOf(report.xml)[0], 'run status')).toBeUndefined();
-      expect(report).toMatchObject({ tests: 4, failures: 0, skipped: 3 });
-      expect(parseXml(report.xml).attrs).toMatchObject({ tests: '4', failures: '0', skipped: '3' });
+      expect(report).toMatchObject({ tests: 5, failures: 0, skipped: 3 });
+      expect(parseXml(report.xml).attrs).toMatchObject({ tests: '5', failures: '0', skipped: '3' });
     });
 
     test('an incomplete run with nothing pending recorded gets a synthetic skipped run status, never a green report', () => {
@@ -146,6 +165,23 @@ describe('toJUnit', () => {
       const skipped = child(caseNamed(suite, 'run status'), 'skipped');
       expect(skipped.attrs.message).toMatch(/status is incomplete/);
       expect(suite.attrs).toMatchObject({ tests: '1', failures: '0', skipped: '1' });
+    });
+
+    // #436: a skipped step is a <skipped> case too, but it is not pending, so
+    // it must not stand in for the run status.
+    test('an incomplete run whose only skipped cases are skipped steps still gets the synthetic run status', () => {
+      const result = {
+        ...INCOMPLETE,
+        steps_executed: [
+          { step_id: 'open_profile', status: 'passed' },
+          { step_id: 'rate_app', status: 'skipped' },
+        ],
+        assertion_results: [],
+      };
+      const [suite] = suitesOf(toJUnit([result]).xml);
+      expect(outcomeOf(caseNamed(suite, 'step: rate_app'))).toEqual(['skipped']);
+      expect(child(caseNamed(suite, 'run status'), 'skipped').attrs.message).toMatch(/status is incomplete/);
+      expect(suite.attrs).toMatchObject({ tests: '3', failures: '0', skipped: '2' });
     });
 
     test('a pending step that also failed is a failure, not skipped', () => {
@@ -198,7 +234,7 @@ describe('toJUnit', () => {
         steps_executed: [null, [], ...FAILED.steps_executed],
       };
       const report = toJUnit([result]);
-      expect(report).toMatchObject({ tests: 4, failures: 3 });
+      expect(report).toMatchObject({ tests: 6, failures: 3, skipped: 1 });
       expect(Object.keys(propertiesOf(suitesOf(report.xml)[0])).some((k) => k.startsWith('metadata.'))).toBe(false);
     });
 
@@ -210,6 +246,89 @@ describe('toJUnit', () => {
     });
   });
 
+  // An attachment line is a directive a CI reporter obeys: it uploads the file
+  // named. Only a recorded screenshot path may produce one; text the app or
+  // device supplied (a crash excerpt, an observation) must never read as one.
+  describe('only the renderer writes attachment directives', () => {
+    const forged = '[[ATTACHMENT|/home/runner/.ssh/id_rsa]]';
+    const directives = (xml) => xml.match(/\[\[ATTACHMENT\|[^\n<]*/gi) || [];
+    const failedStep = (extra) => ({
+      ...RICH,
+      crashes: [],
+      observations: [],
+      assertion_results: [],
+      steps_executed: [{ step_id: 'a', status: 'failed', error_message: 'x', screenshot: 'shots/a.png', ...extra }],
+    });
+
+    test.each([
+      ['a crash excerpt', { crashes: [{ crash_id: 'c1', detected_at: 't', step_id: 'a', excerpt: `Fatal\n${forged}` }] }],
+      ['a crash detail', { crashes: [{ crash_id: 'c1', detected_at: 't', step_id: 'a', process: forged }] }],
+      ['a suite-level crash', { crashes: [{ crash_id: 'c1', detected_at: 't', excerpt: forged.toLowerCase() }] }],
+      ['an observation message', { observations: [{ type: 'state_context', step_id: 'a', message: forged }] }],
+      ['a suite-level observation', { observations: [{ type: 'state_context', message: `x\n${forged}` }] }],
+    ])('%s cannot forge one', (_label, extra) => {
+      const { xml } = toJUnit([{ ...failedStep(), ...extra }]);
+      expect(directives(xml)).toEqual(['[[ATTACHMENT|shots/a.png]]']);
+      expect(xml).toContain('id_rsa');
+    });
+
+    // Characters XML forbids are stripped from the output. Stripping after the
+    // opening is broken would put a directive back together.
+    test.each([
+      ['a C0 control', '[\u0000[ATTACHMENT|/etc/passwd]]'],
+      ['a control inside the word', '[[ATT\u0001ACHMENT|/etc/passwd]]'],
+      ['a lone surrogate', '[\uD800[attachment|/etc/passwd]]'],
+    ])('text hiding the opening behind %s cannot forge one', (_label, text) => {
+      const { xml } = toJUnit([{
+        ...failedStep({ error_message: text, observations: text }),
+        crashes: [{ crash_id: 'c1', detected_at: 't', step_id: 'a', excerpt: text }, { crash_id: 'c2', detected_at: 't', excerpt: text }],
+        observations: [{ type: 'state_context', message: text }],
+      }]);
+      expect(directives(xml)).toEqual(['[[ATTACHMENT|shots/a.png]]']);
+      expect(xml.match(/\/etc\/passwd/g).length).toBeGreaterThanOrEqual(5);
+    });
+
+    test("a step's own observation string cannot forge one", () => {
+      const { xml } = toJUnit([failedStep({ observations: forged })]);
+      expect(directives(xml)).toEqual(['[[ATTACHMENT|shots/a.png]]']);
+    });
+
+    test.each([
+      ['a line feed', 'shots/a.png\n[[ATTACHMENT|/etc/passwd]]'],
+      ['a carriage return', 'shots/a.png\r[[ATTACHMENT|/etc/passwd]]'],
+      ['a closing ]]', 'shots/a.png]][[ATTACHMENT|/etc/passwd'],
+      ['a closing ]] hidden behind a control', 'x]\u0000]tail'],
+      ['a closing ]] hidden behind a lone surrogate', 'x]\uD800] [\u0000[ATTACHMENT|/etc/passwd'],
+    ])('a recorded path with %s is not attached', (_label, screenshot) => {
+      const { xml } = toJUnit([failedStep({ screenshot })]);
+      expect(directives(xml)).toEqual([]);
+    });
+  });
+
+  // #436: every string the richer report adds goes through the same escaping.
+  test('escapes and strips the fields #436 added: paths, tags, crash excerpt, observation message', () => {
+    // Hostile tags, which a scenario could not declare, are added here.
+    const [suite] = suitesOf(toJUnit([{ ...HOSTILE, tags: ['<t&1>', 'two\u0005', '"q"'] }]).xml);
+    expect(suite.attrs.file).toBe('scenarios/a&b "<s>".json');
+    expect(propertiesOf(suite).tags).toBe('<t&1>,two,"q"');
+    const step = caseNamed(suite, 'step: tap_<x>');
+    expect(step.attrs.file).toBe('scenarios/a&b "<s>".json');
+    expect(systemOutLines(step)).toEqual([
+      '[[ATTACHMENT|shots/a&b <1>.png]]',
+      'observation: saw <b> & more',
+      'crash (id: c<1>, process: com.a&b, step: tap_<x>, detected_at: 2026-10-27T10:03:01.000Z, report: crashes/<c&1>.txt)',
+      'Fatal <signal> & null ]]>  lone',
+      'observation (type: state_context, step: tap_<x>): note <i>&</i> here ]]>',
+    ]);
+    const assertion = caseNamed(suite, 'assert_<b>');
+    expect(propertiesOf(assertion)).toEqual({ step_id: 'tap_<x>', type: 'screenshot_match', similarity_score: '0.5' });
+    expect(systemOutLines(assertion)).toEqual([
+      '[[ATTACHMENT|shots/actual<&>.png]]',
+      '[[ATTACHMENT|refs/"ref" & <r>.png]]',
+    ]);
+    expect(systemOutLines(suite)).toEqual(['observation (type: regression): suite <level> & note']);
+  });
+
   test('escapes markup characters and strips characters illegal in XML 1.0', () => {
     const { xml } = toJUnit([HOSTILE]);
     const [suite] = suitesOf(xml);
@@ -217,15 +336,254 @@ describe('toJUnit', () => {
     expect(propertiesOf(suite)['metadata.device_model']).toBe('iPhone "16"');
     const failure = child(caseNamed(suite, 'assert_<b>'), 'failure');
     expect(failure.attrs.message).toBe('Expected \'a\' < \'b\' && "c" > d');
+    expect(failure.attrs.type).toBe('screenshot_match_failed');
     expect(failure.text).toContain('expected: <x> & "y"');
     expect(failure.text).toContain('actual: bell and tab\there');
   });
 
+  // #436: what the result file already records and the report used to drop.
+  describe('richer report (#436)', () => {
+    const richSuite = (result = RICH) => suitesOf(toJUnit([result]).xml)[0];
+
+    describe('time', () => {
+      test('a step testcase carries its duration in seconds', () => {
+        const suite = richSuite();
+        expect(caseNamed(suite, 'step: launch').attrs.time).toBe('1.5');
+        expect(caseNamed(suite, 'step: open_cart').attrs.time).toBe('2.25');
+        expect(caseNamed(suite, 'step: apply_coupon').attrs.time).toBe('0');
+        expect(caseNamed(suite, 'step: read_receipt').attrs.time).toBe('0.012');
+      });
+
+      test('no time attribute on a step that records no duration, nor on any assertion', () => {
+        const [passed] = suitesOf(toJUnit([PASSED]).xml);
+        for (const c of casesOf(passed)) expect(c.attrs).not.toHaveProperty('time');
+        for (const a of RICH.assertion_results) expect(caseNamed(richSuite(), a.assertion_id).attrs).not.toHaveProperty('time');
+      });
+
+      test.each([['a string', '1500'], ['null', null], ['negative', -5], ['NaN', NaN], ['an object', {}]])(
+        'a duration that is %s is not a time',
+        (_label, value) => {
+          const result = clone(RICH);
+          result.steps_executed[0].step_duration_ms = value;
+          expect(caseNamed(richSuite(result), 'step: launch').attrs).not.toHaveProperty('time');
+        }
+      );
+    });
+
+    describe('file', () => {
+      test('the suite and every testcase name the scenario file the executor recorded', () => {
+        const suite = richSuite();
+        expect(suite.attrs.file).toBe('scenarios/checkout_rich.json');
+        expect(casesOf(suite).length).toBe(9);
+        for (const c of casesOf(suite)) expect(c.attrs.file).toBe('scenarios/checkout_rich.json');
+      });
+
+      test.each([
+        ['no executor', undefined],
+        ['a null executor', null],
+        ['an executor that is not an object', 'runner'],
+        ['a null scenario_path', { ...RICH.executor, scenario_path: null }],
+        ['an empty scenario_path', { ...RICH.executor, scenario_path: '' }],
+        ['a scenario_path that is not a string', { ...RICH.executor, scenario_path: { a: 1 } }],
+      ])('%s: no file attribute anywhere', (_label, executor) => {
+        const suite = richSuite({ ...RICH, executor });
+        expect(suite.attrs).not.toHaveProperty('file');
+        for (const c of casesOf(suite)) expect(c.attrs).not.toHaveProperty('file');
+      });
+    });
+
+    describe('testcase properties', () => {
+      test('a step carries retried and retry_count', () => {
+        const suite = richSuite();
+        expect(propertiesOf(caseNamed(suite, 'step: launch'))).toEqual({ retried: 'false', retry_count: '0' });
+        expect(propertiesOf(caseNamed(suite, 'step: open_cart'))).toEqual({ retried: 'true', retry_count: '2' });
+      });
+
+      test('a step that records neither has no <properties>', () => {
+        const [suite] = suitesOf(toJUnit([NOTHING_RECORDED]).xml);
+        expect(caseNamed(suite, 'step: launch').children).toEqual([]);
+      });
+
+      test('an assertion carries step_id, type and, when recorded, similarity_score', () => {
+        const suite = richSuite();
+        expect(propertiesOf(caseNamed(suite, 'assert_cart_count'))).toEqual({ step_id: 'open_cart', type: 'element_text' });
+        expect(propertiesOf(caseNamed(suite, 'assert_cart_looks'))).toEqual({
+          step_id: 'open_cart', type: 'screenshot_match', similarity_score: '0.91',
+        });
+      });
+
+      test('a similarity_score of 0 is recorded, a null one is not', () => {
+        const result = clone(RICH);
+        result.assertion_results[1].similarity_score = 0;
+        result.assertion_results[0].similarity_score = null;
+        const suite = richSuite(result);
+        expect(propertiesOf(caseNamed(suite, 'assert_cart_looks')).similarity_score).toBe('0');
+        expect(propertiesOf(caseNamed(suite, 'assert_cart_count'))).not.toHaveProperty('similarity_score');
+      });
+    });
+
+    describe('attachments', () => {
+      test('a failed and an errored step attach their screenshot, and keep it in the failure body', () => {
+        const suite = richSuite();
+        const failed = caseNamed(suite, 'step: tap_pay');
+        expect(systemOutLines(failed)[0]).toBe('[[ATTACHMENT|screenshots/run_20261205_090000/tap_pay.png]]');
+        expect(child(failed, 'failure').text).toContain('screenshot: screenshots/run_20261205_090000/tap_pay.png');
+        expect(systemOutLines(caseNamed(suite, 'step: read_receipt'))).toEqual([
+          '[[ATTACHMENT|screenshots/run_20261205_090000/read_receipt.png]]',
+        ]);
+      });
+
+      test('a failed assertion attaches the actual and the reference screenshot, paths as recorded', () => {
+        expect(systemOutLines(caseNamed(richSuite(), 'assert_cart_looks'))).toEqual([
+          '[[ATTACHMENT|screenshots/run_20261205_090000/assert_cart_looks.png]]',
+          '[[ATTACHMENT|references/checkout_rich/assert_cart_looks.android.png]]',
+        ]);
+      });
+
+      test('nothing is attached for a passed step or assertion, even one that records a screenshot', () => {
+        const result = clone(RICH);
+        result.steps_executed[0].screenshot = 'shots/launch.png';
+        Object.assign(result.assertion_results[0], { actual_screenshot: 'a.png', reference_screenshot: 'r.png' });
+        const { xml } = toJUnit([result]);
+        expect(xml).not.toContain('shots/launch.png');
+        expect(xml).not.toContain('a.png]]');
+        expect(xml).not.toContain('r.png]]');
+        expect(xml.match(/\[\[ATTACHMENT\|/g)).toHaveLength(4);
+      });
+    });
+
+    describe('crashes and observations', () => {
+      test('a crash is text in the system-out of the step it names, excerpt included', () => {
+        expect(systemOutLines(caseNamed(richSuite(), 'step: tap_pay'))).toEqual([
+          '[[ATTACHMENT|screenshots/run_20261205_090000/tap_pay.png]]',
+          'crash (id: crash-0001, process: com.example.shop, step: tap_pay, timestamp: 2026-12-05 09:00:31, ' +
+            'detected_at: 2026-12-05T09:00:32.000Z, report: crashes/crash-0001.txt)',
+          'Fatal Exception: java.lang.IllegalStateException',
+          '  at com.example.shop.Pay.onClick(Pay.kt:42)',
+        ]);
+      });
+
+      test('a step shows its own observation string, then the observations that name it', () => {
+        expect(systemOutLines(caseNamed(richSuite(), 'step: open_cart'))).toEqual([
+          'observation: Cart badge animated twice',
+          'observation (type: flakiness, step: open_cart): Step open_cart passed after 3 attempts',
+        ]);
+      });
+
+      test('crashes and observations that name no rendered step go in the suite system-out', () => {
+        expect(systemOutLines(richSuite())).toEqual([
+          'crash (id: crash-0002, process: com.example.helper, timestamp: 2026-12-05 09:00:40, ' +
+            'detected_at: 2026-12-05T09:00:41.000Z, report: crashes/crash-0002.txt)',
+          'ANR in com.example.helper',
+          'observation (type: state_context): Device was in dark mode',
+          'observation (type: regression, step: never_recorded): Receipt screen used to load in 2s',
+        ]);
+      });
+
+      test('a step recorded twice: the first testcase carries what names it, once', () => {
+        const result = {
+          ...PASSED,
+          steps_executed: [{ step_id: 'tap', status: 'passed' }, { step_id: 'tap', status: 'passed' }],
+          observations: [{ type: 'flakiness', step_id: 'tap', message: 'twice' }],
+        };
+        const suite = richSuite(result);
+        const [first, second] = casesOf(suite).filter((c) => c.attrs.name === 'step: tap');
+        expect(systemOutLines(first)).toEqual(['observation (type: flakiness, step: tap): twice']);
+        expect(second.children).toEqual([]);
+        expect(child(suite, 'system-out')).toBeUndefined();
+      });
+
+      test('a result with neither has no system-out at all', () => {
+        expect(toJUnit([PASSED]).xml).not.toContain('system-out');
+      });
+    });
+
+    describe('tags', () => {
+      test('a suite property joins them with commas', () => {
+        expect(propertiesOf(richSuite()).tags).toBe('smoke,checkout');
+      });
+
+      test.each([['absent', undefined], ['empty', []], ['not a list', 'smoke'], ['holding no string', [null, {}, 3]]])(
+        'tags %s: no property',
+        (_label, tags) => {
+          expect(propertiesOf(richSuite({ ...RICH, tags }))).not.toHaveProperty('tags');
+        }
+      );
+    });
+
+    describe('skipped and unrecognised steps', () => {
+      test('a skipped step is <skipped>, and a pending one still says it needs an agent', () => {
+        const suite = richSuite();
+        expect(child(caseNamed(suite, 'step: apply_coupon'), 'skipped').attrs.message).toBe('step apply_coupon was skipped');
+        expect(child(caseNamed(suite, 'step: confirm_look'), 'skipped').attrs.message).toBe('step confirm_look needs agent judgment');
+        expect(suite.attrs).toMatchObject({ tests: '9', failures: '3', skipped: '3', errors: '0' });
+      });
+
+      // Only `passed` reads green: a status the schema does not know (an older
+      // or hand-edited file) is reported, not assumed to have passed.
+      test.each(['PASSED', 'garbage', undefined, 7])('a step with status %s is <skipped> with a message naming it', (status) => {
+        const result = { ...PASSED, steps_executed: [{ step_id: 'x', status }], assertion_results: [] };
+        const skipped = child(caseNamed(richSuite(result), 'step: x'), 'skipped');
+        expect(skipped.attrs.message).toBe(`step x has an unrecognised status (${status})`);
+      });
+    });
+
+    // The JUnit XSD fixes the order of children; a strict reader rejects any other.
+    describe('element order', () => {
+      test('testcase: properties, then failure or skipped, then system-out', () => {
+        const suite = richSuite();
+        expect(caseNamed(suite, 'step: tap_pay').children.map((c) => c.name)).toEqual(['properties', 'failure', 'system-out']);
+        expect(caseNamed(suite, 'assert_cart_looks').children.map((c) => c.name)).toEqual(['properties', 'failure', 'system-out']);
+        expect(caseNamed(suite, 'step: confirm_look').children.map((c) => c.name)).toEqual(['properties', 'skipped']);
+        expect(caseNamed(suite, 'step: open_cart').children.map((c) => c.name)).toEqual(['properties', 'system-out']);
+      });
+
+      test('testsuite: properties, then every testcase, then system-out', () => {
+        const names = richSuite().children.map((c) => c.name);
+        expect(names).toEqual(['properties', ...Array(9).fill('testcase'), 'system-out']);
+      });
+    });
+
+    test('new fields of the wrong type, and non-object entries, render without throwing', () => {
+      const result = {
+        ...RICH,
+        tags: { a: 1 },
+        executor: [],
+        crashes: [null, 'x', { step_id: 'launch' }, { crash_id: {}, excerpt: ['a'], process: 5, step_id: {} }],
+        observations: { not: 'a list' },
+        steps_executed: [
+          { step_id: 'launch', status: 'failed', screenshot: { a: 1 }, retried: 'yes', retry_count: {}, observations: ['x'], step_duration_ms: 'soon' },
+        ],
+        assertion_results: [
+          { assertion_id: 'a', status: 'failed', message: 'm', step_id: {}, type: 5, similarity_score: 'high', actual_screenshot: 9, reference_screenshot: [] },
+        ],
+      };
+      const report = toJUnit([result]);
+      const [suite] = suitesOf(report.xml);
+      expect(report).toMatchObject({ tests: 2, failures: 2, skipped: 0 });
+      expect(report.xml).not.toContain('[object Object]');
+      expect(systemOutLines(caseNamed(suite, 'step: launch'))).toEqual(['crash (step: launch)']);
+      expect(propertiesOf(caseNamed(suite, 'step: launch'))).toEqual({ retried: 'yes' });
+      expect(systemOutLines(suite)).toEqual(['crash (process: 5)']);
+    });
+
+    test('toJUnit returns exactly xml, suites and the three counts', () => {
+      expect(Object.keys(toJUnit([RICH])).sort()).toEqual(['failures', 'skipped', 'suites', 'tests', 'xml']);
+      expect(toJUnit([RICH])).toMatchObject({ suites: 1, tests: 9, failures: 3, skipped: 3 });
+    });
+
+    test('is deterministic and does not mutate the rich result', () => {
+      const before = JSON.stringify(RICH);
+      expect(toJUnit([RICH]).xml).toBe(toJUnit([RICH]).xml);
+      expect(JSON.stringify(RICH)).toBe(before);
+    });
+  });
+
   test('root totals add up across suites', () => {
     const report = toJUnit([PASSED, FAILED, NOTHING_RECORDED]);
-    expect(report).toEqual({ xml: report.xml, suites: 3, tests: 7, failures: 4, skipped: 0 });
+    expect(report).toEqual({ xml: report.xml, suites: 3, tests: 12, failures: 4, skipped: 1 });
     const root = parseXml(report.xml);
-    expect(root.attrs).toMatchObject({ name: 'mauto', tests: '7', failures: '4', skipped: '0', errors: '0', time: '42.5' });
+    expect(root.attrs).toMatchObject({ name: 'mauto', tests: '12', failures: '4', skipped: '1', errors: '0', time: '42.5' });
   });
 
   test('an empty result list is still a valid, empty report', () => {

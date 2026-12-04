@@ -158,6 +158,27 @@ describe('result finalize --scenario and incomplete (#275)', () => {
   // --scenario resolves against the cwd the verb ran in, which is not the
   // project root when the user stands in a subdirectory (the workspace is
   // discovered by walking up). Recorded relative to the root regardless.
+  // #436: tags come from the scenario finalize already loads.
+  test('--scenario writes the scenario\'s tags; without --scenario, or without tags, none are written', () => {
+    const tagged = setup();
+    recordAll(tagged.deps, tagged.runId);
+    const scenario = writeScenario(tagged.projectRoot, { ...SCENARIO, tags: ['smoke', 'auth'] });
+    const r = invoke(() => handleResultFinalize(tagged.deps, { runId: tagged.runId, scenario }));
+    expect(r.exitKind).toBe('ok');
+    expect(r.envelope.data.tags).toEqual(['smoke', 'auth']);
+    expect(JSON.parse(fs.readFileSync(tagged.file, 'utf8')).tags).toEqual(['smoke', 'auth']);
+
+    const untagged = setup();
+    recordAll(untagged.deps, untagged.runId);
+    invoke(() => handleResultFinalize(untagged.deps, { runId: untagged.runId, scenario: writeScenario(untagged.projectRoot) }));
+    expect(JSON.parse(fs.readFileSync(untagged.file, 'utf8'))).not.toHaveProperty('tags');
+
+    const bare = setup();
+    recordAll(bare.deps, bare.runId);
+    invoke(() => handleResultFinalize(bare.deps, { runId: bare.runId }));
+    expect(JSON.parse(fs.readFileSync(bare.file, 'utf8'))).not.toHaveProperty('tags');
+  });
+
   test('a relative --scenario from a subdirectory resolves against the cwd, recorded relative to the root', () => {
     const { deps, runId, projectRoot } = setup();
     const scenarioPath = writeScenario(projectRoot);

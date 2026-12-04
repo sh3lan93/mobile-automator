@@ -540,7 +540,9 @@ No separate status parsing is needed: the result file and the JUnit report are w
 **CI/CD tips:**
 - Boot an emulator/simulator (or connect a device) and install your app before `mauto run`
 - Run one `mauto run` per scenario, each with its own `--junit` file
-- Point your CI's JUnit reporter at the report; an assertion left `needs_agent` appears there as a `<skipped>` test case
+- Point your CI's JUnit reporter at the report: every assertion and every step is a test case with its duration, and an assertion left `needs_agent` or a step that was skipped appears as a `<skipped>` test case
+- Failure screenshots are attached: a failed step's screenshot and a failed `screenshot_match`'s actual and reference images are `[[ATTACHMENT|<path>]]` lines in the test case's `<system-out>`, which GitLab, Jenkins (JUnit Attachments plugin) and Allure read. The paths are the ones in the result file, so archive `.mobile-automator/screenshots/` with the report
+- A scenario's [`tags`](reference/schema.md) are the suite's `tags` property (for example `smoke,p0`); use a tag to map a scenario to a case id in your test management tool
 - Archive `.mobile-automator/results/` and the reports as CI artifacts, also when the run fails
 - Leave `--human` off: the default JSON envelope is machine-readable
 - Pass `--app-version` and `--environment` to record them in the result and the JUnit report; the device model and OS level are recorded for you

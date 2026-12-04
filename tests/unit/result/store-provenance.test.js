@@ -268,6 +268,64 @@ describe('executor (#275)', () => {
   });
 });
 
+// Scenario tags (#436): written at finalize from the scenario the run was
+// replayed or checked against, so a report can map a run to an external case.
+describe('tags (#436)', () => {
+  test('finalize writes them; they survive add-assertion and a re-finalize that names none', () => {
+    const store = newStore();
+    store.addAssertion({ step_id: 's1', assertion_id: 'b', type: 'visual_state', status: 'needs_agent' });
+    expect(store.finalize({ executor: EXECUTOR, tags: ['smoke', 'p0'] }).tags).toEqual(['smoke', 'p0']);
+
+    const later = reopen(store);
+    later.addAssertion({ step_id: 's1', assertion_id: 'b', type: 'visual_state', pass: true, judge: { by: 'agent' } });
+    expect(readFile(store).tags).toEqual(['smoke', 'p0']);
+
+    const result = reopen(store).finalize({});
+    expect(result.tags).toEqual(['smoke', 'p0']);
+    expect(readFile(store).tags).toEqual(['smoke', 'p0']);
+    expect(validate(result)).toBe(true);
+  });
+
+  test('the first tags are kept, as the first executor is', () => {
+    const store = newStore();
+    store.finalize({ tags: ['smoke'] });
+    expect(reopen(store).finalize({ tags: ['other'] }).tags).toEqual(['smoke']);
+  });
+
+  test('a first finalize without tags gains them from a later one', () => {
+    const store = newStore();
+    expect(store.finalize({})).not.toHaveProperty('tags');
+    expect(reopen(store).finalize({ tags: ['smoke'] }).tags).toEqual(['smoke']);
+  });
+
+  test.each([
+    ['no tags', undefined],
+    ['an empty list', []],
+    ['not a list', 'smoke'],
+    ['no string in it', [1, null]],
+  ])('%s: the key is absent', (_label, tags) => {
+    const store = newStore();
+    expect(store.finalize({ tags })).not.toHaveProperty('tags');
+    expect(readFile(store)).not.toHaveProperty('tags');
+  });
+
+  test('the schema accepts a result without tags and one with them', () => {
+    expect(schema.required).not.toContain('tags');
+    const result = newStore().finalize({ tags: ['smoke'] });
+    expect(validate(result)).toBe(true);
+    expect(validate({ ...result, tags: [1] })).toBe(false);
+  });
+
+  // The scenario schema owns what a tag looks like. The result schema is
+  // frozen output: a copy of that shape here would reject the result of a
+  // scenario the scenario schema later learns to accept.
+  test('the result schema restates no tag shape: any string the store writes is valid', () => {
+    expect(schema.properties.tags.items).toEqual({ type: 'string' });
+    const result = newStore().finalize({ tags: ['A Tag The Scenario Schema May Accept One Day'] });
+    expect(validate(result)).toBe(true);
+  });
+});
+
 describe('recorded() (#275)', () => {
   test('is a snapshot of what the run recorded', () => {
     const store = newStore();
