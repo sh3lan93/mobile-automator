@@ -64,7 +64,8 @@ an agent.
   x86_64, API 36, `pixel_6` profile, animations off.
 - **Version:** the mauto release installed from npm is pinned in the
   workflow's `MAUTO_VERSION`; each scenario's result records it as
-  `executor.mauto_version`.
+  `executor.mauto_version`. The published numbers were measured with mauto
+  0.43.6.
 - **Workflow:**
   [`case-study-notesnook.yml`](https://github.com/sh3lan93/mobile-automator/blob/main/.github/workflows/case-study-notesnook.yml),
   dispatch only, never a required check. An `aggregate` job folds the 10 runs
@@ -176,7 +177,7 @@ Each was filed while authoring:
 
 | Issue | Defect |
 |---|---|
-| [#421](https://github.com/sh3lan93/mobile-automator/issues/421) | On mobilecli, off-screen elements (the closed note editor) count as visible and can be chosen as tap targets; the scenarios work around it by targeting a list row's full accessibility label |
+| [#421](https://github.com/sh3lan93/mobile-automator/issues/421) | On mobilecli, off-screen elements (the closed note editor) count as visible and can be chosen as tap targets; the scenarios work around it by targeting a list row's full accessibility label. Fixed since 0.43.7, after these measurements |
 | [#422](https://github.com/sh3lan93/mobile-automator/issues/422) | The `reading 'node'` error after switching to the legacy engine gets a generic hint instead of the known remedy |
 | [#423](https://github.com/sh3lan93/mobile-automator/issues/423) | On legacy, every failing step logs a crash-probe warning |
 | [#424](https://github.com/sh3lan93/mobile-automator/issues/424) | The generate guide renders some placeholders badly, and its auto-assertion rule produces scenarios `mauto run` cannot finish unattended |
