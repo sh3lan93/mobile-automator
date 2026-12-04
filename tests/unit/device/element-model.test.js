@@ -297,3 +297,35 @@ describe('normalize over the legacy-robot More screen (#251)', () => {
     expect(JSON.stringify(out)).not.toContain('&#10;');
   });
 });
+
+// #440: the same More screen of the Sample Shop app on one iPhone simulator
+// (iOS 26.5, mobilecli 1.0.25), built with two Flutter versions. On 3.35.6 the
+// engine lists the XCUITest tree, where each field has a labeled twin. On
+// 3.47.7 it lists the Flutter render tree, where a field carries its
+// identifier and nothing else: the label is in no field of the raw element,
+// so normalize has nothing to keep.
+describe('normalize over the iOS-simulator More screen, by Flutter version (#440)', () => {
+  const PROBE = path.join(__dirname, '..', '..', 'fixtures', 'device', 'sample-app-probe');
+  const rawOf = (flutter) => JSON.parse(fs.readFileSync(path.join(PROBE, `more.ios-sim.flutter-${flutter}.raw.json`), 'utf8'));
+  const FIELD_LABELS = ['Name', 'Email', 'Search products', 'Notifications'];
+
+  test.each(FIELD_LABELS)('Flutter 3.35.6: exactly one element labeled %s', (label) => {
+    expect(normalize(rawOf('3.35.6')).filter((e) => e.accessibility_label === label)).toHaveLength(1);
+  });
+
+  test('Flutter 3.47.7: the raw fields carry no label in any key, and normalize lists them bare', () => {
+    const raw = rawOf('3.47.7');
+    const fields = raw.filter((e) => e.type === 'TextField' || e.type === 'Switch');
+    expect(fields).toHaveLength(4);
+    for (const label of FIELD_LABELS) expect(JSON.stringify(raw)).not.toContain(label);
+    const listed = normalize(raw).filter((e) => e.type === 'TextField' || e.type === 'Switch');
+    expect(listed).toHaveLength(4);
+    expect(listed.every((e) => e.text === null && e.accessibility_label === null)).toBe(true);
+  });
+
+  test('Flutter 3.47.7 lists the app-bar title; 3.35.6 does not', () => {
+    const titles = (flutter) => normalize(rawOf(flutter)).filter((e) => e.text === 'More');
+    expect(titles('3.47.7')).toHaveLength(1);
+    expect(titles('3.35.6')).toHaveLength(0);
+  });
+});
