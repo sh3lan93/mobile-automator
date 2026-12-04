@@ -80,6 +80,7 @@ function conditionEnv(ctx) {
     platform: () => ctx.bridge.getPlatform(),
     orientation: () => ctx.bridge.getOrientation(),
     elements: () => ctx.bridge.listElements(),
+    screenSize: () => ctx.bridge.getScreenSize(),
     variables: ctx.variables,
     statusOf: ctx.state.statusOf,
     evaluator: ctx.evaluator,

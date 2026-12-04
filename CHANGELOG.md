@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.43.7]
+
+### 🐛 Fixed
+
+- **`element_visible` and `mauto run` targets now ignore elements listed
+  off-screen** ([#421](https://github.com/sh3lan93/mobile-automator/issues/421);
+  refs [#374](https://github.com/sh3lan93/mobile-automator/issues/374)). The
+  default engine keeps elements outside the screen in the element list: in
+  Notesnook the closed editor sits at `[1328,561,2513,621]` on a 1280x2856
+  screen. `element_visible --target "Start writing your note"` passed for it,
+  and on a search screen a run `tap` resolved to an off-screen copy listed
+  before the visible one and tapped at x≈1920. An element is now visible when
+  its bounds intersect the screen (a partly clipped element still counts; one
+  without usable bounds counts as visible). This rule applies to the
+  `element_visible` assertion, the `element_visible` step condition, and the
+  targets `mauto run` resolves for `tap`, `long_press`, `double_tap`,
+  `wait_for_element`, `wait_for_element_gone`, `scroll_to_element` and
+  `capture_value`. A target whose only matches are off-screen is not found,
+  and the message says how many off-screen matches were ignored.
+  `element_fully_visible` now checks the first on-screen match, so an
+  off-screen copy listed first no longer fails it; when every match is
+  off-screen it fails with `No element matching '…' on the WxH screen`,
+  saying how many off-screen matches it ignored. These checks
+  now read the screen size and fail, like `element_fully_visible`, when the
+  device cannot report it. `element_exists`, `element_not_exists`,
+  `element_count` and the text assertions are unchanged.
+
 ## [0.43.6]
 
 ### 🔧 Changed
