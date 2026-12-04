@@ -25,8 +25,10 @@
 //      this rule could not follow after a bump; or the page that holds the
 //      measurements stops naming the pin, or a COMPARED version is the pin or
 //      is named nowhere.
-//   d. a known-failure entry scoped to iOS does not name the pin in its
-//      `reason`: its result was measured on that build only.
+//   d. a known-failure entry the harness applies on iOS, on any engine, does
+//      not name the pin in its `reason`: its result was measured on that
+//      build only. The entries are picked by the harness's own `entryFor`, so
+//      an entry with no `platforms` scope counts.
 //
 // So a Flutter bump turns this guard red until the two scenarios are measured
 // again on a simulator and the entries and docs are rewritten.
@@ -36,6 +38,8 @@ const path = require('path');
 
 const { REPO_ROOT, repoFiles, shippingDocs } = require('./docs-corpus');
 const { loadWorkflow } = require('./workflow-guard');
+const configSchema = require('../../src/schemas/config_schema.json');
+const { entryFor } = require('../../sample-app/scripts/lib/known-failures');
 
 const PIN_FILE = 'sample-app/.fvmrc';
 const WORKFLOW_DIR = '.github/workflows';
@@ -46,6 +50,7 @@ const RESULTS_PAGE = 'docs/reference/ios-verification.md';
 const COMPARED = ['3.47.7'];
 const IOS_LEG = '.github/workflows/sample-app-e2e-ios.yml';
 const FLUTTER_ACTION = 'subosito/flutter-action';
+const ENGINES = configSchema.properties.engine.enum;
 
 const read = (rel) => fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8');
 
@@ -108,17 +113,22 @@ function claimProblems(files, pin, compared = COMPARED) {
   return problems;
 }
 
-function entryProblems(knownFailures, pin) {
-  const problems = [];
-  for (const [id, entries] of Object.entries(knownFailures)) {
-    entries.forEach((entry, i) => {
-      if (!Array.isArray(entry.platforms) || !entry.platforms.includes('ios')) return;
-      if (!String(entry.reason).includes(`Flutter ${pin}`)) {
-        problems.push(`${KNOWN_FAILURES}: ${id}[${i}] is scoped to iOS but its reason does not name Flutter ${pin}`);
-      }
-    });
+// The entries the harness applies on iOS, on any engine, each once.
+function iosEntries(knownFailures) {
+  const found = [];
+  for (const id of Object.keys(knownFailures)) {
+    for (const engine of ENGINES) {
+      const entry = entryFor(id, knownFailures, engine, 'ios');
+      if (entry && !found.some((f) => f.entry === entry)) found.push({ id, entry });
+    }
   }
-  return problems;
+  return found;
+}
+
+function entryProblems(knownFailures, pin) {
+  return iosEntries(knownFailures)
+    .filter(({ entry }) => !String(entry.reason).includes(`Flutter ${pin}`))
+    .map(({ id, entry }) => `${KNOWN_FAILURES}: ${id} (#${entry.issue}) applies on iOS but its reason does not name Flutter ${pin}`);
 }
 
 // --- the real data ----------------------------------------------------------
@@ -143,8 +153,7 @@ describe('the sample-app Flutter pin vs the iOS results that depend on it (#440)
 
   test('d. every iOS known-failure entry names the pin, and there is one', () => {
     expect(entryProblems(knownFailures, pin)).toEqual([]);
-    const ios = Object.values(knownFailures).flat().filter((e) => (e.platforms || []).includes('ios'));
-    expect(ios.length).toBeGreaterThan(0);
+    expect(iosEntries(knownFailures).length).toBeGreaterThan(0);
   });
 });
 
@@ -220,15 +229,14 @@ describe('the predicates bite', () => {
     expect(claimProblems(page(`a Flutter app on mobilecli ${OTHER}, mobile-mcp@${OTHER}`), pin)).toEqual([]);
   });
 
-  test('d. an iOS entry that does not name the pin fails; an Android one is not asked to', () => {
-    const entries = {
-      s: [
-        { reason: 'on iOS the title is missing', platforms: ['ios'] },
-        { reason: 'labels dropped', platforms: ['android'] },
-        { reason: 'everywhere' },
-      ],
-    };
-    expect(entryProblems(entries, pin)).toEqual([`${KNOWN_FAILURES}: s[0] is scoped to iOS but its reason does not name Flutter ${pin}`]);
+  test('d. an entry that applies on iOS and does not name the pin fails, scoped or not', () => {
+    const entry = (extra) => ({ issue: 1, reason: 'the title is missing', exit: 'x', failing_step: 's', ...extra });
+    const problem = (id) => `${KNOWN_FAILURES}: ${id} (#1) applies on iOS but its reason does not name Flutter ${pin}`;
+    expect(entryProblems({ scoped: [entry({ platforms: ['ios'] })] }, pin)).toEqual([problem('scoped')]);
+    expect(entryProblems({ everywhere: [entry({})] }, pin)).toEqual([problem('everywhere')]);
+    expect(entryProblems({ oneEngine: [entry({ engines: [ENGINES[0]] })] }, pin)).toEqual([problem('oneEngine')]);
+    expect(entryProblems({ android: [entry({ platforms: ['android'] })] }, pin)).toEqual([]);
+    expect(entryProblems({ named: [entry({ reason: `on Flutter ${pin} the title is missing` })] }, pin)).toEqual([]);
     expect(entryProblems(knownFailures, OTHER).length).toBeGreaterThan(0);
   });
 });
