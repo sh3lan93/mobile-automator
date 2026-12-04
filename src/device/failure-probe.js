@@ -59,7 +59,7 @@
 // the genuinely undetermined case (skipped, failed, timed out, unscoped)
 // leaves the envelope untouched.
 
-const { crashTimestampMs, CrashListUnverifiableError, CrashListUnavailableError } = require('./crash-model');
+const { crashTimestampMs, CrashStatusUnknownError } = require('./crash-model');
 const { record } = require('../observe/recorder');
 
 // The probe's own budget, deliberately far below the daemon's per-call timeout
@@ -192,17 +192,12 @@ async function probeCrashes({
         timeoutMs
       );
     } catch (err) {
-      // An iOS simulator's untrustworthy empty list (mobilecli#539) is an
-      // expected engine limitation, not a broken probe: info, not a warn on
-      // the user's stderr. Either way `crashes` stays absent ("unknown").
-      if (err instanceof CrashListUnverifiableError) {
-        record({ level: 'info', src: 'cli', event: 'crash.probe_unverifiable', verb }, recordOpts);
-        return;
-      }
-      // Likewise when the engine's crash tool cannot find the device at all
-      // (#423: the legacy engine names an Android emulator by its adb serial).
-      if (err instanceof CrashListUnavailableError) {
-        record({ level: 'info', src: 'cli', event: 'crash.probe_unavailable', verb }, recordOpts);
+      // An expected engine limitation is not a broken probe: info under the
+      // error's own event, not a warn on the user's stderr. Today that is an iOS
+      // simulator's untrustworthy empty list (mobilecli#539) and the legacy
+      // engine's unknown emulator id (#423). Either way `crashes` stays absent.
+      if (err instanceof CrashStatusUnknownError) {
+        record({ level: 'info', src: 'cli', event: err.probeEvent, verb }, recordOpts);
         return;
       }
       record(

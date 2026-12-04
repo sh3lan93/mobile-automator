@@ -179,6 +179,35 @@ describe('probeCrashes', () => {
       ]);
     });
 
+    it('records any CrashStatusUnknownError at info under its own probeEvent, through one branch', async () => {
+      const { CrashStatusUnknownError } = require('../../../src/device/crash-model');
+      const { events, sinks } = capture();
+      const envelope = failEnv();
+      await probeCrashes(
+        opts(
+          {
+            listCrashes: async () => {
+              throw new CrashStatusUnknownError('unknown', { name: 'X', code: 'x', event: 'crash.probe_x', hint: 'h' });
+            },
+          },
+          { envelope, sinks }
+        )
+      );
+      expect(envelope).not.toHaveProperty('data.crashes');
+      expect(events).toEqual([expect.objectContaining({ level: 'info', event: 'crash.probe_x', verb: 'tap' })]);
+    });
+
+    it('every crash-status-unknown error is the shared base, with a registered probe event', () => {
+      const model = require('../../../src/device/crash-model');
+      const { EVENT_NAMES } = require('../../../src/observe/vocab');
+      const errors = [new model.CrashListUnverifiableError(), new model.CrashListUnavailableError('emulator-5554', 'm')];
+      for (const err of errors) {
+        expect(err).toBeInstanceOf(model.CrashStatusUnknownError);
+        expect(err.kind).toBe('device');
+        expect([...EVENT_NAMES]).toContain(err.probeEvent);
+      }
+    });
+
     it('still records any other failure as warn `crash.probe_failed`', async () => {
       const { events, sinks } = capture();
       const envelope = failEnv();
