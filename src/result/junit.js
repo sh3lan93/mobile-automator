@@ -226,13 +226,13 @@ function suiteFor(result) {
     ...(run.fallback ? [fallbackCase(run.fallback)] : []),
   ];
 
-  const failures = cases.filter((c) => c.failure).length;
-  const skipped = cases.filter((c) => c.skipped).length;
+  // classifyRun counted the same outcomes these cases are built from.
+  const { tests, failures, skipped } = run.counts;
 
   const lines = [
     `  <testsuite${attrs([
       ['name', scenario],
-      ['tests', cases.length],
+      ['tests', tests],
       ['failures', failures],
       ['skipped', skipped],
       ['errors', 0],
@@ -246,7 +246,7 @@ function suiteFor(result) {
     '  </testsuite>',
   ];
 
-  return { lines, tests: cases.length, failures, skipped, time: Number(seconds(result.duration_seconds)) };
+  return { lines, tests, failures, skipped, time: Number(seconds(result.duration_seconds)) };
 }
 
 // toJUnit(results) -> { xml, suites, tests, failures, skipped }
