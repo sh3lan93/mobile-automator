@@ -90,8 +90,11 @@ const KINDS = {
 
 // Schema-validate a parsed document (`doc`, hashed as `sha256` by
 // readJsonFile, read from `file`) as the kind `spec` describes, run its extra
-// check, expand its subscenario calls (expand.js, #446; `read` reads one by
-// id), then its findings, over the expanded tree. Returns `{ kind, [kind],
+// check, expand its subscenario calls (expand.js, #446; `read(id, chain)`
+// reads one by id), then its findings, over the expanded tree. `opts.chain`
+// is the subscenario ids enclosing a called subscenario (#450); the chain
+// expandCalls checks adds the document's own id when it is a subscenario, so
+// one validated on its own starts a chain. Returns `{ kind, [kind],
 // sha256, warnings, hint }` or `{ failure }`: `[kind]` is the EXPANDED
 // document (the same object as `doc` when it has no call), the one every
 // finding's ids and paths refer to; `sha256` is still the authored file's
@@ -109,7 +112,8 @@ function checkDoc(spec, validator, doc, sha256, file, opts, read) {
   const refused = spec.extraCheck(doc, file);
   if (refused) return refused;
 
-  const expansion = expandCalls(doc, { kind: spec.kind, read });
+  const chain = spec.kind === 'subscenario' ? [...(opts.chain || []), doc.subscenario_id] : [];
+  const expansion = expandCalls(doc, { read, chain });
   if (expansion.failure) return { failure: expansion.failure };
   const { expanded } = expansion;
 
@@ -126,12 +130,13 @@ function checkDoc(spec, validator, doc, sha256, file, opts, read) {
 // The one load: read `file` (readJsonFile, with `opts.projectRoot` and
 // `opts.onAbsent`), let `pick(doc)` choose `{ spec, validator }`, then
 // checkDoc. A call's subscenario is read by readSubscenario with
-// `opts.validators.subscenario`, inside the same `projectRoot`.
+// `opts.validators.subscenario`, inside the same `projectRoot`, with the
+// chain of subscenarios enclosing it.
 function loadFile(file, opts, pick) {
   const read = readJsonFile(file, { projectRoot: opts.projectRoot, onAbsent: opts.onAbsent });
   if (read.failure) return read;
   const { spec, validator } = pick(read.doc);
-  const readById = (id) => readSubscenario(opts.validators.subscenario, opts.projectRoot, id);
+  const readById = (id, chain) => readSubscenario(opts.validators.subscenario, opts.projectRoot, id, chain);
   return checkDoc(spec, validator, read.doc, read.sha256, file, opts, readById);
 }
 
@@ -179,9 +184,10 @@ function isSubscenarioDoc(doc) {
 // same `projectRoot` rule), checked as KINDS.subscenario describes. Returns
 // `{ kind: 'subscenario', subscenario, sha256, warnings, hint }` or
 // `{ failure }`, `subscenario` the expanded document as for loadScenario.
-// `onAbsent` as for readJsonFile.
-function loadSubscenario(validator, file, { projectRoot, onAbsent } = {}) {
-  return loadFile(file, { projectRoot, onAbsent, validators: { subscenario: validator } }, () => ({
+// `onAbsent` as for readJsonFile. `chain` is the subscenario ids enclosing
+// this one when a call reads it (#450); left out, it starts a chain.
+function loadSubscenario(validator, file, { projectRoot, onAbsent, chain } = {}) {
+  return loadFile(file, { projectRoot, onAbsent, chain, validators: { subscenario: validator } }, () => ({
     spec: KINDS.subscenario, validator,
   }));
 }
@@ -194,10 +200,13 @@ function loadSubscenario(validator, file, { projectRoot, onAbsent } = {}) {
 // environment). A null `projectRoot` (validate with no workspace) has no
 // `subscenarios/` to read from, so it is refused too.
 //
+// `chain` is the subscenario ids enclosing the call (expand.js), passed on to
+// loadSubscenario so the subscenario's own calls are checked against it.
+//
 // Returns loadSubscenario's result plus `file`, the path read (null when the
 // id or the missing workspace was refused first), on success and failure
 // alike, so a caller can name the file.
-function readSubscenario(validator, projectRoot, id) {
+function readSubscenario(validator, projectRoot, id, chain) {
   const refusal = idRefusal(id);
   if (refusal) {
     return {
@@ -220,6 +229,7 @@ function readSubscenario(validator, projectRoot, id) {
   const file = subscenarioPath(projectRoot, id);
   const loaded = loadSubscenario(validator, file, {
     projectRoot,
+    chain,
     onAbsent: () => invalidInput(
       `no subscenario "${id}": ${file} does not exist`,
       `Create ${SUBSCENARIOS_DIRNAME}/${id}.json in the workspace, or check the id.`
