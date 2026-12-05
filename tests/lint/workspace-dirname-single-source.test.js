@@ -23,6 +23,7 @@ const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 
+const { stripComments } = require('./js-source');
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
 const OWNER_DIR = 'src/workspace/';
 const BRAND_FILE = 'src/brand.js';
@@ -32,16 +33,6 @@ const BRAND_FILE = 'src/brand.js';
 // (the name is not at the start of the literal) do not match.
 const LITERAL = /['"`]\.?mobile-automator(?:['"`]|\/)/;
 const CONSTANT = /\b(?:LEGACY_)?WORKSPACE_DIRNAME\b/;
-
-// Blank out comments but keep newlines so reported line numbers stay true.
-// A `//` inside a string (https://...) must not start a comment, so strings
-// are consumed first.
-function stripComments(source) {
-  return source.replace(
-    /('(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`)|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g,
-    (match, str) => (str !== undefined ? str : match.replace(/[^\n]/g, ' ')),
-  );
-}
 
 function offendingLines(source, pattern) {
   return stripComments(source)
