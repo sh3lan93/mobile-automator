@@ -153,6 +153,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   base path left paths without a leading slash, so `SKIP_SUFFIXES` and
   `PRIORITY` never matched and the index silently fell back to alphabetical
   with navigation chrome still in it. No CLI, schema or runtime change.
+- **Google Search Console ownership is verified by file.** A github.io project
+  page cannot use DNS verification, so `docs/google2ed9cdb33900f756.html` is
+  published verbatim at the property root. Google matches the file's name and
+  bytes, so it must not be renamed, reformatted or given a trailing newline.
+  No CLI, schema or runtime change.
 
 ## [1.1.0]
 
