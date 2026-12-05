@@ -50,9 +50,32 @@
         "--app-version": "<value>",
         "--device": "<value>",
         "--environment": "<value>",
+        "--html": "<value>",
         "--judge": "<value>",
         "--junit": "<value>",
         "--run-id": "<value>",
+        "--timeout-ms": "<value>",
+        "--update-references": "none"
+      }
+    },
+    "mauto suite": {
+      "arguments": [
+        {
+          "name": "paths",
+          "required": true,
+          "variadic": true
+        }
+      ],
+      "options": {
+        "--app-version": "<value>",
+        "--device": "<value>",
+        "--environment": "<value>",
+        "--exclude-tags": "<value>",
+        "--fail-fast": "none",
+        "--html": "<value>",
+        "--include-tags": "<value>",
+        "--judge": "<value>",
+        "--junit": "<value>",
         "--timeout-ms": "<value>",
         "--update-references": "none"
       }

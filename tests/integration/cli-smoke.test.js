@@ -470,4 +470,30 @@ describe('cli smoke (integration)', () => {
       expect(r.stdout).toMatch(/^\s+validate\b/m);
     });
   });
+  // `mauto suite` (#438): its refusals happen before anything connects too.
+  // A whole suite on a fake bridge is tests/unit/cli/suite-verb.test.js.
+  describe('suite', () => {
+    test('refuses a directory holding a schema-invalid scenario with invalid_input (exit 3), running nothing', () => {
+      const configDir = path.join(workspace, '.mobile-automator');
+      fs.mkdirSync(configDir, { recursive: true });
+      fs.copyFileSync(CONFIG_FIXTURE, path.join(configDir, 'config.json'));
+      const flows = path.join(workspace, 'flows');
+      fs.mkdirSync(flows);
+      fs.copyFileSync(VALID_SCENARIO, path.join(flows, 'a.json'));
+      fs.writeFileSync(path.join(flows, 'b.json'), JSON.stringify({ $schema_version: '2.1', scenario_id: 'smoke_invalid' }));
+
+      const r = runCli(['suite', flows], { cwd: workspace });
+      expect(r.status).toBe(3);
+      const env = JSON.parse(r.stdout);
+      expect(env.error.kind).toBe('invalid_input');
+      expect(env.error.message).toBe('scenario failed schema validation');
+      expect(fs.existsSync(path.join(configDir, 'results'))).toBe(false);
+    });
+
+    test('is listed in --help', () => {
+      const r = runCli(['--help']);
+      expect(r.status).toBe(0);
+      expect(r.stdout).toMatch(/^\s+suite\b/m);
+    });
+  });
 });

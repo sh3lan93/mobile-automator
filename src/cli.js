@@ -53,11 +53,14 @@ const observeTelemetry = require('./observe/telemetry');
 const observeSpool = require('./observe/spool');
 const observeTransport = require('./observe/transport');
 const { makeFlusher } = require('./observe/flush');
-const { prepareRun } = require('./run/prepare');
+const { prepareRun, prepareRunOptions } = require('./run/prepare');
 const { addReportOptions, reportValues } = require('./run/report-options');
 const { handleRun } = require('./run/handle');
 const { lookUpDevice } = require('./run/device');
 const { renderRunHuman } = require('./output/run-human');
+const { renderSuiteHuman } = require('./output/suite-human');
+const { selectScenarios } = require('./run/suite/select');
+const { handleSuite } = require('./run/suite/handle');
 const { renderElementsHuman } = require('./output/elements-human');
 const { neutraliseControls } = require('./output/neutralise');
 const { realClock } = require('./util/clock');
@@ -2088,6 +2091,10 @@ function realDeviceBridge(args) {
 // The metadata flags `mauto run` and `mauto result finalize` share.
 const APP_VERSION_OPTION = ['--app-version <v>', 'app version under test'];
 const ENVIRONMENT_OPTION = ['--environment <v>', "target environment (e.g. 'staging')"];
+// The replay options `mauto run` and `mauto suite` (#438) share.
+const TIMEOUT_MS_OPTION = ['--timeout-ms <ms>', 'cap, in milliseconds, on how long any one step waits (a positive integer)'];
+const UPDATE_REFERENCES_OPTION = ['--update-references', 'record each screenshot_match capture as its reference image instead of comparing'];
+const JUDGE_OPTION = ['--judge <who>', 'who decides the assertions only an agent can judge (accepted: none)', 'none'];
 
 function buildProgram(deps = {}) {
   const {
@@ -2379,9 +2386,9 @@ function buildProgram(deps = {}) {
     .description('Replay a scenario unattended and finalize its result')
     .option('--device <id>', 'target device id')
     .option('--run-id <id>', 'run identifier (run_YYYYMMDD_HHMMSS); minted when omitted')
-    .option('--timeout-ms <ms>', 'cap, in milliseconds, on how long any one step waits (a positive integer)')
-    .option('--update-references', 'record each screenshot_match capture as its reference image instead of comparing')
-    .option('--judge <who>', 'who decides the assertions only an agent can judge (accepted: none)', 'none'))
+    .option(...TIMEOUT_MS_OPTION)
+    .option(...UPDATE_REFERENCES_OPTION)
+    .option(...JUDGE_OPTION))
     .option(...APP_VERSION_OPTION)
     .option(...ENVIRONMENT_OPTION)
     .action(withEnvelope(requireWorkspace(async (file, opts) => {
@@ -2415,6 +2422,55 @@ function buildProgram(deps = {}) {
             }
           )),
           renderHuman: renderRunHuman,
+        };
+      });
+    })));
+
+  // `mauto suite <path...>` (#438): several scenarios, one invocation, one
+  // merged report per format. Every refusal comes before connectBridge: the
+  // options (prepareRunOptions, as `mauto run` checks them), then the
+  // selection, every scenario loaded strict (selectScenarios). One bridge and
+  // one device lookup for the whole suite; each scenario its own run id and
+  // run trace (handleSuite, src/run/suite/handle.js).
+  addReportOptions(program
+    .command('suite <paths...>')
+    .description('Replay several scenarios (files or directories) in one invocation, with one merged report')
+    .option('--include-tags <tags>', 'run only the scenarios carrying any of these comma-separated tags')
+    .option('--exclude-tags <tags>', 'skip the scenarios carrying any of these comma-separated tags (wins over --include-tags)')
+    .option('--fail-fast', 'stop after the first failed scenario; the rest are not run')
+    .option('--device <id>', 'target device id')
+    .option(...TIMEOUT_MS_OPTION)
+    .option(...UPDATE_REFERENCES_OPTION)
+    .option(...JUDGE_OPTION))
+    .option(...APP_VERSION_OPTION)
+    .option(...ENVIRONMENT_OPTION)
+    .action(withEnvelope(requireWorkspace(async (paths, opts) => {
+      const options = prepareRunOptions({
+        projectRoot, timeoutMs: opts.timeoutMs, judge: opts.judge, reports: reportValues(opts), cwd, verb: 'suite',
+      });
+      if (options.failure) return emit(options.failure, humanFlag());
+      const selection = selectScenarios({
+        validator, projectRoot, cwd, paths, includeTags: opts.includeTags, excludeTags: opts.excludeTags,
+      });
+      if (selection.failure) return emit(selection.failure, humanFlag());
+      const deviceId = resolveVerbDevice(opts.device);
+      // Every envelope handleSuite returns carries the suite's frozen data, so
+      // each one renders as the suite summary under --human.
+      return connectBridge(deviceId, async (bridge) => {
+        const { device, failure } = await lookUpDevice(bridge);
+        if (failure) return failure;
+        return {
+          ...(await handleSuite(
+            {
+              bridge, resultStoreFactory, memoryStoreFactory, projectRoot, finalizeRun, clock, cwd,
+              makeTrace: (runId) => makeRunTrace({ projectRoot, runId }),
+            },
+            {
+              ...options, selected: selection.selected, deviceId, device, updateReferences: opts.updateReferences === true,
+              appVersion: opts.appVersion, environment: opts.environment, failFast: opts.failFast === true,
+            }
+          )),
+          renderHuman: renderSuiteHuman,
         };
       });
     })));
