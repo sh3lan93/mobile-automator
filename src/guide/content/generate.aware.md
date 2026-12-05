@@ -94,6 +94,70 @@ Once identified as an assertion, map to the most specific type using the decisio
 - Extract **assertions** from ALL declarative state descriptions — not just explicit validation keywords.
 - Infer the **scenario name** from the description: "first app launch" → `first_app_launch`.
 
+### Reuse subscenarios
+
+A subscenario is a reusable block of steps with typed inputs and outputs, saved as `.mobile-automator/subscenarios/<subscenario_id>.json`. A scenario calls one with a `run_scenario` step instead of repeating its steps.
+
+**Before you record**, run `mauto subscenario list`. Each entry in `data.subscenarios` has an `id`, a `file`, and `valid`. When a valid entry's `description`, `inputs` and `outputs` match a flow the user's steps describe (signing in, dismissing onboarding), call it:
+
+- Record one `run_scenario` step with `subscenario` set to its `id`. Pass the user's values for its `inputs` in `with`; an input with a `default` may be left out, and one without is required. To use an output later, map it in `outputs` to a variable declared in the root `variables` block with the output's `type`, and read that variable as `${name}`.
+- While recording, still drive the device through the flow: read the subscenario's `steps` from its `file` and run each with the matching `mauto` verb, reading each `${input}` as the value you pass. Take one screenshot after the flow, named for the call step.
+- Never call an entry with `"valid": false`. Record the flow's steps inline instead, and tell the user its `file` is broken, quoting `error.message` and `error.hint`.
+
+**When to extract.** When the user calls a flow shared, or its steps already appear in another saved scenario, write it as a subscenario and call it, instead of recording a second copy. Tell the user which file you created; do not rewrite other scenarios unless they ask.
+
+**How to write one.** Read the format with `mauto schema subscenario`. The file name is `<subscenario_id>.json`. Declare each value the caller should choose as an input with a `type`, and give it a `default` when one value fits most callers. Inside the subscenario, steps read inputs as `${name}`. Declare each value it returns as an output whose name is a variable one of its `capture_value` steps captures (`capture_to`). A subscenario has no `platform`, `app_package`, `metadata` or `preconditions`. Validate it with `mauto validate <path>` and fix every finding before a scenario calls it.
+
+A subscenario file, `.mobile-automator/subscenarios/sign_in.json`:
+
+```json
+{
+  "$schema_version": "2.2",
+  "subscenario_id": "sign_in",
+  "description": "Signs in from the login screen and returns the greeting",
+  "inputs": {
+    "email": { "type": "string", "default": "qa@example.com" },
+    "password": { "type": "string" }
+  },
+  "outputs": { "greeting": { "type": "string" } },
+  "steps": [
+    { "id": "tap_email", "action": "tap", "target": "Email", "description": "Focus the email field" },
+    { "id": "type_email", "action": "type", "value": "${email}", "description": "Enter the email" },
+    { "id": "tap_password", "action": "tap", "target": "Password", "description": "Focus the password field" },
+    { "id": "type_password", "action": "type", "value": "${password}", "description": "Enter the password" },
+    { "id": "tap_log_in", "action": "tap", "target_pattern": "^Log in$", "description": "Submit the form" },
+    { "id": "read_greeting", "action": "capture_value", "target_pattern": "^Hi, ", "capture_to": "greeting", "description": "Read the greeting" }
+  ],
+  "assertions": []
+}
+```
+
+A scenario that calls it, passing the required `password`, keeping the default `email`, and checking the returned greeting on a later screen:
+
+```json
+{
+  "$schema_version": "2.2",
+  "scenario_id": "checkout_signed_in",
+  "name": "Open the cart as a signed-in user",
+  "description": "Signs in through the shared sign_in subscenario, then opens the cart",
+  "platform": "android",
+  "app_package": "com.example.app",
+  "metadata": { "app_version": "debug", "environment": "staging" },
+  "tags": ["checkout"],
+  "variables": {
+    "user_greeting": { "type": "string", "description": "Greeting the sign-in returns" }
+  },
+  "steps": [
+    { "id": "launch", "action": "launch_app", "cold": true, "description": "Launch the app" },
+    { "id": "sign_in", "action": "run_scenario", "subscenario": "sign_in", "with": { "password": "Test123" }, "outputs": { "greeting": "user_greeting" }, "description": "Sign in with the shared flow" },
+    { "id": "open_cart", "action": "tap", "target_pattern": "^Cart$", "description": "Open the cart" }
+  ],
+  "assertions": [
+    { "id": "cart_greets_user", "after_step": "open_cart", "type": "value_matches_variable", "target": "Cart header", "variable_name": "user_greeting", "description": "The cart header shows the signed-in greeting" }
+  ]
+}
+```
+
 ### 3. Execute & Record
 
 For each step the user provided:
@@ -221,7 +285,7 @@ After all steps are executed and recorded:
 
 1. **Tag Capture:** Ask the user directly which tags describe this scenario (e.g., `smoke`, `auth`, `p0`), or read them from a flag if the invocation supplied one. Parse the comma-separated input into a `tags` array. Validate each tag against `^[a-z0-9][a-z0-9-]*$` and length <= 20; if invalid, show an error and re-ask. If the user leaves it blank, set `tags: []`.
 2. Obtain the scenario schema by running `mauto schema scenario`, and assemble the JSON scenario to match it. Include the `tags` array.
-3. **Always include `"$schema_version": "2.1"` as the first field in the JSON.**
+3. **Always include `"$schema_version": "2.1"` as the first field in the JSON** (`"2.2"` when the scenario calls a subscenario).
 4. **Use named string IDs** for all steps and assertions (snake_case, e.g., `"id": "tap_login"`) — never integers.
 5. **Assertions reference steps by name** (`"after_step": "tap_login"`) — never by number.
 6. Auto-populate metadata from the current session:
