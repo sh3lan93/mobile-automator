@@ -215,6 +215,44 @@ describe('the call step governs the whole subscenario', () => {
     expect(assertions.map((a) => a.assertion_id)).toEqual(['sign_in.home_shown', 'signed_in']);
   });
 
+  test('a retried call records its inner observations and trace stamps once, from the last attempt', async () => {
+    // tap_submit fails on the first attempt (the second tap: tap_maybe finds
+    // nothing to tap), and tap_maybe notes its optional miss on every attempt.
+    const inner = [
+      step('tap_email', 'tap', { target: 'Email' }),
+      step('tap_maybe', 'tap', { target: 'Nope', optional: true }),
+      step('tap_submit', 'tap', { target: 'Submit' }),
+    ];
+    const methods = { tap: (_args, n) => { if (n === 2) throw new Error('flaky tap'); } };
+    const stamps = [];
+    const trace = { start() {}, step(ok) { stamps.push(ok); } };
+    const { r, result, bridge } = await run(
+      load(scenario([call({ retry_policy: { max_attempts: 2, backoff_ms: 0 } })]), subscenario(inner, [])),
+      { methods, trace }
+    );
+    expect(r.exitKind).toBe('ok');
+    expect(bridge.of('tap')).toHaveLength(4);
+    const innerNotes = result.observations.filter((o) => o.type === 'state_context' && o.step_id.startsWith('sign_in.'));
+    expect(innerNotes.map((o) => o.step_id)).toEqual(['sign_in.tap_maybe']);
+    // One stamp per recorded inner step, then the call's.
+    expect(stamps).toEqual([true, true, true, true]);
+  });
+
+  test('a value an inner step captures is recorded through the attempt', async () => {
+    // A subscenario's own captures are a later slice; swap one into the
+    // expanded document, as the walk would run it.
+    const loaded = load(scenario([call({ retry_policy: { max_attempts: 2, backoff_ms: 0 } })]));
+    loaded.scenario.variables = { total: { type: 'string', description: 'the total' } };
+    loaded.scenario.steps[0].sub_steps[0] = {
+      ...loaded.scenario.steps[0].sub_steps[0], action: 'capture_value', target: 'Email', capture_to: 'total',
+    };
+    const methods = { tap: (_args, n) => { if (n === 1) throw new Error('flaky tap'); } };
+    const { r, result, byId } = await run(loaded, { methods });
+    expect(r.exitKind).toBe('ok');
+    expect(byId.sign_in).toMatchObject({ status: 'passed', retry_count: 1 });
+    expect(result.captured_variables).toEqual({ total: 'Email' });
+  });
+
   test('the failures of a discarded attempt are not the run\'s', async () => {
     // Attempt 1: tap_submit fails and home_shown fails (no Home yet); attempt 2 passes.
     const methods = { tap: (_args, n) => { if (n === 2) throw new Error('flaky tap'); } };

@@ -80,26 +80,32 @@ async function runChildren(steps, ctx, afterStep) {
   return { entries, stopped: null };
 }
 
-// A ctx for one attempt at running sub_steps from an action: the assertion
-// verdicts recorded through it, and the run failures they add, are held back
-// until flushInto(target) writes them through `target` (another attempt's
-// ctx, for a call inside a call). Everything else, observations and
-// screenshots included, is written as it happens.
-function attemptBuffer(ctx) {
-  const verdicts = [];
-  const failures = [];
-  const store = new Proxy(ctx.store, {
-    get(target, prop) {
-      if (prop === 'addAssertion') return (record) => verdicts.push(record);
-      const value = Reflect.get(target, prop, target);
-      return typeof value === 'function' ? value.bind(target) : value;
-    },
-  });
+// A ctx for one attempt at running sub_steps from an action: every write the
+// walk makes through it (store writes, trace stamps, run failures) is held
+// back, in order, until flushInto(target) makes them through `target`
+// (another attempt's ctx, for a call inside a call), so only the attempt
+// that decided the step is recorded. Its `store` and `trace` have only the
+// writes the walk makes (runChildren down: settle, runAssertion, and
+// capture_value's captureVariable) and forward nothing else: a write the walk
+// starts making elsewhere is a TypeError, not a write that slips past the
+// attempt. What is not a write is not held back: screenshots (files) and the
+// run's variables and state, which later sub-steps read.
+function attemptRecorder(ctx) {
+  const writes = [];
+  const held = (write) => (...args) => { writes.push((target) => write(target, ...args)); };
   return {
-    ctx: { ...ctx, store, recordFailure: (message, error = null) => failures.push({ message, error }) },
+    ctx: {
+      ...ctx,
+      store: Object.freeze({
+        addAssertion: held((target, ...args) => target.store.addAssertion(...args)),
+        addObservation: held((target, ...args) => target.store.addObservation(...args)),
+        captureVariable: held((target, ...args) => target.store.captureVariable(...args)),
+      }),
+      trace: Object.freeze({ step: held((target, ...args) => target.trace.step(...args)) }),
+      recordFailure: held((target, ...args) => target.recordFailure(...args)),
+    },
     flushInto(target) {
-      for (const record of verdicts) target.store.addAssertion(record);
-      for (const { message, error } of failures) target.recordFailure(message, error);
+      for (const write of writes) write(target);
     },
   };
 }
@@ -118,7 +124,7 @@ class EscapedSubStepError extends Error {
 
 // Run a step and its sub_steps: through its action when the action runs them
 // (`ctx.runSubSteps()`; each call is one attempt, and only the last attempt's
-// assertion verdicts are recorded, so a retried step records each once), else
+// writes are recorded, so a retried step records each sub-step's once), else
 // after it, when it passed, stopping at the first that failed or needs an
 // agent: the parent then takes that sub-step's kind and error (so `fatal` and
 // `needsAgent` stay on the one real error), and its message says which
@@ -130,7 +136,7 @@ async function runNode(step, perform, ctx, afterStep) {
   let ran = null;
   let escaped = null;
   const runSubSteps = async () => {
-    const buffer = attemptBuffer(ctx);
+    const buffer = attemptRecorder(ctx);
     ran = { entries: [], buffer };
     let result;
     try {
