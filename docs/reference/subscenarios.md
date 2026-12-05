@@ -35,7 +35,7 @@ A subscenario lives in the workspace at `.mobile-automator/subscenarios/<subscen
     { "id": "read_name", "action": "capture_value", "target": "Profile name", "capture_to": "display_name", "description": "Read the signed-in name" }
   ],
   "assertions": [
-    { "id": "name_shown", "after_step": "read_name", "type": "element_exists", "target": "Profile name", "description": "The profile name is shown" }
+    { "id": "name_shown", "after_step": "read_name", "type": "element_exists", "element_description": "Profile name", "description": "The profile name is shown" }
   ]
 }
 ```
