@@ -13,7 +13,8 @@ const os = require('os');
 const path = require('path');
 
 const { createSubscenarioValidator } = require('../../../src/scenario/validator');
-const { loadSubscenario } = require('../../../src/scenario/load');
+const { loadSubscenario, loadValidatable } = require('../../../src/scenario/load');
+const { ScenarioValidator } = require('../../../src/scenario/validator');
 const { subscenarioPath, readSubscenario } = require('../../../src/scenario/subscenario-store');
 
 const validator = createSubscenarioValidator();
@@ -203,5 +204,52 @@ describe('subscenario store', () => {
     write(path.join(outside, 'login.json'), { ...SUB, description: CANARY });
     fs.symlinkSync(path.join(outside, 'login.json'), path.join(dir, 'login.json'));
     expect(readSubscenario(validator, root, 'login').failure.exitKind).toBe('environment');
+  });
+});
+
+// `validate`'s load: one read, then the kind the file declares.
+describe('loadValidatable', () => {
+  const SCENARIO = JSON.parse(fs.readFileSync(
+    path.join(__dirname, '..', '..', 'integration', 'fixtures', 'scenario-valid.json'), 'utf8'
+  ));
+  const scenarioValidator = new ScenarioValidator();
+  const validate = (file, opts = {}) => {
+    const built = [];
+    const r = loadValidatable(
+      { scenario: scenarioValidator, subscenario: () => { built.push(1); return validator; } },
+      file,
+      { projectRoot: root, ...opts }
+    );
+    return { r, subscenarioBuilt: built.length };
+  };
+
+  test('a subscenario file is checked as one and says so', () => {
+    const file = write(path.join(dir, 'login.json'), SUB);
+    const { r, subscenarioBuilt } = validate(file);
+    expect(r.kind).toBe('subscenario');
+    expect(r.subscenario).toEqual(SUB);
+    expect(r.sha256).toBe(sha(file));
+    expect(subscenarioBuilt).toBe(1);
+  });
+
+  test('a scenario file is checked as one and never builds the subscenario validator', () => {
+    const file = write(path.join(root, 'smoke.json'), SCENARIO);
+    const { r, subscenarioBuilt } = validate(file);
+    expect(r.kind).toBe('scenario');
+    expect(r.scenario).toEqual(SCENARIO);
+    expect(r.sha256).toBe(sha(file));
+    expect(subscenarioBuilt).toBe(0);
+  });
+
+  test('a file with both ids stays a scenario', () => {
+    const file = write(path.join(root, 'smoke.json'), { ...SCENARIO, subscenario_id: 'login' });
+    expect(validate(file).r.kind).toBe('scenario');
+  });
+
+  test('unparseable JSON fails before any kind is chosen', () => {
+    const file = write(path.join(dir, 'login.json'), '{ nope');
+    const { r, subscenarioBuilt } = validate(file);
+    expect(r.failure.envelope.error.message).toMatch(/^file is not valid JSON: /);
+    expect(subscenarioBuilt).toBe(0);
   });
 });

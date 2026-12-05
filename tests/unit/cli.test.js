@@ -2434,6 +2434,11 @@ describe('cli handlers', () => {
       expect(r.envelope.hint).toBe('Names: scenario, result, config, subscenario.');
     });
 
+    test('the unknown-name hint lists the injected emitter\'s names', () => {
+      const emitter = { emitSchema: () => { throw new Error('unknown'); }, SCHEMA_NAMES: ['only_this'] };
+      expect(handleSchema({ emitter }, 'bogus').envelope.hint).toBe('Names: only_this.');
+    });
+
     test('the config set rejection hint points at a command that works', () => {
       const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-cfg-'));
       const rejected = handleConfigSet({ projectRoot }, 'mode', 'windows');

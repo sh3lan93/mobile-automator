@@ -140,4 +140,27 @@ function loadSubscenario(validator, file, { projectRoot, onAbsent } = {}) {
   return checkSubscenario(validator, read.doc, read.sha256, file);
 }
 
-module.exports = { invalidInput, loadScenario, loadSubscenario, readJsonFile, checkScenario, checkSubscenario, isSubscenarioDoc };
+// Read a file once and check it as the kind it declares (`validate`'s load):
+// a subscenario when isSubscenarioDoc says so, a scenario otherwise.
+// `validators` is `{ scenario, subscenario }`: `scenario` a validator,
+// `subscenario` a function returning one, called only for a subscenario file
+// so a scenario never pays for compiling the second schema. `opts` as for
+// loadScenario (`projectRoot`, `strict`). `strict` reaches only a scenario: a
+// subscenario's blocking findings fail anyway (see checkSubscenario), so it
+// changes nothing there.
+//
+// Returns `{ kind: 'scenario', scenario, sha256, warnings, hint }`,
+// `{ kind: 'subscenario', subscenario, sha256, warnings, hint }`, or
+// `{ failure }`.
+function loadValidatable(validators, file, opts = {}) {
+  const read = readJsonFile(file, { projectRoot: opts.projectRoot });
+  if (read.failure) return read;
+  if (isSubscenarioDoc(read.doc)) {
+    const checked = checkSubscenario(validators.subscenario(), read.doc, read.sha256, file);
+    return checked.failure ? checked : { kind: 'subscenario', ...checked };
+  }
+  const checked = checkScenario(validators.scenario, read.doc, read.sha256, opts);
+  return checked.failure ? checked : { kind: 'scenario', ...checked };
+}
+
+module.exports = { invalidInput, loadScenario, loadSubscenario, loadValidatable };

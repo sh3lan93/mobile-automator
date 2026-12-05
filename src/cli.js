@@ -12,7 +12,7 @@ const { FS_ERROR_CODES, isFsError } = require('./output/fs-error');
 const { typedFail } = require('./output/typed-fail');
 const { isTypedRefusal } = require('./output/typed-refusal');
 const { ScenarioValidator, createSubscenarioValidator } = require('./scenario/validator');
-const { readJsonFile, checkScenario, checkSubscenario, isSubscenarioDoc } = require('./scenario/load');
+const { loadValidatable } = require('./scenario/load');
 const { evaluate, MECHANICAL_TYPES, REFERENCE_SCREENSHOT_TYPES } = require('./assertion/evaluator');
 const { observe } = require('./assertion/observe');
 const { fromCliFlags } = require('./assertion/fields');
@@ -308,35 +308,22 @@ async function handleScreenshot({ deviceBridge, projectRoot, cwd = process.cwd()
 // is read as named (#363). Inside a found workspace it is read through the
 // checked walk, a committed link refused.
 //
-// The file is read and parsed once, then checked as the kind it declares: a
-// subscenario (#445) when it has its own `subscenario_id`, a scenario
-// otherwise, so a scenario's envelopes are exactly what they were. A
-// subscenario's blocking findings fail without --strict (see
-// checkSubscenario); its success names its kind.
-function handleValidate({ validator, projectRoot, subscenarioValidator = defaultSubscenarioValidator }, file, opts = {}) {
-  const read = readJsonFile(file, { projectRoot });
-  if (read.failure) return read.failure;
-  if (isSubscenarioDoc(read.doc)) {
-    const checked = checkSubscenario(subscenarioValidator(), read.doc, read.sha256, file);
-    if (checked.failure) return checked.failure;
-    const data = { valid: true, kind: 'subscenario' };
-    if (checked.warnings.length > 0) data.warnings = checked.warnings;
-    return { envelope: ok(data, checked.hint), exitKind: 'ok' };
-  }
-  const loaded = checkScenario(validator, read.doc, read.sha256, { ...opts, projectRoot });
+// The file is read and parsed once and checked as the kind it declares
+// (loadValidatable): a scenario's envelopes are exactly what they were, and a
+// subscenario's (#445) success names its kind. `--strict` is a no-op on a
+// subscenario: its blocking findings already fail. `subscenarioValidator` is
+// a function returning the subscenario validator (buildProgram's lazy one),
+// called only for a subscenario file.
+function handleValidate({ validator, subscenarioValidator, projectRoot }, file, opts = {}) {
+  const loaded = loadValidatable(
+    { scenario: validator, subscenario: subscenarioValidator },
+    file,
+    { ...opts, projectRoot }
+  );
   if (loaded.failure) return loaded.failure;
-  if (loaded.warnings.length === 0) {
-    return { envelope: ok({ valid: true }), exitKind: 'ok' };
-  }
-  return { envelope: ok({ valid: true, warnings: loaded.warnings }, loaded.hint), exitKind: 'ok' };
-}
-
-// The subscenario validator compiles two schemas, so it is built on the first
-// subscenario `validate` sees, not at every start.
-let subscenarioValidatorInstance = null;
-function defaultSubscenarioValidator() {
-  if (!subscenarioValidatorInstance) subscenarioValidatorInstance = createSubscenarioValidator();
-  return subscenarioValidatorInstance;
+  const data = loaded.kind === 'subscenario' ? { valid: true, kind: 'subscenario' } : { valid: true };
+  if (loaded.warnings.length > 0) data.warnings = loaded.warnings;
+  return { envelope: ok(data, loaded.hint), exitKind: 'ok' };
 }
 
 // The unsupported-host gate (#165), shared by every site that reaches the
@@ -1445,7 +1432,7 @@ function handleSchema({ emitter = guideEmitter } = {}, name) {
     raw = emitter.emitSchema(name);
   } catch (err) {
     return {
-      envelope: fail('invalid_input', `unknown schema "${name}"`, `Names: ${guideEmitter.SCHEMA_NAMES.join(', ')}.`),
+      envelope: fail('invalid_input', `unknown schema "${name}"`, `Names: ${emitter.SCHEMA_NAMES.join(', ')}.`),
       exitKind: 'invalid_input',
     };
   }
@@ -2120,11 +2107,24 @@ const TIMEOUT_MS_OPTION = ['--timeout-ms <ms>', 'cap, in milliseconds, on how lo
 const UPDATE_REFERENCES_OPTION = ['--update-references', 'record each screenshot_match capture as its reference image instead of comparing'];
 const JUDGE_OPTION = ['--judge <who>', 'who decides the assertions only an agent can judge (accepted: none)', 'none'];
 
+// `build`'s result, built on the first call and reused after.
+function lazily(build) {
+  let built = null;
+  return () => {
+    if (!built) built = build();
+    return built;
+  };
+}
+
 function buildProgram(deps = {}) {
   const {
     // Factory returning { bridge, close }. Overridable in tests.
     deviceBridgeFactory = realDeviceBridge,
     validator = new ScenarioValidator(),
+    // A function returning the subscenario validator. It compiles two
+    // schemas, so the default builds it on the first call (the first
+    // subscenario `validate` sees), not at every start.
+    subscenarioValidator = lazily(createSubscenarioValidator),
     // Factory for the incremental result store. Overridable in tests.
     resultStoreFactory = (args) => new ResultStore(args),
     // Factory for the cross-session memory store. Overridable in tests.
@@ -2392,7 +2392,7 @@ function buildProgram(deps = {}) {
     .description('Validate a scenario or subscenario JSON file against its schema')
     .option('--strict', 'fail (instead of warn) when the scenario cannot replay unattended')
     .action(withEnvelope((file, opts) => {
-      const r = handleValidate({ validator, projectRoot: foundRoot }, file, { strict: Boolean(opts && opts.strict) });
+      const r = handleValidate({ validator, subscenarioValidator, projectRoot: foundRoot }, file, { strict: Boolean(opts && opts.strict) });
       emit(r, humanFlag());
     }));
 
