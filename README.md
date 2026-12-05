@@ -12,7 +12,7 @@
 - **Tests from a description.** Describe a flow in plain language. The agent runs it on the app and saves it as a JSON scenario.
 - **One scenario for Android and iOS.** Steps target visible text and element roles, not platform IDs, so a cross-platform app (Flutter, React Native, KMP, CMP) can share one scenario.
 - **Replay without an agent.** `mauto run` and `mauto suite` replay saved scenarios, return an exit code and can write JUnit and HTML reports for CI.
-- **Works with any agent.** Setup is built in for Claude Code, Cursor, Gemini CLI, GitHub Copilot and OpenAI Agents. Any other agent can use it through MCP or the shell.
+- **Works with any agent.** Setup is built in for Claude Code, Cursor, Gemini CLI, GitHub Copilot and OpenAI Agents. Any other agent that can run shell commands can use it too, with the workflows served over MCP or read from `mauto guide`.
 
 ## How it works
 
@@ -62,7 +62,7 @@ The agent decides what to tap, type and check. `mauto` carries it out and return
    | Gemini CLI | `gemini` | Ask in plain language |
    | GitHub Copilot | `copilot` | Ask in plain language |
    | OpenAI Agents | `agents` | Ask in plain language |
-   | Any other agent | — | Register `mauto mcp` as an MCP server, or have the agent read `mauto bootstrap` |
+   | Any other agent | — | Needs shell access. Register `mauto mcp` as an MCP server to get the workflows as prompts, or have the agent read `mauto bootstrap` |
 
 Scenarios are saved in `.mobile-automator/scenarios/` and results in `.mobile-automator/results/`.
 
@@ -75,7 +75,7 @@ mauto run .mobile-automator/scenarios/login.json --junit report.xml
 mauto suite .mobile-automator/scenarios --html report.html
 ```
 
-Both commands work without an agent. Exit codes: `0` passed, `6` a test failed, `7` incomplete (a step needs an agent's judgment), `2` the device engine timed out. See the [CI recipe](https://sh3lan93.github.io/mobile-automator/faq/#how-do-i-integrate-with-cicd).
+Both commands work without an agent. Exit codes: `0` passed, `6` a test failed, `7` incomplete (a step needs an agent's judgment), `2` the device could not be driven or did not answer in time (not a verdict on your app). Any other non-zero code is a setup or input error. See the [CI recipe](https://sh3lan93.github.io/mobile-automator/faq/#how-do-i-integrate-with-cicd).
 
 ## Known limitations
 
