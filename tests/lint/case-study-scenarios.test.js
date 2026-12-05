@@ -30,7 +30,7 @@ const { REPO_ROOT, repoFiles } = require('./docs-corpus');
 const { osIdLines, nonMechanicalAssertions } = require('./scenario-targets');
 const { CASE_APP_DIR, appEnv } = require('./case-study-app');
 const { requireSection, codeKeyedRows } = require('./markdown');
-const { ScenarioValidator } = require('../../src/scenario/validator');
+const { createValidators } = require('../../src/scenario/validator');
 const { loadScenario } = require('../../src/scenario/load');
 
 const SCENARIOS = `${CASE_APP_DIR}/scenarios/`;
@@ -52,14 +52,14 @@ describe('case-study scenarios — present', () => {
   });
 });
 
-const validator = new ScenarioValidator();
+const validators = createValidators();
 
 for (const file of scenarioFiles) describe(file, () => {
   const raw = read(file);
   const scenario = JSON.parse(raw);
 
   test('passes mauto validate --strict', () => {
-    const { failure } = loadScenario(validator, path.join(REPO_ROOT, file), { projectRoot: REPO_ROOT, strict: true });
+    const { failure } = loadScenario(validators, path.join(REPO_ROOT, file), { projectRoot: REPO_ROOT, strict: true });
     expect(failure && failure.envelope).toBeUndefined();
   });
 

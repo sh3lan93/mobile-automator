@@ -46,12 +46,12 @@ const hasAny = (scenario, tags) => asArray(scenario.tags).some((tag) => tags.inc
 // `paths` as given (resolved against `cwd`), `includeTags` / `excludeTags` the
 // raw comma lists (undefined when not given). Returns `{ selected: [{ scenario,
 // file, sha256 }] }` or `{ failure: { envelope, exitKind } }`.
-function selectScenarios({ validator, projectRoot, cwd = process.cwd(), paths, includeTags, excludeTags }) {
+function selectScenarios({ validators, projectRoot, cwd = process.cwd(), paths, includeTags, excludeTags }) {
   const files = [...new Set(asArray(paths).flatMap((p) => filesOf(path.resolve(cwd, String(p)))))];
 
   const loaded = [];
   for (const file of files) {
-    const one = prepareScenario({ validator, projectRoot, file });
+    const one = prepareScenario({ validators, projectRoot, file });
     if (one.failure) return one;
     loaded.push(one);
   }

@@ -10,11 +10,11 @@ const path = require('path');
 
 const { handleResultAddAssertion, handleResultAddStep, handleResultFinalize, toEnvelope } = require('../../../src/cli');
 const { ResultStore } = require('../../../src/result/store');
-const { ScenarioValidator } = require('../../../src/scenario/validator');
+const { createValidators } = require('../../../src/scenario/validator');
 const { exitCodeFor } = require('../../../src/output/envelope');
 const { version } = require('../../../package.json');
 
-const validator = new ScenarioValidator();
+const validators = createValidators();
 
 const SCENARIO = {
   $schema_version: '2.1',
@@ -35,7 +35,7 @@ let n = 0;
 function setup() {
   n += 1;
   const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-cli-prov-'));
-  const deps = { resultStoreFactory: (o) => new ResultStore(o), projectRoot, validator };
+  const deps = { resultStoreFactory: (o) => new ResultStore(o), projectRoot, validators };
   const runId = `run_20261111_1400${String(n).padStart(2, '0')}`;
   const file = path.join(projectRoot, '.mobile-automator', 'results', `${runId}.json`);
   return { deps, runId, file, projectRoot };

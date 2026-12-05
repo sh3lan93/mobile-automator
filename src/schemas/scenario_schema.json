@@ -17,9 +17,9 @@
   "properties": {
     "$schema_version": {
       "type": "string",
-      "enum": ["2.0", "2.1"],
+      "enum": ["2.0", "2.1", "2.2"],
       "default": "2.0",
-      "description": "Schema version identifier. '2.0' or '2.1'."
+      "description": "Schema version identifier. '2.0', '2.1' or '2.2' (2.2 adds the run_scenario step)."
     },
     "scenario_id": {
       "type": "string",
@@ -246,9 +246,10 @@
             "dismiss_keyboard",
             "grant_permission",
             "deny_permission",
-            "clear_text"
+            "clear_text",
+            "run_scenario"
           ],
-          "description": "The automation action to perform. Supported types: wait_for_element, wait_for_element_gone, wait_for_loading_complete, capture_value, long_press, double_tap, scroll_to_element, press_back, dismiss_keyboard, grant_permission, deny_permission, clear_text (empties the focused text field). clear_app_data is accepted by the schema but is not mechanically executable: no mauto verb runs it, so it cannot replay unattended (mauto validate warns)."
+          "description": "The automation action to perform. Supported types: wait_for_element, wait_for_element_gone, wait_for_loading_complete, capture_value, long_press, double_tap, scroll_to_element, press_back, dismiss_keyboard, grant_permission, deny_permission, clear_text (empties the focused text field). clear_app_data is accepted by the schema but is not mechanically executable: no mauto verb runs it, so it cannot replay unattended (mauto validate warns). run_scenario (2.2) calls the subscenario its subscenario field names; mauto validate expands and checks the call, but it is not mechanically executable yet: mauto run cannot replay it yet (mauto validate warns)."
         },
         "description": {
           "type": "string",
@@ -426,8 +427,31 @@
           "items": {
             "$ref": "#/definitions/step"
           }
+        },
+        "subscenario": {
+          "description": "run_scenario only (2.2): the subscenario_id of the subscenario this step calls, read from subscenarios/<subscenario_id>.json in the workspace. Its steps run under the ids <step id>.<inner id>. Not mechanically executable yet: mauto run cannot replay a call yet (mauto validate warns).",
+          "allOf": [
+            { "$ref": "#/properties/scenario_id" }
+          ]
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": { "action": { "const": "run_scenario" } },
+            "required": ["action"]
+          },
+          "then": {
+            "required": ["subscenario"],
+            "properties": {
+              "subscenario": true,
+              "target": false,
+              "target_pattern": false,
+              "sub_steps": false
+            }
+          }
+        }
+      ]
     },
     "assertion": {
       "type": "object",

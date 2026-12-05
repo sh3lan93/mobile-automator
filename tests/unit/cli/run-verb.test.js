@@ -18,7 +18,7 @@ const { RUN_DATA_KEYS } = require('../../../src/run/summary');
 const { REPORTS } = require('../../../src/result/reports');
 const { reportValues } = require('../../../src/run/report-options');
 const { prepareRun } = require('../../../src/run/prepare');
-const { ScenarioValidator } = require('../../../src/scenario/validator');
+const { createValidators } = require('../../../src/scenario/validator');
 const { makeFakeBridge, makeFakeClock, homeElements } = require('../../helpers/fake-bridge');
 
 const RUN_ID = 'run_20261111_093000';
@@ -498,7 +498,7 @@ describe('mauto run — a run', () => {
       const reports = reportValues(run.opts());
       expect(reports).toEqual(Object.fromEntries(REPORTS.map((o) => [o.format, o === report ? 'r.out' : undefined])));
       const prepared = prepareRun({
-        validator: new ScenarioValidator(), projectRoot: root, file: writeScenario(scenario()), runId: RUN_ID,
+        validators: createValidators(), projectRoot: root, file: writeScenario(scenario()), runId: RUN_ID,
         reports, cwd: root, env: {},
       });
       expect(prepared[report.option]).toBe(path.join(root, 'r.out'));

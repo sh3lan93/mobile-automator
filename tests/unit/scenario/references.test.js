@@ -14,9 +14,10 @@ describe('reference codes', () => {
     }
   });
 
-  test('missing_wait_config is advisory; the other five block --strict', () => {
+  test('missing_wait_config is advisory; every other reference code blocks --strict', () => {
     const blocking = Object.keys(REFERENCE_CODES).filter((c) => isBlocking({ code: c })).sort();
     expect(blocking).toEqual([
+      'cross_scope_reference',
       'dangling_after_step',
       'dangling_condition_step',
       'duplicate_step_id',
@@ -358,5 +359,103 @@ describe('module seam', () => {
       { code: 'dangling_after_step', path: 'assertions[0]', message: expect.any(String) },
     ]);
     for (const f of w) expect(f.message).toBe(CODES[f.code].message({ action: f.action, ref: 'nope' }));
+  });
+});
+
+// Scope (#446): an expanded id's scope is everything before its last '.',
+// the call it is inside; the root scope has none. A step or assertion reads
+// the variables of its scope (a call's `expansion.variables`, or the root
+// `variables`) and anchors only to steps of its own scope.
+describe('scope of an expanded call', () => {
+  // What expandCalls makes of `{ id: 'sign_in', action: 'run_scenario', subscenario: 'login' }`.
+  const expandedCall = (extraInner = []) => ({
+    id: 'sign_in', action: 'run_scenario', subscenario: 'login',
+    expansion: { subscenario_id: 'login', sha256: 'a'.repeat(64), variables: ['email', 'display_name'] },
+    sub_steps: [
+      { id: 'sign_in.tap_submit', action: 'tap', target: 'Submit' },
+      { id: 'sign_in.read_name', action: 'capture_value', target: 'Name', capture_to: 'display_name' },
+      ...extraInner,
+    ],
+  });
+  // The call itself is unsupported by mauto run yet; these are about references.
+  const refCodes = (doc) => codesOf(doc).filter((c) => c !== 'unsupported_action');
+  const scenario = ({ steps = [], assertions = [], variables = { user_name: {} } } = {}) => ({
+    variables,
+    steps: [{ id: 'launch', action: 'launch_app' }, expandedCall(), ...steps],
+    assertions,
+  });
+
+  test('a caller assertion may anchor to the call step', () => {
+    expect(refCodes(scenario({ assertions: [{ id: 'home', after_step: 'sign_in', type: 'element_exists' }] }))).toEqual([]);
+  });
+
+  test('a caller assertion anchored to an inner step is cross_scope_reference', () => {
+    const w = only(scenario({ assertions: [{ id: 'home', after_step: 'sign_in.tap_submit', type: 'element_exists' }] }),
+      'cross_scope_reference');
+    expect(w).toEqual([{
+      code: 'cross_scope_reference',
+      path: 'assertions[0]',
+      message: 'after_step names step "sign_in.tap_submit" inside call "sign_in"; a caller can anchor only to the call step',
+      assertion_id: 'home',
+    }]);
+    expect(refCodes(scenario({ assertions: [{ id: 'home', after_step: 'sign_in.tap_submit', type: 'element_exists' }] })))
+      .not.toContain('dangling_after_step');
+  });
+
+  test('an inner assertion anchored to an inner step is fine', () => {
+    expect(refCodes(scenario({ assertions: [{ id: 'sign_in.shown', after_step: 'sign_in.read_name', type: 'element_exists' }] })))
+      .toEqual([]);
+  });
+
+  test('a caller previous_step_skipped condition naming an inner step is cross_scope_reference', () => {
+    const w = only(scenario({
+      steps: [{ id: 'later', action: 'press_back', condition: { type: 'previous_step_skipped', step_id: 'sign_in.tap_submit' } }],
+    }), 'cross_scope_reference');
+    expect(w).toHaveLength(1);
+    expect(w[0]).toMatchObject({ step_id: 'later', path: 'steps[2]' });
+    expect(w[0].message).toBe('condition.step_id names step "sign_in.tap_submit" inside call "sign_in"; '
+      + 'a caller can anchor only to the call step');
+  });
+
+  test('a caller condition naming the call step is fine', () => {
+    expect(refCodes(scenario({
+      steps: [{ id: 'later', action: 'press_back', condition: { type: 'previous_step_skipped', step_id: 'sign_in' } }],
+    }))).toEqual([]);
+  });
+
+  test('an inner step naming a caller step is cross_scope_reference too', () => {
+    const doc = scenario();
+    doc.steps[1].sub_steps.push({
+      id: 'sign_in.after', action: 'press_back', condition: { type: 'previous_step_skipped', step_id: 'launch' },
+    });
+    const w = only(doc, 'cross_scope_reference');
+    expect(w).toHaveLength(1);
+    expect(w[0].message).toBe('condition.step_id names step "launch" outside call "sign_in"; '
+      + 'a step or assertion inside a call can anchor only to steps of the same call');
+  });
+
+  test('inner steps read the call\'s variables, not the caller\'s', () => {
+    // display_name is the subscenario's; the caller does not declare it.
+    expect(refCodes(scenario())).toEqual([]);
+    const doc = scenario();
+    doc.steps[1].sub_steps.push({ id: 'sign_in.leak', action: 'capture_value', target: 'x', capture_to: 'user_name' });
+    const w = only(doc, 'undeclared_capture_variable');
+    expect(w.map((f) => f.step_id)).toEqual(['sign_in.leak']);
+  });
+
+  test('the caller does not see the call\'s variables', () => {
+    const w = only(scenario({ steps: [{ id: 'grab', action: 'capture_value', target: 'x', capture_to: 'display_name' }] }),
+      'undeclared_capture_variable');
+    expect(w.map((f) => f.step_id)).toEqual(['grab']);
+    const a = only(scenario({
+      assertions: [{ id: 'check', after_step: 'sign_in', type: 'value_matches_variable', variable_name: 'display_name' }],
+    }), 'undeclared_capture_variable');
+    expect(a.map((f) => f.assertion_id)).toEqual(['check']);
+  });
+
+  test('an inner assertion reads the call\'s variables', () => {
+    expect(refCodes(scenario({
+      assertions: [{ id: 'sign_in.check', after_step: 'sign_in.read_name', type: 'value_matches_variable', variable_name: 'display_name' }],
+    }))).toEqual([]);
   });
 });

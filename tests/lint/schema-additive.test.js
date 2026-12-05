@@ -20,8 +20,9 @@ const cur = JSON.parse(
   fs.readFileSync(path.resolve(__dirname, '..', '..', 'src', 'schemas', 'scenario_schema.json'), 'utf8')
 );
 
-// Two baselines (#372): v2.0, so 2.0-era scenarios keep validating, and v2.1,
-// the schema 1.0 freezes, so everything added since v2.0 is frozen too.
+// Three baselines (#372): v2.0, so 2.0-era scenarios keep validating, v2.1,
+// the schema 1.0 freezes, so everything added since v2.0 is frozen too, and
+// v2.2 (#446), which adds the run_scenario step and its subscenario field.
 //
 // Scenario files are INPUT: dropping a requirement only accepts more, so a
 // `required` list may shrink but never grow.
@@ -30,6 +31,7 @@ const OPTIONS = { allowRequiredShrink: true };
 describe.each([
   ['v2.0', 'scenario_schema_v2.0.json', '2.0'],
   ['v2.1', 'scenario_schema_v2.1.json', '2.1'],
+  ['v2.2', 'scenario_schema_v2.2.json', '2.2'],
 ])('Schema additive over %s', (_label, file, version) => {
   const baseline = fixture(file);
   const nodes = [...walk(baseline, cur)];

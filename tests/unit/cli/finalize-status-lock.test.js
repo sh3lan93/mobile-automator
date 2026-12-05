@@ -14,7 +14,7 @@ const path = require('path');
 
 const { handleResultAddStep, handleResultFinalize, toEnvelope } = require('../../../src/cli');
 const { ResultStore } = require('../../../src/result/store');
-const { ScenarioValidator } = require('../../../src/scenario/validator');
+const { createValidators } = require('../../../src/scenario/validator');
 const { exitCodeFor } = require('../../../src/output/envelope');
 
 const SCENARIO = {
@@ -58,7 +58,7 @@ function pendingRun() {
     scenario_path: 'checkout.json', scenario_sha256: sha, mode: 'platform-agnostic',
   };
   expect(store.finalize({ executor: runner }).status).toBe('incomplete');
-  const deps = { resultStoreFactory: (o) => new ResultStore(o), projectRoot, validator: new ScenarioValidator() };
+  const deps = { resultStoreFactory: (o) => new ResultStore(o), projectRoot, validators: createValidators() };
   const file = path.join(projectRoot, '.mobile-automator', 'results', `${runId}.json`);
   return { deps, runId, scenarioPath, file };
 }

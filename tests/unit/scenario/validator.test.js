@@ -154,3 +154,38 @@ describe('ScenarioValidator', () => {
     });
   });
 });
+
+// Schema 2.2 (#446): a run_scenario step names a subscenario by id, and has
+// no target and no sub_steps of its own.
+describe('run_scenario (schema 2.2)', () => {
+  const v = new ScenarioValidator({ schemaPath: SCHEMA_PATH });
+  const withCall = (call) => {
+    const s = validScenario();
+    s.$schema_version = '2.2';
+    s.steps.push({ id: 'sign_in', action: 'run_scenario', description: 'Sign in', ...call });
+    return s;
+  };
+
+  test('a call naming a subscenario is valid', () => {
+    expect(v.validate(withCall({ subscenario: 'login' }))).toEqual({ valid: true, errors: [] });
+  });
+
+  test.each([
+    ['no subscenario', {}],
+    ['a target', { subscenario: 'login', target: 'Sign in' }],
+    ['a target_pattern', { subscenario: 'login', target_pattern: 'Sign.*' }],
+    ['sub_steps', { subscenario: 'login', sub_steps: [{ id: 'x', action: 'tap', target: 'x', description: 'x' }] }],
+    ['a subscenario id that is not snake_case', { subscenario: '../login' }],
+  ])('a call with %s is refused', (_label, call) => {
+    expect(v.validate(withCall(call)).valid).toBe(false);
+  });
+
+  test('any other step may still carry a target and sub_steps', () => {
+    const s = validScenario();
+    s.steps.push({
+      id: 'maybe', action: 'tap', target: 'x', description: 'x',
+      sub_steps: [{ id: 'y', action: 'tap', target: 'y', description: 'y' }],
+    });
+    expect(v.validate(s).valid).toBe(true);
+  });
+});

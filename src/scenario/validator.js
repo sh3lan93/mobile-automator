@@ -56,4 +56,13 @@ function createSubscenarioValidator() {
   return new ScenarioValidator({ schemaPath: SUBSCENARIO_SCHEMA_PATH, refs: [DEFAULT_SCHEMA_PATH] });
 }
 
-module.exports = { ScenarioValidator, createSubscenarioValidator, DEFAULT_SCHEMA_PATH, SUBSCENARIO_SCHEMA_PATH };
+// Both validators a scenario load takes (#446): `{ scenario, subscenario }`,
+// the pair loadScenario and loadValidatable read. Each still compiles on its
+// first validate(), so an unused one costs nothing.
+function createValidators() {
+  return { scenario: new ScenarioValidator(), subscenario: createSubscenarioValidator() };
+}
+
+module.exports = {
+  ScenarioValidator, createSubscenarioValidator, createValidators, DEFAULT_SCHEMA_PATH, SUBSCENARIO_SCHEMA_PATH,
+};
