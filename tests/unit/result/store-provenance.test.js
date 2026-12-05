@@ -100,10 +100,23 @@ describe('addAssertion persists a screenshot_match comparison (#281)', () => {
     expect(validate(result)).toBe(true);
   });
 
+  // #458: the diff image the comparison wrote is recorded beside the two it compared.
+  test('the diff image path lands in the entry and validates', () => {
+    const store = newStore();
+    const entry = store.addAssertion({
+      step_id: 's1', assertion_id: 'a', type: 'screenshot_match', status: 'failed', message: 'differs',
+      reference_screenshot: 'ref/a.png', actual_screenshot: 'shots/a.png', diff_screenshot: 'shots/a.diff.png',
+    });
+    expect(entry.diff_screenshot).toBe('shots/a.diff.png');
+    expect(readFile(store).assertion_results).toEqual([entry]);
+    expect(validate(reopen(store).finalize({}))).toBe(true);
+  });
+
   test('absent or null comparison fields are not written', () => {
     const entry = newStore().addAssertion({
-      assertion_id: 'a', type: 'element_exists', pass: true, reference_screenshot: null, similarity_score: null,
+      assertion_id: 'a', type: 'element_exists', pass: true, reference_screenshot: null, similarity_score: null, diff_screenshot: null,
     });
+    expect(entry).not.toHaveProperty('diff_screenshot');
     expect(entry).not.toHaveProperty('reference_screenshot');
     expect(entry).not.toHaveProperty('actual_screenshot');
     expect(entry).not.toHaveProperty('similarity_score');

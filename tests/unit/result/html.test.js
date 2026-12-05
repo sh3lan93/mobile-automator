@@ -136,15 +136,29 @@ describe('toHtml — a run', () => {
     expect(unclaimed).not.toContain('crash-0001');
   });
 
-  test('screenshot_match with both images present embeds them as data URIs', () => {
+  test('screenshot_match with every image present embeds them as data URIs', () => {
     const looks = RICH.assertion_results[1];
     const images = new Map([
       [looks.reference_screenshot, { dataUri: PNG_URI }],
       [looks.actual_screenshot, { dataUri: PNG_URI }],
+      [looks.diff_screenshot, { dataUri: PNG_URI }],
     ]);
     const body = caseNamed(runsOf(toHtml([RICH], { images }).html)[0], 'assert_cart_looks').body;
-    expect(body.match(/<img src="data:image\/png;base64,[^"]+" alt="[^"]*">/g)).toHaveLength(2);
+    expect(body.match(/<img src="data:image\/png;base64,[^"]+" alt="[^"]*">/g)).toHaveLength(3);
     expect(body).toMatch(/reference[\s\S]*actual/);
+  });
+
+  // #458: the diff image the comparison wrote is shown last, captioned diff.
+  test('screenshot_match shows its diff image after the actual and the reference', () => {
+    const looks = RICH.assertion_results[1];
+    const images = new Map([[looks.diff_screenshot, { dataUri: PNG_URI }]]);
+    const body = caseNamed(runsOf(toHtml([RICH], { images }).html)[0], 'assert_cart_looks').body;
+    expect(body.match(/<img /g)).toHaveLength(1);
+    expect(body.indexOf(looks.diff_screenshot)).toBeGreaterThan(body.indexOf(looks.reference_screenshot));
+    expect(body.indexOf(looks.reference_screenshot)).toBeGreaterThan(body.indexOf(looks.actual_screenshot));
+    const noDiff = clone(RICH);
+    delete noDiff.assertion_results[1].diff_screenshot;
+    expect(caseNamed(runsOf(toHtml([noDiff], { images }).html)[0], 'assert_cart_looks').body).not.toContain('<img');
   });
 
   test('an unavailable or missing image is a note naming the path and the reason', () => {

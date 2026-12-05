@@ -3739,6 +3739,7 @@ describe('cli handlers', () => {
           // Not supplied: passed through as absent, and the store skips them.
           reference_screenshot: undefined,
           actual_screenshot: undefined,
+          diff_screenshot: undefined,
           similarity_score: null,
         },
       ]);
@@ -3757,6 +3758,7 @@ describe('cli handlers', () => {
           '--message', 'differs',
           '--reference-screenshot', 'ref/home.png',
           '--actual-screenshot', 'shots/actual.png',
+          '--diff-screenshot', 'shots/diff.png',
           '--similarity-score', '0.75',
         ],
         { resultStoreFactory: () => store }
@@ -3767,6 +3769,7 @@ describe('cli handlers', () => {
           status: 'failed',
           reference_screenshot: 'ref/home.png',
           actual_screenshot: 'shots/actual.png',
+          diff_screenshot: 'shots/diff.png',
           similarity_score: 0.75,
         }),
       ]);

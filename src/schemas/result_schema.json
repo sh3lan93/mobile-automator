@@ -194,6 +194,10 @@
             "type": ["string", "null"],
             "description": "Path to screenshot captured during execution"
           },
+          "diff_screenshot": {
+            "type": ["string", "null"],
+            "description": "Path to the diff image a screenshot_match comparison wrote (absent when none was written)"
+          },
           "similarity_score": {
             "type": ["number", "null"],
             "minimum": 0.0,

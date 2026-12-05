@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.48.0]
+
+### ✨ Added
+
+- **A `screenshot_match` result records its diff image**
+  ([#458](https://github.com/sh3lan93/mobile-automator/issues/458)). The
+  comparison wrote a diff image beside the actual screenshot, but the result
+  file named only the reference and the actual, so a reader had to guess the
+  diff's path from a naming rule.
+  - `assertion_results[]` gains an optional `diff_screenshot` (an additive
+    result-schema change). `mauto run` writes it whenever the comparison wrote
+    a diff image; it is absent otherwise.
+  - `mauto result add-assertion --diff-screenshot <path>` records it, and the
+    hint of `mauto assert screenshot_match` adds that flag to the command it
+    prints when a diff image exists.
+  - The JUnit report attaches a failed assertion's diff image after the
+    actual and the reference, and the HTML report shows it beside them.
+    Result files written earlier carry no `diff_screenshot`, so their reports
+    are unchanged.
+
 ## [0.47.1]
 
 ### 🐛 Fixed

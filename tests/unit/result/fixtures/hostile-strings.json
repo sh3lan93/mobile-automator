@@ -37,6 +37,7 @@
       "step_id": "tap_<x>",
       "reference_screenshot": "refs/\"ref\" & <r>.png",
       "actual_screenshot": "shots/act\u0003ual<&>.png",
+      "diff_screenshot": "shots/d\u0004iff \"<&>\".png",
       "similarity_score": 0.5
     }
   ],

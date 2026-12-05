@@ -92,13 +92,14 @@ async function pixelMasks(masks, { bridge, projectRoot, actualPath, findFirst })
 //   masks   the assertion's masks (scenario objects, or parsed --mask specs)
 //   paths   { reference, actual, diff }, absolute (./screenshots.js)
 // The capture's poll budget is the run settings' (timeoutFor / pollMs).
-// Returns { verdict, diff }: `verdict` is the record body
+// Returns the verdict, the record body
 //   { status: 'passed' | 'failed' | 'needs_agent', message, mechanical, judge,
-//     reference_screenshot, actual_screenshot, similarity_score }
+//     reference_screenshot, actual_screenshot, diff_screenshot, similarity_score }
 // with paths relative to `projectRoot` (similarity_score null when nothing was
-// compared), and `diff` the project-relative diff image, or null when none was
-// written. Throws only on a device or file error (and on a bad tolerance or
-// mask, before the device is touched).
+// compared, diff_screenshot null when no diff image was written). The verdict
+// is the one place the diff path travels (#458): `mauto run` stores it as is,
+// `mauto assert` prints it and hints it. Throws only on a device or file error
+// (and on a bad tolerance or mask, before the device is touched).
 async function decideReferenceScreenshot({
   bridge, clock, settings, projectRoot, input, masks, paths, updateReferences = false, findFirst,
 }) {
@@ -111,44 +112,43 @@ async function decideReferenceScreenshot({
   });
   const unsettled = capture.stable ? '' : ` (the screen did not settle within ${timeoutMs}ms; the last of ${capture.frames} frames was used)`;
   const referenceRel = rel(paths.reference);
-  const record = (status, message, { mechanical = true, judge = { by: 'reference_screenshot' }, similarity = null } = {}) => ({
+  const record = (status, message, {
+    mechanical = true, judge = { by: 'reference_screenshot' }, similarity = null, diff = null,
+  } = {}) => ({
     status,
     message,
     mechanical,
     judge,
     reference_screenshot: referenceRel,
     actual_screenshot: rel(paths.actual),
+    diff_screenshot: diff,
     similarity_score: similarity,
   });
-  const decided = (status, message, similarity = null) => ({ verdict: record(status, message, { similarity }), diff: null });
 
   if (updateReferences) {
     // A baseline is what every later run is held to: a frame of a screen
     // still moving would make them all fail (or pass) for the wrong reason,
     // so an unsettled screen records nothing.
     if (!capture.stable) {
-      return decided(
+      return record(
         'failed',
         `screen did not settle within ${timeoutMs}ms; no reference recorded (${capture.frames} frames captured)`
       );
     }
     writeReference(projectRoot, paths.actual, paths.reference);
-    return decided('passed', `reference updated (--update-references): ${referenceRel}`, 1);
+    return record('passed', `reference updated (--update-references): ${referenceRel}`, { similarity: 1 });
   }
   if (!fs.existsSync(paths.reference)) {
-    return {
-      verdict: record(
-        'needs_agent',
-        `no reference screenshot at ${referenceRel}; re-run with --update-references to record it from this screen`,
-        { mechanical: false, judge: { by: 'none' } }
-      ),
-      diff: null,
-    };
+    return record(
+      'needs_agent',
+      `no reference screenshot at ${referenceRel}; re-run with --update-references to record it from this screen`,
+      { mechanical: false, judge: { by: 'none' } }
+    );
   }
 
   const { rects, missing } = await pixelMasks(checkedMasks, { bridge, projectRoot, actualPath: paths.actual, findFirst });
   if (missing !== undefined) {
-    return decided('failed', `mask element "${missing}" was not found on screen, so the comparison cannot ignore it`);
+    return record('failed', `mask element "${missing}" was not found on screen, so the comparison cannot ignore it`);
   }
 
   const r = compareScreenshots({
@@ -156,7 +156,7 @@ async function decideReferenceScreenshot({
   });
   if (r.dimensionsMismatch) {
     const { reference: a, actual: b } = r.dimensionsMismatch;
-    return decided(
+    return record(
       'failed',
       `screenshot size does not match reference ${referenceRel}: reference is ${a.width}x${a.height}, ` +
       `actual is ${b.width}x${b.height}; never resampled (record a reference for this device with --update-references)`
@@ -168,7 +168,7 @@ async function decideReferenceScreenshot({
     : `screenshot differs from reference ${referenceRel}: similarity ${fmt(r.similarity)} < tolerance ${fmt(tol)} ` +
       `(${r.diffPixels} of ${r.comparedPixels} pixels differ)` +
       `${diff ? `; diff image: ${diff}` : ''}${unsettled}`;
-  return { verdict: record(r.pass ? 'passed' : 'failed', message, { similarity: r.similarity }), diff };
+  return record(r.pass ? 'passed' : 'failed', message, { similarity: r.similarity, diff });
 }
 
 module.exports = { decideReferenceScreenshot, toleranceOf, masksOf, parseMaskSpec };

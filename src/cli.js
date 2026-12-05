@@ -775,6 +775,7 @@ function handleResultAddAssertion({ resultStoreFactory, projectRoot }, opts) {
     // The store records these only when supplied (it skips null/undefined).
     reference_screenshot: opts.referenceScreenshot,
     actual_screenshot: opts.actualScreenshot,
+    diff_screenshot: opts.diffScreenshot,
     similarity_score: similarity.value,
   });
   return { envelope: ok({ run_id: runId, assertion: entry }, storeHint(store)), exitKind: 'ok' };
@@ -2637,6 +2638,7 @@ function buildProgram(deps = {}) {
     .option('--actual <v>', 'observed value')
     .option('--reference-screenshot <path>', 'screenshot_match: the reference image compared against')
     .option('--actual-screenshot <path>', 'screenshot_match: the screenshot captured for it')
+    .option('--diff-screenshot <path>', 'screenshot_match: the diff image the comparison wrote')
     .option('--similarity-score <n>', 'screenshot_match: the similarity measured (0..1)')
     .action(withEnvelope(requireWorkspace((opts) => {
       const r = handleResultAddAssertion(
@@ -2654,6 +2656,7 @@ function buildProgram(deps = {}) {
           actual: opts.actual,
           referenceScreenshot: opts.referenceScreenshot,
           actualScreenshot: opts.actualScreenshot,
+          diffScreenshot: opts.diffScreenshot,
           similarityScore: opts.similarityScore,
         }
       );
