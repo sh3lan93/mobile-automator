@@ -1784,7 +1784,7 @@
 </tbody>
 </table>
 <h3 id="data-payloads"><code>data</code> payloads<a class="headerlink" href="#data-payloads" title="Permanent link">&para;</a></h3>
-<p>The keys a verb documents in <code>data</code> on the <a href="../cli-verbs/">CLI Verbs</a> page are additive only: a 1.x release may add a key, never remove or rename one. Only the keys of <code>mauto run</code>'s <code>data</code> are checked by a test. The other verbs keep this promise by review.</p>
+<p>The keys a verb documents in <code>data</code> on the <a href="../cli-verbs/">CLI Verbs</a> page are additive only: a 1.x release may add a key, never remove or rename one. Only the keys of <code>mauto run</code>'s and <code>mauto suite</code>'s <code>data</code> are checked by a test. The other verbs keep this promise by review.</p>
 <h2 id="what-counts-as-a-breaking-change">What counts as a breaking change<a class="headerlink" href="#what-counts-as-a-breaking-change" title="Permanent link">&para;</a></h2>
 <p>One rule covers every surface:</p>
 <blockquote>
@@ -1911,6 +1911,10 @@
 <tr>
 <td><code>mauto run</code> <code>data</code> keys</td>
 <td><a href="https://github.com/sh3lan93/mobile-automator/blob/main/tests/unit/run/summary.test.js"><code>tests/unit/run/summary.test.js</code></a> and <a href="https://github.com/sh3lan93/mobile-automator/blob/main/tests/lint/docs-run-contract.test.js"><code>tests/lint/docs-run-contract.test.js</code></a></td>
+</tr>
+<tr>
+<td><code>mauto suite</code> <code>data</code> keys</td>
+<td><a href="https://github.com/sh3lan93/mobile-automator/blob/main/tests/unit/run/suite-summary.test.js"><code>tests/unit/run/suite-summary.test.js</code></a> and <a href="https://github.com/sh3lan93/mobile-automator/blob/main/tests/lint/docs-run-contract.test.js"><code>tests/lint/docs-run-contract.test.js</code></a></td>
 </tr>
 <tr>
 <td>Latest and prerelease flags</td>
