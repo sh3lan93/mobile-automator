@@ -95,7 +95,7 @@
   
   
 
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"mobile-automator","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Intelligent mobile QA automation for any AI coding agent via the mauto CLI - auto-generate test scenarios and execute them with AI-powered assertions on real devices and emulators","url":"https://sh3lan93.github.io/mobile-automator/","softwareVersion":"1.2.0-rc.8","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/mobile-automator","installUrl":"https://www.npmjs.com/package/mobile-automator","image":"https://sh3lan93.github.io/mobile-automator/assets/og-card.png","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/mobile-automator"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"mobile-automator","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Intelligent mobile QA automation for any AI coding agent via the mauto CLI - auto-generate test scenarios and execute them with AI-powered assertions on real devices and emulators","url":"https://sh3lan93.github.io/mobile-automator/","softwareVersion":"1.2.0-rc.9","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/mobile-automator","installUrl":"https://www.npmjs.com/package/mobile-automator","image":"https://sh3lan93.github.io/mobile-automator/assets/og-card.png","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/mobile-automator"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"CLI Verbs Reference","description":"Complete reference for every mauto CLI verb - device actions, authoring, workspace, reasoning, sessions, and memory - with the uniform JSON envelope.","url":"https://sh3lan93.github.io/mobile-automator/reference/cli-verbs/","mainEntityOfPage":"https://sh3lan93.github.io/mobile-automator/reference/cli-verbs/","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"publisher":{"@type":"Organization","name":"mobile-automator","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/mobile-automator/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-05"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/mobile-automator/"},{"@type":"ListItem","position":2,"name":"Reference","item":"https://sh3lan93.github.io/mobile-automator/reference/"},{"@type":"ListItem","position":3,"name":"CLI Verbs","item":"https://sh3lan93.github.io/mobile-automator/reference/cli-verbs/"}]}</script>
 </head>
@@ -2431,8 +2431,8 @@ mauto<span class="w"> </span><span class="nb">type</span><span class="w"> </span
 </thead>
 <tbody>
 <tr>
-<td><code>mauto validate &lt;file&gt; [--strict]</code></td>
-<td>Validate a scenario JSON file against the <a href="../schema/">scenario schema</a>, or a <a href="../schema/#subscenarios">subscenario</a> file against the subscenario schema (a file with a <code>subscenario_id</code> and no <code>scenario_id</code>; see the note below); for a scenario, warns (or, with <code>--strict</code>, fails) on actions that cannot replay unattended and on broken references (duplicate step ids, dangling <code>after_step</code> or condition <code>step_id</code>, steps with no <code>target</code>, undeclared variables), and warns on <code>launch_app</code> steps that leave <code>cold</code> unset and on waits with no <code>wait_config</code></td>
+<td><code>mauto validate &lt;file&gt; [--strict] [--expanded]</code></td>
+<td>Validate a scenario JSON file against the <a href="../schema/">scenario schema</a>, or a <a href="../schema/#subscenarios">subscenario</a> file against the subscenario schema (a file with a <code>subscenario_id</code> and no <code>scenario_id</code>; see the note below); for a scenario, warns (or, with <code>--strict</code>, fails) on actions that cannot replay unattended and on broken references (duplicate step ids, dangling <code>after_step</code> or condition <code>step_id</code>, steps with no <code>target</code>, undeclared variables), and warns on <code>launch_app</code> steps that leave <code>cold</code> unset and on waits with no <code>wait_config</code>. With <code>--expanded</code>, a success also returns the document with every subscenario call expanded; see <a href="#validate-expanded">the expanded document</a></td>
 </tr>
 <tr>
 <td><code>mauto subscenario list</code></td>
@@ -2653,6 +2653,17 @@ mauto<span class="w"> </span><span class="nb">type</span><span class="w"> </span
 </tbody>
 </table>
 <p>A subscenario has no <code>--strict</code> mode to opt into, so <code>--strict</code> changes nothing for one: any blocking warning fails <code>validate</code> with exit code 3, the error message <code>subscenario has blocking findings; see data.warnings</code> and <code>data.valid: false</code>, and advisory ones come back on a success. A valid subscenario answers <code>{"valid": true, "kind": "subscenario"}</code>, plus <code>warnings</code> when there are advisory ones. A schema error fails with <code>subscenario failed schema validation</code> and <code>data.errors</code>, and a file name that does not match the id fails with <code>invalid_input</code> naming both.</p>
+</div>
+<p><a id="validate-expanded"></a></p>
+<div class="admonition note">
+<p class="admonition-title"><code>validate --expanded</code></p>
+<p>With <code>--expanded</code>, a successful <code>validate</code> also returns the document as the loader read it, with every subscenario call expanded: under <code>data.scenario</code> for a scenario, under <code>data.subscenario</code> for a subscenario file. It is the tree <code>mauto run</code> executes and the one <code>result finalize --scenario</code> checks a run against, so an agent that runs a scenario step by step can read the ids to record from it. Without the flag the envelope is unchanged, and a failure never carries the document. <code>--strict</code> combines with it as before.</p>
+<p>In the expanded document, a call step keeps its authored fields and gains:</p>
+<ul>
+<li><code>sub_steps</code>: the called subscenario's steps, each id prefixed with the call's id, <code>&lt;call_id&gt;.&lt;inner_id&gt;</code> (<code>sign_in.tap_submit</code>). A call inside a subscenario is expanded the same way and prefixed again, so its steps read <code>&lt;call_id&gt;.&lt;inner_call_id&gt;.&lt;inner_id&gt;</code>.</li>
+<li><code>expansion</code>: <code>{ subscenario_id, sha256, inputs, outputs, types }</code>, the subscenario the call read, its hash, its declared inputs and outputs, and the type of each name a step inside the call may read.</li>
+</ul>
+<p>The called subscenario's assertions are appended to the root <code>assertions</code>, their <code>id</code> and <code>after_step</code> prefixed the same way (<code>sign_in.signed_in</code>). A document with no call comes back as authored.</p>
 </div>
 <div class="admonition note">
 <p class="admonition-title"><code>assert screenshot_match</code> and reference screenshots</p>
@@ -3018,7 +3029,7 @@ mechanics.</p>
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 5, 2026 20:12:20 UTC">December 5, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 5, 2026 20:44:32 UTC">December 5, 2026</span>
   </span>
 
     

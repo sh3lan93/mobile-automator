@@ -2581,8 +2581,8 @@ Used to author scenario JSON, evaluate assertions, and assemble result files.
 Verb
 Description
 
-mauto validate <file> [--strict]
-Validate a scenario JSON file against the scenario schema, or a subscenario file against the subscenario schema (a file with a subscenario_id and no scenario_id; see the note below); for a scenario, warns (or, with --strict, fails) on actions that cannot replay unattended and on broken references (duplicate step ids, dangling after_step or condition step_id, steps with no target, undeclared variables), and warns on launch_app steps that leave cold unset and on waits with no wait_config
+mauto validate <file> [--strict] [--expanded]
+Validate a scenario JSON file against the scenario schema, or a subscenario file against the subscenario schema (a file with a subscenario_id and no scenario_id; see the note below); for a scenario, warns (or, with --strict, fails) on actions that cannot replay unattended and on broken references (duplicate step ids, dangling after_step or condition step_id, steps with no target, undeclared variables), and warns on launch_app steps that leave cold unset and on waits with no wait_config. With --expanded, a success also returns the document with every subscenario call expanded; see the expanded document
 
 mauto subscenario list
 List the workspace's subscenarios: every top-level *.json file in .mobile-automator/subscenarios/, sorted by file name, with what a call to each needs. Read-only, and needs a workspace. Returns {subscenarios}; an empty list when the directory is missing or holds no *.json. An invalid file is listed with valid: false instead of failing the verb, so it exits 0 whatever the entries say. See subscenario list entries
@@ -2756,6 +2756,15 @@ capture_into_input
 A step's capture_to, or a call's outputs mapping, names an input that is not also a variable or an output, overwriting the caller's value; the message names the field (capture_to or outputs.<output>).
 
 A subscenario has no --strict mode to opt into, so --strict changes nothing for one: any blocking warning fails validate with exit code 3, the error message subscenario has blocking findings; see data.warnings and data.valid: false, and advisory ones come back on a success. A valid subscenario answers {"valid": true, "kind": "subscenario"}, plus warnings when there are advisory ones. A schema error fails with subscenario failed schema validation and data.errors, and a file name that does not match the id fails with invalid_input naming both.
+
+validate --expanded
+With --expanded, a successful validate also returns the document as the loader read it, with every subscenario call expanded: under data.scenario for a scenario, under data.subscenario for a subscenario file. It is the tree mauto run executes and the one result finalize --scenario checks a run against, so an agent that runs a scenario step by step can read the ids to record from it. Without the flag the envelope is unchanged, and a failure never carries the document. --strict combines with it as before.
+In the expanded document, a call step keeps its authored fields and gains:
+
+sub_steps: the called subscenario's steps, each id prefixed with the call's id, <call_id>.<inner_id> (sign_in.tap_submit). A call inside a subscenario is expanded the same way and prefixed again, so its steps read <call_id>.<inner_call_id>.<inner_id>.
+expansion: { subscenario_id, sha256, inputs, outputs, types }, the subscenario the call read, its hash, its declared inputs and outputs, and the type of each name a step inside the call may read.
+
+The called subscenario's assertions are appended to the root assertions, their id and after_step prefixed the same way (sign_in.signed_in). A document with no call comes back as authored.
 
 assert screenshot_match and reference screenshots
 mauto assert screenshot_match --reference <path> captures a stable screenshot (two identical consecutive frames) and compares it pixel by pixel with the reference screenshot at <path>, relative to the .mobile-automator/ workspace directory. It needs a workspace, and fails with environment outside one.
