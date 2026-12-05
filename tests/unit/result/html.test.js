@@ -406,6 +406,24 @@ describe('toHtml — subscenario calls (#454)', () => {
     expect(html).not.toContain('<span class="badge st-passed">');
   });
 
+  // The review repro: a failed call c whose call c.d passed and whose step
+  // c.e failed. c's group is open; c.d's, inside it, is closed and named.
+  test('a passed call inside a failed call: its own group is closed, named like any call not the step', () => {
+    const cd = { ...entry('c.d'), sub_steps_executed: [entry('c.d.x')] };
+    const call = { ...entry('c', 'failed'), sub_steps_executed: [cd, entry('c.e', 'failed')] };
+    const { html } = toHtml([withCall(call)]);
+    expect(groupsOf(html).map((g) => g.open)).toEqual([true, false]);
+    expect(html).toContain('<details open><summary>inner steps (2)</summary>');
+    expect(html).toContain('<details><summary>c.d: inner steps (1)</summary>');
+  });
+
+  test('a failed call inside a failed call: both groups open, the inner one named', () => {
+    const cd = { ...entry('c.d', 'failed'), sub_steps_executed: [entry('c.d.x', 'failed')] };
+    const { html } = toHtml([withCall({ ...entry('c', 'failed'), sub_steps_executed: [entry('c.a'), cd] })]);
+    expect(groupsOf(html).map((g) => g.open)).toEqual([true, true]);
+    expect(html).toContain('<details open><summary>c.d: inner steps (1)</summary>');
+  });
+
   test('a call inside inline sub_steps that the step did not stop in: a closed group', () => {
     const login = { ...entry('login'), sub_steps_executed: [entry('login.open')] };
     const step = { ...entry('checkout', 'failed'), sub_steps_executed: [login, entry('pay', 'failed')] };

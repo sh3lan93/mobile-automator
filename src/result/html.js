@@ -25,13 +25,14 @@
 // the crashes and observations no step claimed. Several runs get a summary
 // table on top linking to `#run-<index>`.
 //
-// A subscenario call (report-context's `calls`, #454), the top-level step
+// A subscenario call (report-context's `tree`, #454), the top-level step
 // itself or one inside its inline sub-steps, holds its inner steps in the
-// top-level step's row as a <details> group, named by the call when it is
-// not the step itself, each inner step with its outcome's badge, error and
-// screenshot, and a call inside it as a group inside the group. The group is
-// open when the step's run stopped inside the call (report-context's
-// `stopped`), closed otherwise. Inline sub-steps outside a call are not
+// top-level step's row as a <details> group, each inner step with its
+// outcome's badge, error and screenshot, and an inner step with entries of
+// its own (a call inside the call) as a group inside the group. Every group
+// is open when the run stopped under its own node (report-context's
+// `stopped`), closed otherwise, and a call's group is named by the call
+// unless the call is the row's step. Inline sub-steps outside a call are not
 // shown, and a run without a call renders exactly as before.
 //
 // Safety, structurally: every value from a result passes through escapeHtml
@@ -51,7 +52,7 @@
 //     -> { html, suites, tests, failures, skipped }
 
 const {
-  ASSERTION_IMAGE_FIELDS, METADATA_KEYS, STEP_IMAGE_FIELDS, classifyRun, imagesOf, printable, printablePairs, seconds,
+  ASSERTION_IMAGE_FIELDS, METADATA_KEYS, STEP_IMAGE_FIELDS, callNodes, classifyRun, imagesOf, printable, printablePairs, seconds,
   stepTime, stripUnsafeChars, tagsOf,
 } = require('./report-context');
 const { isPlainObject } = require('../util/is-plain-object');
@@ -195,36 +196,39 @@ const outcomeMessage = (outcome) => (outcome.verdict && printable(outcome.messag
   ? `<p class="note"><span class="note-label">${escapeHtml(outcome.verdict === 'failure' ? 'failure' : outcome.kind)}</span>: ${escapeHtml(outcome.message)}</p>`
   : '');
 
-// The title of a call's group, and of a group inside it.
+// The title of a group: a call's names the call, unless the call is the
+// step whose row holds it.
 const INNER_TITLE = 'inner steps';
+const titleOf = (node) => (node.isCall ? `${node.entry.step_id}: ${INNER_TITLE}` : INNER_TITLE);
 
-// A call's inner steps (report-context's tree) as a <details> group titled
-// `title`, open or closed, each inner step as a case coloured and labelled by
-// its outcome as a top-level step is (only `passed` is green, #464), with its
-// error, its screenshot and, for a call inside the call, its own group.
-function innerGroup(tree, images, open, title) {
-  const steps = tree.map(({ entry, outcome, inner }) => caseHtml({
-    cls: statusClass(outcome.kind),
-    label: outcomeLabel(outcome, entry.status),
-    name: entry.step_id,
+// The entries of a tree node (report-context's stepTree) as a <details> group
+// titled `title`, open when the run stopped under the node, each entry as a
+// case coloured and labelled by its outcome as a top-level step is (only
+// `passed` is green, #464), with its error, its screenshot and, when it has
+// entries of its own, its own group, open and titled by its own flags.
+function groupOf(node, images, title) {
+  const steps = node.inner.map((n) => caseHtml({
+    cls: statusClass(n.outcome.kind),
+    label: outcomeLabel(n.outcome, n.entry.status),
+    name: n.entry.step_id,
     duration: null,
     facts: '',
-    message: text(entry.error_message) ? `<p class="note"><span class="note-label">error</span>: ${text(entry.error_message)}</p>` : '',
+    message: text(n.entry.error_message) ? `<p class="note"><span class="note-label">error</span>: ${text(n.entry.error_message)}</p>` : '',
     extra: [
-      shots(imagesOf(entry, STEP_IMAGE_FIELDS).map(({ file, caption }) => image(images, file, caption))),
-      inner.length ? innerGroup(inner, images, open, INNER_TITLE) : '',
+      shots(imagesOf(n.entry, STEP_IMAGE_FIELDS).map(({ file, caption }) => image(images, file, caption))),
+      n.inner.length ? groupOf(n, images, titleOf(n)) : '',
     ].join(''),
   }));
-  return `<details${open ? ' open' : ''}><summary>${escapeHtml(`${title} (${tree.length})`)}</summary><ol class="cases">${steps.join('')}</ol></details>`;
+  return `<details${node.stopped ? ' open' : ''}><summary>${escapeHtml(`${title} (${node.inner.length})`)}</summary><ol class="cases">${steps.join('')}</ol></details>`;
 }
 
-// A call's group in a top-level step's row: named by the call unless it is
-// the step itself.
-const callGroup = ({ call, isStep, inner, stopped }, images) => innerGroup(
-  inner, images, stopped, isStep ? INNER_TITLE : `${call.step_id}: ${INNER_TITLE}`
-);
+// The groups in a top-level step's row: the step's own when it is a call,
+// else one per call in its inline sub-steps, named by the call.
+const callGroups = (tree, images) => (tree.isCall
+  ? [groupOf(tree, images, INNER_TITLE)]
+  : callNodes(tree).map((c) => groupOf(c, images, titleOf(c))));
 
-function stepHtml({ step, outcome, notes, calls }, images) {
+function stepHtml({ step, outcome, notes, tree }, images) {
   return caseHtml({
     cls: statusClass(outcome.kind),
     label: outcomeLabel(outcome, step.status),
@@ -240,7 +244,7 @@ function stepHtml({ step, outcome, notes, calls }, images) {
       text(step.observations) ? `<p class="note"><span class="note-label">observation</span>: ${text(step.observations)}</p>` : '',
       ...notes.map(noteHtml),
       shots(imagesOf(step, STEP_IMAGE_FIELDS).map(({ file, caption }) => image(images, file, caption))),
-      ...calls.map((c) => callGroup(c, images)),
+      ...callGroups(tree, images),
     ].join(''),
   });
 }

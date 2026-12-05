@@ -8,7 +8,7 @@ const path = require('path');
 
 const {
   classifyRun, stepOutcome, assertionOutcome, STEP_KINDS, ASSERTION_KINDS, runStatusFallback, runNotes, tagsOf, runName, printable, seconds, stepTime,
-  stripUnsafeChars, isCallEntry, callsIn, resultImages,
+  stripUnsafeChars, isCallEntry, stepTree, callNodes, resultImages,
 } = require('../../../src/result/report-context');
 
 const fixture = (name) => require(path.join(__dirname, 'fixtures', `${name}.json`));
@@ -148,28 +148,40 @@ const callStep = (status, entries, extra = {}) => ({ ...entry('sign_in', status,
 const LOGIN = [entry('sign_in.open_login'), entry('sign_in.tap_submit', 'failed', { error_message: 'Submit not found' })];
 const runOf = (...steps) => ({ run_id: 'r', status: 'failed', steps_executed: steps, assertion_results: [] });
 
-// An inner tree node: the entry, its outcome as stepOutcome reads it, and
-// its own entries.
-const node = (e, inner = []) => ({ entry: e, outcome: stepOutcome(e), inner });
+// A tree node as stepTree builds it: the entry, its outcome as stepOutcome
+// reads it, whether it is a call, whether the step's run stopped at it, and
+// its own entries as nodes.
+const node = (e, { stopped = false, inner = [] } = {}) => ({ entry: e, outcome: stepOutcome(e), isCall: isCallEntry(e), stopped, inner });
+const callIds = (step) => callNodes(stepTree(step)).map((n) => n.entry.step_id);
 
-describe('isCallEntry and callsIn (#454)', () => {
-  test('each inner step carries its outcome, read as a top-level step\'s: only passed is green (#464)', () => {
+describe('isCallEntry, stepTree and callNodes (#454)', () => {
+  test('each entry carries its outcome, read as a top-level step\'s: only passed is green (#464)', () => {
     const step = callStep('failed', [entry('sign_in.a'), entry('sign_in.b', 'error'), entry('sign_in.c', 'PASSED')]);
-    expect(callsIn(step)[0].inner.map((n) => [n.outcome.kind, n.outcome.verdict])).toEqual([
+    expect(stepTree(step).inner.map((n) => [n.outcome.kind, n.outcome.verdict])).toEqual([
       ['passed', null], ['error', 'failure'], ['unrecognised', 'skipped'],
     ]);
   });
 
-  test('a step with entries under its own id is a call; its entries are its inner tree', () => {
+  test('a step with entries under its own id is a call; the stop chain is flagged on every node', () => {
     const step = callStep('failed', LOGIN);
     expect(isCallEntry(step)).toBe(true);
-    expect(callsIn(step)).toEqual([{ call: step, isStep: true, inner: [node(LOGIN[0]), node(LOGIN[1])] }]);
+    expect(stepTree(step)).toEqual({
+      ...node(step, { stopped: true }),
+      inner: [node(LOGIN[0]), node(LOGIN[1], { stopped: true })],
+    });
+    expect(callIds(step)).toEqual(['sign_in']);
   });
 
-  test('an inline sub_steps parent (plain ids) is not a call and has no inner tree', () => {
+  test('a step that passed stopped nowhere', () => {
+    const step = callStep('passed', [entry('sign_in.a'), entry('sign_in.b')]);
+    const tree = stepTree(step);
+    expect([tree, ...tree.inner].map((n) => n.stopped)).toEqual([false, false, false]);
+  });
+
+  test('an inline sub_steps parent (plain ids) is not a call and holds none', () => {
     const step = { ...entry('open_menu'), sub_steps_executed: [entry('open_menu_inner')] };
     expect(isCallEntry(step)).toBe(false);
-    expect(callsIn(step)).toEqual([]);
+    expect(callIds(step)).toEqual([]);
   });
 
   test('an id that only starts with the call id, without the separator, is not inside it', () => {
@@ -187,19 +199,30 @@ describe('isCallEntry and callsIn (#454)', () => {
     expect(isCallEntry(step)).toBe(false);
   });
 
-  test('a call inside a call: every entry, at any depth, is an inner step of the outer call', () => {
+  test('a call inside a call: a call node inside the outer one, which callNodes does not list again', () => {
     const nested = { ...entry('sign_in.otp', 'failed'), sub_steps_executed: [entry('sign_in.otp.type_code', 'failed')] };
     const step = callStep('failed', [entry('sign_in.open_login'), nested]);
-    expect(isCallEntry(nested)).toBe(true);
-    expect(callsIn(step)).toHaveLength(1);
-    expect(callsIn(step)[0].inner[1]).toEqual(node(nested, [node(nested.sub_steps_executed[0])]));
+    expect(stepTree(step).inner[1]).toEqual(node(nested, { stopped: true, inner: [node(nested.sub_steps_executed[0], { stopped: true })] }));
+    expect(callIds(step)).toEqual(['sign_in']);
   });
 
-  test('a call inside inline sub_steps, at any depth, is found; inline entries around it are not inner steps', () => {
+  test('a call inside inline sub_steps, at any depth, is found', () => {
     const login = { ...entry('login', 'failed'), sub_steps_executed: [entry('login.tap', 'failed')] };
     const step = { ...entry('checkout', 'failed'), sub_steps_executed: [entry('pay'), { ...entry('confirm', 'failed'), sub_steps_executed: [login] }] };
     expect(isCallEntry(step)).toBe(false);
-    expect(callsIn(step)).toEqual([{ call: login, isStep: false, inner: [node(login.sub_steps_executed[0])] }]);
+    expect(callIds(step)).toEqual(['login']);
+  });
+
+  // The review repro: a call c whose call c.d passed and whose step c.e
+  // failed. c.d is not on the stop chain, so it is not stopped.
+  test('a passed call inside a failed call is not stopped; the failing step after it is', () => {
+    const cd = { ...entry('c.d'), sub_steps_executed: [entry('c.d.x')] };
+    const step = { ...entry('c', 'failed'), sub_steps_executed: [cd, entry('c.e', 'failed')] };
+    const tree = stepTree(step);
+    expect(tree.inner.map((n) => [n.entry.step_id, n.isCall, n.stopped])).toEqual([['c.d', true, false], ['c.e', false, true]]);
+    expect(tree.inner[0].inner.map((n) => n.stopped)).toEqual([false]);
+    const [classified] = classifyRun(runOf(step)).steps;
+    expect(classified.innerCases.map((c) => [c.step.step_id, c.call])).toEqual([['c.e', 'c']]);
   });
 });
 
@@ -207,12 +230,12 @@ describe('classifyRun — subscenario calls (#454)', () => {
   test('the call fixture: one inner case, the inner step the call stopped at, with the call\'s outcome', () => {
     const run = classifyRun(CALL);
     const [launch, signIn, openMenu] = run.steps;
-    expect(launch.calls).toEqual([]);
+    expect(callNodes(launch.tree)).toEqual([]);
     expect(launch.innerCases).toEqual([]);
-    expect(openMenu.calls).toEqual([]);
+    expect(callNodes(openMenu.tree)).toEqual([]);
     expect(openMenu.innerCases).toEqual([]);
-    expect(signIn.calls.map((c) => [c.call.step_id, c.stopped])).toEqual([['sign_in', true]]);
-    expect(signIn.calls[0].inner.map((n) => n.entry.step_id)).toEqual(['sign_in.open_login', 'sign_in.tap_submit']);
+    expect([signIn.tree.isCall, signIn.tree.stopped]).toEqual([true, true]);
+    expect(signIn.tree.inner.map((n) => n.entry.step_id)).toEqual(['sign_in.open_login', 'sign_in.tap_submit']);
     expect(signIn.innerCases).toEqual([{ step: CALL.steps_executed[1].sub_steps_executed[1], call: 'sign_in', outcome: signIn.outcome }]);
     expect(run.counts).toEqual({ tests: 6, failures: 3, skipped: 0, inner: 1 });
   });
@@ -260,7 +283,7 @@ describe('classifyRun — subscenario calls (#454)', () => {
     const call = login('failed', 'failed');
     const step = group('failed', [entry('pay'), { ...entry('confirm', 'failed'), sub_steps_executed: [call] }]);
     const run = classifyRun(runOf(step));
-    expect(run.steps[0].calls.map((c) => [c.call.step_id, c.stopped])).toEqual([['login', true]]);
+    expect(callNodes(run.steps[0].tree).map((c) => [c.entry.step_id, c.stopped])).toEqual([['login', true]]);
     expect(run.steps[0].innerCases).toEqual([{ step: call.sub_steps_executed[1], call: 'login', outcome: run.steps[0].outcome }]);
     expect(run.counts).toMatchObject({ tests: 2, failures: 2, inner: 1 });
   });
@@ -268,13 +291,13 @@ describe('classifyRun — subscenario calls (#454)', () => {
   test('a failed step that stopped after a call that passed: the call is shown, not stopped, and adds no case', () => {
     const step = group('failed', [login('passed', 'passed'), entry('pay', 'failed')]);
     const run = classifyRun(runOf(step));
-    expect(run.steps[0].calls.map((c) => [c.call.step_id, c.stopped])).toEqual([['login', false]]);
+    expect(callNodes(run.steps[0].tree).map((c) => [c.entry.step_id, c.stopped])).toEqual([['login', false]]);
     expect(run.steps[0].innerCases).toEqual([]);
   });
 
   test('a passed step with a call in its sub_steps: shown, not stopped, no case', () => {
     const run = classifyRun({ ...runOf(group('passed', [login('passed', 'passed')])), status: 'passed' });
-    expect(run.steps[0].calls.map((c) => c.stopped)).toEqual([false]);
+    expect(callNodes(run.steps[0].tree).map((c) => c.stopped)).toEqual([false]);
     expect(run.counts).toMatchObject({ tests: 1, failures: 0, inner: 0 });
   });
 
