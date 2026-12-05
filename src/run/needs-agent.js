@@ -17,20 +17,25 @@ class NeedsAgentError extends Error {
   }
 }
 
+// action -> [why mauto cannot run it, what to do by hand].
+const NO_PRIMITIVE = 'the engine has no primitive for it';
 const BY_HAND = {
-  clear_app_data: 'clear the app data by hand',
-  enable_wifi: 'turn Wi-Fi on by hand',
-  disable_wifi: 'turn Wi-Fi off by hand',
+  clear_app_data: [NO_PRIMITIVE, 'clear the app data by hand'],
+  enable_wifi: [NO_PRIMITIVE, 'turn Wi-Fi on by hand'],
+  disable_wifi: [NO_PRIMITIVE, 'turn Wi-Fi off by hand'],
+  // Unreachable through `mauto run` today: its strict load refuses a call
+  // before any device work (#446). Mapped so the coverage guard holds.
+  run_scenario: ['mauto run cannot replay a subscenario call yet', "run the called subscenario's steps by hand"],
 };
 
 // action -> handler. The coverage guard (tests/lint/run-action-coverage.test.js)
 // derives the expected keys from the action catalog's `unsupported` set.
 const NEEDS_AGENT_HANDLERS = Object.freeze(
   Object.fromEntries(
-    Object.entries(BY_HAND).map(([action, todo]) => [
+    Object.entries(BY_HAND).map(([action, [why, todo]]) => [
       action,
       () => Promise.reject(
-        new NeedsAgentError(`${action} cannot be run by mauto (the engine has no primitive for it): ${todo}, then finish the run`)
+        new NeedsAgentError(`${action} cannot be run by mauto (${why}): ${todo}, then finish the run`)
       ),
     ])
   )
