@@ -367,7 +367,6 @@ describe('typed inputs through `with` (#448)', () => {
     fs.writeFileSync(file, JSON.stringify(scenarioDoc));
     return loadScenario(validators, file, { projectRoot: root, ...opts });
   };
-  const codes = (r) => r.warnings.map((w) => w.code);
 
   test('literals of the right type, defaults and an exact caller reference load clean', () => {
     expect(load(doc([search({ with: { query: 'shoes' } })])).warnings).toEqual([]);
