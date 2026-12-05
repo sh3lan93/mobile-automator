@@ -72,6 +72,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   expanded ids, once each even when the call is retried. No new result
   field.
 
+- **The JUnit and HTML reports show a subscenario call's inner steps**
+  (subscenarios PRD
+  [#443](https://github.com/sh3lan93/mobile-automator/issues/443), slice
+  S10, [#454](https://github.com/sh3lan93/mobile-automator/issues/454)). A
+  step is read as a call when its `sub_steps_executed` hold ids under its
+  own (`sign_in.…`); no result field is added. In JUnit, a call that failed
+  or is pending is followed by one more test case, for the inner step it
+  stopped at: `step: sign_in.tap_submit`, a `call` property naming the
+  call, the call's own `<failure>` or `<skipped>`, and the inner step's
+  error and screenshot attachment. A passed or skipped call adds none, so
+  an inner step never turns a green run red. The HTML report lists a call's
+  inner steps in its row as a collapsible group, open when the call failed
+  or is pending, each with its status, error and embedded screenshot. The
+  extra test case counts in both reports' `tests`, `failures` and
+  `skipped`, so their totals can exceed the `mauto run` envelope's (which
+  is unchanged and counts the call as one step) by one per such call. The
+  subscenario's assertions were already test cases under their expanded
+  ids. Inline `sub_steps` are still not listed, and a result with no call
+  renders byte for byte as before.
+
 ## [1.1.0]
 
 ### 🔄 Changed
