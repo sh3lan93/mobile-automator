@@ -2193,13 +2193,19 @@ mauto<span class="w"> </span><span class="nb">type</span><span class="w"> </span
 <tr>
 <td><code>undeclared_capture_variable</code></td>
 <td>blocking</td>
-<td>A step's <code>capture_to</code> or <code>condition.variable_name</code>, or an assertion's <code>variable_name</code>, is not a key of the root <code>variables</code> block, or a <code>variable_value</code> condition or <code>value_matches_variable</code> assertion has no <code>variable_name</code>.</td>
+<td>A step's <code>capture_to</code> or <code>condition.variable_name</code>, or an assertion's <code>variable_name</code>, is not a key of the root <code>variables</code> block (inside an expanded subscenario call, not a name the subscenario declares), or a <code>variable_value</code> condition or <code>value_matches_variable</code> assertion has no <code>variable_name</code>.</td>
 <td>Fails with <code>invalid_input</code> and <code>data.valid: false</code></td>
 </tr>
 <tr>
 <td><code>dangling_condition_step</code></td>
 <td>blocking</td>
 <td>A <code>previous_step_skipped</code> condition has no <code>step_id</code>, or its <code>step_id</code> is not a step that comes before it in document order (an unknown id, the step itself, or a later step).</td>
+<td>Fails with <code>invalid_input</code> and <code>data.valid: false</code></td>
+</tr>
+<tr>
+<td><code>cross_scope_reference</code></td>
+<td>blocking</td>
+<td>An assertion's <code>after_step</code> or a <code>previous_step_skipped</code> condition's <code>step_id</code> names a step in another scope of an expanded subscenario call: a caller naming a step inside the call (<code>sign_in.tap_submit</code>; anchor to the call step <code>sign_in</code> instead), or a step inside a call naming one outside it.</td>
 <td>Fails with <code>invalid_input</code> and <code>data.valid: false</code></td>
 </tr>
 <tr>

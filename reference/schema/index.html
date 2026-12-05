@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Test Scenario Schema reference - named step IDs, 19 action types, 27 assertion types, variables, retry policies, and conditional logic.">
+        <meta name="description" content="Test Scenario Schema reference - named step IDs, 20 action types, 27 assertion types, variables, retry policies, and conditional logic.">
       
       
       
@@ -65,7 +65,7 @@
   <!-- Open Graph -->
   <meta property="og:type" content="website" />
   <meta property="og:title" content="Test Scenario Schema - mobile-automator" />
-  <meta property="og:description" content="Test Scenario Schema reference - named step IDs, 19 action types, 27 assertion types, variables, retry policies, and conditional logic." />
+  <meta property="og:description" content="Test Scenario Schema reference - named step IDs, 20 action types, 27 assertion types, variables, retry policies, and conditional logic." />
   <meta property="og:url" content="https://sh3lan93.github.io/mobile-automator/reference/schema/" />
   <meta property="og:site_name" content="mobile-automator" />
   <meta property="og:image" content="https://sh3lan93.github.io/mobile-automator/assets/logo.svg" />
@@ -73,7 +73,7 @@
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary" />
   <meta name="twitter:title" content="Test Scenario Schema - mobile-automator" />
-  <meta name="twitter:description" content="Test Scenario Schema reference - named step IDs, 19 action types, 27 assertion types, variables, retry policies, and conditional logic." />
+  <meta name="twitter:description" content="Test Scenario Schema reference - named step IDs, 20 action types, 27 assertion types, variables, retry policies, and conditional logic." />
   <meta name="twitter:image" content="https://sh3lan93.github.io/mobile-automator/assets/logo.svg" />
   
 
@@ -1082,15 +1082,15 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#action-types-19-total" class="md-nav__link">
+  <a href="#action-types-20-total" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Action Types (19 total)
+        Action Types (20 total)
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Action Types (19 total)">
+    <nav class="md-nav" aria-label="Action Types (20 total)">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -1241,6 +1241,17 @@
     <span class="md-ellipsis">
       
         14. clear_app_data (unsupported)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#15-run_scenario-schema-22-unsupported-by-mauto-run-yet" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        15. run_scenario (schema 2.2; unsupported by mauto run yet)
       
     </span>
   </a>
@@ -2076,15 +2087,15 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#action-types-19-total" class="md-nav__link">
+  <a href="#action-types-20-total" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Action Types (19 total)
+        Action Types (20 total)
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Action Types (19 total)">
+    <nav class="md-nav" aria-label="Action Types (20 total)">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -2235,6 +2246,17 @@
     <span class="md-ellipsis">
       
         14. clear_app_data (unsupported)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#15-run_scenario-schema-22-unsupported-by-mauto-run-yet" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        15. run_scenario (schema 2.2; unsupported by mauto run yet)
       
     </span>
   </a>
@@ -2498,17 +2520,17 @@
 <p>The scenario schema defines the format for mobile test scenarios:</p>
 <ul>
 <li><strong>Named string step IDs</strong> — <code>tap_login</code>, <code>wait_for_home</code> (not integer indices)</li>
-<li><strong>19 action types</strong> — From simple tap/type to advanced waits and variable capture</li>
+<li><strong>20 action types</strong> — From simple tap/type to advanced waits and variable capture</li>
 <li><strong>27 assertion types</strong> — Comprehensive UI, content, visual, and accessibility checks</li>
 <li><strong>Variables &amp; capture</strong> — Extract dynamic values during execution for later assertions</li>
 <li><strong>Conditional execution</strong> — Optional steps, conditional branching, retry policies</li>
 <li><strong>Structured preconditions</strong> — Setup actions and device state requirements</li>
 </ul>
-<p><strong>Schema version identifier:</strong> Every scenario carries a <code>$schema_version</code> field (note the leading <code>$</code>). It accepts <code>"2.0"</code> or <code>"2.1"</code> and defaults to <code>"2.0"</code>. <strong>2.1 is the current version</strong> and is purely additive over 2.0 — it adds platform-agnostic semantic actions (<code>press_back</code>, <code>dismiss_keyboard</code>, <code>grant_permission</code>, <code>deny_permission</code>, <code>clear_text</code>). Existing <code>"2.0"</code> scenarios remain valid; new scenarios should use <code>"2.1"</code>.</p>
+<p><strong>Schema version identifier:</strong> Every scenario carries a <code>$schema_version</code> field (note the leading <code>$</code>). It accepts <code>"2.0"</code>, <code>"2.1"</code> or <code>"2.2"</code> and defaults to <code>"2.0"</code>. <strong>2.1 is the current version</strong> and is purely additive over 2.0 — it adds platform-agnostic semantic actions (<code>press_back</code>, <code>dismiss_keyboard</code>, <code>grant_permission</code>, <code>deny_permission</code>, <code>clear_text</code>). Existing <code>"2.0"</code> scenarios remain valid; new scenarios should use <code>"2.1"</code>. <code>"2.2"</code> is additive over 2.1 and adds the <code>run_scenario</code> step, which <code>mauto run</code> cannot replay yet (unsupported; see below).</p>
 <h2 id="schema-structure-overview">Schema Structure Overview<a class="headerlink" href="#schema-structure-overview" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>Test Scenario
 ├─ Metadata
-│  ├─ $schema_version (required: "2.0" or "2.1")
+│  ├─ $schema_version (required: "2.0", "2.1" or "2.2")
 │  ├─ scenario_id (required: snake_case)
 │  ├─ name (required: human-readable)
 │  ├─ description (required: what it tests)
@@ -2541,7 +2563,7 @@
 <td><code>$schema_version</code></td>
 <td>string</td>
 <td><strong>YES</strong></td>
-<td>Accepts <code>"2.0"</code> or <code>"2.1"</code> (default <code>"2.0"</code>). <code>"2.1"</code> is current.</td>
+<td>Accepts <code>"2.0"</code>, <code>"2.1"</code> or <code>"2.2"</code> (default <code>"2.0"</code>). <code>"2.1"</code> is current; <code>"2.2"</code> adds subscenario calls.</td>
 </tr>
 <tr>
 <td><code>scenario_id</code></td>
@@ -2657,8 +2679,8 @@
 <li>Examples: <code>tap_login</code>, <code>wait_for_home</code>, <code>type_email_address</code></li>
 <li>Unique within the scenario; used for screenshot naming and <code>after_step</code> references</li>
 </ul>
-<h3 id="action-types-19-total">Action Types (19 total)<a class="headerlink" href="#action-types-19-total" title="Permanent link">&para;</a></h3>
-<p>Each step's <code>action</code> field is one of these values: the <strong>14 core actions</strong> documented below, plus <strong>semantic actions</strong> for workspaces whose <code>mode</code> (<code>.mobile-automator/config.json</code>, set by <code>mauto setup</code>; a scenario has no <code>mode</code> field) is <code>platform-agnostic</code> — <code>press_back</code>, <code>dismiss_keyboard</code>, <code>grant_permission</code>, <code>deny_permission</code>, and <code>clear_text</code> — which resolve to the right per-platform mechanics at replay time. <code>clear_text</code> works in <code>platform-aware</code> workspaces too.</p>
+<h3 id="action-types-20-total">Action Types (20 total)<a class="headerlink" href="#action-types-20-total" title="Permanent link">&para;</a></h3>
+<p>Each step's <code>action</code> field is one of these values: the <strong>15 core actions</strong> documented below, plus <strong>semantic actions</strong> for workspaces whose <code>mode</code> (<code>.mobile-automator/config.json</code>, set by <code>mauto setup</code>; a scenario has no <code>mode</code> field) is <code>platform-agnostic</code> — <code>press_back</code>, <code>dismiss_keyboard</code>, <code>grant_permission</code>, <code>deny_permission</code>, and <code>clear_text</code> — which resolve to the right per-platform mechanics at replay time. <code>clear_text</code> works in <code>platform-aware</code> workspaces too.</p>
 <p><code>clear_text</code> (since 0.41.0) empties the focused text field. It takes no <code>target</code> and no <code>value</code>: tap the field in an earlier step, and follow with <code>type</code> to replace its text. The step passes only when the field is seen empty, and fails when no focused text field is visible. <code>$schema_version</code> stays <code>"2.1"</code>, so mauto versions before 0.41.0 reject a scenario that uses it. Known limits are in <a href="https://github.com/sh3lan93/mobile-automator/blob/main/TROUBLESHOOTING.md#-clear_text-fails">clear_text fails</a>.</p>
 <div class="highlight"><pre><span></span><code><span class="p">[</span>
 <span class="w">  </span><span class="p">{</span>
@@ -2876,6 +2898,11 @@
 <p>Not executable: <code>clear_app_data</code> is accepted by the schema, but no <code>mauto</code> verb runs it yet, so a scenario using it cannot replay unattended. <code>mauto validate</code> warns about it (<code>--strict</code> fails). To reset app state, use <code>app_state: "fresh_install"</code> with <code>uninstall_app</code> then <code>install_app</code> precondition device actions.</p>
 <p><strong>Fields:</strong>
 - <code>action</code> — <code>"clear_app_data"</code> (unsupported, not executable)</p>
+<h4 id="15-run_scenario-schema-22-unsupported-by-mauto-run-yet">15. run_scenario (schema 2.2; unsupported by <code>mauto run</code> yet)<a class="headerlink" href="#15-run_scenario-schema-22-unsupported-by-mauto-run-yet" title="Permanent link">&para;</a></h4>
+<p>Calls a subscenario by id: the step's <code>subscenario</code> field names <code>.mobile-automator/subscenarios/&lt;subscenario_id&gt;.json</code>. <code>mauto validate</code> expands the call at load time (the subscenario's steps run under the ids <code>&lt;step id&gt;.&lt;inner id&gt;</code>, its assertions travel with it) and checks the whole tree; an unknown id or an invalid subscenario file fails validation, naming the call step and the file. run_scenario is not mechanically executable yet: <code>mauto run</code> cannot replay it, so <code>mauto validate</code> warns about it (<code>--strict</code> fails) and <code>mauto run</code> refuses the scenario before any device work. A caller may anchor an assertion to the call step itself, not to a step inside the call. A call has no <code>target</code>, <code>target_pattern</code> or <code>sub_steps</code>; a subscenario cannot call another subscenario yet.</p>
+<p><strong>Fields:</strong>
+- <code>action</code> — <code>"run_scenario"</code> (unsupported by <code>mauto run</code> yet)
+- <code>subscenario</code> (required) — the called subscenario's <code>subscenario_id</code></p>
 <hr />
 <h3 id="step-field-options">Step Field Options<a class="headerlink" href="#step-field-options" title="Permanent link">&para;</a></h3>
 <p>Additional optional fields that can be added to any step object:</p>
@@ -3432,7 +3459,7 @@
 <hr />
 <h2 id="validation-rules">Validation Rules<a class="headerlink" href="#validation-rules" title="Permanent link">&para;</a></h2>
 <p><strong>$schema_version:</strong>
-- Accepts <code>"2.0"</code> or <code>"2.1"</code> (default <code>"2.0"</code>); <code>"2.1"</code> is current and additive
+- Accepts <code>"2.0"</code>, <code>"2.1"</code> or <code>"2.2"</code> (default <code>"2.0"</code>); <code>"2.1"</code> is current and additive
 - Required</p>
 <p><strong>scenario_id:</strong>
 - Format: <code>^[a-z][a-z0-9_]*$</code>
