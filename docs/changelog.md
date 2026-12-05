@@ -98,6 +98,25 @@ behind the package.
   reads a caller variable nothing captured fails the call; on a skipped call
   that input is left without a value.
 
+- **Typed outputs: a call returns values to its caller with `outputs`**
+  (subscenarios PRD
+  [#443](https://github.com/sh3lan93/mobile-automator/issues/443), slice S5,
+  [#449](https://github.com/sh3lan93/mobile-automator/issues/449)). The
+  `run_scenario` step gains `outputs`, a map from the subscenario's output
+  name to a variable declared in the caller's `variables` (additive to
+  scenario schema 2.2). When the call passes, each mapped output the
+  subscenario captured is written to that variable, which later steps and
+  assertions read with `${name}`, and `captured_variables` records it under
+  the variable's name as well as `<call step id>.<output>`. A skipped call,
+  an optional call that failed, or an output whose capture step was skipped
+  writes nothing; a retried call returns its last attempt's outputs.
+  `mauto validate` reports, before any device work, two new blocking
+  warnings: `unknown_output` (a mapped name the subscenario does not
+  declare) and `output_type_mismatch` (an output whose type does not fit
+  the variable's; an integer output fits a number variable), plus
+  `undeclared_capture_variable` at `outputs.<output>` for a variable the
+  caller does not declare.
+
 - **The JUnit and HTML reports show a subscenario call's inner steps**
   (subscenarios PRD
   [#443](https://github.com/sh3lan93/mobile-automator/issues/443), slice

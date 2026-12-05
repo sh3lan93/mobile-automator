@@ -10,11 +10,13 @@
 // authored call step plus
 //   - `sub_steps`: S's steps, every id prefixed `C.` (recursively, with a
 //     `previous_step_skipped` condition's `step_id`);
-//   - `expansion: { subscenario_id, sha256, inputs, types }`: which file,
-//     its hash, S's input declarations, which the call's `with` binds to
-//     (src/scenario/inputs.js, #448), and `types`: each name a step or
-//     assertion inside the call may read (S's declared names, in declaration
-//     order, src/scenario/variables.js declaredNames) -> its declared type.
+//   - `expansion: { subscenario_id, sha256, inputs, outputs, types }`: which
+//     file, its hash, S's input declarations, which the call's `with` binds
+//     to (src/scenario/inputs.js, #448), S's output declarations, which the
+//     call's `outputs` maps to the caller's variables (#449), and `types`:
+//     each name a step or assertion inside the call may read (S's declared
+//     names, in declaration order, src/scenario/variables.js declaredNames)
+//     -> its declared type.
 // S's assertions are appended to the root `assertions`, `id` and
 // `after_step` prefixed. `.` cannot appear in an authored id, so an expanded
 // id never collides with an authored one, and an id's scope (the call it is
@@ -134,6 +136,7 @@ function expandCalls(doc, { kind, read }) {
           subscenario_id: sub.subscenario_id,
           sha256: loaded.sha256,
           inputs: sub.inputs === undefined ? {} : sub.inputs,
+          outputs: sub.outputs === undefined ? {} : sub.outputs,
           types,
         },
       };
