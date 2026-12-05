@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### ✨ Added
+
+- **Subscenario files: a schema, an optional `subscenarios/` directory and
+  standalone validation** (subscenarios PRD
+  [#443](https://github.com/sh3lan93/mobile-automator/issues/443), slice S1,
+  [#445](https://github.com/sh3lan93/mobile-automator/issues/445)). A
+  subscenario is a reusable block of steps and assertions with typed `inputs`
+  (a `default` must match its type), internal `variables` and typed
+  `outputs`; it has no platform, app package, metadata or preconditions. Its
+  steps and assertions are the scenario schema's own. `mauto schema
+  subscenario` prints its schema. `mauto validate` checks a file that has a
+  `subscenario_id` and no `scenario_id` as a subscenario: the schema, a file
+  name equal to `<subscenario_id>.json`, the scenario's reference warnings
+  over its steps and assertions, and three blocking codes of its own
+  (`uncaptured_output`, `name_clash`, `capture_into_input`). Blocking
+  findings fail `invalid_input` (exit 3) without `--strict`; a valid file
+  answers `{"valid": true, "kind": "subscenario"}`. Subscenarios live in
+  `.mobile-automator/subscenarios/<id>.json`, read by id through the same
+  link-refusing reader as scenarios; `mauto setup` does not create the
+  directory, and a workspace without it behaves as before. Nothing calls a
+  subscenario yet. Scenario `validate` envelopes are unchanged.
+
 ## [1.1.0]
 
 ### 🔄 Changed
