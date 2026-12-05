@@ -212,6 +212,16 @@ describe('toHtml — a run', () => {
     }
   });
 
+  // #464: JUnit rendered an unrecognised assertion as a passing case; both
+  // reports now count it skipped, and agree.
+  test.each([['passed'], ['failed']])('a %s run with an unrecognised assertion counts the same as junit', (status) => {
+    const result = { ...clone(PASSED), status, steps_executed: [], assertion_results: [{ assertion_id: 'odd_one', status: 'bogus' }] };
+    const { tests, failures, skipped } = toHtml([result]);
+    expect({ tests, failures, skipped }).toEqual({ tests: toJUnit([result]).tests, failures: toJUnit([result]).failures, skipped: toJUnit([result]).skipped });
+    expect(skipped).toBe(1);
+    expect(failures).toBe(status === 'failed' ? 1 : 0);
+  });
+
   test('tolerates a malformed result as junit does', () => {
     const { html, tests } = toHtml([{ run_id: 'r', scenario_id: null, status: 'failed', steps_executed: 'x', crashes: [null, 1], tags: {} }]);
     expect(tests).toBe(1);

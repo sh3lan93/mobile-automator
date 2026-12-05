@@ -19,7 +19,8 @@
 //                             from duration_seconds
 //   run id, status, metadata, tags -> suite <properties> (tags joined by ",")
 //   assertion_results[]    -> <testcase name=assertion_id>; failed -> <failure>,
-//                             needs_agent -> <skipped>. Properties: step_id,
+//                             needs_agent -> <skipped>, a status none the
+//                             schema knows -> <skipped>. Properties: step_id,
 //                             type, similarity_score
 //   steps_executed[]       -> <testcase name="step: <id>">, every step:
 //                             passed -> empty, failed / error -> <failure>,
@@ -39,8 +40,8 @@
 //                             suite's <system-out>
 //
 // Every top-level step is a testcase (#436); `sub_steps_executed` are not. A
-// step whose status is none the schema knows is <skipped> with a message
-// naming it, since only `passed` may read green. Pending (#275) is rendered
+// step or an assertion whose status is none the schema knows is <skipped> with
+// a message naming it, since only `passed` may read green (#464). Pending (#275) is rendered
 // skipped, not failed: CI gates on `incomplete`'s exit code 7, and the report
 // shows what still needs an agent. A step's `error` status is reported as a
 // <failure> of type step_error rather than a JUnit <error>, so the counts are

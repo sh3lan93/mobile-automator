@@ -44,8 +44,8 @@ describe('assertionOutcome', () => {
     [{ assertion_id: 'a', status: 'passed' }, 'passed', null],
     [{ assertion_id: 'a', status: 'failed' }, 'failed', 'failure'],
     [{ assertion_id: 'a', status: 'needs_agent', type: 'visual_state' }, 'pending', 'skipped'],
-    // Never passed; counted as nothing, as the JUnit export always has.
-    [{ assertion_id: 'a', status: 'odd' }, 'unrecognised', null],
+    // Never passed: counted skipped, like a step's (#464).
+    [{ assertion_id: 'a', status: 'odd' }, 'unrecognised', 'skipped'],
   ])('%j is %s, counted %s', (assertion, kind, verdict) => {
     expect(assertionOutcome(assertion)).toMatchObject({ kind, verdict });
   });

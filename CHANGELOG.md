@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.47.1]
+
+### 🐛 Fixed
+
+- **An assertion with an unrecognised status is now `<skipped>` in JUnit**
+  ([#464](https://github.com/sh3lan93/mobile-automator/issues/464)). It
+  rendered as a passing test case; it now carries a `<skipped>` whose message
+  names the status, and both the JUnit and the HTML report count it skipped,
+  as they already did for a step. Such a status only occurs in a hand-edited
+  or older result file. The `skipped` count of a report, and of
+  `result export`'s `data`, is therefore higher for those files.
+
 ## [0.47.0]
 
 ### ✨ Added
