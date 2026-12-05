@@ -25,9 +25,9 @@
 // An outcome is { kind, verdict, message }. `kind` is what happened, for a
 // report to show: passed, failed, error, pending (needs_agent), skipped, or
 // unrecognised. `verdict` is how it counts: 'failure', 'skipped' or null
-// (green). A step's unrecognised status counts skipped, since only `passed`
-// may read green; an assertion's counts nothing (null), as the JUnit export has
-// always rendered it: a renderer still shows it as unrecognised, never passed.
+// (green). Any unrecognised status, a step's or an assertion's, counts
+// skipped, since only `passed` may read green (#464): a renderer shows it as
+// unrecognised, never passed.
 
 const { METADATA_FIELDS } = require('./metadata');
 const {
@@ -142,7 +142,7 @@ function assertionOutcome(assertion) {
   if (isPassedAssertion(assertion)) return { kind: 'passed', verdict: null, message: null };
   return {
     kind: 'unrecognised',
-    verdict: null,
+    verdict: SKIPPED,
     message: `${assertion.assertion_id} has an unrecognised status (${String(assertion.status)})`,
   };
 }
