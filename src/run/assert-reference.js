@@ -80,7 +80,7 @@ async function handleAssertReference(
     return deviceFail(err);
   }
 
-  const { verdict: v, diff } = decision;
+  const { verdict: v } = decision;
   const needsAgent = v.status === 'needs_agent';
   const data = {
     type,
@@ -91,7 +91,7 @@ async function handleAssertReference(
     reference_screenshot: v.reference_screenshot,
     actual_screenshot: v.actual_screenshot,
     similarity_score: v.similarity_score,
-    diff_screenshot: diff,
+    diff_screenshot: v.diff_screenshot,
   };
   // A missing baseline is never judged by eye (the execute guide): the agent
   // records one only once the user confirms the screen, else leaves the
@@ -101,6 +101,7 @@ async function handleAssertReference(
     `mauto result add-assertion --run-id <run_id> --step-id <step_id> ` +
     `--type ${type} --pass ${verdict} --message "<why>" ` +
     `--reference-screenshot ${shellQuote(v.reference_screenshot)} --actual-screenshot ${shellQuote(v.actual_screenshot)}` +
+    (v.diff_screenshot === null ? '' : ` --diff-screenshot ${shellQuote(v.diff_screenshot)}`) +
     (v.similarity_score === null ? '' : ` --similarity-score ${v.similarity_score}`);
 
   if (needsAgent) {

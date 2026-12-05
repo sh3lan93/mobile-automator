@@ -31,11 +31,11 @@ beforeEach(() => {
   diffPath = path.join(workspaceDir(root), 'screenshots', 'demo', 'run_1', 'assert_a.diff.png');
 });
 
-// The verdict body plus the diff, flattened so each test reads one object.
+// The verdict body (its diff_screenshot included, #458).
 // `tolerance` and `timeoutMs`/`pollMs` are spelled as the callers' inputs: an
 // evaluator input field and the run settings.
 const decide = async (bridge, { tolerance, timeoutMs = 1000, pollMs = 100, ...extra } = {}) => {
-  const { verdict, diff } = await decideReferenceScreenshot({
+  const { verdict } = await decideReferenceScreenshot({
     bridge,
     clock: makeFakeClock(),
     settings: { defaultTimeoutMs: timeoutMs, pollMs },
@@ -45,7 +45,7 @@ const decide = async (bridge, { tolerance, timeoutMs = 1000, pollMs = 100, ...ex
     findFirst,
     ...extra,
   });
-  return { ...verdict, diff_screenshot: diff };
+  return verdict;
 };
 const rel = (p) => path.relative(root, p);
 
@@ -58,13 +58,16 @@ describe('decideReferenceScreenshot', () => {
       reference_screenshot: rel(referencePath), actual_screenshot: rel(actualPath),
     });
     expect(v.message).toBe(`reference updated (--update-references): ${rel(referencePath)}`);
+    expect(v.diff_screenshot).toBeNull();
     expect(fs.readFileSync(referencePath)).toEqual(solidPng(20, 20, WHITE));
   });
 
   test('a missing baseline is needs_agent, naming the path and --update-references', async () => {
     const bridge = makeFakeBridge({ screenshots: [solidPng(20, 20, WHITE)] });
     const v = await decide(bridge);
-    expect(v).toMatchObject({ status: 'needs_agent', mechanical: false, judge: { by: 'none' }, similarity_score: null });
+    expect(v).toMatchObject({
+      status: 'needs_agent', mechanical: false, judge: { by: 'none' }, similarity_score: null, diff_screenshot: null,
+    });
     expect(v.message).toContain(rel(referencePath));
     expect(v.message).toContain('--update-references');
     expect(fs.existsSync(referencePath)).toBe(false);
@@ -101,7 +104,7 @@ describe('decideReferenceScreenshot', () => {
     writePng(referencePath, solidPng(108, 240, WHITE));
     const bridge = makeFakeBridge({ screenshots: [solidPng(117, 253, WHITE)] });
     const v = await decide(bridge);
-    expect(v).toMatchObject({ status: 'failed', similarity_score: null, judge: { by: 'reference_screenshot' } });
+    expect(v).toMatchObject({ status: 'failed', similarity_score: null, judge: { by: 'reference_screenshot' }, diff_screenshot: null });
     expect(v.message).toContain('reference is 108x240, actual is 117x253; never resampled');
   });
 
@@ -181,7 +184,7 @@ describe('decideReferenceScreenshot', () => {
     expect(fs.existsSync(referencePath)).toBe(false);
   });
 
-  test('the verdict is exactly the record body, and the diff rides beside it', async () => {
+  test('the verdict is exactly the record body, the diff path in it', async () => {
     writePng(referencePath, solidPng(20, 20, WHITE));
     const bridge = makeFakeBridge({ screenshots: [solidPng(20, 20, WHITE)] });
     const r = await decideReferenceScreenshot({
@@ -193,11 +196,13 @@ describe('decideReferenceScreenshot', () => {
       paths: { reference: referencePath, actual: actualPath, diff: diffPath },
       findFirst,
     });
-    expect(Object.keys(r).sort()).toEqual(['diff', 'verdict']);
+    // #458: the diff path travels in the verdict, the one record both callers
+    // store or hint, never beside it.
+    expect(Object.keys(r)).toEqual(['verdict']);
     expect(Object.keys(r.verdict).sort()).toEqual([
-      'actual_screenshot', 'judge', 'mechanical', 'message', 'reference_screenshot', 'similarity_score', 'status',
+      'actual_screenshot', 'diff_screenshot', 'judge', 'mechanical', 'message', 'reference_screenshot', 'similarity_score', 'status',
     ]);
-    expect(r.diff).toBeNull();
+    expect(r.verdict.diff_screenshot).toBeNull();
   });
 });
 

@@ -77,6 +77,7 @@ test('a missing baseline is needs_agent and the run finalizes incomplete', async
     actual_screenshot: actualRel,
   });
   expect(a).not.toHaveProperty('similarity_score');
+  expect(a).not.toHaveProperty('diff_screenshot');
   expect(a.message).toContain('--update-references');
   expect(resultFile().status).toBe('incomplete');
   expect(r.envelope.data.pending.map((p) => p.assertion_id)).toEqual(['home_looks_right']);
@@ -113,6 +114,7 @@ test('a matching screen passes against the recorded baseline', async () => {
   const r = await run(bridgeShowing(solidPng(20, 20, WHITE)), scenarioWith({}));
   expect(r.exitKind).toBe('ok');
   expect(resultFile().assertion_results[0]).toMatchObject({ status: 'passed', similarity_score: 1 });
+  expect(resultFile().assertion_results[0]).not.toHaveProperty('diff_screenshot');
 });
 
 test('a different screen fails the run with the similarity, and writes the diff', async () => {
@@ -123,7 +125,10 @@ test('a different screen fails the run with the similarity, and writes the diff'
   expect(a.status).toBe('failed');
   expect(a.similarity_score).toBeCloseTo(0.75, 5);
   expect(a.message).toContain('assert_home_looks_right.diff.png');
-  expect(fs.existsSync(path.join(root, actualRel.replace(/\.png$/, '.diff.png')))).toBe(true);
+  // #458: the result file records the diff image the comparison wrote.
+  const diffRel = actualRel.replace(/\.png$/, '.diff.png');
+  expect(a.diff_screenshot).toBe(diffRel);
+  expect(fs.existsSync(path.join(root, diffRel))).toBe(true);
   expect(r.envelope.data.failures[0]).toMatch(/^assertion home_looks_right \(screenshot_match\): screenshot differs/);
 });
 
