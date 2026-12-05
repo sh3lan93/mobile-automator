@@ -96,7 +96,7 @@ The chosen mode is stored as `mode` in `.mobile-automator/config.json` (read it 
 
 ### What is the `$schema_version` field?
 
-**Answer:** Every test scenario JSON file includes a `$schema_version` field (currently `"2.1"`) as its first field. This enables version detection for schema evolution. All scenarios must include this field.
+**Answer:** Every test scenario JSON file includes a `$schema_version` field as its first field: `"2.1"` for a new scenario, or `"2.2"` when it calls a [subscenario](reference/subscenarios.md). This enables version detection for schema evolution. All scenarios must include this field.
 
 ### Does the agent remember anything between sessions?
 
@@ -315,6 +315,12 @@ In **platform-aware** mode, generate a scenario on each platform separately and 
 ```
 
 For running with different values, manually edit the JSON or wire the values in from your CI pipeline.
+
+### How do I reuse the same steps in several scenarios?
+
+**Answer:** Put the shared steps in a **subscenario**: a file at `.mobile-automator/subscenarios/<subscenario_id>.json` with typed `inputs` and `outputs`, its own steps and, optionally, assertions. Each scenario calls it with one `run_scenario` step, passes inputs in `with` and maps outputs to its own variables in `outputs`. The calling scenario uses `"$schema_version": "2.2"`.
+
+`mauto validate` checks the subscenario file on its own and checks a scenario together with every subscenario it calls, before any device work. `mauto run` and `mauto suite` replay the calls unattended, and a suite never runs a subscenario as a test of its own. `mauto subscenario list` shows the subscenarios a workspace has. See the [Subscenarios reference](reference/subscenarios.md) and the [how-to](examples/subscenarios.md).
 
 ---
 

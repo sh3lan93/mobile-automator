@@ -955,7 +955,7 @@ Validate a scenario file at any time with `mauto validate <file>`, which returns
 
 ## Subscenarios
 
-A subscenario is a reusable block of steps and assertions with typed inputs and outputs. It is a lighter file than a scenario: it has no `platform`, `app_package`, `metadata` or `preconditions`, because it runs inside whichever scenario calls it. Print its schema with `mauto schema subscenario`.
+A subscenario is a reusable block of steps and assertions with typed inputs and outputs. It is a lighter file than a scenario: it has no `platform`, `app_package`, `metadata` or `preconditions`, because it runs inside whichever scenario calls it. Print its schema with `mauto schema subscenario`. The [Subscenarios](subscenarios.md) page covers scope, nesting, validation, runs and results in one place, and [Reuse a flow with a subscenario](../examples/subscenarios.md) walks through an example.
 
 Subscenarios live in an optional `subscenarios/` directory of the workspace, beside `scenarios/`, one file per subscenario, named `<subscenario_id>.json`. `mauto setup` does not create the directory; a workspace without it has no subscenarios. A subscenario is read by its id, never by a path, and like a scenario a file reached through a link inside the checkout is refused.
 
@@ -1007,5 +1007,6 @@ Any other root field is refused. A step or assertion may read any name declared 
 - [MCP Tools Reference](mcp-tools.md) — Device automation primitives
 - [Test Result Schema](result-schema.md) — How results are structured
 - `mauto schema subscenario` — the subscenario schema, which takes its steps and assertions from this one
+- [Subscenarios](subscenarios.md) — Reusable blocks of steps called with `run_scenario`
 
 [← Back to Reference Index](index.md)
