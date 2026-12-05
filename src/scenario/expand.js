@@ -37,7 +37,6 @@
 const { fail } = require('../output/envelope');
 const { flattenSteps } = require('./steps');
 const { declaredNames } = require('./variables');
-const { invalidInput } = require('./invalid-input');
 const { scopedName } = require('./references');
 
 const CALL_ACTION = 'run_scenario';
@@ -77,18 +76,23 @@ function causeOf(failure) {
   return cause;
 }
 
+// A call that cannot be expanded is described as `{ kind, message, hint,
+// call, detail, exitKind }`; unresolvedFailure builds the one failure from
+// them all. `detail` is what data carries beside `call`: the read's `cause`,
+// or the refused `chain`.
+
 // One unresolvable call, worded once: the call step, its path, the
-// subscenario and its file, then what the read said. A failure whose
-// `data.errors` names this call only (expandCalls lists them all).
+// subscenario and its file, then what the read said.
 function unresolved({ step, path }, read) {
   const file = read.file === undefined ? null : read.file;
   const cause = causeOf(read.failure);
   const where = file ? ` (${file})` : '';
-  const message = `call "${step.id}" (${path}) to subscenario "${step.subscenario}"${where}: ${cause.message}`;
   return {
-    envelope: fail(cause.kind, message, cause.hint, {
-      valid: false, errors: [message], call: { step_id: step.id, path, subscenario: step.subscenario, file }, cause,
-    }),
+    kind: cause.kind,
+    message: `call "${step.id}" (${path}) to subscenario "${step.subscenario}"${where}: ${cause.message}`,
+    hint: cause.hint,
+    call: { step_id: step.id, path, subscenario: step.subscenario, file },
+    detail: { cause },
     exitKind: read.failure.exitKind,
   };
 }
@@ -113,9 +117,28 @@ function chainRefusal({ step, path }, chain) {
   } else {
     return null;
   }
-  return invalidInput(message, hint, {
-    valid: false, errors: [message], call: { step_id: step.id, path, subscenario: step.subscenario }, chain: named,
-  }).failure;
+  return {
+    kind: 'invalid_input',
+    message,
+    hint,
+    call: { step_id: step.id, path, subscenario: step.subscenario },
+    detail: { chain: named },
+    exitKind: 'invalid_input',
+  };
+}
+
+// The failure for every call that cannot be expanded: the first one's kind,
+// message, hint, `data.call` and detail, `data.errors` naming them all.
+function unresolvedFailure(all) {
+  const [first] = all;
+  return {
+    failure: {
+      envelope: fail(first.kind, first.message, first.hint, {
+        valid: false, errors: all.map((u) => u.message), call: first.call, ...first.detail,
+      }),
+      exitKind: first.exitKind,
+    },
+  };
 }
 
 // `doc` is schema-valid. `chain` is the subscenario ids enclosing `doc`,
@@ -141,11 +164,7 @@ function expandCalls(doc, { read, chain = [] }) {
     if (loaded.failure) failed.push(unresolved(entry, loaded));
     else resolved.set(entry.step, loaded);
   }
-  if (failed.length > 0) {
-    const [first] = failed;
-    const errors = failed.map((f) => f.envelope.error.message);
-    return { failure: { ...first, envelope: { ...first.envelope, data: { ...first.envelope.data, errors } } } };
-  }
+  if (failed.length > 0) return unresolvedFailure(failed);
 
   // Rebuilt depth-first in document order, so the appended assertions follow
   // the order of the calls.
