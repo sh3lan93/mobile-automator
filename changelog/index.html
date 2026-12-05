@@ -93,7 +93,7 @@
   
   
 
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"mobile-automator","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Intelligent mobile QA automation for any AI coding agent via the mauto CLI - auto-generate test scenarios and execute them with AI-powered assertions on real devices and emulators","url":"https://sh3lan93.github.io/mobile-automator/","softwareVersion":"1.2.0-rc.6","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/mobile-automator","installUrl":"https://www.npmjs.com/package/mobile-automator","image":"https://sh3lan93.github.io/mobile-automator/assets/og-card.png","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/mobile-automator"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"mobile-automator","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Intelligent mobile QA automation for any AI coding agent via the mauto CLI - auto-generate test scenarios and execute them with AI-powered assertions on real devices and emulators","url":"https://sh3lan93.github.io/mobile-automator/","softwareVersion":"1.2.0-rc.7","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/mobile-automator","installUrl":"https://www.npmjs.com/package/mobile-automator","image":"https://sh3lan93.github.io/mobile-automator/assets/og-card.png","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/mobile-automator"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Changelog & Release Notes","description":"Release history for mobile-automator: new features, breaking changes, and migration notes for every mauto version.","url":"https://sh3lan93.github.io/mobile-automator/changelog/","mainEntityOfPage":"https://sh3lan93.github.io/mobile-automator/changelog/","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"publisher":{"@type":"Organization","name":"mobile-automator","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/mobile-automator/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-05"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/mobile-automator/"},{"@type":"ListItem","position":2,"name":"Changelog","item":"https://sh3lan93.github.io/mobile-automator/changelog/"}]}</script>
 </head>
@@ -10865,6 +10865,26 @@ behind the package.</p>
   subscenario's assertions were already test cases under their expanded
   ids. Inline <code>sub_steps</code> are still not listed, and a result with no call
   renders byte for byte as before.</p>
+</li>
+<li>
+<p><strong><code>mauto subscenario list</code>, and the <code>generate</code> guide reuses subscenarios</strong>
+  (subscenarios PRD
+  <a href="https://github.com/sh3lan93/mobile-automator/issues/443">#443</a>, slice S9,
+  <a href="https://github.com/sh3lan93/mobile-automator/issues/453">#453</a>). A new
+  read-only verb lists every <code>*.json</code> in the workspace's <code>subscenarios/</code>
+  directory, sorted, each read through the same loader <code>mauto validate</code>
+  uses: a valid file gives its <code>id</code>, <code>file</code>, <code>description</code>, <code>inputs</code> (type
+  and any default) and <code>outputs</code> (type); a file that does not load is
+  listed with <code>valid: false</code> and its <code>error</code> (<code>message</code>, <code>hint</code>) instead of
+  failing the verb. A workspace with no <code>subscenarios/</code> lists none; a linked
+  <code>subscenarios/</code> directory is refused <code>environment</code>. Both <code>generate</code> guide
+  variants now list subscenarios before recording, call a matching valid
+  one with <code>run_scenario</code> instead of regenerating its steps, and extract a
+  flow into a new subscenario when it is shared or already appears in
+  another scenario; a lint test validates the guides' examples with
+  <code>mauto validate --strict</code>. The frozen CLI surface baseline gains the new
+  command paths (and <code>result add-assertion --diff-screenshot</code>, which it had
+  missed).</p>
 </li>
 <li>
 <p><strong>A result records which subscenarios its scenario reached</strong> (subscenarios
