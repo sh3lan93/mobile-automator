@@ -15,8 +15,7 @@
 // the one way a caller's value gets in.
 
 const { variableReferences } = require('./variables');
-
-const isObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+const { isPlainObject } = require('../util/is-plain-object');
 
 // The declared type a literal value has, read as JSON Schema reads it.
 function literalType(value, expected) {
@@ -57,15 +56,15 @@ function valueProblems(input, value, expected, typeOf) {
 // given value `{ code: 'input_type_mismatch', input, expected, actual,
 // variable? }` or `{ code: 'undeclared_capture_variable', input, ref }`.
 function bindInputs(declarations, given, typeOf) {
-  const decls = isObject(declarations) ? declarations : {};
-  const args = isObject(given) ? given : {};
+  const decls = isPlainObject(declarations) ? declarations : {};
+  const args = isPlainObject(given) ? given : {};
   const values = {};
   const missing = [];
   const checked = [];
   const set = (name, value) => Object.defineProperty(values, name, { value, enumerable: true, writable: true, configurable: true });
 
   for (const name of Object.keys(decls)) {
-    const decl = isObject(decls[name]) ? decls[name] : {};
+    const decl = isPlainObject(decls[name]) ? decls[name] : {};
     if (Object.hasOwn(args, name)) {
       set(name, args[name]);
       checked.push(...valueProblems(name, args[name], decl.type, typeOf));

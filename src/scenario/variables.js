@@ -7,6 +7,8 @@
 // these from here, so what validate checks and what mauto run substitutes
 // cannot drift apart (#448).
 
+const { isPlainObject } = require('../util/is-plain-object');
+
 // `${name}` with a declared variable's name (`^[a-z][a-z0-9_]*$`); see
 // src/run/variables.js for the substitution rules. The one copy of the
 // syntax. Global: use it only through String#replace or matchAll, which do
@@ -38,13 +40,11 @@ const assertionReferenceFields = (assertion) => Object.keys(assertion)
 // against. A scenario has only `variables`.
 const BLOCKS = ['inputs', 'variables', 'outputs'];
 
-const isBlock = (block) => Boolean(block) && typeof block === 'object' && !Array.isArray(block);
-
 // name -> declared type for one declaration block (`variables`, `inputs` or
 // `outputs`); a name whose declaration has no string `type` maps to
 // undefined. Built with fromEntries, so a name like `__proto__` stays a name.
 function blockTypes(block) {
-  if (!isBlock(block)) return {};
+  if (!isPlainObject(block)) return {};
   return Object.fromEntries(Object.keys(block).map((name) => {
     const decl = block[name];
     return [name, decl && typeof decl.type === 'string' ? decl.type : undefined];
