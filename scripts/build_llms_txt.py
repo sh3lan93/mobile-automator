@@ -85,24 +85,27 @@ def read_page(site_dir: str, url_path: str) -> dict | None:
     }
 
 
-def sitemap_paths(site_dir: str) -> list[str]:
-    """Every sitemap URL as a path relative to `site_dir`.
+def sitemap_urls(site_dir: str) -> list[tuple[str, str]]:
+    """Every sitemap URL as `(path relative to site_dir, absolute URL)`.
 
     Sitemap `<loc>` values are absolute and include the site's base path (this
     site is served from `/mobile-automator/`), which does not exist inside the
     build directory. Strip the longest leading prefix that is not present on
     disk, so the script works for a root-served site and a project-page site
     alike without being told which it is.
+
+    The absolute URL is what `llms.txt` publishes. A bare path is resolved
+    against the URL the agent fetched it from, so this project page's homepage
+    entry `/` resolved to the host root and 404'd; an absolute URL cannot
+    drift that way when the site moves.
     """
     path = os.path.join(site_dir, "sitemap.xml")
     if not os.path.isfile(path):
         raise SystemExit(f"no sitemap at {path}; run `mkdocs build` first")
     root = ElementTree.parse(path).getroot()
-    absolute = [
-        re.sub(r"^https?://[^/]+", "", (loc.text or "").strip()) or "/"
-        for loc in root.iter(f"{SITEMAP_NS}loc")
-    ]
-    absolute = [a for a in absolute if a]
+    locs = [(loc.text or "").strip() for loc in root.iter(f"{SITEMAP_NS}loc")]
+    locs = [loc for loc in locs if loc]
+    absolute = [re.sub(r"^https?://[^/]+", "", loc) or "/" for loc in locs]
 
     # Longest common prefix of path SEGMENTS across every URL. Using segments
     # rather than characters avoids treating `/docs-guide/` as sharing a prefix
@@ -121,7 +124,14 @@ def sitemap_paths(site_dir: str) -> list[str]:
     if base and os.path.isdir(os.path.join(site_dir, base.strip("/"))):
         base = ""
 
-    return [a[len(base) :] or "/" for a in absolute]
+    return [
+        # `base` ends in `/`, so stripping it can leave a path with no leading
+        # slash ("changelog/"). SKIP_SUFFIXES and PRIORITY are written with one,
+        # so neither ever matched and the index fell back to alphabetical order
+        # with the navigation-chrome pages still in it.
+        (rel if rel.startswith("/") else "/" + rel, loc)
+        for rel, loc in ((a[len(base) :] or "/", loc) for a, loc in zip(absolute, locs))
+    ]
 
 
 def rank(url_path: str) -> tuple[int, str]:
@@ -136,13 +146,13 @@ def main() -> None:
         raise SystemExit(__doc__)
     site_dir = sys.argv[1]
 
-    rows: list[tuple[str, dict]] = []
-    for url_path in sitemap_paths(site_dir):
+    rows: list[tuple[str, str, dict]] = []
+    for url_path, absolute_url in sitemap_urls(site_dir):
         if url_path.endswith(SKIP_SUFFIXES):
             continue
         page = read_page(site_dir, url_path)
         if page and (page["h1"] or page["title"]):
-            rows.append((url_path, page))
+            rows.append((url_path, absolute_url, page))
     rows.sort(key=lambda row: rank(row[0]))
 
     lines = [
@@ -158,10 +168,10 @@ def main() -> None:
         "## Pages",
         "",
     ]
-    for url_path, page in rows:
+    for url_path, absolute_url, page in rows:
         name = page["h1"] or page["title"]
         summary = page["description"] or ""
-        lines.append(f"- [{name}]({url_path})" + (f": {summary}" if summary else ""))
+        lines.append(f"- [{name}]({absolute_url})" + (f": {summary}" if summary else ""))
 
     lines += [
         "",
@@ -184,7 +194,7 @@ def main() -> None:
     # want one fetch instead of N. Built from the rendered article body so it
     # matches what a reader sees.
     full = [f"# mobile-automator\n\n> Generated from the built site.\n"]
-    for url_path, page in rows:
+    for url_path, absolute_url, page in rows:
         rel = url_path.strip("/")
         candidate = os.path.join(site_dir, rel, "index.html") if rel else os.path.join(site_dir, "index.html")
         with open(candidate, encoding="utf-8", errors="replace") as fh:
@@ -194,7 +204,7 @@ def main() -> None:
         body = re.sub(r"\n{3,}", "\n\n", body)
         if not body:
             continue
-        full.append(f"\n\n---\n\n## {page['h1'] or page['title']}\n\nURL: {url_path}\n\n{body}")
+        full.append(f"\n\n---\n\n## {page['h1'] or page['title']}\n\nURL: {absolute_url}\n\n{body}")
 
     with open(os.path.join(site_dir, "llms-full.txt"), "w", encoding="utf-8") as fh:
         fh.write("".join(full))

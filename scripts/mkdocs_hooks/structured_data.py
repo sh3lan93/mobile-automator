@@ -223,7 +223,11 @@ def _tech_article(page, config) -> dict | None:
         },
         "inLanguage": "en",
     }
-    modified = page.meta.get("git_revision_date_localized")
+    # `git_revision_date_localized` is the rendered <span> the theme displays,
+    # so using it put raw HTML in dateModified. The plugin also exposes
+    # span-free variants as `<name>_raw_<type>`; `iso_date` is the ISO 8601 one
+    # a dateModified field needs.
+    modified = page.meta.get("git_revision_date_localized_raw_iso_date")
     if modified:
         article["dateModified"] = str(modified)
     return article
