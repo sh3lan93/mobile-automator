@@ -27,7 +27,7 @@ const path = require('path');
 
 const { REPO_ROOT, repoFiles } = require('./docs-corpus');
 const { targetValues, patternValues, osIdLines, nonMechanicalAssertions } = require('./scenario-targets');
-const { ScenarioValidator } = require('../../src/scenario/validator');
+const { createValidators } = require('../../src/scenario/validator');
 const { loadScenario } = require('../../src/scenario/load');
 const { flattenSteps } = require('../../src/scenario/steps');
 const { matches } = require('../../src/assertion/evaluator');
@@ -79,7 +79,7 @@ describe('showcase app id — one id for both platforms', () => {
   });
 });
 
-const validator = new ScenarioValidator();
+const validators = createValidators();
 
 for (const file of scenarioFiles) describe(file, () => {
   const raw = read(file);
@@ -88,7 +88,7 @@ for (const file of scenarioFiles) describe(file, () => {
   // The exact path `mauto validate --strict` and `mauto run` take: one call to
   // the shared loader, so a new strict-mode rule reaches this guard unrestated.
   test('passes mauto validate --strict', () => {
-    const { failure } = loadScenario(validator, path.join(REPO_ROOT, file), { projectRoot: REPO_ROOT, strict: true });
+    const { failure } = loadScenario(validators, path.join(REPO_ROOT, file), { projectRoot: REPO_ROOT, strict: true });
     expect(failure && failure.envelope).toBeUndefined();
   });
 

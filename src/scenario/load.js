@@ -3,20 +3,14 @@
 const crypto = require('crypto');
 const path = require('path');
 
-const { fail } = require('../output/envelope');
 const { typedFail } = require('../output/typed-fail');
+const { invalidInput } = require('./invalid-input');
 const { isTypedRefusal } = require('../output/typed-refusal');
 const { readUserFile } = require('../workspace/safe-fs');
 const { findReplayWarnings, summarize } = require('./replayability');
 const { findSubscenarioWarnings, summarizeSubscenarioWarnings } = require('./subscenario-checks');
-
-// The one builder of a loader's invalid_input failure:
-// `{ failure: { envelope, exitKind } }`, `data` on the envelope only when
-// given. Every refusal in this module and the subscenario store's goes
-// through it.
-const invalidInput = (message, hint, data) => ({
-  failure: { envelope: fail('invalid_input', message, hint, data), exitKind: 'invalid_input' },
-});
+const { subscenarioPath, idRefusal, SUBSCENARIOS_DIRNAME } = require('./subscenario-store');
+const { expandCalls } = require('./expand');
 
 // Read, hash and parse a JSON file: the prefix every file kind's loader
 // shares. Returns `{ doc, sha256 }` or `{ failure: { envelope, exitKind } }`.
@@ -96,9 +90,13 @@ const KINDS = {
 
 // Schema-validate a parsed document (`doc`, hashed as `sha256` by
 // readJsonFile, read from `file`) as the kind `spec` describes, run its extra
-// check, then its findings. Returns `{ kind, [kind]: doc, sha256,
-// warnings, hint }` (hint null when there are no warnings) or `{ failure }`.
-function checkDoc(spec, validator, doc, sha256, file, opts) {
+// check, expand its subscenario calls (expand.js, #446; `read` reads one by
+// id), then its findings, over the expanded tree. Returns `{ kind, [kind],
+// sha256, warnings, hint }` or `{ failure }`: `[kind]` is the EXPANDED
+// document (the same object as `doc` when it has no call), the one every
+// finding's ids and paths refer to; `sha256` is still the authored file's
+// hash; hint is null when there are no warnings.
+function checkDoc(spec, validator, doc, sha256, file, opts, read) {
   const result = validator.validate(doc);
   if (!result.valid) {
     return invalidInput(
@@ -111,33 +109,45 @@ function checkDoc(spec, validator, doc, sha256, file, opts) {
   const refused = spec.extraCheck(doc, file);
   if (refused) return refused;
 
-  const warnings = spec.findWarnings(doc);
-  if (warnings.length === 0) return { kind: spec.kind, [spec.kind]: doc, sha256, warnings, hint: null };
+  const expansion = expandCalls(doc, { kind: spec.kind, read });
+  if (expansion.failure) return { failure: expansion.failure };
+  const { expanded } = expansion;
+
+  const warnings = spec.findWarnings(expanded);
+  const loaded = { kind: spec.kind, [spec.kind]: expanded, sha256, warnings, hint: null };
+  if (warnings.length === 0) return loaded;
   const { blocking, hint } = spec.summarize(warnings);
   if (spec.failsOnBlocking(opts) && blocking.length > 0) {
     return invalidInput(spec.blockingMessage, hint, { valid: false, errors: [], warnings });
   }
-  return { kind: spec.kind, [spec.kind]: doc, sha256, warnings, hint };
+  return { ...loaded, hint };
 }
 
 // The one load: read `file` (readJsonFile, with `opts.projectRoot` and
 // `opts.onAbsent`), let `pick(doc)` choose `{ spec, validator }`, then
-// checkDoc.
+// checkDoc. A call's subscenario is read by readSubscenario with
+// `opts.validators.subscenario`, inside the same `projectRoot`.
 function loadFile(file, opts, pick) {
   const read = readJsonFile(file, { projectRoot: opts.projectRoot, onAbsent: opts.onAbsent });
   if (read.failure) return read;
   const { spec, validator } = pick(read.doc);
-  return checkDoc(spec, validator, read.doc, read.sha256, file, opts);
+  const readById = (id) => readSubscenario(opts.validators.subscenario, opts.projectRoot, id);
+  return checkDoc(spec, validator, read.doc, read.sha256, file, opts, readById);
 }
 
-// Read, parse, schema-validate and replay-check a scenario file. Returns
-// `{ kind: 'scenario', scenario, sha256, warnings, hint }` (hint null when there are no
-// warnings) or `{ failure: { envelope, exitKind } }`. Shared by `validate`
+// Read, parse, schema-validate, expand and replay-check a scenario file.
+// Returns `{ kind: 'scenario', scenario, sha256, warnings, hint }` (hint null
+// when there are no warnings) or `{ failure: { envelope, exitKind } }`.
+// `scenario` is the expanded document (checkDoc): the parsed file itself when
+// it has no call, else a copy with each call's subscenario expanded into it;
+// the warnings' ids and paths refer to it. Shared by `validate`
 // (through loadValidatable), `mauto run` (which refuses before any device
 // work) and `result finalize --scenario`. `sha256` is the hex SHA-256 of the
 // bytes read — the one place a scenario is hashed, so the runner and
 // finalize can never disagree on what "the same scenario" means (#275).
 // `strict` fails on blocking replayability findings instead of warning.
+// `validators` is `{ scenario, subscenario }`, as for loadValidatable: the
+// subscenario validator checks each subscenario a call reaches (#446).
 //
 // `projectRoot` (required) bounds the read (#363): the file is read through
 // safe-fs's readUserFile, so a scenario inside the checkout reached through a
@@ -145,10 +155,12 @@ function loadFile(file, opts, pick) {
 // the message naming the path and never what it points at, while a file
 // outside the project is the user's own and is read as named. An explicit
 // null means there is no checkout (validate without a workspace): every file
-// is then outside it. Leaving it out is a bug: readUserFile's TypeError
-// propagates.
-function loadScenario(validator, file, opts = {}) {
-  return loadFile(file, { projectRoot: opts.projectRoot, strict: opts.strict }, () => ({ spec: KINDS.scenario, validator }));
+// is then outside it, and a call to a subscenario cannot be resolved. Leaving
+// it out is a bug: readUserFile's TypeError propagates.
+function loadScenario(validators, file, opts = {}) {
+  return loadFile(file, { projectRoot: opts.projectRoot, strict: opts.strict, validators }, () => ({
+    spec: KINDS.scenario, validator: validators.scenario,
+  }));
 }
 
 // Whether a parsed file declares itself a subscenario: an object with its own
@@ -165,10 +177,55 @@ function isSubscenarioDoc(doc) {
 
 // loadScenario's twin for a subscenario file (#445): the same read (and the
 // same `projectRoot` rule), checked as KINDS.subscenario describes. Returns
-// `{ kind: 'subscenario', subscenario, sha256, warnings, hint }` or `{ failure }`. `onAbsent` as
-// for readJsonFile.
+// `{ kind: 'subscenario', subscenario, sha256, warnings, hint }` or
+// `{ failure }`, `subscenario` the expanded document as for loadScenario.
+// `onAbsent` as for readJsonFile.
 function loadSubscenario(validator, file, { projectRoot, onAbsent } = {}) {
-  return loadFile(file, { projectRoot, onAbsent }, () => ({ spec: KINDS.subscenario, validator }));
+  return loadFile(file, { projectRoot, onAbsent, validators: { subscenario: validator } }, () => ({
+    spec: KINDS.subscenario, validator,
+  }));
+}
+
+// Read a subscenario by id from the workspace's `subscenarios/` directory
+// (#445): the id is refused before any filesystem access unless
+// subscenario-store's idRefusal allows it, then loadSubscenario reads
+// `subscenarioPath(projectRoot, id)` through the same link-refusing reader
+// as a scenario (a linked file or directory inside the checkout is refused
+// environment). A null `projectRoot` (validate with no workspace) has no
+// `subscenarios/` to read from, so it is refused too.
+//
+// Returns loadSubscenario's result plus `file`, the path read (null when the
+// id or the missing workspace was refused first), on success and failure
+// alike, so a caller can name the file.
+function readSubscenario(validator, projectRoot, id) {
+  const refusal = idRefusal(id);
+  if (refusal) {
+    return {
+      ...invalidInput(
+        `invalid subscenario id ${JSON.stringify(id === undefined ? null : id)}: ${refusal}`,
+        'A subscenario id is snake_case (lowercase letters, digits and underscores, starting with a letter).'
+      ),
+      file: null,
+    };
+  }
+  if (projectRoot === null) {
+    return {
+      ...invalidInput(
+        `no workspace: cannot resolve subscenario "${id}"`,
+        `Run mauto validate inside a workspace (a directory with .mobile-automator/config.json) that holds ${SUBSCENARIOS_DIRNAME}/${id}.json.`
+      ),
+      file: null,
+    };
+  }
+  const file = subscenarioPath(projectRoot, id);
+  const loaded = loadSubscenario(validator, file, {
+    projectRoot,
+    onAbsent: () => invalidInput(
+      `no subscenario "${id}": ${file} does not exist`,
+      `Create ${SUBSCENARIOS_DIRNAME}/${id}.json in the workspace, or check the id.`
+    ).failure,
+  });
+  return { ...loaded, file };
 }
 
 // Read a file once and check it as the kind it declares (`validate`'s load):
@@ -181,12 +238,13 @@ function loadSubscenario(validator, file, { projectRoot, onAbsent } = {}) {
 //
 // Returns `{ kind: 'scenario', scenario, sha256, warnings, hint }`,
 // `{ kind: 'subscenario', subscenario, sha256, warnings, hint }`, or
-// `{ failure }`.
+// `{ failure }`; the document is the expanded one, as for loadScenario, and
+// the warnings' ids and paths refer to it.
 function loadValidatable(validators, file, opts = {}) {
-  return loadFile(file, { projectRoot: opts.projectRoot, strict: opts.strict }, (doc) => {
+  return loadFile(file, { projectRoot: opts.projectRoot, strict: opts.strict, validators }, (doc) => {
     const spec = isSubscenarioDoc(doc) ? KINDS.subscenario : KINDS.scenario;
     return { spec, validator: validators[spec.kind] };
   });
 }
 
-module.exports = { invalidInput, loadScenario, loadSubscenario, loadValidatable };
+module.exports = { loadScenario, loadSubscenario, loadValidatable, readSubscenario };

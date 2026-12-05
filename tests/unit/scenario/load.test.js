@@ -10,10 +10,10 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const { ScenarioValidator } = require('../../../src/scenario/validator');
+const { createValidators } = require('../../../src/scenario/validator');
 const { loadScenario } = require('../../../src/scenario/load');
 
-const validator = new ScenarioValidator();
+const validators = createValidators();
 const CANARY = 'SECRET-CANARY-363';
 
 const SCENARIO = {
@@ -46,7 +46,7 @@ afterEach(() => {
 });
 
 const sha = (file) => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
-const load = (file, opts = {}) => loadScenario(validator, file, { projectRoot: root, ...opts });
+const load = (file, opts = {}) => loadScenario(validators, file, { projectRoot: root, ...opts });
 
 describe('the hash is byte-exact (#275)', () => {
   test.each([
@@ -128,11 +128,11 @@ describe('unreadable files stay invalid_input', () => {
   });
 
   test('projectRoot is required', () => {
-    expect(() => loadScenario(validator, path.join(outside, 'x.json'), {})).toThrow(TypeError);
-    expect(() => loadScenario(validator, path.join(outside, 'x.json'), {})).toThrow(
+    expect(() => loadScenario(validators, path.join(outside, 'x.json'), {})).toThrow(TypeError);
+    expect(() => loadScenario(validators, path.join(outside, 'x.json'), {})).toThrow(
       'safe-fs: projectRoot must be a non-empty path, or null for no checkout'
     );
-    expect(() => loadScenario(validator, path.join(outside, 'x.json'), { projectRoot: '' })).toThrow(TypeError);
+    expect(() => loadScenario(validators, path.join(outside, 'x.json'), { projectRoot: '' })).toThrow(TypeError);
   });
 });
 

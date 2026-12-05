@@ -311,14 +311,11 @@ async function handleScreenshot({ deviceBridge, projectRoot, cwd = process.cwd()
 // The file is read and parsed once and checked as the kind it declares
 // (loadValidatable): a scenario's envelopes are exactly what they were, and a
 // subscenario's (#445) success names its kind. `--strict` is a no-op on a
-// subscenario: its blocking findings already fail. `subscenarioValidator` is
-// used only for a subscenario file.
-function handleValidate({ validator, subscenarioValidator, projectRoot }, file, opts = {}) {
-  const loaded = loadValidatable(
-    { scenario: validator, subscenario: subscenarioValidator },
-    file,
-    { ...opts, projectRoot }
-  );
+// subscenario: its blocking findings already fail. `validators` is the
+// `{ scenario, subscenario }` pair: the subscenario validator checks a
+// subscenario file, and each subscenario a scenario's calls reach (#446).
+function handleValidate({ validators, projectRoot }, file, opts = {}) {
+  const loaded = loadValidatable(validators, file, { ...opts, projectRoot });
   if (loaded.failure) return loaded.failure;
   const data = loaded.kind === 'subscenario' ? { valid: true, kind: 'subscenario' } : { valid: true };
   if (loaded.warnings.length > 0) data.warnings = loaded.warnings;
@@ -924,7 +921,7 @@ function finalizeRun(
   return { result, store, hints };
 }
 
-function handleResultFinalize({ resultStoreFactory, memoryStoreFactory, projectRoot, validator, cwd = process.cwd() }, opts) {
+function handleResultFinalize({ resultStoreFactory, memoryStoreFactory, projectRoot, validators, cwd = process.cwd() }, opts) {
   const { runId, status } = opts;
   if (!runId) {
     return {
@@ -954,7 +951,7 @@ function handleResultFinalize({ resultStoreFactory, memoryStoreFactory, projectR
   }
 
   return finalizeAgainstScenario(
-    { validator, resultStoreFactory, memoryStoreFactory, projectRoot, cwd, finalizeRun },
+    { validators, resultStoreFactory, memoryStoreFactory, projectRoot, cwd, finalizeRun },
     opts
   );
 }
@@ -2136,6 +2133,10 @@ function buildProgram(deps = {}) {
       : findWorkspaceRoot(cwd),
   } = deps;
 
+  // The `{ scenario, subscenario }` pair every scenario load takes (#446):
+  // the subscenario validator also checks each subscenario a call reaches.
+  const validators = { scenario: validator, subscenario: subscenarioValidator };
+
   // The discovered root, or null for every other outcome, derived ONCE here.
   // Everything that only asks "is there a workspace, and where" reads this:
   // the project root below, the autostart gate, assert's root. Only the two
@@ -2381,7 +2382,7 @@ function buildProgram(deps = {}) {
     .description('Validate a scenario or subscenario JSON file against its schema')
     .option('--strict', 'fail (instead of warn) when the scenario cannot replay unattended')
     .action(withEnvelope((file, opts) => {
-      const r = handleValidate({ validator, subscenarioValidator, projectRoot: foundRoot }, file, { strict: Boolean(opts && opts.strict) });
+      const r = handleValidate({ validators, projectRoot: foundRoot }, file, { strict: Boolean(opts && opts.strict) });
       emit(r, humanFlag());
     }));
 
@@ -2427,7 +2428,7 @@ function buildProgram(deps = {}) {
     .option(...ENVIRONMENT_OPTION)
     .action(withEnvelope(requireWorkspace(async (file, opts) => {
       const prepared = prepareRun({
-        validator, projectRoot, file: path.resolve(cwd, file), runId: opts.runId, timeoutMs: opts.timeoutMs, judge: opts.judge,
+        validators, projectRoot, file: path.resolve(cwd, file), runId: opts.runId, timeoutMs: opts.timeoutMs, judge: opts.judge,
         reports: reportValues(opts), cwd, env: process.env,
       });
       if (prepared.failure) return emit(prepared.failure, humanFlag());
@@ -2471,7 +2472,7 @@ function buildProgram(deps = {}) {
       });
       if (options.failure) return emit(options.failure, humanFlag());
       const selection = selectScenarios({
-        validator, projectRoot, cwd, paths, includeTags: opts.includeTags, excludeTags: opts.excludeTags,
+        validators, projectRoot, cwd, paths, includeTags: opts.includeTags, excludeTags: opts.excludeTags,
       });
       if (selection.failure) return emit(selection.failure, humanFlag());
       // Every envelope handleSuite returns carries the suite's frozen data, so
@@ -2718,7 +2719,7 @@ function buildProgram(deps = {}) {
     .option('--summary <text>', 'override the generated one-line result summary')
     .action(withEnvelope(requireWorkspace((opts) => {
       const r = handleResultFinalize(
-        { resultStoreFactory, memoryStoreFactory, projectRoot, validator, cwd },
+        { resultStoreFactory, memoryStoreFactory, projectRoot, validators, cwd },
         {
           runId: opts.runId,
           scenarioId: opts.scenarioId,

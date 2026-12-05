@@ -1,24 +1,21 @@
 'use strict';
 
-// Where subscenarios live and how one is read by id (#445): the workspace's
-// `subscenarios/` directory, one `<subscenario_id>.json` per id. A thin
-// layer over loadSubscenario, so the resolver that expands a call (S2, #446)
-// can take readSubscenario as its by-id reader.
+// Where subscenarios live (#445): the workspace's `subscenarios/` directory,
+// one `<subscenario_id>.json` per id. The pure half of reading one by id: the
+// id check and the path. The read itself, readSubscenario, lives in load.js
+// beside the loader it calls (this module would otherwise require load.js
+// while load.js requires it: a cycle).
 //
 // An id is refused before any filesystem access unless it is one path
 // segment (pathSegmentRefusal) in the scenario id's snake_case form, so it
-// can never name a file outside the directory. The read goes through
-// readUserFile like a scenario's, so a linked file or a linked directory
-// inside the checkout is refused environment. The directory is optional: a
-// workspace without it simply has no subscenarios, and reading one reports
-// not-found without creating anything.
+// can never name a file outside the directory. The directory is optional: a
+// workspace without it simply has no subscenarios.
 
 const path = require('path');
 
 const { workspaceDir } = require('../workspace/layout');
 const { pathSegmentRefusal } = require('../util/path-segment');
 const scenarioSchema = require('../schemas/scenario_schema.json');
-const { invalidInput, loadSubscenario } = require('./load');
 
 const SUBSCENARIOS_DIRNAME = 'subscenarios';
 
@@ -39,24 +36,4 @@ function idRefusal(id) {
   return null;
 }
 
-// `{ kind, subscenario, sha256, warnings, hint }` or `{ failure }`, as
-// loadSubscenario returns.
-function readSubscenario(validator, projectRoot, id) {
-  const refusal = idRefusal(id);
-  if (refusal) {
-    return invalidInput(
-      `invalid subscenario id ${JSON.stringify(id === undefined ? null : id)}: ${refusal}`,
-      'A subscenario id is snake_case (lowercase letters, digits and underscores, starting with a letter).'
-    );
-  }
-  const file = subscenarioPath(projectRoot, id);
-  return loadSubscenario(validator, file, {
-    projectRoot,
-    onAbsent: () => invalidInput(
-      `no subscenario "${id}": ${file} does not exist`,
-      `Create ${SUBSCENARIOS_DIRNAME}/${id}.json in the workspace, or check the id.`
-    ).failure,
-  });
-}
-
-module.exports = { subscenarioPath, readSubscenario, SUBSCENARIOS_DIRNAME };
+module.exports = { subscenarioPath, idRefusal, SUBSCENARIOS_DIRNAME };

@@ -19,10 +19,10 @@ const { incompleteEnvelope } = require('./pending-hint');
 // cwd, as handleScreenshot resolves its path; buildExecutor decides how it is
 // recorded. Returns null without --scenario, `{ failure }` when it is refused,
 // else `{ file, sha256, scenario }`.
-function loadScenarioContext({ validator, resultStoreFactory, projectRoot, cwd }, { runId, scenarioId, scenario }) {
+function loadScenarioContext({ validators, resultStoreFactory, projectRoot, cwd }, { runId, scenarioId, scenario }) {
   if (scenario === undefined) return null;
   const file = path.resolve(cwd, scenario);
-  const loaded = loadScenario(validator, file, { strict: false, projectRoot });
+  const loaded = loadScenario(validators, file, { strict: false, projectRoot });
   if (loaded.failure) return { failure: loaded.failure };
   const recorded = resultStoreFactory({ runId, scenarioId, projectRoot }).recorded();
   const mismatch = scenarioMismatch(recorded, loaded);
@@ -35,7 +35,7 @@ function loadScenarioContext({ validator, resultStoreFactory, projectRoot, cwd }
 }
 
 function finalizeAgainstScenario(
-  { validator, resultStoreFactory, memoryStoreFactory, projectRoot, cwd = process.cwd(), finalizeRun },
+  { validators, resultStoreFactory, memoryStoreFactory, projectRoot, cwd = process.cwd(), finalizeRun },
   opts
 ) {
   const { runId, scenarioId, status, duration } = opts;
@@ -46,7 +46,7 @@ function finalizeAgainstScenario(
   // decided under the lock, by resolveRunStatus in ResultStore#finalize, which
   // throws StatusRefusedError (invalid_input, nothing written) for a status
   // greener than the run derives.
-  const context = loadScenarioContext({ validator, resultStoreFactory, projectRoot, cwd }, opts);
+  const context = loadScenarioContext({ validators, resultStoreFactory, projectRoot, cwd }, opts);
   if (context && context.failure) return context.failure;
 
   // Only provided keys: the store fills the rest from what the run already

@@ -16,7 +16,7 @@ const {
 const { ResultStore } = require('../../src/result/store');
 const { OBSERVATION_TYPES, RUN_STATUSES, STEP_STATUS_ALIASES } = require('../../src/result/flags');
 const { buildProgram, handleResultExport, handleResultFinalize } = require('../../src/cli');
-const { ScenarioValidator } = require('../../src/scenario/validator');
+const { createValidators } = require('../../src/scenario/validator');
 const { workspaceDir } = require('../../src/workspace/layout');
 
 const REPO = path.join(__dirname, '..', '..');
@@ -296,7 +296,7 @@ describe('result coverage — schema ↔ store ↔ verbs', () => {
       }));
       new ResultStore({ runId, scenarioId: 's', projectRoot: root }).addStep({ step_id: 'step_1', status: 'pass' });
       const r = handleResultFinalize(
-        { resultStoreFactory: (o) => new ResultStore(o), projectRoot: root, validator: new ScenarioValidator() },
+        { resultStoreFactory: (o) => new ResultStore(o), projectRoot: root, validators: createValidators() },
         { runId, scenario: scenarioPath }
       );
       expect(r.exitKind).toBe('ok');

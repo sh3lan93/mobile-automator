@@ -1,6 +1,6 @@
 ---
 title: "Reference & Schemas"
-description: "Complete reference documentation for mobile-automator schemas, 27 assertion types, 19 action types, and MCP automation tools."
+description: "Complete reference documentation for mobile-automator schemas, 27 assertion types, 20 action types, and MCP automation tools."
 ---
 
 # Reference Documentation
@@ -13,7 +13,7 @@ Complete reference for all schemas, assertion types, and automation tools used b
 
 **Create test scenarios with:**
 - [27 Assertion Types](assertions.md) — Element visibility, text content, visual state, and more
-- [19 Action Types](schema.md#action-types-19-total) — Launch app, tap, type, wait, capture values, etc.
+- [20 Action Types](schema.md#action-types-20-total) — Launch app, tap, type, wait, capture values, etc.
 - [Schema Documentation](schema.md) — Complete scenario structure and all fields
 
 ### For Test Executors
@@ -85,7 +85,7 @@ The default schema for test scenarios. Defines structure for steps, assertions, 
 
 **Key features:**
 - Named string step IDs (not integer indices)
-- 19 action types and 27 assertion types
+- 20 action types and 27 assertion types
 - Variables and value capture
 - Conditional execution and retry policies
 - Structured preconditions
@@ -191,7 +191,7 @@ Which CI workflows drive an iOS simulator and which `mauto` they run, the iOS pa
 
 ### Creating test scenarios?
 
-1. [Schema — Step Reference](schema.md#action-types-19-total) — All 19 action types
+1. [Schema — Step Reference](schema.md#action-types-20-total) — All 20 action types
 2. [Assertion Types](assertions.md) — All 27 assertion types with examples
 3. [Schema — Complete Example](schema.md#complete-example-login-scenario-with-variables) — Full working scenario
 

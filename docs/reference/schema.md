@@ -1,5 +1,5 @@
 ---
-description: "Test Scenario Schema reference - named step IDs, 19 action types, 27 assertion types, variables, retry policies, and conditional logic."
+description: "Test Scenario Schema reference - named step IDs, 20 action types, 27 assertion types, variables, retry policies, and conditional logic."
 ---
 
 # Test Scenario Schema Reference
@@ -11,20 +11,20 @@ The schema for test scenarios. Defines the complete structure for test steps, as
 The scenario schema defines the format for mobile test scenarios:
 
 - **Named string step IDs** — `tap_login`, `wait_for_home` (not integer indices)
-- **19 action types** — From simple tap/type to advanced waits and variable capture
+- **20 action types** — From simple tap/type to advanced waits and variable capture
 - **27 assertion types** — Comprehensive UI, content, visual, and accessibility checks
 - **Variables & capture** — Extract dynamic values during execution for later assertions
 - **Conditional execution** — Optional steps, conditional branching, retry policies
 - **Structured preconditions** — Setup actions and device state requirements
 
-**Schema version identifier:** Every scenario carries a `$schema_version` field (note the leading `$`). It accepts `"2.0"` or `"2.1"` and defaults to `"2.0"`. **2.1 is the current version** and is purely additive over 2.0 — it adds platform-agnostic semantic actions (`press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission`, `clear_text`). Existing `"2.0"` scenarios remain valid; new scenarios should use `"2.1"`.
+**Schema version identifier:** Every scenario carries a `$schema_version` field (note the leading `$`). It accepts `"2.0"`, `"2.1"` or `"2.2"` and defaults to `"2.0"`. **2.1 is the current version** and is purely additive over 2.0 — it adds platform-agnostic semantic actions (`press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission`, `clear_text`). Existing `"2.0"` scenarios remain valid; new scenarios should use `"2.1"`. `"2.2"` is additive over 2.1 and adds the `run_scenario` step, which `mauto run` cannot replay yet (unsupported; see below).
 
 ## Schema Structure Overview
 
 ```
 Test Scenario
 ├─ Metadata
-│  ├─ $schema_version (required: "2.0" or "2.1")
+│  ├─ $schema_version (required: "2.0", "2.1" or "2.2")
 │  ├─ scenario_id (required: snake_case)
 │  ├─ name (required: human-readable)
 │  ├─ description (required: what it tests)
@@ -48,7 +48,7 @@ Test Scenario
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `$schema_version` | string | **YES** | Accepts `"2.0"` or `"2.1"` (default `"2.0"`). `"2.1"` is current. |
+| `$schema_version` | string | **YES** | Accepts `"2.0"`, `"2.1"` or `"2.2"` (default `"2.0"`). `"2.1"` is current; `"2.2"` adds subscenario calls. |
 | `scenario_id` | string | **YES** | Unique identifier in snake_case (e.g., `login_happy_path`) |
 | `name` | string | **YES** | Human-readable scenario title |
 | `description` | string | **YES** | What this scenario tests and business value |
@@ -112,9 +112,9 @@ The `steps` field is an **ordered array** of step objects. Each object requires 
 - Examples: `tap_login`, `wait_for_home`, `type_email_address`
 - Unique within the scenario; used for screenshot naming and `after_step` references
 
-### Action Types (19 total)
+### Action Types (20 total)
 
-Each step's `action` field is one of these values: the **14 core actions** documented below, plus **semantic actions** for workspaces whose `mode` (`.mobile-automator/config.json`, set by `mauto setup`; a scenario has no `mode` field) is `platform-agnostic` — `press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission`, and `clear_text` — which resolve to the right per-platform mechanics at replay time. `clear_text` works in `platform-aware` workspaces too.
+Each step's `action` field is one of these values: the **15 core actions** documented below, plus **semantic actions** for workspaces whose `mode` (`.mobile-automator/config.json`, set by `mauto setup`; a scenario has no `mode` field) is `platform-agnostic` — `press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission`, and `clear_text` — which resolve to the right per-platform mechanics at replay time. `clear_text` works in `platform-aware` workspaces too.
 
 `clear_text` (since 0.41.0) empties the focused text field. It takes no `target` and no `value`: tap the field in an earlier step, and follow with `type` to replace its text. The step passes only when the field is seen empty, and fails when no focused text field is visible. `$schema_version` stays `"2.1"`, so mauto versions before 0.41.0 reject a scenario that uses it. Known limits are in [clear_text fails](https://github.com/sh3lan93/mobile-automator/blob/main/TROUBLESHOOTING.md#-clear_text-fails).
 
@@ -404,6 +404,13 @@ Not executable: `clear_app_data` is accepted by the schema, but no `mauto` verb 
 
 **Fields:**
 - `action` — `"clear_app_data"` (unsupported, not executable)
+
+#### 15. run_scenario (schema 2.2; unsupported by `mauto run` yet)
+Calls a subscenario by id: the step's `subscenario` field names `.mobile-automator/subscenarios/<subscenario_id>.json`. `mauto validate` expands the call at load time (the subscenario's steps run under the ids `<step id>.<inner id>`, its assertions travel with it) and checks the whole tree; an unknown id or an invalid subscenario file fails validation, naming the call step and the file. run_scenario is not mechanically executable yet: `mauto run` cannot replay it, so `mauto validate` warns about it (`--strict` fails) and `mauto run` refuses the scenario before any device work. A caller may anchor an assertion to the call step itself, not to a step inside the call. A call has no `target`, `target_pattern` or `sub_steps`; a subscenario cannot call another subscenario yet.
+
+**Fields:**
+- `action` — `"run_scenario"` (unsupported by `mauto run` yet)
+- `subscenario` (required) — the called subscenario's `subscenario_id`
 
 ---
 
@@ -901,7 +908,7 @@ Categorization tags for filtering and organizing scenarios.
 ## Validation Rules
 
 **$schema_version:**
-- Accepts `"2.0"` or `"2.1"` (default `"2.0"`); `"2.1"` is current and additive
+- Accepts `"2.0"`, `"2.1"` or `"2.2"` (default `"2.0"`); `"2.1"` is current and additive
 - Required
 
 **scenario_id:**
