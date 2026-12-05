@@ -526,6 +526,24 @@ describe('toJUnit', () => {
         const skipped = child(caseNamed(richSuite(result), 'step: x'), 'skipped');
         expect(skipped.attrs.message).toBe(`step x has an unrecognised status (${status})`);
       });
+
+      // #464: an assertion's unrecognised status rendered as a passing test case.
+      test('an assertion with an unrecognised status is <skipped> with a message naming it', () => {
+        const result = {
+          run_id: 'run_20260101_000001', scenario_id: 's', status: 'passed', metadata: {}, duration_seconds: 1,
+          steps_executed: [], summary: '', assertion_results: [{ assertion_id: 'a1', status: 'bogus', message: 'm' }],
+        };
+        const suite = richSuite(result);
+        expect(child(caseNamed(suite, 'a1'), 'skipped').attrs.message).toBe('a1 has an unrecognised status (bogus)');
+        expect(suite.attrs).toMatchObject({ tests: '1', failures: '0', skipped: '1', errors: '0' });
+      });
+
+      test('a failed run with only an unrecognised assertion still fails through its status', () => {
+        const result = { ...PASSED, status: 'failed', steps_executed: [], assertion_results: [{ assertion_id: 'a1', status: 'bogus' }] };
+        const suite = richSuite(result);
+        expect(outcomeOf(caseNamed(suite, 'a1'))).toEqual(['skipped']);
+        expect(suite.attrs).toMatchObject({ failures: '1', skipped: '1' });
+      });
     });
 
     // The JUnit XSD fixes the order of children; a strict reader rejects any other.
