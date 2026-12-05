@@ -171,7 +171,7 @@ describe('expandCalls', () => {
     expect(failure.envelope.data).toEqual({
       valid: false,
       errors: [failure.envelope.error.message],
-      call: { step_id: 'again', path: 'steps[3]', subscenario: 'login' },
+      call: { step_id: 'again', path: 'steps[3]', subscenario: 'login', file: null },
       chain: ['login', 'login'],
     });
     expect(failure.envelope.hint).toMatch(/cannot call itself/);
@@ -189,7 +189,7 @@ describe('expandCalls', () => {
       + 's1 -> s2 -> s3 -> s4 -> s5 -> s6'
     );
     expect(failure.envelope.data.chain).toEqual([...chain, 's6']);
-    expect(failure.envelope.data.call).toEqual({ step_id: 'deeper', path: 'steps[0]', subscenario: 's6' });
+    expect(failure.envelope.data.call).toEqual({ step_id: 'deeper', path: 'steps[0]', subscenario: 's6', file: null });
     expect(calls).toEqual([]);
   });
 

@@ -81,17 +81,26 @@ function causeOf(failure) {
 // them all. `detail` is what data carries beside `call`: the read's `cause`,
 // or the refused `chain`.
 
-// One unresolvable call, worded once: the call step, its path, the
-// subscenario and its file, then what the read said.
-function unresolved({ step, path }, read) {
-  const file = read.file === undefined ? null : read.file;
-  const cause = causeOf(read.failure);
+// A call, named once for every descriptor: `at` heads its message (the call
+// step, its path, the subscenario and its file when one was read) and
+// `call` is its `data.call`, `file` null when nothing was read.
+function callRef({ step, path }, file = null) {
   const where = file ? ` (${file})` : '';
   return {
-    kind: cause.kind,
-    message: `call "${step.id}" (${path}) to subscenario "${step.subscenario}"${where}: ${cause.message}`,
-    hint: cause.hint,
+    at: `call "${step.id}" (${path}) to subscenario "${step.subscenario}"${where}`,
     call: { step_id: step.id, path, subscenario: step.subscenario, file },
+  };
+}
+
+// One unresolvable call: its callRef, then what the read said.
+function unresolved(entry, read) {
+  const cause = causeOf(read.failure);
+  const { at, call } = callRef(entry, read.file === undefined ? null : read.file);
+  return {
+    kind: cause.kind,
+    message: `${at}: ${cause.message}`,
+    hint: cause.hint,
+    call,
     detail: { cause },
     exitKind: read.failure.exitKind,
   };
@@ -101,9 +110,10 @@ function unresolved({ step, path }, read) {
 // take, before any read: a subscenario already in the chain is a cycle
 // (checked first, so a self-call is never reported as too deep), and a chain
 // already MAX_DEPTH long cannot nest another. Null when the call may be read.
-function chainRefusal({ step, path }, chain) {
+function chainRefusal(entry, chain) {
+  const { step } = entry;
   const named = [...chain, step.subscenario];
-  const at = `call "${step.id}" (${path}) to subscenario "${step.subscenario}"`;
+  const { at, call } = callRef(entry);
   let message;
   let hint;
   if (chain.includes(step.subscenario)) {
@@ -121,7 +131,7 @@ function chainRefusal({ step, path }, chain) {
     kind: 'invalid_input',
     message,
     hint,
-    call: { step_id: step.id, path, subscenario: step.subscenario },
+    call,
     detail: { chain: named },
     exitKind: 'invalid_input',
   };
