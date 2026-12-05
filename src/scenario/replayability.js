@@ -70,10 +70,13 @@ const stepIds = (step) => (step.id !== undefined ? { step_id: step.id } : {});
 
 // Returns every finding in document order: steps first (including nested
 // sub_steps, depth-first), then precondition device actions, then assertions.
-function findReplayWarnings(scenario) {
+// `checkRootReads` checks the `${name}` reads at the root scope as well as
+// inside calls (references.js checksReads): subscenario-checks.js passes it
+// for a subscenario file, whose top level is a subscenario's own scope.
+function findReplayWarnings(scenario, { checkRootReads = false } = {}) {
   const unsupported = new Set(actionsByResolution('unsupported'));
   const entries = flattenSteps(scenario);
-  const index = referenceIndex(scenario, entries);
+  const index = referenceIndex(scenario, entries, { checkRootReads });
   const findings = [];
 
   entries.forEach(({ step, path, isFirstTopLevel }, position) => {

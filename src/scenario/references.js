@@ -3,7 +3,6 @@
 const { targetActions, waitActions } = require('../device/action-catalog');
 const { bindInputs } = require('./inputs');
 const { blockTypes, variableReferences, stepReferenceFields, assertionReferenceFields } = require('./variables');
-const { isSubscenarioDoc } = require('./subscenario-store');
 const { isPlainObject } = require('../util/is-plain-object');
 
 // Referential checks for scenarios (#272). The schema types every reference as
@@ -32,10 +31,12 @@ const { isPlainObject } = require('../util/is-plain-object');
 // the caller's scope; its problems are `missing_input`, `unknown_input`,
 // `input_type_mismatch` and, for a `with` value reading a name the caller
 // cannot, `undeclared_capture_variable` at `with.<input>`. Inside a
-// subscenario (a call's scope, or a subscenario file's own top level) every
-// `${name}` a step's `value`/`target` or an assertion's substituted fields
-// read must be readable there too. A root scenario's `${name}` reads are not
-// checked: they never were, and mauto run fails one with no value as before.
+// subscenario every `${name}` a step's `value`/`target` or an assertion's
+// substituted fields read must be readable there too: in a call's scope
+// always, and at the root scope only when the caller asks (`checkRootReads`,
+// which subscenario-checks.js passes for a subscenario file checked on its
+// own). A root scenario's `${name}` reads are not checked: they never were,
+// and mauto run fails one with no value as before.
 
 // Which step actions need a target, and which take `wait_config`, are catalog
 // facts (src/device/action-catalog.js), not restated here.
@@ -65,8 +66,9 @@ const scopedName = (scope, id) => (scope ? `${scope}${SCOPE_SEPARATOR}${id}` : i
 // The names a step or assertion in `scope` may read: name -> declared type.
 const readableIn = (index, scope) => index.variables.get(scope) || new Map();
 
-// Whether the `${name}` reads in `scope` are checked: inside a subscenario.
-const checksReads = (index, scope) => scope !== '' || index.subscenarioRoot;
+// Whether the `${name}` reads in `scope` are checked: inside a call, or at
+// the root when the index was built with `checkRootReads`.
+const checksReads = (index, scope) => scope !== '' || index.checkRootReads;
 
 // Finding fields for a variable name that is undeclared in `scope`, or absent
 // where its type requires one (an empty name counts as absent there); null
@@ -193,8 +195,10 @@ function inputReferences(step, index, scope) {
 
 // Indexes the flattened step list (see `steps.js`): `after_step` and duplicate
 // detection need every step, and a condition's step must come earlier, i.e.
-// at a lower position in `entries`.
-function referenceIndex(scenario, entries) {
+// at a lower position in `entries`. `checkRootReads` checks the `${name}`
+// reads of the root scope too (see checksReads): true for a subscenario
+// file's own top level, false (the default) for a scenario's.
+function referenceIndex(scenario, entries, { checkRootReads = false } = {}) {
   const firstPathById = new Map();
   const orderById = new Map();
   entries.forEach(({ step, path }, position) => {
@@ -215,9 +219,7 @@ function referenceIndex(scenario, entries) {
       variables.set(step.id, new Map(Object.entries(expansion.types)));
     }
   }
-  // A subscenario file checked on its own (subscenario-checks.js) is a
-  // subscenario at its top level too.
-  return { firstPathById, orderById, variables, subscenarioRoot: isSubscenarioDoc(scenario) };
+  return { firstPathById, orderById, variables, checkRootReads };
 }
 
 // Descriptors for one step; the caller supplies its path, action and id.

@@ -53,13 +53,14 @@ function findSubscenarioWarnings(sub) {
     `${second}.${name}`, {}, ALL_CODES));
 
   // The scenario-shaped view: every declared name is readable, with its
-  // type. It keeps `subscenario_id`, so the reference checks treat its top
-  // level as a subscenario scope (#448). fromEntries defines own
+  // type. Its top level is a subscenario's own scope, so its `${name}` reads
+  // are checked too (`checkRootReads`, #448). fromEntries defines own
   // properties, so a name like `__proto__` stays a name.
   const variables = Object.fromEntries(readable.map((name) => [name, { type: types[name] }]));
-  findings.push(...findReplayWarnings({
-    subscenario_id: sub && sub.subscenario_id, steps: sub && sub.steps, assertions: sub && sub.assertions, variables,
-  }));
+  findings.push(...findReplayWarnings(
+    { steps: sub && sub.steps, assertions: sub && sub.assertions, variables },
+    { checkRootReads: true },
+  ));
 
   const captured = new Set();
   for (const { step, path } of flattenSteps(sub)) {
