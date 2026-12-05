@@ -92,11 +92,15 @@ function stoppedMessage(parent, stopped) {
 
 // The writes the sub-step walk makes (runChildren down: settle,
 // runAssertion, capture_value's captureVariable), by receiver: what an
-// attempt holds back. tests/lint/run-attempt-recorder.test.js fails when code
-// under src/run or src/assertion calls a ResultStore write or a trace stamp
-// not listed here (outside its allowlist of top-level writes).
+// attempt holds back. HELD_CTX_WRITES are the write callbacks on the runner's
+// ctx itself (runAssertion's recordFailure). tests/lint/run-attempt-recorder.test.js
+// fails when code under src/run or src/assertion calls a ResultStore write or
+// a trace stamp not listed here (outside its allowlist of top-level writes),
+// and when the runner's ctx carries a function that is neither listed here
+// nor a reviewed read.
 const HELD_STORE_WRITES = Object.freeze(['addAssertion', 'addObservation', 'captureVariable']);
 const HELD_TRACE_WRITES = Object.freeze(['step']);
+const HELD_CTX_WRITES = Object.freeze(['recordFailure']);
 
 // A ctx for one attempt at running sub_steps from an action: every write the
 // walk makes through it (store writes, trace stamps, run failures) is held
@@ -117,9 +121,9 @@ function attemptRecorder(ctx) {
   return {
     ctx: {
       ...ctx,
+      ...holding(HELD_CTX_WRITES, (target) => target),
       store: holding(HELD_STORE_WRITES, (target) => target.store),
       trace: holding(HELD_TRACE_WRITES, (target) => target.trace),
-      recordFailure: held((target, ...args) => target.recordFailure(...args)),
     },
     flushInto(target) {
       for (const write of writes) write(target);
@@ -199,4 +203,4 @@ async function runStep(step, perform, ctx, afterStep) {
   return node;
 }
 
-module.exports = { runStep, HELD_STORE_WRITES, HELD_TRACE_WRITES };
+module.exports = { runStep, HELD_STORE_WRITES, HELD_TRACE_WRITES, HELD_CTX_WRITES };

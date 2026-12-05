@@ -255,9 +255,11 @@ describe('the call step governs the whole subscenario', () => {
   });
 
   test('the failures of a discarded attempt are not the run\'s', async () => {
-    // Attempt 1: tap_submit fails and home_shown fails (no Home yet); attempt 2 passes.
+    // Attempt 1: tap_submit fails and home_shown fails (no Home yet: the
+    // screen's first three reads are the two taps' and that assertion's);
+    // attempt 2 passes.
     const methods = { tap: (_args, n) => { if (n === 2) throw new Error('flaky tap'); } };
-    const screens = (n) => (n <= 2 ? [el('Email'), el('Submit')] : SCREEN[0]);
+    const screens = (n) => (n <= 3 ? [el('Email'), el('Submit')] : SCREEN[0]);
     const { r, assertions, data } = await run(
       load(scenario([call({ retry_policy: { max_attempts: 2, backoff_ms: 0 } })])),
       { methods, elements: screens }

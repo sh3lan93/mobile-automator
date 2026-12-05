@@ -18,6 +18,13 @@
 //   (b) <m> is no method of ResultStore / the trace at all;
 //   (c) a held name, a READ_ONLY name or a TOP_LEVEL entry no longer matches
 //       a real method or site.
+// And, on the ctx the runner builds (src/run/runner.js runScenario, captured
+// for real), which the recorder spreads into every attempt's ctx:
+//   (d) a function-valued key in neither HELD_CTX_WRITES nor CTX_READS below
+//       (a write callback added there would pass through an attempt live,
+//       and a retried call would record every attempt's writes);
+//   (e) a HELD_CTX_WRITES or CTX_READS name the ctx no longer carries as a
+//       function, or a name in both.
 
 const fs = require('fs');
 const path = require('path');
@@ -26,7 +33,7 @@ const espree = require('espree');
 const { REPO_ROOT } = require('./docs-corpus');
 const { ResultStore } = require('../../src/result/store');
 const { NO_TRACE } = require('../../src/run/trace');
-const { HELD_STORE_WRITES, HELD_TRACE_WRITES } = require('../../src/run/tree');
+const { HELD_STORE_WRITES, HELD_TRACE_WRITES, HELD_CTX_WRITES } = require('../../src/run/tree');
 
 const DIRS = ['src/run', 'src/assertion'];
 
@@ -50,6 +57,47 @@ const TOP_LEVEL = [
     reason: 'runStep records a top-level step or precondition; the walk calls runNode, never runStep',
   },
 ];
+
+// Function-valued keys of the runner's ctx that write nothing, so an attempt
+// may call them live. Each reviewed: add a name here only when calling it
+// records nothing in the result, the trace or the run's failures.
+// (`observe`, added by src/run/step.js runOne, and `runSubSteps`, added by
+// src/run/tree.js runNode, sit on the ctx an action gets, not on the one the
+// recorder spreads: runNode builds each attempt from the ctx it was given.)
+const CTX_READS = [
+  // src/run/poll.js makePollUntil: waits on the screen through a probe and
+  // returns the outcome; writes nothing.
+  'pollUntil',
+];
+
+// The ctx runScenario builds, captured at its first runStep (the stand-in
+// stops the run there).
+async function runnerCtx() {
+  let captured = null;
+  let run;
+  const stop = new Error('captured');
+  jest.isolateModules(() => {
+    const actual = jest.requireActual('../../src/run/tree');
+    jest.doMock('../../src/run/tree', () => ({
+      ...actual,
+      runStep: async (_step, _perform, ctx) => { captured = ctx; throw stop; },
+    }));
+    const { runScenario } = require('../../src/run/runner');
+    run = runScenario({
+      scenario: { steps: [{ id: 's1', action: 'tap_element' }] },
+      bridge: {},
+      store: { addStep() {} },
+      evaluator: {},
+      catalog: {},
+      projectRoot: '/nonexistent',
+      runId: 'r',
+      clock: { now: () => 0, sleep: async () => {} },
+      settings: { defaultTimeoutMs: 1, pollMs: 1 },
+    });
+  });
+  await expect(run).rejects.toBe(stop);
+  return captured;
+}
 
 function jsFiles(dir) {
   const abs = path.join(REPO_ROOT, dir);
@@ -155,5 +203,26 @@ describe('the attempt recorder holds every write the sub-step walk reaches', () 
 
   test.each(TOP_LEVEL.map((t) => [`${t.file} ${t.fn} ${t.receiver}.${t.method}`, t]))('(c) TOP_LEVEL entry matches a site: %s', (_name, t) => {
     expect(sites.some((s) => s.file === t.file && s.fn === t.fn && s.receiver === t.receiver && s.method === t.method)).toBe(true);
+  });
+
+  describe('the runner\'s ctx', () => {
+    let ctx;
+    beforeAll(async () => {
+      ctx = await runnerCtx();
+      expect(ctx).not.toBeNull();
+    });
+    const fnKeys = () => Object.keys(ctx).filter((k) => typeof ctx[k] === 'function');
+
+    test('(d) every function on it is a held write or a reviewed read', () => {
+      expect(fnKeys().filter((k) => !HELD_CTX_WRITES.includes(k) && !CTX_READS.includes(k))
+        .map((k) => `ctx.${k}: a callback the attempt recorder (src/run/tree.js HELD_CTX_WRITES) does not hold and CTX_READS does not list`))
+        .toEqual([]);
+    });
+
+    test('(e) every HELD_CTX_WRITES and CTX_READS name is a function on it, in one list only', () => {
+      const keys = fnKeys();
+      expect([...HELD_CTX_WRITES, ...CTX_READS].filter((k) => !keys.includes(k))).toEqual([]);
+      expect(HELD_CTX_WRITES.filter((k) => CTX_READS.includes(k))).toEqual([]);
+    });
   });
 });
