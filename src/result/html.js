@@ -25,6 +25,14 @@
 // the crashes and observations no step claimed. Several runs get a summary
 // table on top linking to `#run-<index>`.
 //
+// A subscenario call (report-context's `inner`, #454) holds its inner steps
+// in its row as a <details> group, each inner step with its recorded status,
+// error and screenshot, and a call inside it as a group inside the group.
+// The group is open when the call failed or is pending (when report-context
+// gives it an inner case, which the totals count), closed otherwise. An
+// inline step's `sub_steps_executed` are not shown, and a run without a call
+// renders exactly as before.
+//
 // Safety, structurally: every value from a result passes through escapeHtml
 // (unsafe characters stripped, `& < > " '` escaped) and lands only in text or
 // in a quoted alt; nothing from a result becomes a tag, an attribute name, a
@@ -186,7 +194,26 @@ const outcomeMessage = (outcome) => (outcome.verdict && printable(outcome.messag
   ? `<p class="note"><span class="note-label">${escapeHtml(outcome.verdict === 'failure' ? 'failure' : outcome.kind)}</span>: ${escapeHtml(outcome.message)}</p>`
   : '');
 
-function stepHtml({ step, outcome, notes }, images) {
+// A call's inner steps (report-context's tree) as a <details> group, open or
+// closed, each inner step as a case with its recorded status, its error, its
+// screenshot and, for a call inside the call, its own group.
+function innerGroup(tree, images, open) {
+  const steps = tree.map(({ entry, inner }) => caseHtml({
+    cls: statusClass(entry.status),
+    label: statusLabel(entry),
+    name: entry.step_id,
+    duration: null,
+    facts: '',
+    message: text(entry.error_message) ? `<p class="note"><span class="note-label">error</span>: ${text(entry.error_message)}</p>` : '',
+    extra: [
+      shots(imagesOf(entry, STEP_IMAGE_FIELDS).map(({ file, caption }) => image(images, file, caption))),
+      inner.length ? innerGroup(inner, images, open) : '',
+    ].join(''),
+  }));
+  return `<details${open ? ' open' : ''}><summary>${escapeHtml(`inner steps (${tree.length})`)}</summary><ol class="cases">${steps.join('')}</ol></details>`;
+}
+
+function stepHtml({ step, outcome, notes, inner, innerCases }, images) {
   return caseHtml({
     cls: statusClass(outcome.kind),
     label: outcomeLabel(outcome, step.status),
@@ -202,6 +229,7 @@ function stepHtml({ step, outcome, notes }, images) {
       text(step.observations) ? `<p class="note"><span class="note-label">observation</span>: ${text(step.observations)}</p>` : '',
       ...notes.map(noteHtml),
       shots(imagesOf(step, STEP_IMAGE_FIELDS).map(({ file, caption }) => image(images, file, caption))),
+      inner.length ? innerGroup(inner, images, innerCases.length > 0) : '',
     ].join(''),
   });
 }

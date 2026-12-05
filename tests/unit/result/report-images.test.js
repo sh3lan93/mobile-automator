@@ -50,6 +50,19 @@ test('assertion actual, reference and diff screenshots are loaded too', () => {
   expect(images.get('actual.png')).toEqual({ dataUri: dataUriOf(png) });
 });
 
+test('the screenshot of a subscenario call\'s inner step is loaded too (#454)', () => {
+  writePng(path.join(root, 'call.png'), png);
+  writePng(path.join(root, 'inner.png'), png);
+  const call = {
+    step_id: 'sign_in', status: 'failed', screenshot: 'call.png',
+    sub_steps_executed: [{ step_id: 'sign_in.tap_submit', status: 'failed', screenshot: 'inner.png' }],
+  };
+  const inline = { step_id: 'group', status: 'failed', sub_steps_executed: [{ step_id: 'inner', status: 'failed', screenshot: 'inline.png' }] };
+  const images = loadReportImages(root, [{ steps_executed: [call, inline] }]);
+  expect([...images.keys()]).toEqual(['call.png', 'inner.png']);
+  expect(images.get('inner.png')).toEqual({ dataUri: dataUriOf(png) });
+});
+
 test('a missing file is unavailable, not a throw', () => {
   const entry = loadReportImages(root, [stepResult('gone.png')]).get('gone.png');
   expect(entry).toEqual({ unavailable: expect.stringMatching(/not found/) });

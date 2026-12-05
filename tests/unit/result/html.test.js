@@ -16,6 +16,7 @@ const HOSTILE = fixture('hostile-strings');
 const NOTHING_RECORDED = fixture('failed-nothing-recorded');
 const INCOMPLETE = fixture('incomplete');
 const RICH = fixture('rich');
+const CALL = fixture('call');
 const ALL = [PASSED, FAILED, HOSTILE, NOTHING_RECORDED, INCOMPLETE, RICH];
 
 const clone = (value) => JSON.parse(JSON.stringify(value));
@@ -55,8 +56,8 @@ describe('toHtml — document', () => {
   });
 
   test.each([
-    ['each fixture alone', ALL.map((r) => [r])],
-    ['all fixtures together', [ALL]],
+    ['each fixture alone', [...ALL, CALL].map((r) => [r])],
+    ['all fixtures together', [[...ALL, CALL]]],
   ])('counts equal toJUnit\'s for the same results (%s)', (_label, inputs) => {
     for (const results of inputs) {
       const { html, ...counts } = toHtml(results);
@@ -311,5 +312,75 @@ describe('toHtml — escaping (hostile-strings fixture)', () => {
     const classes = new Set([...html.matchAll(/class="([^"]*)"/g)].flatMap((m) => m[1].split(' ')));
     for (const cls of classes) expect(cls).toMatch(/^[a-z][a-z-]*$/);
     expect([...classes].some((c) => c.includes('script') || c.includes('onerror'))).toBe(false);
+  });
+});
+
+// A subscenario call (#454): its step row holds the call's inner steps as a
+// <details> group, open when the call failed or is pending.
+describe('toHtml — subscenario calls (#454)', () => {
+  const entry = (step_id, status = 'passed', extra = {}) => ({ step_id, status, screenshot: null, error_message: null, ...extra });
+  const withCall = (call, status = 'failed') => ({ ...clone(CALL), status, steps_executed: [call], assertion_results: [] });
+  // The <details> groups of a document, outermost first, each to its end.
+  const groupsOf = (html) => [...html.matchAll(/<details( open)?>/g)].map((m) => ({ open: Boolean(m[1]), body: html.slice(m.index) }));
+  const SHOT = 'screenshots/run_20261205_130000/sign_in.tap_submit.png';
+
+  test('a failed call: an open group of its inner steps, each with its status, error and screenshot', () => {
+    const { html } = toHtml([CALL], { images: new Map([[SHOT, { dataUri: PNG_URI }]]) });
+    const groups = groupsOf(html);
+    expect(groups).toHaveLength(1);
+    expect(groups[0].open).toBe(true);
+    const group = groups[0].body.slice(0, groups[0].body.indexOf('</details>'));
+    expect(casesOf(group).map((c) => [c.cls, c.body.match(/<code>([^<]*)<\/code>/)[1]])).toEqual([
+      ['st-passed', 'sign_in.open_login'], ['st-failed', 'sign_in.tap_submit'],
+    ]);
+    expect(group).toContain('<span class="badge st-failed">failed</span> <code>sign_in.tap_submit</code>');
+    expect(group).toContain('Submit not found');
+    expect(group).toContain(`<img src="${PNG_URI}" alt="screenshot: ${SHOT}">`);
+    // The group sits in the call's row, before the next step's.
+    expect(html.indexOf('<code>sign_in</code>')).toBeLessThan(html.indexOf('<details'));
+    expect(html.indexOf('</details>')).toBeLessThan(html.indexOf('<code>open_menu</code>'));
+  });
+
+  test('an inline sub_steps parent gets no group', () => {
+    expect(toHtml([CALL]).html).not.toContain('open_menu_inner');
+  });
+
+  test.each([
+    ['pending', { ...entry('sign_in', 'passed', { needs_agent: true }), sub_steps_executed: [entry('sign_in.judge')] }, 'incomplete', true],
+    ['error', { ...entry('sign_in', 'error'), sub_steps_executed: [entry('sign_in.tap', 'error')] }, 'error', true],
+    ['passed', { ...entry('sign_in'), sub_steps_executed: [entry('sign_in.tap')] }, 'passed', false],
+    ['skipped by optional', { ...entry('sign_in', 'skipped'), sub_steps_executed: [entry('sign_in.tap', 'failed')] }, 'passed', false],
+  ])('call %s: the group is open only when the call failed or is pending', (_label, call, status, open) => {
+    const groups = groupsOf(toHtml([withCall(call, status)]).html);
+    expect(groups.map((g) => g.open)).toEqual([open]);
+  });
+
+  test('a call inside a call: a group inside the group', () => {
+    const call = {
+      ...entry('sign_in', 'failed'),
+      sub_steps_executed: [{ ...entry('sign_in.otp', 'failed'), sub_steps_executed: [entry('sign_in.otp.type_code', 'failed')] }],
+    };
+    const { html } = toHtml([withCall(call)]);
+    expect(groupsOf(html)).toHaveLength(2);
+    expect(html.indexOf('<code>sign_in.otp</code>')).toBeLessThan(html.lastIndexOf('<details'));
+    expect(html).toContain('<code>sign_in.otp.type_code</code>');
+  });
+
+  test('inner ids, errors and statuses are escaped; an unknown inner status is never green', () => {
+    const call = {
+      ...entry('x', 'failed'),
+      sub_steps_executed: [entry('x.<img src=y onerror=alert(1)>', '<b>', { error_message: '<script>alert(1)</script>' })],
+    };
+    const { html } = toHtml([withCall(call)]);
+    expect(html).not.toMatch(/<(img|script|b)[\s>]/i);
+    expect(html).toContain('<code>x.&lt;img src=y onerror=alert(1)&gt;</code>');
+    expect(html).toContain('<span class="badge st-unknown">&lt;b&gt;</span>');
+    expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
+  });
+
+  test('the document stays inert: no script, the same CSP', () => {
+    const { html } = toHtml([CALL]);
+    expect(html).not.toMatch(/<script/i);
+    expect(html).toContain(`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'">`);
   });
 });
