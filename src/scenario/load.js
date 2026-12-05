@@ -3,21 +3,14 @@
 const crypto = require('crypto');
 const path = require('path');
 
-const { fail } = require('../output/envelope');
 const { typedFail } = require('../output/typed-fail');
+const { invalidInput } = require('./invalid-input');
 const { isTypedRefusal } = require('../output/typed-refusal');
 const { readUserFile } = require('../workspace/safe-fs');
 const { findReplayWarnings, summarize } = require('./replayability');
 const { findSubscenarioWarnings, summarizeSubscenarioWarnings } = require('./subscenario-checks');
 const { subscenarioPath, idRefusal, SUBSCENARIOS_DIRNAME } = require('./subscenario-store');
-
-// The one builder of a loader's invalid_input failure:
-// `{ failure: { envelope, exitKind } }`, `data` on the envelope only when
-// given. Every refusal in this module and the subscenario store's goes
-// through it.
-const invalidInput = (message, hint, data) => ({
-  failure: { envelope: fail('invalid_input', message, hint, data), exitKind: 'invalid_input' },
-});
+const { expandCalls } = require('./expand');
 
 // Read, hash and parse a JSON file: the prefix every file kind's loader
 // shares. Returns `{ doc, sha256 }` or `{ failure: { envelope, exitKind } }`.
@@ -97,9 +90,11 @@ const KINDS = {
 
 // Schema-validate a parsed document (`doc`, hashed as `sha256` by
 // readJsonFile, read from `file`) as the kind `spec` describes, run its extra
-// check, then its findings. Returns `{ kind, [kind]: doc, sha256,
-// warnings, hint }` (hint null when there are no warnings) or `{ failure }`.
-function checkDoc(spec, validator, doc, sha256, file, opts) {
+// check, expand its subscenario calls (expand.js, #446; `read` reads one by
+// id), then its findings, over the expanded tree. Returns `{ kind, [kind]:
+// doc, expanded, sha256, warnings, hint }` (hint null when there are no
+// warnings; `expanded` is `doc` itself when it has no call) or `{ failure }`.
+function checkDoc(spec, validator, doc, sha256, file, opts, read) {
   const result = validator.validate(doc);
   if (!result.valid) {
     return invalidInput(
@@ -112,23 +107,30 @@ function checkDoc(spec, validator, doc, sha256, file, opts) {
   const refused = spec.extraCheck(doc, file);
   if (refused) return refused;
 
-  const warnings = spec.findWarnings(doc);
-  if (warnings.length === 0) return { kind: spec.kind, [spec.kind]: doc, sha256, warnings, hint: null };
+  const expansion = expandCalls(doc, { kind: spec.kind, read });
+  if (expansion.failure) return { failure: expansion.failure };
+  const { expanded } = expansion;
+
+  const warnings = spec.findWarnings(expanded);
+  const loaded = { kind: spec.kind, [spec.kind]: doc, expanded, sha256, warnings, hint: null };
+  if (warnings.length === 0) return loaded;
   const { blocking, hint } = spec.summarize(warnings);
   if (spec.failsOnBlocking(opts) && blocking.length > 0) {
     return invalidInput(spec.blockingMessage, hint, { valid: false, errors: [], warnings });
   }
-  return { kind: spec.kind, [spec.kind]: doc, sha256, warnings, hint };
+  return { ...loaded, hint };
 }
 
 // The one load: read `file` (readJsonFile, with `opts.projectRoot` and
 // `opts.onAbsent`), let `pick(doc)` choose `{ spec, validator }`, then
-// checkDoc.
+// checkDoc. A call's subscenario is read by readSubscenario with
+// `opts.validators.subscenario`, inside the same `projectRoot`.
 function loadFile(file, opts, pick) {
   const read = readJsonFile(file, { projectRoot: opts.projectRoot, onAbsent: opts.onAbsent });
   if (read.failure) return read;
   const { spec, validator } = pick(read.doc);
-  return checkDoc(spec, validator, read.doc, read.sha256, file, opts);
+  const readById = (id) => readSubscenario(opts.validators.subscenario, opts.projectRoot, id);
+  return checkDoc(spec, validator, read.doc, read.sha256, file, opts, readById);
 }
 
 // Read, parse, schema-validate and replay-check a scenario file. Returns

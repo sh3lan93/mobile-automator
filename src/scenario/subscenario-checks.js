@@ -51,26 +51,35 @@ const BLOCKS = ['inputs', 'variables', 'outputs'];
 
 const namesOf = (block) => (block && typeof block === 'object' && !Array.isArray(block) ? Object.keys(block) : []);
 
-function findSubscenarioWarnings(sub) {
-  const declared = new Map(); // name -> the first block declaring it
-  const findings = [];
-  const names = {};
+// The names a subscenario declares: `byBlock` (block -> Set of its names),
+// `readable` (every declared name, once, in declaration order: what a step or
+// assertion inside it may read) and `clashes` (`{ name, first, second }` for a
+// name declared again in a later block). The one reading of the declaration
+// blocks: the checks below and the resolver's call scope (src/scenario/
+// expand.js, #446) both take it from here.
+function declaredNames(sub) {
+  const firstBlock = new Map(); // name -> the first block declaring it
+  const byBlock = {};
+  const clashes = [];
   for (const block of BLOCKS) {
-    names[block] = new Set(namesOf(sub && sub[block]));
-    for (const name of names[block]) {
-      if (declared.has(name)) {
-        findings.push(makeFinding('name_clash', { ref: name, first: declared.get(name), second: block },
-          `${block}.${name}`, {}, ALL_CODES));
-      } else {
-        declared.set(name, block);
-      }
+    byBlock[block] = new Set(namesOf(sub && sub[block]));
+    for (const name of byBlock[block]) {
+      if (firstBlock.has(name)) clashes.push({ name, first: firstBlock.get(name), second: block });
+      else firstBlock.set(name, block);
     }
   }
+  return { byBlock, readable: [...firstBlock.keys()], clashes };
+}
+
+function findSubscenarioWarnings(sub) {
+  const { byBlock: names, readable, clashes } = declaredNames(sub);
+  const findings = clashes.map(({ name, first, second }) => makeFinding('name_clash', { ref: name, first, second },
+    `${second}.${name}`, {}, ALL_CODES));
 
   // The scenario-shaped view: every declared name is readable. Values only
   // need to exist; the reference checks read the keys. fromEntries defines
   // own properties, so a name like `__proto__` stays a name.
-  const variables = Object.fromEntries([...declared.keys()].map((name) => [name, {}]));
+  const variables = Object.fromEntries(readable.map((name) => [name, {}]));
   findings.push(...findReplayWarnings({ steps: sub && sub.steps, assertions: sub && sub.assertions, variables }));
 
   const captured = new Set();
@@ -98,4 +107,4 @@ function summarizeSubscenarioWarnings(findings) {
   return summarize(findings, ALL_CODES);
 }
 
-module.exports = { findSubscenarioWarnings, summarizeSubscenarioWarnings, SUBSCENARIO_CODES };
+module.exports = { declaredNames, findSubscenarioWarnings, summarizeSubscenarioWarnings, SUBSCENARIO_CODES };
