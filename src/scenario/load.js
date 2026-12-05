@@ -60,7 +60,8 @@ function checkSubscenarioFileName(subscenario, file) {
 
 // What differs between the file kinds this module loads; checkDoc is the one
 // pipeline over them.
-//   resultKey        the key the parsed document is returned under
+//   kind             the kind's name: a success carries it as `kind` and
+//                    returns the parsed document under it
 //   findWarnings     the kind's findings (codes, severity and wording live in
 //                    the replayability / subscenario-checks modules)
 //   summarize        findings -> { blocking, hint }
@@ -74,7 +75,6 @@ const KINDS = {
   // the blocking ones.
   scenario: {
     kind: 'scenario',
-    resultKey: 'scenario',
     findWarnings: findReplayWarnings,
     summarize,
     failsOnBlocking: (opts) => Boolean(opts.strict),
@@ -86,7 +86,6 @@ const KINDS = {
   // caller cannot replay a broken one. `strict` changes nothing here.
   subscenario: {
     kind: 'subscenario',
-    resultKey: 'subscenario',
     findWarnings: findSubscenarioWarnings,
     summarize: summarizeSubscenarioWarnings,
     failsOnBlocking: () => true,
@@ -97,7 +96,7 @@ const KINDS = {
 
 // Schema-validate a parsed document (`doc`, hashed as `sha256` by
 // readJsonFile, read from `file`) as the kind `spec` describes, run its extra
-// check, then its findings. Returns `{ [spec.resultKey]: doc, sha256,
+// check, then its findings. Returns `{ kind, [kind]: doc, sha256,
 // warnings, hint }` (hint null when there are no warnings) or `{ failure }`.
 function checkDoc(spec, validator, doc, sha256, file, opts) {
   const result = validator.validate(doc);
@@ -113,27 +112,26 @@ function checkDoc(spec, validator, doc, sha256, file, opts) {
   if (refused) return refused;
 
   const warnings = spec.findWarnings(doc);
-  if (warnings.length === 0) return { [spec.resultKey]: doc, sha256, warnings, hint: null };
+  if (warnings.length === 0) return { kind: spec.kind, [spec.kind]: doc, sha256, warnings, hint: null };
   const { blocking, hint } = spec.summarize(warnings);
   if (spec.failsOnBlocking(opts) && blocking.length > 0) {
     return invalidInput(spec.blockingMessage, hint, { valid: false, errors: [], warnings });
   }
-  return { [spec.resultKey]: doc, sha256, warnings, hint };
+  return { kind: spec.kind, [spec.kind]: doc, sha256, warnings, hint };
 }
 
 // The one load: read `file` (readJsonFile, with `opts.projectRoot` and
 // `opts.onAbsent`), let `pick(doc)` choose `{ spec, validator }`, then
-// checkDoc. `tagKind` adds the chosen spec's `kind` to a success.
-function loadFile(file, opts, pick, { tagKind = false } = {}) {
+// checkDoc.
+function loadFile(file, opts, pick) {
   const read = readJsonFile(file, { projectRoot: opts.projectRoot, onAbsent: opts.onAbsent });
   if (read.failure) return read;
   const { spec, validator } = pick(read.doc);
-  const checked = checkDoc(spec, validator, read.doc, read.sha256, file, opts);
-  return checked.failure || !tagKind ? checked : { kind: spec.kind, ...checked };
+  return checkDoc(spec, validator, read.doc, read.sha256, file, opts);
 }
 
 // Read, parse, schema-validate and replay-check a scenario file. Returns
-// `{ scenario, sha256, warnings, hint }` (hint null when there are no
+// `{ kind: 'scenario', scenario, sha256, warnings, hint }` (hint null when there are no
 // warnings) or `{ failure: { envelope, exitKind } }`. Shared by `validate`
 // (through loadValidatable), `mauto run` (which refuses before any device
 // work) and `result finalize --scenario`. `sha256` is the hex SHA-256 of the
@@ -167,7 +165,7 @@ function isSubscenarioDoc(doc) {
 
 // loadScenario's twin for a subscenario file (#445): the same read (and the
 // same `projectRoot` rule), checked as KINDS.subscenario describes. Returns
-// `{ subscenario, sha256, warnings, hint }` or `{ failure }`. `onAbsent` as
+// `{ kind: 'subscenario', subscenario, sha256, warnings, hint }` or `{ failure }`. `onAbsent` as
 // for readJsonFile.
 function loadSubscenario(validator, file, { projectRoot, onAbsent } = {}) {
   return loadFile(file, { projectRoot, onAbsent }, () => ({ spec: KINDS.subscenario, validator }));
@@ -188,7 +186,7 @@ function loadValidatable(validators, file, opts = {}) {
   return loadFile(file, { projectRoot: opts.projectRoot, strict: opts.strict }, (doc) => {
     const spec = isSubscenarioDoc(doc) ? KINDS.subscenario : KINDS.scenario;
     return { spec, validator: validators[spec.kind] };
-  }, { tagKind: true });
+  });
 }
 
 module.exports = { invalidInput, loadScenario, loadSubscenario, loadValidatable };

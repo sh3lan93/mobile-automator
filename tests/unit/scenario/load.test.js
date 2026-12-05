@@ -60,6 +60,7 @@ describe('the hash is byte-exact (#275)', () => {
       expect(loaded.failure).toBeUndefined();
       expect(loaded.sha256).toBe(sha(file));
       expect(loaded.scenario.name).toBe(SCENARIO.name);
+      expect(loaded.kind).toBe('scenario');
     }
   });
 
