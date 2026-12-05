@@ -25,7 +25,6 @@ const { handlerFor } = require('./actions');
 const { RunAbortError } = require('./fatal');
 const { substitute, setVariable, UndefinedVariableError } = require('./variables');
 const { bindInputs, bindOutputs } = require('../scenario/inputs');
-const { scopedName } = require('../scenario/references');
 const { ownValue } = require('../util/own-key');
 
 const hasSubSteps = (step) => Array.isArray(step.sub_steps) && step.sub_steps.length > 0;
@@ -40,7 +39,10 @@ const hasSubSteps = (step) => Array.isArray(step.sub_steps) && step.sub_steps.le
 // never reads the caller's variables, the caller sees none of the call's
 // captures but the outputs it maps (returnOutputs, #449), and two calls of
 // one subscenario cannot affect each other.
-// `scope` qualifies what a capture records (`<call id>.<name>`).
+// `scope` qualifies what a capture records (`<call id>.<name>`): the call
+// step's id, which the loader already prefixed with every enclosing call's
+// (src/scenario/expand.js), so a call inside a call records
+// `<outer>.<inner>.<name>` (#450).
 //
 // A `with` value that reads a caller variable with no value throws
 // UndefinedVariableError (fatal: the call fails, not retried), except when
@@ -60,7 +62,7 @@ function childScope(step, ctx, { skipping = false } = {}) {
       return [];
     }
   }));
-  return { ...ctx, variables, declaredVariables: expansion.types, scope: scopedName(ctx.scope, step.id) };
+  return { ...ctx, variables, declaredVariables: expansion.types, scope: step.id };
 }
 
 // A passed call returns its outputs (#449): each pair of bindOutputs (the

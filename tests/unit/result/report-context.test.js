@@ -224,6 +224,20 @@ describe('isCallEntry, stepTree and callNodes (#454)', () => {
     const [classified] = classifyRun(runOf(step)).steps;
     expect(classified.innerCases.map((c) => [c.step.step_id, c.call])).toEqual([['c.e', 'c']]);
   });
+
+  // A call inside a call (#450) that failed two levels down: the inner case
+  // is the deepest step, under the innermost call, with the outer step's outcome.
+  test('a failed call inside a failed call: one inner case, the deepest step under the inner call', () => {
+    const typeCode = entry('sign_in.verify.type_code', 'failed');
+    const verify = { ...entry('sign_in.verify', 'failed'), sub_steps_executed: [typeCode] };
+    const step = { ...entry('sign_in', 'failed'), sub_steps_executed: [entry('sign_in.tap_submit'), verify] };
+    const tree = stepTree(step);
+    expect(tree.inner.map((n) => [n.entry.step_id, n.isCall, n.stopped])).toEqual([
+      ['sign_in.tap_submit', false, false], ['sign_in.verify', true, true],
+    ]);
+    const [classified] = classifyRun(runOf(step)).steps;
+    expect(classified.innerCases).toEqual([{ step: typeCode, call: 'sign_in.verify', outcome: classified.outcome }]);
+  });
 });
 
 describe('classifyRun — subscenario calls (#454)', () => {

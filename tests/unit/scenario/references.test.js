@@ -479,9 +479,9 @@ describe('scope of an expanded call', () => {
     expect(refCodes(scenario({ steps: [{ id: 'typed', action: 'type', target: 'x', value: '${nope}' }] }))).toEqual([]);
   });
 
-  // A call inside a call is refused by the resolver until S6 (#450), but the
-  // scope index already types a call's names, so a `with` inside a call is
-  // checked against the call's declarations, not the root's (#448).
+  // A call inside a call (#450): the scope index types each call's names, so
+  // a `with` inside a call is checked against the call's declarations, not
+  // the root's (#448). Through real files: expand.test.js, nested calls.
   test('a `with` inside a call is typed against that call\'s declarations', () => {
     const inner = (given) => ({
       id: 'sign_in.nested', action: 'run_scenario', subscenario: 'search', with: given,

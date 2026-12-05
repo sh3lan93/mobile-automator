@@ -56,7 +56,7 @@ Run Result
 | `passed_assertions` | integer | Yes | Count of assertions that passed |
 | `failed_assertions` | integer | Yes | Count of assertions that failed |
 | `duration_seconds` | number | Yes | Total execution time in seconds (minimum 0) |
-| `captured_variables` | object | No | Variables captured during test execution via `capture_value` steps. Keys are variable names from the scenario; a value captured inside a subscenario call is keyed `<call step id>.<name>`, and an output the call returns through its `outputs` is also keyed by the caller's variable name. |
+| `captured_variables` | object | No | Variables captured during test execution via `capture_value` steps. Keys are variable names from the scenario; a value captured inside a subscenario call is keyed `<call step id>.<name>` (a call inside a call: `<outer call id>.<inner call id>.<name>`), and an output the call returns through its `outputs` is also keyed by the caller's variable name. |
 | `steps_executed` | array | Yes | Array of executed steps with outcomes and details |
 | `assertion_results` | array | Yes | Array of assertion verdicts with expected vs. actual values |
 | `observations` | array | Yes | Array of intelligent observations (regression, flakiness, state context) |
