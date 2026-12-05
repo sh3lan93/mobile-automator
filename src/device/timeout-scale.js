@@ -2,7 +2,7 @@
 
 // How far this host stretches the engine's timeouts (#387).
 //
-// MAUTO_TIMEOUT_SCALE multiplies the bounds on starting the engine and on
+// GLIGHT_TIMEOUT_SCALE multiplies the bounds on starting the engine and on
 // waiting for its answers, for a host where both are slow (a hosted iOS
 // runner). An environment variable and not a config key: slowness belongs to
 // the host, and config.json is committed.
@@ -19,7 +19,9 @@
 // This module only reads a scale and applies it. Each base constant, and the
 // function that gives its effective value, stays in the module that uses it.
 
-const TIMEOUT_SCALE_ENV = 'MAUTO_TIMEOUT_SCALE';
+const { envName } = require('../brand');
+
+const TIMEOUT_SCALE_ENV = envName('TIMEOUT_SCALE');
 const MIN_TIMEOUT_SCALE = 1;
 const MAX_TIMEOUT_SCALE = 10;
 

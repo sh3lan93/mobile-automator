@@ -90,7 +90,7 @@ describe('telemetry spool', () => {
       throw Object.assign(new Error('ENOSPC'), { code: 'ENOSPC' });
     };
     // Each call the writer can make, failing alone and all together, in the
-    // workspace and under MAUTO_LOG_DIR.
+    // workspace and under GLIGHT_LOG_DIR.
     const failures = [
       { appendFileSync: boom, statSync: boom, mkdirSync: boom, existsSync: () => true },
       { openSync: boom },
@@ -110,7 +110,7 @@ describe('telemetry spool', () => {
       },
     ];
     for (const failing of failures) {
-      for (const env of [{}, { MAUTO_LOG_DIR: path.join(outsideDir(), 'logs') }]) {
+      for (const env of [{}, { GLIGHT_LOG_DIR: path.join(outsideDir(), 'logs') }]) {
         expect(() =>
           spool.write(
             { level: 'info', src: 'cli', event: 'verb.end', ok: true },
@@ -328,38 +328,38 @@ describe('the spool is read as untrusted input (#348)', () => {
     expect(spool.readBatch(batch, { projectRoot: root, env: {} })).toEqual([]);
   });
 
-  it('under MAUTO_LOG_DIR, still returns nothing for a symlink leaf', () => {
+  it('under GLIGHT_LOG_DIR, still returns nothing for a symlink leaf', () => {
     const root = workspace();
-    const env = { MAUTO_LOG_DIR: outsideDir() };
+    const env = { GLIGHT_LOG_DIR: outsideDir() };
     const secret = secretFile();
     fs.symlinkSync(secret, spoolPath(root, env));
     expect(spool.readBatch(spoolPath(root, env), { projectRoot: root, env })).toEqual([]);
   });
 
-  it('under MAUTO_LOG_DIR, returns nothing for a batch owned by another uid (the leaf rules of every user-chosen path)', () => {
+  it('under GLIGHT_LOG_DIR, returns nothing for a batch owned by another uid (the leaf rules of every user-chosen path)', () => {
     const root = workspace();
-    const env = { MAUTO_LOG_DIR: outsideDir() };
-    const batch = path.join(env.MAUTO_LOG_DIR, 'telemetry.spool.sending.1.1');
+    const env = { GLIGHT_LOG_DIR: outsideDir() };
+    const batch = path.join(env.GLIGHT_LOG_DIR, 'telemetry.spool.sending.1.1');
     fs.writeFileSync(batch, VALID_LINES);
     expect(spool.readBatch(batch, { projectRoot: root, env })).toHaveLength(2);
     expect(spool.readBatch(batch, { projectRoot: root, env, fs: foreignOwnerFs(batch) })).toEqual([]);
   });
 
-  it('a MAUTO_LOG_DIR inside the workspace gets the workspace rules: nothing is read through a symlinked .logs/', () => {
+  it('a GLIGHT_LOG_DIR inside the workspace gets the workspace rules: nothing is read through a symlinked .logs/', () => {
     const root = workspace();
     const outside = outsideDir();
     fs.writeFileSync(path.join(outside, 'telemetry.spool'), VALID_LINES);
     const logs = path.join(root, '.mobile-automator', 'mylogs');
     fs.symlinkSync(outside, logs);
-    const env = { MAUTO_LOG_DIR: logs };
+    const env = { GLIGHT_LOG_DIR: logs };
     expect(spool.stats({ projectRoot: root, env })).toMatchObject({ bytes: 0, events: 0 });
     expect(spool.claim({ projectRoot: root, env })).toBeNull();
     expect(fs.existsSync(path.join(outside, 'telemetry.spool'))).toBe(true);
   });
 
-  it('under MAUTO_LOG_DIR, the spool is the user\'s own path: written, claimed, listed and read with no workspace at all', () => {
+  it('under GLIGHT_LOG_DIR, the spool is the user\'s own path: written, claimed, listed and read with no workspace at all', () => {
     const bare = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-bare-'));
-    const env = { MAUTO_LOG_DIR: path.join(outsideDir(), 'nested', 'logs') };
+    const env = { GLIGHT_LOG_DIR: path.join(outsideDir(), 'nested', 'logs') };
     spool.write(VALID, { projectRoot: bare, env });
     const claimed = spool.claim({ projectRoot: bare, env });
     expect(claimed).not.toBeNull();
@@ -470,9 +470,9 @@ describe('remove: claimed batches are deleted through safe-fs (#348)', () => {
     expect(snapshot(outside)).toEqual(before);
   });
 
-  it('under MAUTO_LOG_DIR, removes a batch with a plain unlink', () => {
+  it('under GLIGHT_LOG_DIR, removes a batch with a plain unlink', () => {
     const root = workspace();
-    const env = { MAUTO_LOG_DIR: outsideDir() };
+    const env = { GLIGHT_LOG_DIR: outsideDir() };
     spool.write(VALID, { projectRoot: root, env });
     const batch = spool.claim({ projectRoot: root, env });
     spool.remove(batch, { projectRoot: root, env });
@@ -547,9 +547,9 @@ describe('the spool is never appended to through a link (#348)', () => {
     expect(snapshot(logsDirOf(root))).toEqual(before);
   });
 
-  it('under MAUTO_LOG_DIR, never writes through a symlink leaf', () => {
+  it('under GLIGHT_LOG_DIR, never writes through a symlink leaf', () => {
     const root = workspace();
-    const env = { MAUTO_LOG_DIR: outsideDir() };
+    const env = { GLIGHT_LOG_DIR: outsideDir() };
     const secret = secretFile();
     const before = fs.readFileSync(secret, 'utf8');
     fs.symlinkSync(secret, spoolPath(root, env));
@@ -558,9 +558,9 @@ describe('the spool is never appended to through a link (#348)', () => {
     expect(fs.readFileSync(secret, 'utf8')).toBe(before);
   });
 
-  it('under MAUTO_LOG_DIR, never writes to a hard-linked spool', () => {
+  it('under GLIGHT_LOG_DIR, never writes to a hard-linked spool', () => {
     const root = workspace();
-    const env = { MAUTO_LOG_DIR: outsideDir() };
+    const env = { GLIGHT_LOG_DIR: outsideDir() };
     const secret = secretFile();
     const before = fs.readFileSync(secret, 'utf8');
     fs.linkSync(secret, spoolPath(root, env));

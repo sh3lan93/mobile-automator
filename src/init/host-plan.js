@@ -23,7 +23,7 @@ const { ownValue } = require('../util/own-key');
 const TOPICS = ['generate', 'execute', 'setup'];
 
 // The single mauto MCP server entry merged into a vendor's mcp config.
-const MAUTO_SERVER = { command: 'mauto', args: ['mcp'] };
+const MCP_SERVER_ENTRY = { command: 'mauto', args: ['mcp'] };
 
 // Per-agent skills directory (relative to projectRoot). claude uses its own
 // namespace; cursor/gemini/copilot each use their native dir; `agents` targets
@@ -154,7 +154,7 @@ function inspectMcp(file) {
     servers && typeof servers === 'object' && !Array.isArray(servers) ? servers.mauto : undefined;
   if (entry === undefined) return { status: 'missing', hasEntry: false };
   return {
-    status: isDeepStrictEqual(entry, MAUTO_SERVER) ? 'current' : 'outdated',
+    status: isDeepStrictEqual(entry, MCP_SERVER_ENTRY) ? 'current' : 'outdated',
     hasEntry: true,
   };
 }
@@ -189,7 +189,7 @@ function inspectHosts(projectRoot) {
 module.exports = {
   HOSTS,
   ADVISORY_FS_CODES,
-  MAUTO_SERVER,
+  MCP_SERVER_ENTRY,
   SKILL_DEST,
   TOPICS,
   claudeCommandBody,

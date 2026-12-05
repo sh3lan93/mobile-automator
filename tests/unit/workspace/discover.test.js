@@ -285,10 +285,10 @@ describe('findWorkspaceRoot refuses an unsafe workspace (#346)', () => {
     expect(Object.keys(r).sort()).toEqual(['kind', 'refusal', 'searched']);
   });
 
-  test('MAUTO_TRUST_WORKSPACE_OWNER=1 adopts the foreign-owned workspace', () => {
+  test('GLIGHT_TRUST_WORKSPACE_OWNER=1 adopts the foreign-owned workspace', () => {
     const root = tmpProject();
     makeWorkspace(root);
-    const r = findWorkspaceRoot(root, { fs: asUid(FOREIGN_UID), env: { MAUTO_TRUST_WORKSPACE_OWNER: '1' } });
+    const r = findWorkspaceRoot(root, { fs: asUid(FOREIGN_UID), env: { GLIGHT_TRUST_WORKSPACE_OWNER: '1' } });
     expect(r).toEqual({ kind: 'found', root, searched: [root] });
   });
 

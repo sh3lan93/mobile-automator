@@ -43,7 +43,7 @@ mauto run .mobile-automator/scenarios/login_flow.json
 | `passed` | `0` | Every step ran and every assertion passed | Nothing; the result file is final |
 | `test_failed` | `6` | A step or an assertion failed | The agent reports the failure from the result; it does not retry or re-judge |
 | `incomplete` | `7` | Nothing failed, but something needs an agent: an agent-judged assertion, a `screenshot_match` with no baseline yet, or a step the runner cannot perform | The agent judges what is pending, records each verdict with `mauto result add-assertion`, and finalizes again |
-| `timeout` | `2` | The device engine did not answer in time and nothing else failed: not a verdict about your app, although `data.status` reads `error` or `failed` | The agent says so and runs the scenario again under a new run id, or raises [`MAUTO_TIMEOUT_SCALE`](../reference/cli-verbs.md#slow-hosts) |
+| `timeout` | `2` | The device engine did not answer in time and nothing else failed: not a verdict about your app, although `data.status` reads `error` or `failed` | The agent says so and runs the scenario again under a new run id, or raises [`GLIGHT_TIMEOUT_SCALE`](../reference/cli-verbs.md#slow-hosts) |
 
 Any other failure is a tool, input or device error, not a verdict about your app. A scenario that contains an unsupported action is refused before any device work; the agent replays that one step by step instead.
 

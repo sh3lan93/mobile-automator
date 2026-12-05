@@ -36,6 +36,9 @@ env:
   MAUTO_VERSION: 0.43.6
   # Keep the device engine and mauto from sending usage telemetry from CI.
   MOBILEMCP_DISABLE_TELEMETRY: '1'
+  GLIGHT_TELEMETRY: '0'
+  # This workflow installs a published 1.x release from npm, which reads the
+  # old-named variable; the new name is for the release that follows it.
   MAUTO_TELEMETRY: '0'
   # Retries off: the flake rate is the point.
   REPLAY_RETRIES: '0'

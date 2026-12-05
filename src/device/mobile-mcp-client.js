@@ -30,7 +30,7 @@ const CONNECT_TIMEOUT_MS = 10000;
 // recorded and answered by the daemon. Pinned by the same test.
 const ONE_SHOT_CALL_TIMEOUT_MS = 60000;
 
-// The effective bounds, at a MAUTO_TIMEOUT_SCALE.
+// The effective bounds, at a GLIGHT_TIMEOUT_SCALE.
 const scaledConnectTimeoutMs = (scale) => scaleMs(CONNECT_TIMEOUT_MS, scale);
 const oneShotCallTimeoutMs = (scale) => scaleMs(ONE_SHOT_CALL_TIMEOUT_MS, scale);
 
@@ -90,7 +90,7 @@ function resolveServerEntry() {
 // user's behalf should not be quietly opt-out. The engine's gate is truthiness,
 // so any non-empty value keeps it off and only an explicit empty string
 // (MOBILEMCP_DISABLE_TELEMETRY=) opts back in; a user-set value is passed
-// through verbatim. MAUTO_TELEMETRY=0 and DO_NOT_TRACK=1 force it off whatever
+// through verbatim. GLIGHT_TELEMETRY=0 and DO_NOT_TRACK=1 force it off whatever
 // the user set. The decision lives in resolveEngineTelemetry so that
 // `mauto telemetry status` reports exactly what this hands the engine, and the
 // same `mauto session end` rule applies to a change.

@@ -18,7 +18,7 @@ describe('resolveTimeoutScale', () => {
     ['10', 10],
     ['10.0', 10],
   ])('%p is %p', (raw, expected) => {
-    expect(resolveTimeoutScale({ MAUTO_TIMEOUT_SCALE: raw })).toBe(expected);
+    expect(resolveTimeoutScale({ GLIGHT_TIMEOUT_SCALE: raw })).toBe(expected);
   });
 
   test('absent is 1', () => {
@@ -29,7 +29,7 @@ describe('resolveTimeoutScale', () => {
     [''], [' '], ['3x'], ['x3'], ['abc'], ['NaN'], ['Infinity'], ['-3'], ['+3'], ['0'], ['0.5'],
     ['0.999'], ['10.01'], ['11'], ['1e1'], ['0x3'], ['3,5'], ['1.'], ['.5'], ['3 4'], [' 3'], ['3\n'],
   ])('%p is refused: 1, never a throw', (raw) => {
-    expect(resolveTimeoutScale({ MAUTO_TIMEOUT_SCALE: raw })).toBe(1);
+    expect(resolveTimeoutScale({ GLIGHT_TIMEOUT_SCALE: raw })).toBe(1);
   });
 
   test('reads process.env by default', () => {

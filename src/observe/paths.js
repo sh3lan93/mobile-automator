@@ -10,6 +10,7 @@
 
 const path = require('path');
 const { workspaceDir } = require('../workspace/layout');
+const { readEnv } = require('../brand');
 
 const LOGS_DIRNAME = '.logs';
 const MAIN_LOG_NAME = 'mauto.ndjson';
@@ -18,7 +19,8 @@ const RUN_TRACE_PREFIX = 'run-';
 const SPOOL_NAME = 'telemetry.spool';
 
 function logsDir(projectRoot, env = process.env) {
-  if (env && env.MAUTO_LOG_DIR) return path.resolve(env.MAUTO_LOG_DIR);
+  const logDir = readEnv('LOG_DIR', env);
+  if (logDir) return path.resolve(logDir);
   return path.join(workspaceDir(projectRoot), LOGS_DIRNAME);
 }
 
@@ -71,11 +73,11 @@ function spoolPath(projectRoot, env = process.env) {
 // and `result finalize` would then derive a duration spanning two unrelated
 // runs. A contaminated measurement presented as measured is worse than no
 // measurement, which is the whole premise of this slice. An id that cannot be a
-// filename gets NO trace and everything degrades to the MAUTO_RUN_ID-unset
+// filename gets NO trace and everything degrades to the GLIGHT_RUN_ID-unset
 // case, which is 0.24.0's behaviour.
 //
 // The charset is deliberately WIDER than the result schema's
-// ^run_\d{8}_\d{6}$: MAUTO_RUN_ID is agent-chosen and this is not the place to
+// ^run_\d{8}_\d{6}$: GLIGHT_RUN_ID is agent-chosen and this is not the place to
 // start enforcing a pattern the CLI has never enforced. It is narrow enough
 // that no accepted value can contain a path separator, a NUL, a drive colon or
 // a leading dot, so `..`, `../../etc/x`, `/etc/x` and `C:\x` are all rejected

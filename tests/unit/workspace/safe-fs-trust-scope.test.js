@@ -1,9 +1,9 @@
 'use strict';
 
-// MAUTO_TRUST_WORKSPACE_OWNER=1 applies only inside the checkout (#363,
+// GLIGHT_TRUST_WORKSPACE_OWNER=1 applies only inside the checkout (#363,
 // decision A): a workspace or project leaf owned by another uid is accepted
 // under it, a leaf outside the project never is (an --out target, a
-// MAUTO_LOG_DIR outside the workspace, the per-user consent file). "Another
+// GLIGHT_LOG_DIR outside the workspace, the per-user consent file). "Another
 // owner" is simulated with an injected getuid, or an fs whose fstat reports a
 // foreign uid where the caller injects no getuid (the log sink). Fixture:
 // tests/helpers/safe-fs-fixture.js.
@@ -31,7 +31,7 @@ const {
 } = require('../../helpers/safe-fs-fixture');
 
 const { O_WRONLY } = fs.constants;
-const OVERRIDE = { MAUTO_TRUST_WORKSPACE_OWNER: '1' };
+const OVERRIDE = { GLIGHT_TRUST_WORKSPACE_OWNER: '1' };
 const foreignUid = () => REAL_UID + 1;
 
 let base;
@@ -84,14 +84,14 @@ describe('outside the project the override never applies', () => {
     fs.writeFileSync(p, 'x');
     const err = expectUnsafe(() => openUserLeaf(p, O_WRONLY, 0o666, { getuid: foreignUid, env: OVERRIDE }), 'foreign_owner');
     expect(err.scope).toBe('path');
-    expect(err.hint).not.toContain('MAUTO_TRUST_WORKSPACE_OWNER');
+    expect(err.hint).not.toContain('GLIGHT_TRUST_WORKSPACE_OWNER');
     expect(err.message).toContain(`you are uid ${REAL_UID + 1}`);
   });
 
   // A strict leaf is one no checked walk vouches for, and its refusal keeps
   // its own wording: it must not call itself a workspace path, nor offer the
   // override its rule refuses. The consent read is readOwnedLeaf's default
-  // (consent.js), a MAUTO_LOG_DIR leaf is a userDirLeaves leaf (append.js).
+  // (consent.js), a GLIGHT_LOG_DIR leaf is a userDirLeaves leaf (append.js).
   it('a strict-leaf refusal says neither "workspace path" nor the override', () => {
     const consentFile = path.join(outside, 'xdg', 'mauto', 'telemetry-consent.json');
     fs.mkdirSync(path.dirname(consentFile), { recursive: true });
@@ -110,7 +110,7 @@ describe('outside the project the override never applies', () => {
       expect(err.scope).toBe('path');
       expect(err.message.startsWith(`Refusing to use path ${file}:`)).toBe(true);
       expect(err.message).not.toContain('workspace path');
-      expect(err.hint).not.toContain('MAUTO_TRUST_WORKSPACE_OWNER');
+      expect(err.hint).not.toContain('GLIGHT_TRUST_WORKSPACE_OWNER');
     }
   });
 
@@ -124,23 +124,23 @@ describe('outside the project the override never applies', () => {
     expect(consent.hasLocalConsent(projectRoot, { env: { ...env, ...OVERRIDE }, getuid: foreignUid })).toBe(false);
   });
 
-  it('a log line to a foreign leaf in a MAUTO_LOG_DIR outside the workspace is dropped, override or not', () => {
+  it('a log line to a foreign leaf in a GLIGHT_LOG_DIR outside the workspace is dropped, override or not', () => {
     const logs = path.join(outside, 'logs');
     fs.mkdirSync(logs);
     const target = path.join(logs, 'mauto.ndjson');
     fs.writeFileSync(target, '');
     const foreignLeaf = foreignFs(['fstatSync']);
-    sink.write({ event: 'x' }, { projectRoot: root, env: { MAUTO_LOG_DIR: logs, ...OVERRIDE }, fs: foreignLeaf });
+    sink.write({ event: 'x' }, { projectRoot: root, env: { GLIGHT_LOG_DIR: logs, ...OVERRIDE }, fs: foreignLeaf });
     expect(fs.readFileSync(target, 'utf8')).toBe('');
     // Control: the same leaf, ours, is written.
-    sink.write({ event: 'x' }, { projectRoot: root, env: { MAUTO_LOG_DIR: logs, ...OVERRIDE } });
+    sink.write({ event: 'x' }, { projectRoot: root, env: { GLIGHT_LOG_DIR: logs, ...OVERRIDE } });
     expect(fs.readFileSync(target, 'utf8')).toContain('"event":"x"');
   });
 
   it('the telemetry spool outside the workspace is neither appended nor read for a foreign leaf', () => {
     const logs = path.join(outside, 'logs');
     fs.mkdirSync(logs);
-    const env = { MAUTO_LOG_DIR: logs, ...OVERRIDE };
+    const env = { GLIGHT_LOG_DIR: logs, ...OVERRIDE };
     const file = path.join(logs, 'telemetry.spool');
     fs.writeFileSync(file, '');
     spool.write({ event: 'verb.end', verb: 'tap', ok: true }, { projectRoot: root, env, getuid: foreignUid });

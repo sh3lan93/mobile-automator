@@ -48,9 +48,9 @@ function runCliWithWorkspace(args, env = {}) {
 const LEVELS = ['silent', 'error', 'warn', 'info', 'debug'];
 
 describe('stdout purity (integration)', () => {
-  describe.each(LEVELS)('at MAUTO_LOG_LEVEL=%s', (level) => {
+  describe.each(LEVELS)('at GLIGHT_LOG_LEVEL=%s', (level) => {
     it('an envelope verb emits exactly one JSON object on stdout', () => {
-      const { stdout } = runCliWithWorkspace(['config', 'get', 'mode'], { MAUTO_LOG_LEVEL: level });
+      const { stdout } = runCliWithWorkspace(['config', 'get', 'mode'], { GLIGHT_LOG_LEVEL: level });
       const lines = stdout.trim().split('\n').filter(Boolean);
       expect(lines).toHaveLength(1);
       expect(() => JSON.parse(lines[0])).not.toThrow();
@@ -64,7 +64,7 @@ describe('stdout purity (integration)', () => {
 
     // #144: doctor needs no workspace, so it runs in a bare temp dir.
     it('doctor emits exactly one JSON object on stdout', () => {
-      const { stdout } = runCli(['doctor'], { MAUTO_LOG_LEVEL: level });
+      const { stdout } = runCli(['doctor'], { GLIGHT_LOG_LEVEL: level });
       const lines = stdout.trim().split('\n').filter(Boolean);
       expect(lines).toHaveLength(1);
       const envelope = JSON.parse(lines[0]);
@@ -73,13 +73,13 @@ describe('stdout purity (integration)', () => {
     });
 
     it('a raw verb emits markdown identical to the silent baseline', () => {
-      const baseline = runCli(['guide', 'setup'], { MAUTO_LOG_LEVEL: 'silent' }).stdout;
-      const got = runCli(['guide', 'setup'], { MAUTO_LOG_LEVEL: level }).stdout;
+      const baseline = runCli(['guide', 'setup'], { GLIGHT_LOG_LEVEL: 'silent' }).stdout;
+      const got = runCli(['guide', 'setup'], { GLIGHT_LOG_LEVEL: level }).stdout;
       expect(got).toBe(baseline);
     });
 
     it('a parse error still emits exactly one JSON object on stdout', () => {
-      const { stdout } = runCli(['--nope'], { MAUTO_LOG_LEVEL: level });
+      const { stdout } = runCli(['--nope'], { GLIGHT_LOG_LEVEL: level });
       const lines = stdout.trim().split('\n').filter(Boolean);
       expect(lines).toHaveLength(1);
       expect(() => JSON.parse(lines[0])).not.toThrow();
@@ -87,7 +87,7 @@ describe('stdout purity (integration)', () => {
   });
 
   it('emits diagnostics on stderr when the level asks for them', () => {
-    const { stderr } = runCliWithWorkspace(['config', 'get', 'mode'], { MAUTO_LOG_LEVEL: 'debug' });
+    const { stderr } = runCliWithWorkspace(['config', 'get', 'mode'], { GLIGHT_LOG_LEVEL: 'debug' });
     expect(stderr).toContain('verb.end');
   });
 });
@@ -126,7 +126,7 @@ describe('telemetry verbs (integration)', () => {
   });
 
   it('enable still resolves no_token when the configured token is explicitly the placeholder', () => {
-    const envelope = assertsSingleEnvelope(['telemetry', 'enable'], { MAUTO_TELEMETRY_TOKEN: TOKEN_PLACEHOLDER });
+    const envelope = assertsSingleEnvelope(['telemetry', 'enable'], { GLIGHT_TELEMETRY_TOKEN: TOKEN_PLACEHOLDER });
     expect(envelope.data.reason).toBe('no_token');
   });
 
@@ -136,7 +136,7 @@ describe('telemetry verbs (integration)', () => {
   });
 
   it('flush emits exactly one JSON object on stdout, never reaching the wire', () => {
-    const envelope = assertsSingleEnvelope(['telemetry', 'flush'], { MAUTO_TELEMETRY: '0' });
+    const envelope = assertsSingleEnvelope(['telemetry', 'flush'], { GLIGHT_TELEMETRY: '0' });
     expect(envelope.data).toMatchObject({ skipped: 'kill_switch', sent: 0 });
   });
 });

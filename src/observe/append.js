@@ -7,10 +7,10 @@
 //
 // Three steps, each a single function:
 //   * allowed: the no-workspace gate. No .mobile-automator/ and no
-//     MAUTO_LOG_DIR means no file is written at all.
+//     GLIGHT_LOG_DIR means no file is written at all.
 //   * settledLeaf: the file inside a directory settled through safe-fs's
 //     userDirLeaves (the checked walk when it lands in the workspace, a plain mkdir
-//     when it is a MAUTO_LOG_DIR outside it; created only when asked). A
+//     when it is a GLIGHT_LOG_DIR outside it; created only when asked). A
 //     cloned repo can ship `.logs/` as a link, so no observe file is reached
 //     through a directory that was not checked.
 //   * appendLine: one open, write and close, through the settled leaf's open
@@ -27,6 +27,7 @@
 const realFs = require('fs');
 
 const { workspaceDir } = require('../workspace/layout');
+const { readEnv } = require('../brand');
 const { userDirLeaves } = require('../workspace/safe-fs');
 
 const { O_WRONLY, O_APPEND, O_CREAT } = realFs.constants;
@@ -42,10 +43,10 @@ const { O_WRONLY, O_APPEND, O_CREAT } = realFs.constants;
 //
 // The check is on the base dir, not on .logs/ — .logs/ legitimately does not
 // exist before the first event, so testing it would mean never logging at all.
-// MAUTO_LOG_DIR is exempt: pointing it somewhere is an explicit instruction to
+// GLIGHT_LOG_DIR is exempt: pointing it somewhere is an explicit instruction to
 // log there, and it is how a user logs from an un-set-up directory on purpose.
 function allowed(projectRoot, env, fs = realFs) {
-  if (env && env.MAUTO_LOG_DIR) return true;
+  if (readEnv('LOG_DIR', env)) return true;
   return fs.existsSync(workspaceDir(projectRoot));
 }
 
@@ -54,8 +55,8 @@ function allowed(projectRoot, env, fs = realFs) {
 // path is the one to use: in the workspace it is re-rooted, so it can differ
 // from `dir`; a caller that opens nothing (a list, a rename) uses it alone.
 // `open` and `read` carry the owner rule userDirLeaves bound from where the
-// directory landed: MAUTO_TRUST_WORKSPACE_OWNER=1 applies to a leaf in the
-// checkout only, never to one in a MAUTO_LOG_DIR outside it (#363). Throws on
+// directory landed: GLIGHT_TRUST_WORKSPACE_OWNER=1 applies to a leaf in the
+// checkout only, never to one in a GLIGHT_LOG_DIR outside it (#363). Throws on
 // a refusal.
 function settledLeaf(projectRoot, dir, name, { create = false } = {}, { fs = realFs, env, getuid } = {}) {
   return userDirLeaves(projectRoot, dir, { create }, { fs, env, getuid }).leaf(name);

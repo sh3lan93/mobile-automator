@@ -516,7 +516,7 @@ describe('runScenario', () => {
     });
   });
 
-  // executor: "every verb carries MAUTO_RUN_ID so the run has a trace"
+  // executor: "every verb carries GLIGHT_RUN_ID so the run has a trace"
   test('the run is traced: run.start first, then one run.step per recorded step', async () => {
     const b = makeFakeBridge({ elements: [[el('Home')]], methods: { tap: () => { throw new Error('tap broke'); } } });
     const r = await exec(

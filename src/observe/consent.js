@@ -26,7 +26,7 @@
 // writes through it). The read is capped too. No project root is involved, so
 // the rules do not change with where XDG_CONFIG_HOME happens to point. Where
 // the file lives comes from XDG_CONFIG_HOME, else the user's home directory,
-// and the environment is trusted the same way MAUTO_TELEMETRY_HOST is:
+// and the environment is trusted the same way GLIGHT_TELEMETRY_HOST is:
 // whoever controls it already controls this process.
 //
 // The format is { "projects": { "<realpath>": true } }. Reading fails closed:
@@ -65,7 +65,7 @@ function consentPath({ env = process.env, homedir = os.homedir } = {}) {
 function readRecord(file, deps) {
   try {
     // A per-user file outside every checkout: readOwnedLeaf's strict default
-    // (STRICT_LEAF) is the rule, so MAUTO_TRUST_WORKSPACE_OWNER=1 never
+    // (STRICT_LEAF) is the rule, so GLIGHT_TRUST_WORKSPACE_OWNER=1 never
     // applies (#363). No policy is passed on purpose.
     const doc = JSON.parse(readOwnedLeaf(file, { maxBytes: CONSENT_MAX_BYTES }, deps));
     if (isPlainObject(doc) && isPlainObject(doc.projects)) return doc;

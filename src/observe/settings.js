@@ -4,17 +4,18 @@
 //
 // Defaults are asymmetric on purpose: stderr is a HUMAN's channel during an
 // interactive run, so it stays quiet at `warn`; the file is a forensic record
-// nobody reads unless something broke, so it keeps `info`. One MAUTO_LOG_LEVEL
+// nobody reads unless something broke, so it keeps `info`. One GLIGHT_LOG_LEVEL
 // overrides both, because a user debugging wants the same detail in both
 // places and a second env var to remember is a worse interface.
 
 const { LEVELS } = require('./event');
+const { readEnv } = require('../brand');
 
 const DEFAULT_STDERR_LEVEL = 'warn';
 const DEFAULT_FILE_LEVEL = 'info';
 
 function resolveLevels(env = process.env) {
-  const raw = String((env && env.MAUTO_LOG_LEVEL) || '').toLowerCase();
+  const raw = String(readEnv('LOG_LEVEL', env) || '').toLowerCase();
   if (raw === 'silent') return { stderr: null, file: null };
   if (LEVELS.includes(raw)) return { stderr: raw, file: raw };
   // Unrecognised values fall back rather than throw: a typo in an env var must
@@ -32,7 +33,7 @@ function atLeast(level, threshold) {
   return a >= b;
 }
 
-// MAUTO_RUN_ID is the ONLY correlation input for device verbs — deliberately no
+// GLIGHT_RUN_ID is the ONLY correlation input for device verbs — deliberately no
 // --run-id flag on the twelve of them. The agent exports it once per run; a
 // value that cannot change inside a run does not want twelve flags, each of
 // which is another place to forget it. The three `result` verbs correlate
@@ -42,7 +43,7 @@ function atLeast(level, threshold) {
 // runTracePath's job, and keeping it there means one gate rather than two that
 // can drift apart.
 function resolveRunId(env = process.env) {
-  const raw = env && env.MAUTO_RUN_ID;
+  const raw = readEnv('RUN_ID', env);
   if (typeof raw !== 'string') return null;
   const trimmed = raw.trim();
   return trimmed === '' ? null : trimmed;

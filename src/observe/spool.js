@@ -32,7 +32,7 @@
 // though the writer already applied it: a committed or hand-edited spool never
 // went through the writer.
 //
-// A MAUTO_LOG_DIR inside the workspace gets the workspace rules too (userDir
+// A GLIGHT_LOG_DIR inside the workspace gets the workspace rules too (userDir
 // re-roots it); outside it the directory is the user's own choice, but the
 // leaf is still O_NOFOLLOW, ours and single-link.
 
@@ -59,9 +59,9 @@ const SPOOL_READ_MAX_BYTES = 1024 * 1024;
 // own separate control. Two halves, both deliberate:
 //   * `debug` never spools — 40x the volume, and debug-only fields are exactly
 //     the ones most likely to be newly added and thinly classified.
-//   * MAUTO_LOG_LEVEL=silent does not disable telemetry — silencing local logs
+//   * GLIGHT_LOG_LEVEL=silent does not disable telemetry — silencing local logs
 //     is not withdrawal of consent, and consent has an explicit control of its
-//     own (`mauto telemetry disable`, MAUTO_TELEMETRY=0, DO_NOT_TRACK=1).
+//     own (`mauto telemetry disable`, GLIGHT_TELEMETRY=0, DO_NOT_TRACK=1).
 const SPOOL_LEVEL = 'info';
 
 const CLAIM_SUFFIX = '.sending';
@@ -108,7 +108,7 @@ function write(event, { projectRoot, env = process.env, fs = realFs, getuid } = 
   try {
     if (isSelfReferential(event)) return;
     // Same gate as the file sink: no .mobile-automator/ workspace and no
-    // MAUTO_LOG_DIR, no spool (see append.js allowed).
+    // GLIGHT_LOG_DIR, no spool (see append.js allowed).
     if (!allowed(projectRoot, env, fs)) return;
 
     const deps = { fs, env, getuid };

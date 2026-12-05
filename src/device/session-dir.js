@@ -14,7 +14,7 @@
 //     tightening one an older mauto created at 0755.
 //   - a root too deep for an in-workspace socket uses the per-user fallback
 //     (session-paths.js privateSocketDir), held to SOCKET_DIR: a real 0700
-//     directory of ours, whatever MAUTO_TRUST_WORKSPACE_OWNER says (D-d).
+//     directory of ours, whatever GLIGHT_TRUST_WORKSPACE_OWNER says (D-d).
 //     ensureSessionDirs adds it.
 //   - the socket itself must be a real socket, not a link, owned by us, with
 //     no override (D-d): isOwnSocket. The client connects only through
@@ -108,7 +108,7 @@ function ensureSessionDirs(projectRoot, deps = {}) {
 
 // Is `file` a real socket owned by us? An lstat, because open(2) refuses a
 // socket. lstat describes a link itself, so a link is never a socket. The
-// owner is compared outright: MAUTO_TRUST_WORKSPACE_OWNER never applies to the
+// owner is compared outright: GLIGHT_TRUST_WORKSPACE_OWNER never applies to the
 // socket (D-d). False when nothing is there; any other fs error propagates.
 // Its directory is the caller's to check first. `deps` ({ fs, getuid }) is for
 // tests.

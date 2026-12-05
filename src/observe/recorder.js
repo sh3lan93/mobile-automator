@@ -45,7 +45,7 @@ const { decideForProject } = require('./telemetry');
 //   drop CLI history. The cost of writing both is one extra ~300-byte
 //   open/write/close per verb against a 112ms process start.
 //
-//   INJECTED, never resolved from `env` here. A daemon reads MAUTO_RUN_ID from
+//   INJECTED, never resolved from `env` here. A daemon reads GLIGHT_RUN_ID from
 //   whichever verb spawned it and then outlives that run — its environment is
 //   pinned at spawn and cannot change. Resolving the trace from `env` would
 //   make boundRecorder pick it up, and the daemon would file every later run's
@@ -81,10 +81,10 @@ function defaultSinks(projectRoot, env, { logPath, tracePath } = {}) {
   // lint guard.
   //
   // Its threshold is spool.SPOOL_LEVEL, deliberately NOT levels.file:
-  // telemetry has its own separate control, so MAUTO_LOG_LEVEL=debug must
-  // not multiply what leaves the machine by 40x, and MAUTO_LOG_LEVEL=silent
+  // telemetry has its own separate control, so GLIGHT_LOG_LEVEL=debug must
+  // not multiply what leaves the machine by 40x, and GLIGHT_LOG_LEVEL=silent
   // must not be read as consent withdrawal (there is an explicit control for
-  // that: MAUTO_TELEMETRY=0 / DO_NOT_TRACK=1).
+  // that: GLIGHT_TELEMETRY=0 / DO_NOT_TRACK=1).
   //
   // The decision is asked at WRITE time, never at construction (#348): the
   // daemon builds its sinks once and lives for hours, so a decision taken
@@ -158,7 +158,7 @@ function safeObserve(observe) {
 //                re-reading an environment that CANNOT change — nothing can
 //                export a variable into a running detached process. So the sink
 //                list is built ONCE, at construction. The consequence is worth
-//                stating: MAUTO_LOG_LEVEL and MAUTO_LOG_DIR are captured at
+//                stating: GLIGHT_LOG_LEVEL and GLIGHT_LOG_DIR are captured at
 //                construction and pinned for the caller's lifetime; for the
 //                daemon, `mauto session end` is how you change them.
 //                Telemetry consent is NOT pinned (#348): it lives in files, not

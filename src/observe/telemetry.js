@@ -4,7 +4,7 @@
 //
 // Precedence, in this order and for these reasons:
 //
-//   1. MAUTO_TELEMETRY=0   a kill switch must win over everything, and it is
+//   1. GLIGHT_TELEMETRY=0   a kill switch must win over everything, and it is
 //                          checked FIRST so it costs zero filesystem calls.
 //   2. DO_NOT_TRACK=1      the cross-tool convention, honoured.
 //   3. telemetry.enabled   the project's opt-in, in its config.json.
@@ -12,7 +12,7 @@
 //                          (src/observe/consent.js).
 //   5. a real token         a placeholder build cannot post even if enabled.
 //
-// MAUTO_TELEMETRY=1 deliberately does NOT enable. An off-switch is safe to
+// GLIGHT_TELEMETRY=1 deliberately does NOT enable. An off-switch is safe to
 // honour from the environment; an on-switch is a way to turn collection on for
 // a machine — a CI image, a shared shell profile, an inherited Dockerfile —
 // whose owner never consented.
@@ -27,6 +27,7 @@ const configManager = require('../config/manager');
 const { hasLocalConsent, setLocalConsent } = require('./consent');
 const { EVENT_FIELDS, NEVER_SENDS } = require('./event');
 const { hasToken } = require('./transport');
+const { envName, readEnv } = require('../brand');
 
 const REASONS = Object.freeze([
   'kill_switch',
@@ -57,7 +58,7 @@ const CONSENT_NOTICE = [
   '',
   'Run `mauto telemetry status` to see the exact field list, read from the same',
   'catalog the uploader uses. Run `mauto telemetry enable` to turn it on, or set',
-  'MAUTO_TELEMETRY=0 (or DO_NOT_TRACK=1) to force it off everywhere.',
+  `${envName('TELEMETRY')}=0 (or DO_NOT_TRACK=1) to force it off everywhere.`,
   '',
   'Turning it on records your consent for this project on this machine only,',
   'in a file outside the repository, so a committed config cannot turn it on',
@@ -68,7 +69,7 @@ const CONSENT_NOTICE = [
 ].join('\n');
 
 function envKillSwitch(env = process.env) {
-  if (String((env && env.MAUTO_TELEMETRY) || '') === '0') return 'kill_switch';
+  if (String(readEnv('TELEMETRY', env) || '') === '0') return 'kill_switch';
   const dnt = String((env && env.DO_NOT_TRACK) || '').toLowerCase();
   if (dnt === '1' || dnt === 'true') return 'do_not_track';
   return null;

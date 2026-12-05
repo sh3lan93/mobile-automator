@@ -1507,7 +1507,7 @@ describe('cli handlers', () => {
       expect(r.envelope.data.measurements.duration_disagreement).toBe(false);
     });
 
-    // MAUTO_RUN_ID unset, logging silenced, or no workspace: 0.24.0's behaviour,
+    // GLIGHT_RUN_ID unset, logging silenced, or no workspace: 0.24.0's behaviour,
     // reached deliberately rather than by omission.
     test('falls back to the reported duration with no trace', () => {
       const root = project();
@@ -1780,7 +1780,7 @@ describe('cli handlers', () => {
 
       it('reports a committed opt-in this user never made as off, not_consented_locally', () => {
         const projectRoot = optedInWorkspace();
-        const env = userConfigEnv({ MAUTO_TELEMETRY_TOKEN: 'phc_real' });
+        const env = userConfigEnv({ GLIGHT_TELEMETRY_TOKEN: 'phc_real' });
         const { envelope } = handleSetup({ projectRoot, workspace: noWorkspace(projectRoot), env }, {});
         expect(envelope.data.telemetry).toMatchObject({ enabled: false, reason: 'not_consented_locally' });
         expect(envelope.data.telemetry.enabled).toBe(telemetry.decideNow(projectRoot, env).enabled);
@@ -1789,7 +1789,7 @@ describe('cli handlers', () => {
 
       it('reports enabled once this user has consented', () => {
         const projectRoot = optedInWorkspace();
-        const env = userConfigEnv({ MAUTO_TELEMETRY_TOKEN: 'phc_real' });
+        const env = userConfigEnv({ GLIGHT_TELEMETRY_TOKEN: 'phc_real' });
         grantLocalConsent(projectRoot, env);
         const { envelope } = handleSetup({ projectRoot, workspace: noWorkspace(projectRoot), env }, {});
         expect(envelope.data.telemetry).toMatchObject({ enabled: true, reason: 'enabled' });
@@ -1807,7 +1807,7 @@ describe('cli handlers', () => {
 
       test('true is written, stays off on this machine, and the hint names `mauto telemetry enable`', () => {
         const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-cfg-tel-'));
-        const env = userConfigEnv({ MAUTO_TELEMETRY_TOKEN: 'phc_real' });
+        const env = userConfigEnv({ GLIGHT_TELEMETRY_TOKEN: 'phc_real' });
         const r = handleConfigSet({ projectRoot, env }, 'telemetry.enabled', 'true');
         expect(r.exitKind).toBe('ok');
         expect(r.envelope.ok).toBe(true);
@@ -1830,7 +1830,7 @@ describe('cli handlers', () => {
           path.join(projectRoot, '.mobile-automator', 'config.json'),
           JSON.stringify({ telemetry: { enabled: true } }, null, 2)
         );
-        const env = userConfigEnv({ MAUTO_TELEMETRY_TOKEN: 'phc_real' });
+        const env = userConfigEnv({ GLIGHT_TELEMETRY_TOKEN: 'phc_real' });
         grantLocalConsent(projectRoot, env);
         // Frozen clock: only the write can end the cached decision, not its age.
         jest.useFakeTimers();
@@ -1853,7 +1853,7 @@ describe('cli handlers', () => {
           path.join(projectRoot, '.mobile-automator', 'config.json'),
           JSON.stringify({ telemetry: { enabled: true } }, null, 2)
         );
-        const env = userConfigEnv({ MAUTO_TELEMETRY_TOKEN: 'phc_real' });
+        const env = userConfigEnv({ GLIGHT_TELEMETRY_TOKEN: 'phc_real' });
         grantLocalConsent(projectRoot, env);
         jest.useFakeTimers();
         try {
@@ -2290,7 +2290,7 @@ describe('cli handlers', () => {
       const telemetry = require('../../src/observe/telemetry');
       telemetry._resetMemo();
       const projectRoot = seed({ telemetry: { enabled: true } });
-      const env = userConfigEnv({ MAUTO_TELEMETRY_TOKEN: 'phc_real' });
+      const env = userConfigEnv({ GLIGHT_TELEMETRY_TOKEN: 'phc_real' });
       grantLocalConsent(projectRoot, env);
       jest.useFakeTimers();
       try {
@@ -2309,7 +2309,7 @@ describe('cli handlers', () => {
       const telemetry = require('../../src/observe/telemetry');
       telemetry._resetMemo();
       const projectRoot = seed({ telemetry: { enabled: true }, mode: 'platform-aware' });
-      const env = userConfigEnv({ MAUTO_TELEMETRY_TOKEN: 'phc_real' });
+      const env = userConfigEnv({ GLIGHT_TELEMETRY_TOKEN: 'phc_real' });
       grantLocalConsent(projectRoot, env);
       jest.useFakeTimers();
       try {
@@ -3152,13 +3152,13 @@ describe('cli handlers', () => {
     }
 
     async function withRunId(runId, fn) {
-      const original = process.env.MAUTO_RUN_ID;
-      process.env.MAUTO_RUN_ID = runId;
+      const original = process.env.GLIGHT_RUN_ID;
+      process.env.GLIGHT_RUN_ID = runId;
       try {
         return await fn();
       } finally {
-        if (original === undefined) delete process.env.MAUTO_RUN_ID;
-        else process.env.MAUTO_RUN_ID = original;
+        if (original === undefined) delete process.env.GLIGHT_RUN_ID;
+        else process.env.GLIGHT_RUN_ID = original;
       }
     }
 
@@ -3985,7 +3985,7 @@ describe('mauto telemetry', () => {
     expect(handleTelemetryStatus({ projectRoot: root, env: userConfigEnv({ MOBILEMCP_DISABLE_TELEMETRY: '' }) }).envelope.data.engine)
       .toEqual({ enabled: true, reason: 'user_env' });
     telemetryModule._resetMemo();
-    expect(handleTelemetryStatus({ projectRoot: root, env: userConfigEnv({ MOBILEMCP_DISABLE_TELEMETRY: '', MAUTO_TELEMETRY: '0' }) }).envelope.data.engine)
+    expect(handleTelemetryStatus({ projectRoot: root, env: userConfigEnv({ MOBILEMCP_DISABLE_TELEMETRY: '', GLIGHT_TELEMETRY: '0' }) }).envelope.data.engine)
       .toEqual({ enabled: false, reason: 'kill_switch' });
   });
 
@@ -4011,13 +4011,13 @@ describe('mauto telemetry', () => {
 
   it('reports a committed opt-in this user never made as off, not_consented_locally (#348)', () => {
     const root = workspace({ telemetry: { enabled: true } });
-    const { envelope } = handleTelemetryStatus({ projectRoot: root, env: userConfigEnv({ MAUTO_TELEMETRY_TOKEN: 'phc_real' }) });
+    const { envelope } = handleTelemetryStatus({ projectRoot: root, env: userConfigEnv({ GLIGHT_TELEMETRY_TOKEN: 'phc_real' }) });
     expect(envelope.data).toMatchObject({ enabled: false, reason: 'not_consented_locally' });
   });
 
   it('enable writes the config key and this user\'s local consent', () => {
     const root = workspace({});
-    const env = userConfigEnv({ MAUTO_TELEMETRY_TOKEN: 'phc_real' });
+    const env = userConfigEnv({ GLIGHT_TELEMETRY_TOKEN: 'phc_real' });
     const { envelope } = handleTelemetryEnable({ projectRoot: root, env });
     expect(envelope.ok).toBe(true);
     expect(envelope.data.enabled).toBe(true);
@@ -4033,12 +4033,12 @@ describe('mauto telemetry', () => {
 
   it('enable under a kill switch writes the intent but does NOT claim to be on', () => {
     const root = workspace({});
-    const env = userConfigEnv({ MAUTO_TELEMETRY_TOKEN: 'phc_real', MAUTO_TELEMETRY: '0' });
+    const env = userConfigEnv({ GLIGHT_TELEMETRY_TOKEN: 'phc_real', GLIGHT_TELEMETRY: '0' });
     const { envelope } = handleTelemetryEnable({ projectRoot: root, env });
     expect(envelope.ok).toBe(true);
     expect(envelope.data.enabled).toBe(false);
     expect(envelope.data.reason).toBe('kill_switch');
-    expect(envelope.hint).toMatch(/MAUTO_TELEMETRY/);
+    expect(envelope.hint).toMatch(/GLIGHT_TELEMETRY/);
     // Enable records the config key AND this user's consent, so the hint no
     // longer says only config.json was changed.
     expect(envelope.hint).toMatch(/enabled for this project/);
@@ -4051,7 +4051,7 @@ describe('mauto telemetry', () => {
 
   it('disable writes false, withdraws this user\'s consent and reports off', () => {
     const root = workspace({ telemetry: { enabled: true } });
-    const env = userConfigEnv({ MAUTO_TELEMETRY_TOKEN: 'phc_real' });
+    const env = userConfigEnv({ GLIGHT_TELEMETRY_TOKEN: 'phc_real' });
     grantLocalConsent(root, env);
     expect(handleTelemetryStatus({ projectRoot: root, env }).envelope.data.enabled).toBe(true);
     const { envelope } = handleTelemetryDisable({ projectRoot: root, env });
@@ -4065,7 +4065,7 @@ describe('mauto telemetry', () => {
   // mauto keeps the decision it started with until it ends.
   it('disable says how to make sure a running device session stops sending', () => {
     const root = workspace({ telemetry: { enabled: true } });
-    const env = userConfigEnv({ MAUTO_TELEMETRY_TOKEN: 'phc_real' });
+    const env = userConfigEnv({ GLIGHT_TELEMETRY_TOKEN: 'phc_real' });
     grantLocalConsent(root, env);
     const { envelope } = handleTelemetryDisable({ projectRoot: root, env });
     expect(envelope.ok).toBe(true);

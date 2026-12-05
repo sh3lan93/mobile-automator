@@ -38,7 +38,7 @@ const STRICT = dirPolicy({
   forbiddenBits: 0o077,
   modeReason: 'not_private',
 });
-const OVERRIDE = { MAUTO_TRUST_WORKSPACE_OWNER: '1' };
+const OVERRIDE = { GLIGHT_TRUST_WORKSPACE_OWNER: '1' };
 
 let base;
 let root;
@@ -121,7 +121,7 @@ describe('safeDir with a policy for its last component', () => {
     }
   });
 
-  it('a policy with trustOverride honours MAUTO_TRUST_WORKSPACE_OWNER=1 for a foreign target', () => {
+  it('a policy with trustOverride honours GLIGHT_TRUST_WORKSPACE_OWNER=1 for a foreign target', () => {
     expect(safeDir(root, d, { policy: PRIVATE_IN_WS }, { fs: foreignFs(['lstatSync']), env: OVERRIDE })).toBe(
       fs.realpathSync(d)
     );
@@ -208,7 +208,7 @@ describe('checkDir', () => {
     expectUnsafe(() => checkDir(dir, STRICT, { create: true }), 'not_directory');
   });
 
-  it('a policy without trustOverride refuses a foreign dir even with MAUTO_TRUST_WORKSPACE_OWNER=1', () => {
+  it('a policy without trustOverride refuses a foreign dir even with GLIGHT_TRUST_WORKSPACE_OWNER=1', () => {
     fs.mkdirSync(dir);
     fs.chmodSync(dir, 0o700);
     expectUnsafe(() => checkDir(dir, STRICT, {}, { fs: foreignFs(['lstatSync']), env: OVERRIDE }), 'foreign_owner');
@@ -285,6 +285,6 @@ describe('a refusal is worded by its policy', () => {
   it('a workspace refusal keeps the workspace wording and hints', () => {
     const err = expectUnsafe(() => safeDir(root, ws, {}, { getuid: () => REAL_UID + 1 }), 'foreign_owner');
     expect(err.message.startsWith(`Refusing to use workspace path ${ws}: `)).toBe(true);
-    expect(err.hint).toContain('MAUTO_TRUST_WORKSPACE_OWNER=1');
+    expect(err.hint).toContain('GLIGHT_TRUST_WORKSPACE_OWNER=1');
   });
 });

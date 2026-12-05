@@ -131,7 +131,7 @@ function lockPath(projectRoot) {
 }
 
 // The workspace a daemon serves, as it appears on its command line (#156).
-// The daemon itself reads its root from env (MAUTO_SESSION_PROJECT_ROOT), which
+// The daemon itself reads its root from env (GLIGHT_SESSION_PROJECT_ROOT), which
 // `ps` cannot see, so every daemon's command line used to be identical. This
 // marker is what lets `session end` tell THIS workspace's daemon from another
 // workspace's before it signals a process group: a copied workspace (`cp -R`

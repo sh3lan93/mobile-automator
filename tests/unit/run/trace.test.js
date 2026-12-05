@@ -12,7 +12,7 @@ const { runTracePath } = require('../../../src/observe/paths');
 const { readTrace } = require('../../../src/observe/trace');
 
 const RUN_ID = 'run_20261111_100000';
-const ENV_KEYS = ['MAUTO_LOG_DIR', 'MAUTO_LOG_LEVEL'];
+const ENV_KEYS = ['GLIGHT_LOG_DIR', 'GLIGHT_LOG_LEVEL'];
 
 let root;
 let saved;

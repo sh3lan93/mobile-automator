@@ -232,9 +232,9 @@ describe('ensureSessionDir', () => {
 });
 
 // The fallback socket directory, outside the workspace: a real 0700 directory
-// of ours, whatever MAUTO_TRUST_WORKSPACE_OWNER says (D-d), never chmodded.
+// of ours, whatever GLIGHT_TRUST_WORKSPACE_OWNER says (D-d), never chmodded.
 describe('the fallback socket directory (ensureSessionDirs, deep root)', () => {
-  const OVERRIDE = { MAUTO_TRUST_WORKSPACE_OWNER: '1' };
+  const OVERRIDE = { GLIGHT_TRUST_WORKSPACE_OWNER: '1' };
   let root;
   let deps;
   let fallbackDir;
@@ -271,7 +271,7 @@ describe('the fallback socket directory (ensureSessionDirs, deep root)', () => {
     for (const text of [err.message.replace(fallbackDir, '<dir>'), err.hint]) {
       expect(text).not.toMatch(/workspace/i);
       expect(text).not.toContain('.mobile-automator');
-      expect(text).not.toContain('MAUTO_TRUST_WORKSPACE_OWNER');
+      expect(text).not.toContain('GLIGHT_TRUST_WORKSPACE_OWNER');
     }
     const { envelope, exitKind } = toEnvelope(err);
     expect(exitKind).toBe('environment');
@@ -325,18 +325,18 @@ describe('isOwnSocket', () => {
     expect(isOwnSocket(sock)).toBe(false);
   });
 
-  test('false for a socket owned by another uid, even with MAUTO_TRUST_WORKSPACE_OWNER=1', async () => {
+  test('false for a socket owned by another uid, even with GLIGHT_TRUST_WORKSPACE_OWNER=1', async () => {
     const sock = path.join(base, 's.sock');
     await listen(sock);
     // Set both ways a check could read it: the process env and an injected one.
-    const had = Object.prototype.hasOwnProperty.call(process.env, 'MAUTO_TRUST_WORKSPACE_OWNER');
-    const prev = process.env.MAUTO_TRUST_WORKSPACE_OWNER;
-    process.env.MAUTO_TRUST_WORKSPACE_OWNER = '1';
+    const had = Object.prototype.hasOwnProperty.call(process.env, 'GLIGHT_TRUST_WORKSPACE_OWNER');
+    const prev = process.env.GLIGHT_TRUST_WORKSPACE_OWNER;
+    process.env.GLIGHT_TRUST_WORKSPACE_OWNER = '1';
     try {
-      expect(isOwnSocket(sock, { fs: foreignLstat(() => true), env: { MAUTO_TRUST_WORKSPACE_OWNER: '1' } })).toBe(false);
+      expect(isOwnSocket(sock, { fs: foreignLstat(() => true), env: { GLIGHT_TRUST_WORKSPACE_OWNER: '1' } })).toBe(false);
     } finally {
-      if (had) process.env.MAUTO_TRUST_WORKSPACE_OWNER = prev;
-      else delete process.env.MAUTO_TRUST_WORKSPACE_OWNER;
+      if (had) process.env.GLIGHT_TRUST_WORKSPACE_OWNER = prev;
+      else delete process.env.GLIGHT_TRUST_WORKSPACE_OWNER;
     }
   });
 
@@ -447,9 +447,9 @@ describe('connectPinned', () => {
   // CI checkout owned by another uid still works, but the socket itself must
   // always be ours. Matched by basename: the pinned checks lstat '.' and
   // 'mauto.sock', relative to the directory they are in.
-  test('MAUTO_TRUST_WORKSPACE_OWNER=1 lets a foreign .session pass, never a foreign socket', async () => {
+  test('GLIGHT_TRUST_WORKSPACE_OWNER=1 lets a foreign .session pass, never a foreign socket', async () => {
     const root = await liveShort();
-    const env = { MAUTO_TRUST_WORKSPACE_OWNER: '1' };
+    const env = { GLIGHT_TRUST_WORKSPACE_OWNER: '1' };
     const foreignDirs = foreignLstat((p) => path.basename(p) !== paths.SOCKET_NAME);
     expect(await pinned(root, { env: {}, fs: foreignDirs })).toBeNull();
     expect(await pinned(root, { env, fs: foreignDirs })).toEqual({ salt: readSalt(root), connected: true });

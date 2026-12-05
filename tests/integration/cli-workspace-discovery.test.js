@@ -23,12 +23,12 @@ const REPO_ROOT = path.resolve(__dirname, '..', '..');
 const CLI = path.join(REPO_ROOT, 'bin', 'mauto.js');
 
 // Log settings are pinned so the file-sink assertion does not depend on the
-// ambient environment: MAUTO_LOG_DIR would relocate the log out of the
+// ambient environment: GLIGHT_LOG_DIR would relocate the log out of the
 // workspace, which is the very thing under test.
 function childEnv() {
-  const env = { ...process.env, MAUTO_LOG_LEVEL: 'info' };
-  delete env.MAUTO_LOG_DIR;
-  delete env.MAUTO_RUN_ID;
+  const env = { ...process.env, GLIGHT_LOG_LEVEL: 'info' };
+  delete env.GLIGHT_LOG_DIR;
+  delete env.GLIGHT_RUN_ID;
   return env;
 }
 

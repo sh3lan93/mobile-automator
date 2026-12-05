@@ -47,21 +47,21 @@
   A path outside the project (for example `/tmp/r.xml`) is not checked.
 - A project directory owned by root or writable by everyone (for example a `build/`
   a Docker container created) is refused too: `chown` it, `chmod o-w` it, write the
-  report outside the project, or set `MAUTO_TRUST_WORKSPACE_OWNER=1` for the owner case.
+  report outside the project, or set `GLIGHT_TRUST_WORKSPACE_OWNER=1` for the owner case.
 - The same checks cover the files mauto reads at a path you name (#363): the scenario
   `validate`, `run` and `result finalize --scenario` read, and a reference screenshot.
   Inside the project a link is refused, for example a committed
   `flows -> /elsewhere`. Outside the project the file is yours and is read as named.
   The run trace is read the way it was written: checked in `.mobile-automator/.logs/`,
-  used as given in a `MAUTO_LOG_DIR` anywhere else.
+  used as given in a `GLIGHT_LOG_DIR` anywhere else.
 - `(symlink)` / `(escape)`: replace the link with a real directory or file. For
   example, `rm .mobile-automator/memory && mkdir .mobile-automator/memory`, or
   `rm .claude/skills && mkdir .claude/skills` before re-running `mauto init`.
 - `(foreign_owner)`: the path belongs to another uid. Fix it with
   `chown -R "$(id -u)" .mobile-automator`. In a CI container that runs as root over a
-  checkout owned by another uid, set `MAUTO_TRUST_WORKSPACE_OWNER=1` instead. It skips
+  checkout owned by another uid, set `GLIGHT_TRUST_WORKSPACE_OWNER=1` instead. It skips
   the owner check only, never the symlink checks, and only inside the checkout: a file
-  outside the project (an `--out`, `--junit` or `--html` target, a `MAUTO_LOG_DIR` outside the
+  outside the project (an `--out`, `--junit` or `--html` target, a `GLIGHT_LOG_DIR` outside the
   workspace, the telemetry consent file) must still be yours.
   For the session socket directory (the per-user `mauto-<uid>` directory in the temp
   directory), remove it, and mauto recreates it 0700. Its owner or root may have to
@@ -70,7 +70,7 @@
 - `(not_private)`: the session socket directory (`.mobile-automator/.session/`, or the
   per-user `mauto-<uid>` directory in the temp directory) must be
   mode 0700. Run `chmod 700 <path>`. mauto never changes the mode of the fallback
-  directory for you. `MAUTO_TRUST_WORKSPACE_OWNER=1` does not apply to it.
+  directory for you. `GLIGHT_TRUST_WORKSPACE_OWNER=1` does not apply to it.
 - `(not_regular)` / `(not_directory)` / `(hardlink)` / `(too_large)`: delete the path and
   let mauto recreate it.
 
@@ -82,7 +82,7 @@
   so a device verb runs one-shot with no daemon.
 - Owner mismatch, such as `owned by uid 1001; you are uid 0`: run
   `chown -R "$(id -u)" .mobile-automator`. In a CI container that runs as root over a
-  checkout owned by another uid, set `MAUTO_TRUST_WORKSPACE_OWNER=1`. It skips the owner
+  checkout owned by another uid, set `GLIGHT_TRUST_WORKSPACE_OWNER=1`. It skips the owner
   check only. It never skips the symlink or mode checks, and it never applies to the
   session socket.
 - Symlink: replace the link with a real directory or file.
@@ -328,7 +328,7 @@ registered that scheme — check the app's intent-filter (Android) or URL types
 
 Device verbs share one background daemon per workspace. When it cannot start,
 the verb waits out a 15s readiness window (longer under
-[`MAUTO_TIMEOUT_SCALE`](docs/reference/cli-verbs.md#slow-hosts)) and then falls back to a one-shot
+[`GLIGHT_TIMEOUT_SCALE`](docs/reference/cli-verbs.md#slow-hosts)) and then falls back to a one-shot
 connection — so the failure is often silent. The daemon writes everything it
 knows, including uncaught exceptions with stack traces and mobile-mcp's own
 output, to a log inside the workspace:
@@ -385,13 +385,13 @@ never returned — correlate its `ts` against `daemon.log` to see what the engin
 was doing.
 
 ```bash
-# Calls that started and never returned (needs MAUTO_LOG_LEVEL=debug — see below)
+# Calls that started and never returned (needs GLIGHT_LOG_LEVEL=debug — see below)
 jq -s '(map(select(.event == "call.end") | .call_id)) as $returned
        | map(select(.event == "call.start" and (.call_id as $id | $returned | index($id) | not)))' \
   .mobile-automator/.logs/daemon.ndjson
 ```
 
-`MAUTO_LOG_LEVEL` (`silent|error|warn|info|debug`) raises the detail in both
+`GLIGHT_LOG_LEVEL` (`silent|error|warn|info|debug`) raises the detail in both
 logs; `call.start` is recorded at `debug`, so hung-call diagnosis needs it. One
 catch: **the daemon captures its log level at spawn time.** Nothing can export
 a variable into an already-running detached process, so setting the variable on
@@ -399,7 +399,7 @@ a later verb changes only that verb's own events. End the session first:
 
 ```bash
 mauto session end
-MAUTO_LOG_LEVEL=debug mauto devices   # respawns the daemon at debug
+GLIGHT_LOG_LEVEL=debug mauto devices   # respawns the daemon at debug
 ```
 
 To start clean, remove the session directory and re-run any device verb:
@@ -467,7 +467,7 @@ If the host is only slow (a hosted iOS CI runner, for example), wait longer:
 
 ```bash
 mauto session end
-MAUTO_TIMEOUT_SCALE=3 mauto devices
+GLIGHT_TIMEOUT_SCALE=3 mauto devices
 ```
 
 The bound scales, so with `3` the message reads 30000ms. The scale is a number
@@ -478,7 +478,7 @@ wait it stretches.
 
 The engine was running but did not answer one device call in time: 25000ms
 through the session daemon, 60000ms on a one-shot connection, each times
-`MAUTO_TIMEOUT_SCALE`. `session daemon request timed out` is the same thing seen
+`GLIGHT_TIMEOUT_SCALE`. `session daemon request timed out` is the same thing seen
 from the verb. The call is not cancelled, so the action may still happen: look
 at the screen before repeating it.
 
@@ -494,7 +494,7 @@ at the screen before repeating it.
 
   ```bash
   mauto session end
-  export MAUTO_TIMEOUT_SCALE=3        # 1 to 10; anything else means 1
+  export GLIGHT_TIMEOUT_SCALE=3        # 1 to 10; anything else means 1
   mauto session status                # timeout_scale, resolved_timeout_scale
   ```
 
@@ -645,7 +645,7 @@ mauto telemetry status | jq .data.engine      # {"enabled":false,"reason":"defau
 If you set `MOBILEMCP_DISABLE_TELEMETRY` yourself, mauto passes it through
 unchanged. The engine treats any non-empty value as "off", so only an explicit
 empty string (`MOBILEMCP_DISABLE_TELEMETRY=`) opts it back in, and
-`MAUTO_TELEMETRY=0` or `DO_NOT_TRACK=1` still force it off. `reason:
+`GLIGHT_TELEMETRY=0` or `DO_NOT_TRACK=1` still force it off. `reason:
 "user_env"` means your value is in effect. The engine lives in the session
 daemon, which keeps the environment it started with, so end it after a change:
 
@@ -678,23 +678,23 @@ jq '.measurements' .mobile-automator/results/<run_id>.json
   clock is authoritative and the disagreement is exactly the signal this
   feature exists to surface.
 - `"source": "reported"` — no trace, so `--duration` was used verbatim. Almost
-  always because `MAUTO_RUN_ID` was not exported before the run, or was
+  always because `GLIGHT_RUN_ID` was not exported before the run, or was
   exported with a different value than the one passed to
   `mauto result finalize --run-id`. This is 0.24.0's behaviour, unchanged.
 - `"source": "none"` — no trace and no `--duration` either.
 - `"trace_truncated": true` — the trace hit its 1 MiB cap, so the duration is a
   lower bound, not the run's full span.
 
-`MAUTO_RUN_ID` is what creates the trace in the first place — export it once,
+`GLIGHT_RUN_ID` is what creates the trace in the first place — export it once,
 before the first verb of the run, and every subsequent `mauto` invocation
 (device verbs via the daemon, `mauto result` verbs via the `--run-id` they
 already require) appends to the same file:
 
 ```bash
-export MAUTO_RUN_ID=run_20260911_120000
+export GLIGHT_RUN_ID=run_20260911_120000
 mauto tap 100,250
-mauto result add-step --run-id "$MAUTO_RUN_ID" ...
-mauto result finalize --run-id "$MAUTO_RUN_ID" --duration 999
+mauto result add-step --run-id "$GLIGHT_RUN_ID" ...
+mauto result finalize --run-id "$GLIGHT_RUN_ID" --duration 999
 ```
 
 The trace itself is one JSON object per line, next to the other logs:

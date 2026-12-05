@@ -47,7 +47,7 @@
     "telemetry": {
       "type": "object",
       "additionalProperties": true,
-      "description": "Anonymous usage telemetry. Off unless `enabled` is literally true. MAUTO_TELEMETRY=0 and DO_NOT_TRACK=1 override this and always win; MAUTO_TELEMETRY=1 deliberately does not enable. Run `mauto telemetry status` for the exact field list.",
+      "description": "Anonymous usage telemetry. Off unless `enabled` is literally true. GLIGHT_TELEMETRY=0 and DO_NOT_TRACK=1 override this and always win; GLIGHT_TELEMETRY=1 deliberately does not enable. Run `mauto telemetry status` for the exact field list.",
       "properties": {
         "enabled": {
           "type": "boolean",

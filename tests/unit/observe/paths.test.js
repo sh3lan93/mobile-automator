@@ -8,8 +8,8 @@ describe('observe paths', () => {
     expect(paths.logsDir('/proj', {})).toBe(path.join('/proj', '.mobile-automator', '.logs'));
   });
 
-  it('honours MAUTO_LOG_DIR and resolves it to an absolute path', () => {
-    const got = paths.logsDir('/proj', { MAUTO_LOG_DIR: '/tmp/elsewhere' });
+  it('honours GLIGHT_LOG_DIR and resolves it to an absolute path', () => {
+    const got = paths.logsDir('/proj', { GLIGHT_LOG_DIR: '/tmp/elsewhere' });
     expect(got).toBe(path.resolve('/tmp/elsewhere'));
   });
 
@@ -34,8 +34,8 @@ describe('daemon event log', () => {
     expect(paths.daemonEventLogPath('/proj', {})).not.toBe(paths.mainLogPath('/proj', {}));
   });
 
-  it('honours MAUTO_LOG_DIR like every other log path', () => {
-    expect(paths.daemonEventLogPath('/proj', { MAUTO_LOG_DIR: '/tmp/elsewhere' })).toBe(
+  it('honours GLIGHT_LOG_DIR like every other log path', () => {
+    expect(paths.daemonEventLogPath('/proj', { GLIGHT_LOG_DIR: '/tmp/elsewhere' })).toBe(
       path.join(path.resolve('/tmp/elsewhere'), 'daemon.ndjson')
     );
   });
@@ -55,8 +55,8 @@ describe('run trace paths', () => {
     expect(path.basename(p).startsWith(RUN_TRACE_PREFIX)).toBe(true);
   });
 
-  it('honours MAUTO_LOG_DIR like every other log path', () => {
-    const p = runTracePath('/proj', 'smoke', { MAUTO_LOG_DIR: '/tmp/elsewhere' });
+  it('honours GLIGHT_LOG_DIR like every other log path', () => {
+    const p = runTracePath('/proj', 'smoke', { GLIGHT_LOG_DIR: '/tmp/elsewhere' });
     expect(p).toBe(path.join('/tmp/elsewhere', 'run-smoke.ndjson'));
   });
 
@@ -103,8 +103,8 @@ describe('telemetry spool path', () => {
     expect(spoolPath('/p', {})).toBe(path.join('/p', '.mobile-automator', '.logs', 'telemetry.spool'));
   });
 
-  it('follows MAUTO_LOG_DIR like every other artifact in .logs/', () => {
-    expect(spoolPath('/p', { MAUTO_LOG_DIR: '/tmp/elsewhere' }))
+  it('follows GLIGHT_LOG_DIR like every other artifact in .logs/', () => {
+    expect(spoolPath('/p', { GLIGHT_LOG_DIR: '/tmp/elsewhere' }))
       .toBe(path.join('/tmp/elsewhere', 'telemetry.spool'));
   });
 

@@ -72,7 +72,7 @@ describe('bin/mauto-session-daemon observability wiring', () => {
       };
     });
 
-    process.env.MAUTO_SESSION_PROJECT_ROOT = '/tmp/some-project';
+    process.env.GLIGHT_SESSION_PROJECT_ROOT = '/tmp/some-project';
   });
 
   afterEach(() => {
@@ -81,7 +81,7 @@ describe('bin/mauto-session-daemon observability wiring', () => {
         if (!before[g].includes(fn)) process.removeListener(g, fn);
       }
     }
-    delete process.env.MAUTO_SESSION_PROJECT_ROOT;
+    delete process.env.GLIGHT_SESSION_PROJECT_ROOT;
     stderrSpy.mockRestore();
     exitSpy.mockRestore();
     jest.clearAllMocks();
@@ -101,21 +101,21 @@ describe('bin/mauto-session-daemon observability wiring', () => {
   const start = () => main().catch(() => {});
 
   // #251: the spawner resolves the engine; the daemon passes it through.
-  it('passes MAUTO_SESSION_ENGINE / _SOURCE through to startDaemon', async () => {
-    process.env.MAUTO_SESSION_ENGINE = 'legacy';
-    process.env.MAUTO_SESSION_ENGINE_SOURCE = 'config';
+  it('passes GLIGHT_SESSION_ENGINE / _SOURCE through to startDaemon', async () => {
+    process.env.GLIGHT_SESSION_ENGINE = 'legacy';
+    process.env.GLIGHT_SESSION_ENGINE_SOURCE = 'config';
     try {
       start();
       await settle();
     } finally {
-      delete process.env.MAUTO_SESSION_ENGINE;
-      delete process.env.MAUTO_SESSION_ENGINE_SOURCE;
+      delete process.env.GLIGHT_SESSION_ENGINE;
+      delete process.env.GLIGHT_SESSION_ENGINE_SOURCE;
     }
     expect(started.engine).toBe('legacy');
     expect(started.engineSource).toBe('config');
   });
 
-  it('without MAUTO_SESSION_ENGINE, resolves the engine from its own env', async () => {
+  it('without GLIGHT_SESSION_ENGINE, resolves the engine from its own env', async () => {
     const saved = process.env.MOBILEMCP_LEGACY_ROBOT;
     process.env.MOBILEMCP_LEGACY_ROBOT = '1';
     try {

@@ -170,7 +170,7 @@ To use it for your own app:
 | `needs_agent` | 7 | A step or assertion needs an agent |
 | `mauto_error` | any other | mauto, the engine or the device failed; an engine timeout (exit 2) is here |
 
-Any exit code but 0 and 7 is run once more; set `REPLAY_RETRIES: '0'` to turn that off. The iOS replay also sets `MAUTO_TIMEOUT_SCALE: '3'`, so mauto waits longer on a slow hosted runner before it reports a timeout. The results are a table in the run's summary, and the JUnit reports, logs and failure screenshots are uploaded as artifacts.
+Any exit code but 0 and 7 is run once more; set `REPLAY_RETRIES: '0'` to turn that off. The iOS replay also sets `GLIGHT_TIMEOUT_SCALE: '3'`, so mauto waits longer on a slow hosted runner before it reports a timeout. The results are a table in the run's summary, and the JUnit reports, logs and failure screenshots are uploaded as artifacts.
 
 ### When something gets stuck
 

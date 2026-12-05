@@ -234,7 +234,7 @@ describe('execute guide — starts with mauto run', () => {
       });
 
       it('runs with the exported run id and offers the JUnit report', () => {
-        expect(out).toContain('mauto run <scenario path> --run-id $MAUTO_RUN_ID');
+        expect(out).toContain('mauto run <scenario path> --run-id $GLIGHT_RUN_ID');
         expect(out).toContain('--junit <path>');
       });
 
@@ -259,7 +259,7 @@ describe('execute guide — starts with mauto run', () => {
         expect(bullet).toContain(`exit code \`${exitCodeFor('timeout')}\``);
         expect(bullet).toMatch(/not a verdict/);
         expect(bullet).toMatch(/new run id/);
-        expect(bullet).toContain('MAUTO_TIMEOUT_SCALE');
+        expect(bullet).toContain('GLIGHT_TIMEOUT_SCALE');
         expect(section).toMatch(/`data\.status` is `failed` or `error`[^\n]*read `error\.kind` first/);
       });
 
@@ -285,7 +285,7 @@ describe('execute guide — starts with mauto run', () => {
         expect(section).toMatch(/replaces the pending one in place/);
         expect(section).toMatch(/every later step/);
         expect(section).toMatch(/mauto result finalize[^\n]*--scenario/);
-        expect(section).not.toMatch(/new run id|new `MAUTO_RUN_ID`/);
+        expect(section).not.toMatch(/new run id|new `GLIGHT_RUN_ID`/);
       });
 
       it('keeps the per-step recipe as the fallback', () => {

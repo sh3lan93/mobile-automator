@@ -28,11 +28,11 @@ describe('createMauto().run', () => {
   test('always disables engine telemetry and merges per-call env', async () => {
     const { exec, calls } = fakeExec({ stdout: envelope({ ok: true, data: null }), stderr: '', code: 0 });
     const mauto = createMauto({ bin: 'mauto', cwd: '/p', env: { BASE: '1' }, exec });
-    await mauto.run(['launch', 'a.b'], { env: { MAUTO_RUN_ID: 'run_20260101_000000' } });
+    await mauto.run(['launch', 'a.b'], { env: { GLIGHT_RUN_ID: 'run_20260101_000000' } });
     const env = calls[0].options.env;
     expect(env.MOBILEMCP_DISABLE_TELEMETRY).toBe('1');
     expect(env.BASE).toBe('1');
-    expect(env.MAUTO_RUN_ID).toBe('run_20260101_000000');
+    expect(env.GLIGHT_RUN_ID).toBe('run_20260101_000000');
   });
 
   test('scrubs MOBILEMCP_LEGACY_ROBOT so the engine comes from the workspace config (#251)', async () => {

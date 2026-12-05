@@ -29,7 +29,7 @@ cannot opt you in.
 
 `mauto telemetry disable` removes the project setting and your local consent.
 Two environment variables override everything and always disable telemetry:
-`MAUTO_TELEMETRY=0` and `DO_NOT_TRACK=1`. `MAUTO_TELEMETRY=1` deliberately does
+`GLIGHT_TELEMETRY=0` and `DO_NOT_TRACK=1`. `GLIGHT_TELEMETRY=1` deliberately does
 **not** enable it.
 
 To inspect the queue before anything leaves your machine:
@@ -85,8 +85,8 @@ When enabled, data goes to PostHog's EU cloud at
 write-only public project token. No PostHog SDK is installed; `mauto` has no
 analytics dependency.
 
-`MAUTO_TELEMETRY_HOST` (default `eu.i.posthog.com`) and
-`MAUTO_TELEMETRY_TOKEN` can redirect where enabled telemetry is sent, for
+`GLIGHT_TELEMETRY_HOST` (default `eu.i.posthog.com`) and
+`GLIGHT_TELEMETRY_TOKEN` can redirect where enabled telemetry is sent, for
 self-hosters. They do nothing while telemetry is off and cannot turn
 collection on.
 

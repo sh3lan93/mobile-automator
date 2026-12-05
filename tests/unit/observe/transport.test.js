@@ -32,22 +32,22 @@ describe('telemetry transport', () => {
   });
 
   it('rejects the placeholder wherever it appears — shipped or explicitly set', () => {
-    expect(transport.hasToken({ MAUTO_TELEMETRY_TOKEN: transport.TOKEN_PLACEHOLDER })).toBe(false);
-    expect(transport.hasToken({ MAUTO_TELEMETRY_TOKEN: 'phc_real' })).toBe(true);
+    expect(transport.hasToken({ GLIGHT_TELEMETRY_TOKEN: transport.TOKEN_PLACEHOLDER })).toBe(false);
+    expect(transport.hasToken({ GLIGHT_TELEMETRY_TOKEN: 'phc_real' })).toBe(true);
   });
 
   it('lets a self-hoster redirect host and token without touching the code', () => {
     expect(transport.endpointUrl({})).toBe('https://eu.i.posthog.com/batch/');
-    expect(transport.endpointUrl({ MAUTO_TELEMETRY_HOST: 'https://ph.example.test' }))
+    expect(transport.endpointUrl({ GLIGHT_TELEMETRY_HOST: 'https://ph.example.test' }))
       .toBe('https://ph.example.test/batch/');
     // A trailing slash on the host must not produce a double slash.
-    expect(transport.endpointUrl({ MAUTO_TELEMETRY_HOST: 'https://ph.example.test/' }))
+    expect(transport.endpointUrl({ GLIGHT_TELEMETRY_HOST: 'https://ph.example.test/' }))
       .toBe('https://ph.example.test/batch/');
   });
 
   it('posts the documented PostHog batch shape and adds nothing of its own', async () => {
     const f = fakeFetch(() => res(200));
-    const r = await transport.postBatch(PAYLOADS, { fetchImpl: f, env: { MAUTO_TELEMETRY_TOKEN: 'phc_real' } });
+    const r = await transport.postBatch(PAYLOADS, { fetchImpl: f, env: { GLIGHT_TELEMETRY_TOKEN: 'phc_real' } });
 
     expect(r).toEqual({ ok: true, retry: false, status: 200 });
     expect(f.calls).toHaveLength(1);
@@ -76,7 +76,7 @@ describe('telemetry transport', () => {
 
   it('never creates a person profile — a stable person is the fingerprint we refuse to have', async () => {
     const f = fakeFetch(() => res(200));
-    await transport.postBatch(PAYLOADS, { fetchImpl: f, env: { MAUTO_TELEMETRY_TOKEN: 'phc_real' } });
+    await transport.postBatch(PAYLOADS, { fetchImpl: f, env: { GLIGHT_TELEMETRY_TOKEN: 'phc_real' } });
     const ids = f.calls[0].body.batch.map((e) => e.properties.distinct_id);
     expect(new Set(ids)).toEqual(new Set(['mauto-anonymous']));
   });
@@ -84,7 +84,7 @@ describe('telemetry transport', () => {
   it('treats 4xx as permanent so a revoked token cannot retry forever', async () => {
     for (const status of [400, 401, 403, 413]) {
       const f = fakeFetch(() => res(status));
-      const r = await transport.postBatch(PAYLOADS, { fetchImpl: f, env: { MAUTO_TELEMETRY_TOKEN: 'phc_real' } });
+      const r = await transport.postBatch(PAYLOADS, { fetchImpl: f, env: { GLIGHT_TELEMETRY_TOKEN: 'phc_real' } });
       expect(r).toEqual({ ok: false, retry: false, status });
     }
   });
@@ -92,7 +92,7 @@ describe('telemetry transport', () => {
   it('treats 429 and 5xx as retryable', async () => {
     for (const status of [429, 500, 502, 503]) {
       const f = fakeFetch(() => res(status));
-      const r = await transport.postBatch(PAYLOADS, { fetchImpl: f, env: { MAUTO_TELEMETRY_TOKEN: 'phc_real' } });
+      const r = await transport.postBatch(PAYLOADS, { fetchImpl: f, env: { GLIGHT_TELEMETRY_TOKEN: 'phc_real' } });
       expect(r).toEqual({ ok: false, retry: true, status });
     }
   });
@@ -101,7 +101,7 @@ describe('telemetry transport', () => {
     const f = async () => {
       throw Object.assign(new Error('getaddrinfo ENOTFOUND'), { code: 'ENOTFOUND' });
     };
-    const r = await transport.postBatch(PAYLOADS, { fetchImpl: f, env: { MAUTO_TELEMETRY_TOKEN: 'phc_real' } });
+    const r = await transport.postBatch(PAYLOADS, { fetchImpl: f, env: { GLIGHT_TELEMETRY_TOKEN: 'phc_real' } });
     expect(r).toEqual({ ok: false, retry: true, status: 0 });
   });
 
@@ -109,7 +109,7 @@ describe('telemetry transport', () => {
     const f = fakeFetch(() => res(200));
     const r = await transport.postBatch(PAYLOADS, {
       fetchImpl: f,
-      env: { MAUTO_TELEMETRY_TOKEN: transport.TOKEN_PLACEHOLDER },
+      env: { GLIGHT_TELEMETRY_TOKEN: transport.TOKEN_PLACEHOLDER },
     });
     expect(r).toEqual({ ok: false, retry: false, status: 0 });
     expect(f.calls).toHaveLength(0);
@@ -117,7 +117,7 @@ describe('telemetry transport', () => {
 
   it('posts nothing for an empty batch', async () => {
     const f = fakeFetch(() => res(200));
-    const r = await transport.postBatch([], { fetchImpl: f, env: { MAUTO_TELEMETRY_TOKEN: 'phc_real' } });
+    const r = await transport.postBatch([], { fetchImpl: f, env: { GLIGHT_TELEMETRY_TOKEN: 'phc_real' } });
     expect(r).toEqual({ ok: true, retry: false, status: 0 });
     expect(f.calls).toHaveLength(0);
   });
@@ -132,7 +132,7 @@ describe('telemetry transport', () => {
       ...PAYLOADS,
       { ts: '2026-09-05T10:00:01.000Z', msg_id: MSG_B },
     ];
-    const r = await transport.postBatch(withGap, { fetchImpl: f, env: { MAUTO_TELEMETRY_TOKEN: 'phc_real' } });
+    const r = await transport.postBatch(withGap, { fetchImpl: f, env: { GLIGHT_TELEMETRY_TOKEN: 'phc_real' } });
     expect(r).toEqual({ ok: true, retry: false, status: 200 });
     expect(f.calls).toHaveLength(1);
     expect(f.calls[0].body.batch).toHaveLength(1);
@@ -143,7 +143,7 @@ describe('telemetry transport', () => {
     const f = fakeFetch(() => res(200));
     const r = await transport.postBatch(
       [{ ts: '2026-09-05T10:00:01.000Z', msg_id: MSG_B }],
-      { fetchImpl: f, env: { MAUTO_TELEMETRY_TOKEN: 'phc_real' } },
+      { fetchImpl: f, env: { GLIGHT_TELEMETRY_TOKEN: 'phc_real' } },
     );
     expect(r).toEqual({ ok: true, retry: false, status: 0 });
     expect(f.calls).toHaveLength(0);
@@ -156,7 +156,7 @@ describe('telemetry transport', () => {
     const f = fakeFetch(() => res(200));
     await transport.postBatch(
       [{ event: 'verb.end', ts: '2026-09-05T10:00:00.000Z', msg_id: MSG_A, verb: 'tap', cwd: '/home/x', app_id: 'com.secret' }],
-      { fetchImpl: f, env: { MAUTO_TELEMETRY_TOKEN: 'phc_real' } },
+      { fetchImpl: f, env: { GLIGHT_TELEMETRY_TOKEN: 'phc_real' } },
     );
     expect(f.calls).toHaveLength(1);
     const { properties } = f.calls[0].body.batch[0];
@@ -169,12 +169,12 @@ describe('telemetry transport', () => {
     const evil = { event: 'evil', ts: '2026-09-05T10:00:01.000Z', msg_id: MSG_B, verb: 'tap' };
 
     const mixed = fakeFetch(() => res(200));
-    await transport.postBatch([...PAYLOADS, evil], { fetchImpl: mixed, env: { MAUTO_TELEMETRY_TOKEN: 'phc_real' } });
+    await transport.postBatch([...PAYLOADS, evil], { fetchImpl: mixed, env: { GLIGHT_TELEMETRY_TOKEN: 'phc_real' } });
     expect(mixed.calls).toHaveLength(1);
     expect(mixed.calls[0].body.batch.map((e) => e.event)).toEqual(['verb.end']);
 
     const onlyEvil = fakeFetch(() => res(200));
-    const r = await transport.postBatch([evil], { fetchImpl: onlyEvil, env: { MAUTO_TELEMETRY_TOKEN: 'phc_real' } });
+    const r = await transport.postBatch([evil], { fetchImpl: onlyEvil, env: { GLIGHT_TELEMETRY_TOKEN: 'phc_real' } });
     expect(r).toEqual({ ok: true, retry: false, status: 0 });
     expect(onlyEvil.calls).toHaveLength(0);
   });
@@ -183,7 +183,7 @@ describe('telemetry transport', () => {
     const f = fakeFetch(() => res(200));
     const r = await transport.postBatch(
       [null, undefined, 42, 'verb.end', [], ...PAYLOADS],
-      { fetchImpl: f, env: { MAUTO_TELEMETRY_TOKEN: 'phc_real' } },
+      { fetchImpl: f, env: { GLIGHT_TELEMETRY_TOKEN: 'phc_real' } },
     );
     expect(r).toEqual({ ok: true, retry: false, status: 200 });
     expect(f.calls[0].body.batch).toHaveLength(1);
@@ -193,7 +193,7 @@ describe('telemetry transport', () => {
   it('degrades rather than throwing on a runtime with no global fetch', async () => {
     const r = await transport.postBatch(PAYLOADS, {
       fetchImpl: null,
-      env: { MAUTO_TELEMETRY_TOKEN: 'phc_real' },
+      env: { GLIGHT_TELEMETRY_TOKEN: 'phc_real' },
     });
     expect(r).toEqual({ ok: false, retry: false, status: 0 });
   });
@@ -206,7 +206,7 @@ describe('telemetry transport', () => {
     const hangingFetch = () => new Promise(() => {});
     const r = await transport.postBatch(PAYLOADS, {
       fetchImpl: hangingFetch,
-      env: { MAUTO_TELEMETRY_TOKEN: 'phc_real' },
+      env: { GLIGHT_TELEMETRY_TOKEN: 'phc_real' },
       timeoutMs: 20,
     });
     expect(r).toEqual({ ok: false, retry: true, status: 0 });
@@ -223,7 +223,7 @@ describe('telemetry transport', () => {
       const f = fakeFetch(() => res(200));
       const p = transport.postBatch(PAYLOADS, {
         fetchImpl: f,
-        env: { MAUTO_TELEMETRY_TOKEN: 'phc_real' },
+        env: { GLIGHT_TELEMETRY_TOKEN: 'phc_real' },
         timeoutMs: 5000,
       });
       await Promise.resolve();

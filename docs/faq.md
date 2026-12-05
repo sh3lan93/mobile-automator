@@ -546,7 +546,7 @@ The recipe assumes the `.mobile-automator/` workspace (`config.json` and `scenar
 | `0` | `passed`: every step ran and every assertion passed | Job passes |
 | `6` | `test_failed`: a step or an assertion failed; the app under test is the problem | Job fails |
 | `7` | `incomplete`: nothing failed, but an assertion still needs an agent's verdict, or a `screenshot_match` has no baseline yet | Job fails; there is no agent in CI to finish the run, so `7` is not a pass |
-| `2` | `timeout`: the device engine did not answer in time and nothing else failed. Not a verdict about your app. (`2` is also `device`: no device could be driven) | Job fails; run the scenario again, or on a slow runner set [`MAUTO_TIMEOUT_SCALE`](reference/cli-verbs.md#slow-hosts) |
+| `2` | `timeout`: the device engine did not answer in time and nothing else failed. Not a verdict about your app. (`2` is also `device`: no device could be driven) | Job fails; run the scenario again, or on a slow runner set [`GLIGHT_TIMEOUT_SCALE`](reference/cli-verbs.md#slow-hosts) |
 | anything else | A tool, device, input or environment error, not a verdict about your app (see [error kinds and exit codes](reference/cli-verbs.md#error-kinds-and-exit-codes)) | Job fails |
 
 No separate status parsing is needed: the result file and the reports are written for exit `0`, `6` and `7` alike, and for an engine timeout (`2`) once the first step started. The JSON envelope on stdout carries the same summary (`data.status`, `data.failures`, `data.pending`). After a timeout `data.status` reads `error` or `failed`, so tell it apart by the exit code or `error.kind`.

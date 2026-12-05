@@ -69,7 +69,7 @@ test('mauto devices with no workspace keeps the engine log off stderr', () => {
   const r = spawnSync(process.execPath, [CLI, 'devices'], {
     cwd,
     encoding: 'utf8',
-    env: { ...process.env, LOG_FILE: engineLog, MOBILEMCP_DISABLE_TELEMETRY: '1', MAUTO_TELEMETRY: '0' },
+    env: { ...process.env, LOG_FILE: engineLog, MOBILEMCP_DISABLE_TELEMETRY: '1', GLIGHT_TELEMETRY: '0' },
     timeout: 45000,
   });
   const logged = fs.readFileSync(engineLog, 'utf8');

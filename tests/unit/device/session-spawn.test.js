@@ -98,9 +98,9 @@ describe('session-spawn', () => {
     // child gets. The "fd 2 must be the log" guard for #163 lives in
     // session-log.test.js, where that decision is actually made.
     expect(captured.opts.stdio).toBe(log.stdio);
-    expect(captured.opts.env.MAUTO_SESSION_PROJECT_ROOT).toBe('/proj');
-    expect(captured.opts.env.MAUTO_SESSION_DEVICE).toBe('emulator-5554');
-    expect(captured.opts.env.MAUTO_SESSION_IDLE_MS).toBe('1234');
+    expect(captured.opts.env.GLIGHT_SESSION_PROJECT_ROOT).toBe('/proj');
+    expect(captured.opts.env.GLIGHT_SESSION_DEVICE).toBe('emulator-5554');
+    expect(captured.opts.env.GLIGHT_SESSION_IDLE_MS).toBe('1234');
     expect(child.unrefed).toBe(true);
   });
 
@@ -152,13 +152,13 @@ describe('session-spawn', () => {
     } finally {
       clock.mockRestore();
     }
-    expect(env.MAUTO_TIMEOUT_SCALE).toBe(inherited);
+    expect(env.GLIGHT_TIMEOUT_SCALE).toBe(inherited);
     expect(log.writes.join('')).toContain(`not ready after ${windowMs}ms`);
   });
 
   test('the scale comes from the environment, and the daemon inherits it', async () => {
-    const saved = process.env.MAUTO_TIMEOUT_SCALE;
-    process.env.MAUTO_TIMEOUT_SCALE = '2.5';
+    const saved = process.env.GLIGHT_TIMEOUT_SCALE;
+    process.env.GLIGHT_TIMEOUT_SCALE = '2.5';
     try {
       let env = null;
       await spawnDaemon({
@@ -167,10 +167,10 @@ describe('session-spawn', () => {
         isAlive: async () => true,
         pollMs: 1,
       });
-      expect(env.MAUTO_TIMEOUT_SCALE).toBe('2.5');
+      expect(env.GLIGHT_TIMEOUT_SCALE).toBe('2.5');
     } finally {
-      if (saved === undefined) delete process.env.MAUTO_TIMEOUT_SCALE;
-      else process.env.MAUTO_TIMEOUT_SCALE = saved;
+      if (saved === undefined) delete process.env.GLIGHT_TIMEOUT_SCALE;
+      else process.env.GLIGHT_TIMEOUT_SCALE = saved;
     }
   });
 
@@ -182,7 +182,7 @@ describe('session-spawn', () => {
       isAlive: async () => true,
       pollMs: 1,
     });
-    expect(captured.env.MAUTO_SESSION_DEVICE).toBeUndefined();
+    expect(captured.env.GLIGHT_SESSION_DEVICE).toBeUndefined();
   });
 
   // #251: the daemon records the engine it was spawned for in its handle, so a
@@ -197,14 +197,14 @@ describe('session-spawn', () => {
       isAlive: async () => true,
       pollMs: 1,
     });
-    expect(captured.env.MAUTO_SESSION_ENGINE).toBe('legacy');
-    expect(captured.env.MAUTO_SESSION_ENGINE_SOURCE).toBe('config');
+    expect(captured.env.GLIGHT_SESSION_ENGINE).toBe('legacy');
+    expect(captured.env.GLIGHT_SESSION_ENGINE_SOURCE).toBe('config');
   });
 
   test('omits engine env when no engine is given (the daemon resolves its own)', async () => {
     let captured = null;
-    const saved = process.env.MAUTO_SESSION_ENGINE;
-    process.env.MAUTO_SESSION_ENGINE = 'legacy'; // an inherited value must not leak through
+    const saved = process.env.GLIGHT_SESSION_ENGINE;
+    process.env.GLIGHT_SESSION_ENGINE = 'legacy'; // an inherited value must not leak through
     try {
       await spawnDaemon({
         projectRoot: '/proj',
@@ -213,11 +213,11 @@ describe('session-spawn', () => {
         pollMs: 1,
       });
     } finally {
-      if (saved === undefined) delete process.env.MAUTO_SESSION_ENGINE;
-      else process.env.MAUTO_SESSION_ENGINE = saved;
+      if (saved === undefined) delete process.env.GLIGHT_SESSION_ENGINE;
+      else process.env.GLIGHT_SESSION_ENGINE = saved;
     }
-    expect(captured.env.MAUTO_SESSION_ENGINE).toBeUndefined();
-    expect(captured.env.MAUTO_SESSION_ENGINE_SOURCE).toBeUndefined();
+    expect(captured.env.GLIGHT_SESSION_ENGINE).toBeUndefined();
+    expect(captured.env.GLIGHT_SESSION_ENGINE_SOURCE).toBeUndefined();
   });
 
   test('opens the log with the project root, before the spawn', async () => {

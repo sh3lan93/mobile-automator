@@ -18,6 +18,7 @@ const { sessionEngineFromEnv } = require('../src/device/engine');
 const { boundRecorder } = require('../src/observe/recorder');
 const { daemonEventLogPath } = require('../src/observe/paths');
 const { makeFlusher } = require('../src/observe/flush');
+const { envName, readEnv } = require('../src/brand');
 
 // Best-effort synchronous unlink — never throws. Used by the crash guards so a
 // hard failure can't leave a stale lock/socket/pidfile wedging the next spawn.
@@ -64,22 +65,22 @@ async function main() {
   // `stdio: 'ignore'` handle this lands in /dev/null, which is correct.
   process.stderr.write(logBanner('daemon'));
 
-  const projectRoot = process.env.MAUTO_SESSION_PROJECT_ROOT;
+  const projectRoot = readEnv('SESSION_PROJECT_ROOT');
   if (!projectRoot) {
-    process.stderr.write('mauto-session-daemon: MAUTO_SESSION_PROJECT_ROOT is required\n');
+    process.stderr.write(`mauto-session-daemon: ${envName('SESSION_PROJECT_ROOT')} is required\n`);
     process.exit(3);
   }
-  const device = process.env.MAUTO_SESSION_DEVICE || null;
-  const idleRaw = process.env.MAUTO_SESSION_IDLE_MS;
+  const device = readEnv('SESSION_DEVICE') || null;
+  const idleRaw = readEnv('SESSION_IDLE_MS');
   const idleMs = idleRaw ? Number(idleRaw) : undefined;
-  // The engine the spawner resolved (MAUTO_SESSION_ENGINE / _SOURCE), or —
+  // The engine the spawner resolved (GLIGHT_SESSION_ENGINE / _SOURCE), or —
   // when started without one — what this process's own env resolves to (#251).
   const { engine, source: engineSource } = sessionEngineFromEnv(process.env);
 
   // Where this process's events go: its own log file (daemon.ndjson, not the
   // CLI's mauto.ndjson — see observe/paths.js). `env` is read once and the log
   // path derived from that same object, so the sinks and the path can never
-  // disagree about MAUTO_LOG_DIR. See boundRecorder for why record()'s defaults
+  // disagree about GLIGHT_LOG_DIR. See boundRecorder for why record()'s defaults
   // are wrong for a detached process, and for why a construction failure
   // degrades rather than throwing.
   //

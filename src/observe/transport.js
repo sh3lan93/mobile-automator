@@ -22,6 +22,7 @@
 // and a payload with no known event is not posted at all.
 
 const { shippablePayload } = require('./event');
+const { readEnv } = require('../brand');
 
 // EU cloud by default. No user content reaches the wire at all (the catalog
 // guarantees that), but app package names are the sensitive class this design
@@ -56,7 +57,7 @@ const POST_TIMEOUT_MS = 5000;
 const WIRE_KEYS = ['event', 'ts', 'msg_id'];
 
 function resolveToken(env = process.env) {
-  return (env && env.MAUTO_TELEMETRY_TOKEN) || PROJECT_TOKEN;
+  return readEnv('TELEMETRY_TOKEN', env) || PROJECT_TOKEN;
 }
 
 function hasToken(env = process.env) {
@@ -65,7 +66,7 @@ function hasToken(env = process.env) {
 }
 
 function endpointUrl(env = process.env) {
-  const host = ((env && env.MAUTO_TELEMETRY_HOST) || DEFAULT_HOST).replace(/\/+$/, '');
+  const host = (readEnv('TELEMETRY_HOST', env) || DEFAULT_HOST).replace(/\/+$/, '');
   return `${host}/batch/`;
 }
 

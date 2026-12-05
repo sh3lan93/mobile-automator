@@ -50,7 +50,7 @@ const DEFAULT_IDLE_MS = 5 * 60 * 1000;
 // own scale and this daemon's (session-handle.js sessionTimeoutScale).
 const DAEMON_CALL_TIMEOUT_MS = 25000;
 
-// The effective bound, at a MAUTO_TIMEOUT_SCALE.
+// The effective bound, at a GLIGHT_TIMEOUT_SCALE.
 const daemonCallTimeoutMs = (scale) => scaleMs(DAEMON_CALL_TIMEOUT_MS, scale);
 
 // Resolves after `ms` without keeping the process alive. Injectable so tests

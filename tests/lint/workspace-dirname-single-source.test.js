@@ -14,6 +14,10 @@
 //
 // Comments are stripped before matching: prose may say `mobile-automator/`
 // freely, only code that could become a path is an offence.
+//
+// src/brand.js is exempt from rule 2 by name: it holds the 1.x PACKAGE name
+// (PREVIOUS.PACKAGE_NAME), which is spelled like the legacy directory. It is
+// the single source of that name and builds no path.
 
 const fs = require('fs');
 const path = require('path');
@@ -21,6 +25,7 @@ const { execFileSync } = require('child_process');
 
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
 const OWNER_DIR = 'src/workspace/';
+const BRAND_FILE = 'src/brand.js';
 
 // A quoted/backticked literal that begins with the directory name and either
 // ends there or continues into a path. `'mobile-automator-execute'` and URLs
@@ -52,9 +57,10 @@ function trackedSources() {
     .filter((f) => /\.(js|mjs)$/.test(f) && !f.startsWith(OWNER_DIR));
 }
 
-function scan(pattern) {
+function scan(pattern, exempt = []) {
   const offenders = [];
   for (const file of trackedSources()) {
+    if (exempt.includes(file)) continue;
     const source = fs.readFileSync(path.join(REPO_ROOT, file), 'utf8');
     for (const line of offendingLines(source, pattern)) offenders.push(`${file}:${line}`);
   }
@@ -67,7 +73,12 @@ describe('workspace directory has a single source', () => {
   });
 
   test('nothing outside src/workspace/ spells the directory name as a literal', () => {
-    expect(scan(LITERAL)).toEqual([]);
+    expect(scan(LITERAL, [BRAND_FILE])).toEqual([]);
+  });
+
+  test('the brand module, exempt from the literal rule, builds no path', () => {
+    const source = fs.readFileSync(path.join(REPO_ROOT, BRAND_FILE), 'utf8');
+    expect(stripComments(source)).not.toMatch(/\brequire\s*\(|path\.|\bjoin\s*\(/);
   });
 
   test('the literal matcher', () => {

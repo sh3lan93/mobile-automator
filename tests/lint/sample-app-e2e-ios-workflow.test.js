@@ -21,7 +21,7 @@
 //   d. the job does not run on a macOS label (`macos-…`).
 //   e. the job's check name (matrix-expanded) is in
 //      `.github/required-checks.json`.
-//   f. in this leg or the Android leg, MAUTO_BIN does not come from
+//   f. in this leg or the Android leg, GLIGHT_BIN does not come from
 //      `scripts/install-packed-mauto.sh` (the repo's one pack-and-install,
 //      shared with scripts/pack-smoke.sh) before the E2E step, or a step
 //      installs mauto globally: the legs test the shipped tarball, not npm
@@ -107,7 +107,7 @@ describe('sample-app E2E iOS workflow (#404)', () => {
     expect(requiredNames(job, jobId, checks)).toEqual([]);
   });
 
-  test.each([WORKFLOW, ANDROID_WORKFLOW])('f. %s takes MAUTO_BIN from the one pack-and-install script', (file) => {
+  test.each([WORKFLOW, ANDROID_WORKFLOW])('f. %s takes GLIGHT_BIN from the one pack-and-install script', (file) => {
     // The Android leg runs the E2E inside the emulator action's `with.script`,
     // so the E2E step is found through executedScripts, not `run:` alone.
     const runsE2e = (step) => executedScripts([step]).some((sc) => sc.includes(E2E_RUN));
@@ -117,8 +117,8 @@ describe('sample-app E2E iOS workflow (#404)', () => {
     const before = legSteps.slice(0, legSteps.findIndex(runsE2e));
     const installs = executedScripts(before).filter(
       (s) =>
-        s.split('\n').some((l) => new RegExp(`^\\s*MAUTO_BIN="\\$\\(${INSTALL_SCRIPT.replace(/\./g, '\\.')}\\s`).test(l)) &&
-        /^\s*echo "MAUTO_BIN=\$MAUTO_BIN" >> "\$GITHUB_ENV"\s*$/m.test(s),
+        s.split('\n').some((l) => new RegExp(`^\\s*GLIGHT_BIN="\\$\\(${INSTALL_SCRIPT.replace(/\./g, '\\.')}\\s`).test(l)) &&
+        /^\s*echo "GLIGHT_BIN=\$GLIGHT_BIN" >> "\$GITHUB_ENV"\s*$/m.test(s),
     );
     expect(installs).toHaveLength(1);
     const all = executedScripts(legSteps).join('\n');
