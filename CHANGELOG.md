@@ -115,6 +115,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `undeclared_capture_variable` at `outputs.<output>` for a variable the
   caller does not declare.
 
+- **Nesting: a subscenario can call another subscenario** (subscenarios PRD
+  [#443](https://github.com/sh3lan93/mobile-automator/issues/443), slice S6,
+  [#450](https://github.com/sh3lan93/mobile-automator/issues/450)). A
+  `run_scenario` step inside a subscenario is now expanded like one in a
+  scenario, through the same loader, so ids are prefixed at every level
+  (`sign_in.verify.type_code`) and inputs and outputs pass level by level:
+  a nested call's `with` reads, and its `outputs` write, the names of the
+  subscenario that makes it. A chain holds at most 5 subscenarios (one
+  validated on its own counts as the first, so a subscenario valid alone is
+  valid when called); a cycle, a self-call included, or a deeper chain fails
+  `mauto validate` with `invalid_input`, the message naming every call on
+  the way down and the chain (`login -> otp -> login`). In a subscenario
+  that calls another, an output a nested call returns through `outputs`
+  counts as captured, a call mapping an output into an input is
+  `capture_into_input` (the message names the `outputs.<output>` field),
+  and the called subscenario's own captures no longer count for or against
+  the caller. `mauto run` records a nested call's captures under every
+  enclosing call's id (`sign_in.verify.<name>`); the reports already listed
+  a call inside a call.
+
 - **The JUnit and HTML reports show a subscenario call's inner steps**
   (subscenarios PRD
   [#443](https://github.com/sh3lan93/mobile-automator/issues/443), slice

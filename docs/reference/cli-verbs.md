@@ -212,9 +212,9 @@ Used to author scenario JSON, evaluate assertions, and assemble result files.
 
     | Code | Trigger |
     |---|---|
-    | `uncaptured_output` | An output in `outputs` that no step captures with `capture_to`; `path` is `outputs.<name>`. |
+    | `uncaptured_output` | An output in `outputs` that no step of the subscenario captures with `capture_to` and no call it makes returns through `outputs`; `path` is `outputs.<name>`. A step inside a call it makes captures the called subscenario's names, not its own. |
     | `name_clash` | A name declared in more than one of `inputs`, `variables` and `outputs`; reported at each repeat after the first, `path` `<block>.<name>`. |
-    | `capture_into_input` | A step's `capture_to` names an input that is not also a variable or an output, overwriting the caller's value. |
+    | `capture_into_input` | A step's `capture_to`, or a call's `outputs` mapping, names an input that is not also a variable or an output, overwriting the caller's value; the message names the field (`capture_to` or `outputs.<output>`). |
 
     A subscenario has no `--strict` mode to opt into, so `--strict` changes nothing for one: any blocking warning fails `validate` with exit code 3, the error message `subscenario has blocking findings; see data.warnings` and `data.valid: false`, and advisory ones come back on a success. A valid subscenario answers `{"valid": true, "kind": "subscenario"}`, plus `warnings` when there are advisory ones. A schema error fails with `subscenario failed schema validation` and `data.errors`, and a file name that does not match the id fails with `invalid_input` naming both.
 
