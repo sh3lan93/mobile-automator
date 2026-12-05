@@ -226,7 +226,6 @@ async function runSuite(ids, files, standalone) {
         log(`suite attempt ${n}`);
         return mauto.run(['suite', ...files, '--junit', junitPath, '--html', htmlPath], {
           acceptKinds: ['test_failed', 'incomplete'],
-          withExit: true,
         });
       },
       beforeRetry: () => mauto.run(['session', 'end']),
@@ -338,7 +337,6 @@ async function main() {
         // `{ data, code, kind }`: the run data, exit code and exit kind.
         const answer = await mauto.run(['run', scenarioPaths.get(id), '--run-id', runId, '--junit', junitPath], {
           acceptKinds: ['test_failed', 'incomplete'],
-          withExit: true,
         });
         // The report is the job's deliverable: a run that answered without
         // writing it is a contract violation, never papered over.

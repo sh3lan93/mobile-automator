@@ -32,12 +32,12 @@ function readReport(projectDir, file) {
 const list = (ids) => `[${ids.join(', ')}]`;
 const sameList = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 
-// `data`, `code`: the suite's answer (lib/mauto.js, with acceptKinds). `requested`: the
-// scenario ids passed, in order. `standalone`: a Map, scenario id -> that
-// scenario's standalone `mauto run` as `{ status, error_kind }` (its
-// data.status and the envelope's exit kind, null for ok); null or absent when
-// the run had no answer (a harness error), and such a scenario is not
-// compared. `junitXml`, `html`: the merged reports' content, null when missing.
+// `data`, `code`: the suite's answer (lib/mauto.js, a call with acceptKinds).
+// `requested`: the scenario ids passed, in order. `standalone`: a Map,
+// scenario id -> that scenario's standalone `mauto run` as
+// `{ status, error_kind }` (its data.status and the envelope's exit kind, null
+// for ok); null or absent when the run had no answer (a harness error), and
+// such a scenario is not compared. `junitXml`, `html`: the merged reports' content, null when missing.
 function suiteProblems({
   data, code, requested, standalone, junitXml, html, exitCodeFor, suiteExitKind, scenarioOutcome, NOT_RUN,
 }) {
