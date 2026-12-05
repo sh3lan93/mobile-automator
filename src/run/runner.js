@@ -52,10 +52,13 @@ async function runScenario({
     // its capture as the baseline instead of comparing against one.
     updateReferences,
   };
-  // The assertions that follow a step, once it (and its sub_steps) is done.
-  const afterStep = async (stepId) => {
+  // The assertions that follow a step, once it (and its sub_steps) is done,
+  // recorded through `recordCtx`: this ctx, or the ctx of the attempt a
+  // subscenario call's inner step ran in (src/run/tree.js holds those back
+  // until the call is decided).
+  const afterStep = async (stepId, recordCtx = ctx) => {
     for (const assertion of assertions.filter((a) => a.after_step === stepId)) {
-      await runAssertion(assertion, ctx);
+      await runAssertion(assertion, recordCtx);
     }
   };
   // The first step that failed, if any.

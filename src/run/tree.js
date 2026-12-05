@@ -7,7 +7,16 @@
 // resolves the top-level handler; a sub-step's is resolved here, from the same
 // action table.
 //
-// `afterStep(stepId)` evaluates the assertions that follow a step. It is
+// A step's action may run its sub_steps itself, through `ctx.runSubSteps()`
+// (a subscenario call does, #447: src/run/actions/call.js). Then the children
+// are recorded from that run, and the step's condition, retry_policy and
+// optional cover them through runOne like any action. Otherwise children run
+// after a parent that passed and are skipped under one that was skipped. This
+// file never names an action: whether the action ran its children is the
+// only test.
+//
+// `afterStep(stepId, recordCtx)` evaluates the assertions that follow a step,
+// recording through `recordCtx` (the runner's ctx when left out). It is
 // passed down rather than kept on ctx, because only the runner knows the
 // scenario's assertions.
 
@@ -34,7 +43,7 @@ async function skipNode(step, ctx, afterStep) {
   ctx.state.setStatus(step.id, 'skipped');
   const entry = { step_id: step.id, status: 'skipped', screenshot: null, error_message: null };
   if (hasSubSteps(step)) entry.sub_steps_executed = await skipAll(step.sub_steps, ctx, afterStep);
-  await afterStep(step.id);
+  await afterStep(step.id, ctx);
   return entry;
 }
 
@@ -51,37 +60,88 @@ function settle(step, { outcome, notes }, ctx) {
   ctx.trace.step(outcome.kind !== 'failed');
 }
 
-// Run a step and, when it passed, its sub_steps in order, stopping at the
-// first one that failed or needs an agent: the parent then takes that
-// sub-step's kind and error (so `fatal` and `needsAgent` stay on the one real
-// error), and its message says which sub-step. Writes nothing for `step`
-// itself; returns { record, outcome, notes } for the caller to commit.
+// Run `steps` in order through `ctx`, each settled, followed by its
+// assertions and summarised as an entry, stopping at the first that failed or
+// needs an agent. Returns { entries, stopped }: `stopped` is that step with
+// its { record, outcome }, or null. The one walk over sub_steps, whether the
+// parent runs them after itself or its action runs them.
+async function runChildren(steps, ctx, afterStep) {
+  const entries = [];
+  for (const child of steps) {
+    const done = await runNode(child, handlerFor(child.action), ctx, afterStep);
+    settle(child, done, ctx);
+    // A sub-step the engine timed out on left a screen nobody established, so
+    // its assertions would only blame the app for it (#387).
+    if (!isTimedOutOutcome(done.outcome)) await afterStep(child.id, ctx);
+    entries.push(entryOf(done.record));
+    const { kind } = done.outcome;
+    if (kind === 'failed' || kind === 'needs_agent') return { entries, stopped: { step: child, ...done } };
+  }
+  return { entries, stopped: null };
+}
+
+// A ctx for one attempt at running sub_steps from an action: the assertion
+// verdicts recorded through it, and the run failures they add, are held back
+// until flushInto(target) writes them through `target` (another attempt's
+// ctx, for a call inside a call). Everything else, observations and
+// screenshots included, is written as it happens.
+function attemptBuffer(ctx) {
+  const verdicts = [];
+  const failures = [];
+  const store = new Proxy(ctx.store, {
+    get(target, prop) {
+      if (prop === 'addAssertion') return (record) => verdicts.push(record);
+      const value = Reflect.get(target, prop, target);
+      return typeof value === 'function' ? value.bind(target) : value;
+    },
+  });
+  return {
+    ctx: { ...ctx, store, recordFailure: (message, error = null) => failures.push({ message, error }) },
+    flushInto(target) {
+      for (const record of verdicts) target.store.addAssertion(record);
+      for (const { message, error } of failures) target.recordFailure(message, error);
+    },
+  };
+}
+
+// Run a step and its sub_steps: through its action when the action runs them
+// (`ctx.runSubSteps()`; each call is one attempt, and only the last attempt's
+// assertion verdicts are recorded, so a retried step records each once), else
+// after it, when it passed, stopping at the first that failed or needs an
+// agent: the parent then takes that sub-step's kind and error (so `fatal` and
+// `needsAgent` stay on the one real error), and its message says which
+// sub-step. Writes nothing for `step` itself; returns { record, outcome,
+// notes } for the caller to commit.
 async function runNode(step, perform, ctx, afterStep) {
-  const node = await runOne(step, ctx, perform);
+  const children = hasSubSteps(step) ? step.sub_steps : [];
+  let ran = null;
+  const runSubSteps = async () => {
+    const buffer = attemptBuffer(ctx);
+    const result = await runChildren(children, buffer.ctx, afterStep);
+    ran = { ...result, buffer };
+    return result;
+  };
+  const node = await runOne(step, { ...ctx, runSubSteps }, perform);
   const { record } = node;
   ctx.state.setStatus(step.id, record.status);
+  if (ran) {
+    ran.buffer.flushInto(ctx);
+    record.sub_steps_executed = ran.entries;
+    return node;
+  }
   if (!hasSubSteps(step)) return node;
 
   if (node.outcome.kind === 'skipped') {
     record.sub_steps_executed = await skipAll(step.sub_steps, ctx, afterStep);
   } else if (node.outcome.kind === 'passed') {
-    record.sub_steps_executed = [];
-    for (const child of step.sub_steps) {
-      const done = await runNode(child, handlerFor(child.action), ctx, afterStep);
-      settle(child, done, ctx);
-      // A sub-step the engine timed out on left a screen nobody established, so
-      // its assertions would only blame the app for it (#387).
-      if (!isTimedOutOutcome(done.outcome)) await afterStep(child.id);
-      record.sub_steps_executed.push(entryOf(done.record));
-      const { kind } = done.outcome;
-      if (kind === 'failed' || kind === 'needs_agent') {
-        node.outcome = done.outcome;
-        record.status = recordedStatus(done.outcome);
-        record.error_message = `sub-step ${child.id}: ${done.record.error_message}`;
-        if (kind === 'needs_agent') record.needs_agent = true;
-        ctx.state.setStatus(step.id, record.status);
-        break;
-      }
+    const { entries, stopped } = await runChildren(step.sub_steps, ctx, afterStep);
+    record.sub_steps_executed = entries;
+    if (stopped) {
+      node.outcome = stopped.outcome;
+      record.status = recordedStatus(stopped.outcome);
+      record.error_message = `sub-step ${stopped.step.id}: ${stopped.record.error_message}`;
+      if (stopped.outcome.kind === 'needs_agent') record.needs_agent = true;
+      ctx.state.setStatus(step.id, record.status);
     }
   }
   return node;
