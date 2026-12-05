@@ -64,3 +64,41 @@ describe.each([
     }
   );
 });
+
+// `mauto suite`'s frozen `data` (#438): the row and the note in cli-verbs.md
+// list the keys SUITE_DATA_KEYS has, and the note lists the keys of each
+// scenario entry and of `totals` as suiteData builds them (read off a built
+// value, so the doc is checked against the code, not against a copy of it).
+describe('cli-verbs.md states the `mauto suite` contract the code has', () => {
+  const { SUITE_DATA_KEYS, suiteData } = require('../../src/run/suite/summary');
+  const doc = read(DOC);
+  const row = doc.split('\n').find((l) => l.startsWith('| `mauto suite <path...>'));
+  const note = (doc.split('!!! note "`suite` selection, policy and exit codes"')[1] || '').split('!!! note')[0];
+  const built = suiteData([{ scenario_id: 's', status: 'passed' }], { durationSeconds: 0 });
+
+  test('has a `mauto suite` row and a suite note', () => {
+    expect(row).toBeDefined();
+    expect(note).not.toBe('');
+  });
+
+  test('the row lists exactly the keys of `data`, in order', () => {
+    expect(row).toContain(`Returns \`{${SUITE_DATA_KEYS.join(', ')}}\``);
+  });
+
+  test('the note has a bullet for every key of `data`, in order', () => {
+    const bullets = [...note.matchAll(/^ {4}- `([a-z_]+)`(?:, `([a-z_]+)`)?:/gm)].flatMap((m) => m.slice(1).filter(Boolean));
+    expect(bullets).toEqual([...SUITE_DATA_KEYS]);
+  });
+
+  test('the note lists the keys of each scenario entry and of `totals`, in order', () => {
+    expect(note).toContain(`\`{${Object.keys(built.scenarios[0]).join(', ')}}\``);
+    expect(note).toContain(`\`{${Object.keys(built.totals).join(', ')}}\``);
+  });
+
+  test('the row gives the outcome exit codes in precedence order', () => {
+    expect(row).toContain(
+      `Exits \`${EXIT.TEST_FAILED}\` if any scenario is \`test_failed\`, else \`${exitCodeFor('timeout')}\` if any timed out ` +
+        `(no verdict), else \`${EXIT.INCOMPLETE}\` if any is \`incomplete\`, else \`${EXIT.OK}\``
+    );
+  });
+});

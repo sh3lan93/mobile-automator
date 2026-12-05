@@ -521,6 +521,16 @@ mkdir -p reports
 mauto run "$SCENARIO" --junit reports/login_flow.xml --html reports/login_flow.html
 ```
 
+To run several scenarios in one job, use `mauto suite`. It takes scenario files and directories (a directory contributes its top-level `*.json` files, sorted by name), runs them one after another, and writes one merged report per format:
+
+```bash
+# Every scenario tagged smoke, except those tagged flaky; one JUnit and one HTML report
+mauto suite .mobile-automator/scenarios --include-tags smoke --exclude-tags flaky \
+  --junit reports/suite.xml --html reports/suite.html
+```
+
+The suite exits with the strongest outcome among its scenarios: `6` if any failed, else `2` if any timed out, else `7` if any is incomplete, else `0`. It goes on after a failed scenario unless you pass `--fail-fast`, and it stops after a timeout; the scenarios it never started are `not_run` in `data.scenarios`. See [`suite` selection, policy and exit codes](reference/cli-verbs.md#suite).
+
 The recipe assumes the `.mobile-automator/` workspace (`config.json` and `scenarios/`) is committed to your repository, so CI needs neither `mauto init` nor `mauto setup`. `mauto run` fails with an `environment` error when it finds no workspace.
 
 **Exit codes of `mauto run`:**
@@ -539,7 +549,7 @@ No separate status parsing is needed: the result file and the reports are writte
 
 **CI/CD tips:**
 - Boot an emulator/simulator (or connect a device) and install your app before `mauto run`
-- Run one `mauto run` per scenario, each with its own `--junit` and `--html` files
+- Run one `mauto run` per scenario, each with its own `--junit` and `--html` files, or one `mauto suite` for several scenarios with one merged report
 - Point your CI's JUnit reporter at the report: every assertion and every step is a test case with its duration, and an assertion left `needs_agent` or a step that was skipped appears as a `<skipped>` test case
 - Failure screenshots are attached: a failed step's screenshot and a failed `screenshot_match`'s actual and reference images are `[[ATTACHMENT|<path>]]` lines in the test case's `<system-out>`, which GitLab, Jenkins (JUnit Attachments plugin) and Allure read. The paths are the ones in the result file, so archive `.mobile-automator/screenshots/` with the report
 - The HTML report is for a person: open it from the build's artifacts to see every step and assertion, with the screenshots embedded in the file, so it needs nothing else archived beside it. An assertion left `needs_agent` shows as pending, never as passed. See [the HTML report](reference/cli-verbs.md#result-export-and-html)

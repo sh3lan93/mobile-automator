@@ -25,7 +25,7 @@ These surfaces only grow within a major version. Anything they accept or produce
 
 ### `data` payloads
 
-The keys a verb documents in `data` on the [CLI Verbs](cli-verbs.md) page are additive only: a 1.x release may add a key, never remove or rename one. Only the keys of `mauto run`'s `data` are checked by a test. The other verbs keep this promise by review.
+The keys a verb documents in `data` on the [CLI Verbs](cli-verbs.md) page are additive only: a 1.x release may add a key, never remove or rename one. Only the keys of `mauto run`'s and `mauto suite`'s `data` are checked by a test. The other verbs keep this promise by review.
 
 ## What counts as a breaking change
 
@@ -94,6 +94,7 @@ Each promise has a test that fails the build when a change breaks it. The baseli
 | `config.json` keys | [`tests/lint/config-schema-additive.test.js`](https://github.com/sh3lan93/mobile-automator/blob/main/tests/lint/config-schema-additive.test.js) against `config_schema_v1.json` |
 | Workspace layout | [`tests/lint/workspace-layout-frozen.test.js`](https://github.com/sh3lan93/mobile-automator/blob/main/tests/lint/workspace-layout-frozen.test.js) |
 | `mauto run` `data` keys | [`tests/unit/run/summary.test.js`](https://github.com/sh3lan93/mobile-automator/blob/main/tests/unit/run/summary.test.js) and [`tests/lint/docs-run-contract.test.js`](https://github.com/sh3lan93/mobile-automator/blob/main/tests/lint/docs-run-contract.test.js) |
+| `mauto suite` `data` keys | [`tests/unit/run/suite-summary.test.js`](https://github.com/sh3lan93/mobile-automator/blob/main/tests/unit/run/suite-summary.test.js) and [`tests/lint/docs-run-contract.test.js`](https://github.com/sh3lan93/mobile-automator/blob/main/tests/lint/docs-run-contract.test.js) |
 | Latest and prerelease flags | [`tests/lint/release-gate.test.js`](https://github.com/sh3lan93/mobile-automator/blob/main/tests/lint/release-gate.test.js), over [`scripts/release-flags.js`](https://github.com/sh3lan93/mobile-automator/blob/main/scripts/release-flags.js) |
 
 The three schema guards share one walker, [`tests/lint/schema-additive-walker.js`](https://github.com/sh3lan93/mobile-automator/blob/main/tests/lint/schema-additive-walker.js). It compares the two schemas node by node at the same path, walks `oneOf`/`anyOf`/`allOf` branches by position (so reordering a combinator's branches also reports as a change), and does not resolve `$ref`. A field narrowed inside a definition is caught, but a field whose `$ref` is pointed at a different definition is not. That case is left to review.

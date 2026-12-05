@@ -95,6 +95,8 @@ const VERB_NAMES = Object.freeze([
   'telemetry',
   // The unattended replay runner (#278).
   'run',
+  // Several scenarios in one invocation (#438).
+  'suite',
 ]);
 
 // Why the daemon stopped. 'crash' is documented but not yet produced.

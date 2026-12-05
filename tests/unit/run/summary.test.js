@@ -6,7 +6,7 @@
 
 const path = require('path');
 
-const { runData, RUN_DATA_KEYS } = require('../../../src/run/summary');
+const { runData, withReportPaths, RUN_DATA_KEYS } = require('../../../src/run/summary');
 
 const ROOT = path.join(path.sep, 'tmp', 'proj');
 
@@ -73,12 +73,24 @@ test('carries the run facts, the result path relative to the root, and junit_pat
   });
 });
 
-test('junit_path is the path given', () => {
-  expect(build(result(), { junitPath: '/abs/report.xml' }).junit_path).toBe('/abs/report.xml');
+test('runData names no report: a report path among its facts is ignored (withReportPaths names them)', () => {
+  const d = build(result(), { junitPath: '/abs/report.xml', htmlPath: '/abs/report.html' });
+  expect(d.junit_path).toBeNull();
+  expect(d.html_path).toBeNull();
 });
 
-test('html_path is the path given (#437)', () => {
-  expect(build(result(), { htmlPath: '/abs/report.html' }).html_path).toBe('/abs/report.html');
+test('withReportPaths: junit_path is the path given', () => {
+  expect(withReportPaths(build(), { junitPath: '/abs/report.xml' }).junit_path).toBe('/abs/report.xml');
+});
+
+test('withReportPaths: html_path is the path given (#437)', () => {
+  expect(withReportPaths(build(), { htmlPath: '/abs/report.html' }).html_path).toBe('/abs/report.html');
+});
+
+test('withReportPaths keeps RUN_DATA_KEYS order and nulls a report not written', () => {
+  const d = withReportPaths(build(), { junitPath: '/abs/report.xml' });
+  expect(Object.keys(d)).toEqual([...RUN_DATA_KEYS]);
+  expect(d.html_path).toBeNull();
 });
 
 test('steps partition steps_executed; a needs_agent step counts only under needs_agent', () => {

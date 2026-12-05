@@ -59,7 +59,7 @@ function reportScopeRefusal(projectRoot, reportPath) {
 // One report flag's value (`--junit`, `--html`): `{ path }`, the path
 // resolved against `cwd` (null when the flag was not given), or
 // `{ failure }` when the path cannot take the report.
-function checkedReportPath({ flag, value, projectRoot, cwd }) {
+function checkedReportPath({ flag, value, projectRoot, cwd, verb }) {
   if (value === undefined || value === null) return { path: null };
   const resolved = path.resolve(cwd, String(value));
   const refusal = reportStatRefusal(flag, resolved);
@@ -67,7 +67,7 @@ function checkedReportPath({ flag, value, projectRoot, cwd }) {
     return refuse(
       'invalid_input',
       refusal,
-      `Pass ${flag} a file path whose directory already exists; mauto run writes the report there after the run.`
+      `Pass ${flag} a file path whose directory already exists; mauto ${verb} writes the report there after the run.`
     );
   }
   return reportScopeRefusal(projectRoot, resolved) || { path: resolved };
@@ -80,21 +80,17 @@ const RUN_JUDGES = Object.freeze(['none']);
 // A refusal: the envelope and the exit kind it maps to.
 const refuse = (kind, message, hint) => ({ failure: { envelope: fail(kind, message, hint), exitKind: kind } });
 
-// Everything `mauto run` decides before it touches a device, in this order:
-// --judge, --timeout-ms, --junit, --html, the scenario
-// (strict: a blocking replayability finding refuses), then the run id (the
-// --run-id flag, else MAUTO_RUN_ID, else minted from `now()`), which must
-// name a result file. Returns `{ scenario, runId, file, sha256, timeoutMs,
-// junitPath, htmlPath }` — `sha256` is loadScenario's hash of the file, for
-// the run's executor; `timeoutMs` and each report's path (under its `option`,
-// resolved against `cwd`) are null when not given — or
-// `{ failure: { envelope, exitKind } }`. The report flags' raw values come in
-// as `reports`, keyed by each report's `format` (`junit`, `html`; see
-// src/result/reports.js and src/run/report-options.js).
-function prepareRun(input) {
+// The options `mauto run` and `mauto suite` (#438) decide before they touch a
+// device, in this order: --judge, --timeout-ms, then each report flag (--junit,
+// --html). Returns `{ timeoutMs, junitPath, htmlPath }` — `timeoutMs` and each
+// report's path (under its `option`, resolved against `cwd`) null when not
+// given — or `{ failure: { envelope, exitKind } }`. The report flags' raw
+// values come in as `reports`, keyed by each report's `format` (`junit`,
+// `html`; see src/result/reports.js and src/run/report-options.js). `verb`
+// names the command a refusal's hint speaks of.
+function prepareRunOptions(input) {
   const {
-    validator, projectRoot, file, runId: flag, timeoutMs: timeoutFlag, judge = 'none', reports = {},
-    cwd = process.cwd(), env = process.env, now = () => new Date(),
+    projectRoot, timeoutMs: timeoutFlag, judge = 'none', reports = {}, cwd = process.cwd(), verb = 'run',
   } = input;
   // --judge names who decides the assertions only an agent can judge. Only
   // `none` exists: the runner has no judge (R2, see src/run/assertions.js),
@@ -124,13 +120,37 @@ function prepareRun(input) {
 
   const reportPaths = {};
   for (const { format, flag: reportFlag, option } of REPORTS) {
-    const checked = checkedReportPath({ flag: reportFlag, value: ownValue(reports, format), projectRoot, cwd });
+    const checked = checkedReportPath({ flag: reportFlag, value: ownValue(reports, format), projectRoot, cwd, verb });
     if (checked.failure) return checked;
     reportPaths[option] = checked.path;
   }
+  return { timeoutMs, ...reportPaths };
+}
 
+// One scenario file, loaded strict (a blocking replayability finding
+// refuses): `{ scenario, file, sha256 }` — `sha256` is loadScenario's hash of
+// the file, for the run's executor — or `{ failure }`. What `mauto run` loads
+// for its one scenario and `mauto suite` for each selected one.
+function prepareScenario({ validator, projectRoot, file }) {
   const loaded = loadScenario(validator, file, { strict: true, projectRoot });
   if (loaded.failure) return { failure: loaded.failure };
+  return { scenario: loaded.scenario, file, sha256: loaded.sha256 };
+}
+
+// Everything `mauto run` decides before it touches a device, in this order:
+// the options (prepareRunOptions), the scenario (prepareScenario), then the
+// run id (the --run-id flag, else MAUTO_RUN_ID, else minted from `now()`),
+// which must name a result file. Returns `{ scenario, runId, file, sha256,
+// timeoutMs, junitPath, htmlPath }` or `{ failure: { envelope, exitKind } }`.
+function prepareRun(input) {
+  const {
+    validator, projectRoot, file, runId: flag, env = process.env, now = () => new Date(),
+  } = input;
+  const options = prepareRunOptions(input);
+  if (options.failure) return options;
+
+  const loaded = prepareScenario({ validator, projectRoot, file });
+  if (loaded.failure) return loaded;
 
   const runId = flag || resolveRunId(env) || makeRunId(now());
   if (!isResultRunId(runId)) {
@@ -141,9 +161,7 @@ function prepareRun(input) {
     );
   }
 
-  return {
-    scenario: loaded.scenario, runId, file, sha256: loaded.sha256, timeoutMs, ...reportPaths,
-  };
+  return { ...loaded, runId, ...options };
 }
 
-module.exports = { prepareRun };
+module.exports = { prepareRun, prepareRunOptions, prepareScenario };

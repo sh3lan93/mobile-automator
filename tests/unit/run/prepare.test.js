@@ -316,3 +316,37 @@ describe('--html (#437)', () => {
     }
   });
 });
+
+// #438: `mauto suite` decides the options once and loads each scenario on its
+// own, through the same two halves prepareRun is made of.
+describe('prepareRunOptions and prepareScenario (#438)', () => {
+  const { prepareRunOptions, prepareScenario } = require('../../../src/run/prepare');
+
+  test('the options alone: timeout and every report path, no scenario read', () => {
+    fs.mkdirSync(path.join(root, 'out'));
+    const p = prepareRunOptions({
+      projectRoot: root, timeoutMs: '3000', reports: { junit: 'out/r.xml', html: 'out/r.html' }, cwd: root,
+    });
+    expect(p).toEqual({ timeoutMs: 3000, junitPath: path.join(root, 'out', 'r.xml'), htmlPath: path.join(root, 'out', 'r.html') });
+  });
+
+  test('a report refusal names the verb that writes it', () => {
+    const p = prepareRunOptions({ projectRoot: root, reports: { junit: 'nope/r.xml' }, cwd: root, verb: 'suite' });
+    expect(p.failure.exitKind).toBe('invalid_input');
+    expect(p.failure.envelope.hint).toMatch(/mauto suite writes the report there/);
+  });
+
+  test('a scenario loads strict, with its file and hash', () => {
+    const file = write(scenario());
+    const p = prepareScenario({ validator, projectRoot: root, file });
+    expect(p).toEqual({ scenario: scenario(), file, sha256: expect.stringMatching(/^[0-9a-f]{64}$/) });
+  });
+
+  test('a scenario a strict load refuses is the load\'s failure', () => {
+    const file = write(scenario([
+      { id: 'a', action: 'launch_app', description: 'd' },
+      { id: 'a', action: 'tap', description: 'd', target: 'More' },
+    ]));
+    expect(prepareScenario({ validator, projectRoot: root, file }).failure.exitKind).toBe('invalid_input');
+  });
+});

@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.47.0]
+
+### ✨ Added
+
+- **`mauto suite <path...>` runs several scenarios in one invocation**
+  ([#438](https://github.com/sh3lan93/mobile-automator/issues/438)), one
+  after another on one device, with one merged report per format.
+  - Each path is a scenario file or a directory; a directory contributes its
+    top-level `*.json` files, sorted by name. A file named twice runs once.
+    `--include-tags` and `--exclude-tags` filter by the scenarios' tags, and
+    exclude wins. Every scenario is loaded strict before any device work; one
+    refusal, or an empty selection, refuses the whole suite
+    (`invalid_input`, exit `3`).
+  - Each scenario is a plain `mauto run` under its own run id, minted when it
+    starts and moved forward a second when that id is taken. There is no
+    `--run-id`, and nothing resets the app between scenarios (`launch_app` is
+    already a cold start).
+  - It goes on after a failed scenario unless `--fail-fast` is given, and
+    stops after a scenario with no verdict (an engine timeout); the
+    scenarios it never started are `not_run`.
+  - It exits `6` if any scenario failed, else `2` if any timed out, else `7`
+    if any is incomplete, else `0`. `data` is frozen as
+    `{status, duration_seconds, totals, scenarios, junit_path, html_path}`
+    and guarded by tests, as `mauto run`'s is.
+  - `--junit` and `--html` write one report covering every scenario that
+    ran, the same one `mauto result export` renders for those runs.
+    `--human` prints a one-line summary and a row per scenario.
+
 ## [0.46.0]
 
 ### ✨ Added
