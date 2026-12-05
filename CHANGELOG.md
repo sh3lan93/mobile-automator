@@ -65,7 +65,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   that fails, times out or needs an agent ends the call the same way, so a
   run exits as the same flow written inline would. The message names the
   call step, the subscenario and the inner step (`step sign_in
-  (run_scenario): subscenario "login", step "sign_in.tap_submit": …`). The
+  (run_scenario): subscenario "login", sub-step sign_in.tap_submit: …`). The
   result records the call as one step whose `sub_steps_executed` holds the
   inner steps under their expanded ids, with inner failure screenshots named
   for those ids; the subscenario's assertions are recorded under their

@@ -29,10 +29,11 @@ after a passed parent) is what lets the call's `condition`, `retry_policy` and
     buffered. `afterStep` gains the ctx to record through (default: the
     runner's).
 - `src/run/actions/call.js` (new, small): the `run_scenario` handler. Runs
-  `ctx.runSubSteps()`; when a child stopped, throws one error that keeps the
-  child's `fatal` / `needsAgent` / timeout `kind` (so retry, needs-agent and
-  `error` status behave as for the child) and reads
-  `subscenario "login", step "sign_in.tap_submit": <child error>`. With the
+  `ctx.runSubSteps()`; when a child stopped, throws the child's own error
+  unchanged (so retry, needs-agent and `error` status behave as for the
+  child). The call's record reads
+  `subscenario "login", sub-step sign_in.tap_submit: <child error>`, written by
+  tree.js's `stoppedMessage`, the helper inline sub-steps share. With the
   runner's `step sign_in (run_scenario): …` prefix the failure names call,
   subscenario and inner step.
 - `src/run/actions/index.js`: `run_scenario: runScenarioCall`.

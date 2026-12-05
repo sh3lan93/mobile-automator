@@ -9,31 +9,23 @@
 // the whole subscenario, and each attempt runs every inner step again.
 //
 // When an inner step stops the call (failed, or needs an agent), the call
-// fails with one error that keeps the inner error's `fatal`, `needsAgent`,
-// timeout `kind` and `hint`: a fatal inner error is not retried, an inner
-// step that needs an agent leaves the run incomplete, and an inner engine
-// timeout records the call `error`, all as for the inner step itself.
+// throws that step's own error, unchanged: its `fatal`, `needsAgent` and
+// timeout classify the call exactly as they did the inner step, so a fatal
+// inner error is not retried, an inner step that needs an agent leaves the
+// run incomplete, and an inner engine timeout records the call `error`. Which
+// subscenario and inner step it was is said on the call's record, by
+// src/run/tree.js (stoppedMessage), as for an inline sub-step.
 
 const { FatalStepError } = require('../fatal');
 
-const CARRIED = ['fatal', 'needsAgent', 'kind', 'hint'];
-
-function stoppedError(step, { step: inner, record, outcome }) {
-  const err = new Error(`subscenario "${step.expansion.subscenario_id}", step "${inner.id}": ${record.error_message}`);
-  const cause = outcome.error;
-  if (cause) {
-    err.cause = cause;
-    for (const key of CARRIED) if (cause[key] !== undefined) err[key] = cause[key];
-  }
-  return err;
-}
-
 async function runScenarioCall(step, ctx) {
+  // Only a scenario loaded through mauto run is expanded; a call reached any
+  // other way has no steps to run, and retrying will not give it any.
   if (!step.expansion || typeof ctx.runSubSteps !== 'function') {
     throw new FatalStepError(`call "${step.id}" to subscenario "${step.subscenario}" was not expanded: load the scenario through mauto run`);
   }
   const { stopped } = await ctx.runSubSteps();
-  if (stopped) throw stoppedError(step, stopped);
+  if (stopped) throw stopped.outcome.error;
 }
 
 module.exports = { runScenarioCall };

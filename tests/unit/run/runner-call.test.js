@@ -181,7 +181,7 @@ describe('the call step governs the whole subscenario', () => {
     expect(byId.sign_in.status).toBe('failed');
     expect(byId).not.toHaveProperty('after');
     expect(data.failed_step).toBe('sign_in');
-    expect(data.failures[0]).toMatch(/^step sign_in \(run_scenario\): subscenario "login", step "sign_in\.tap_submit": /);
+    expect(data.failures[0]).toMatch(/^step sign_in \(run_scenario\): subscenario "login", sub-step sign_in\.tap_submit: no element matches target "Submit"/);
     const inner = byId.sign_in.sub_steps_executed;
     expect(inner.map((s) => [s.step_id, s.status])).toEqual([['sign_in.tap_email', 'passed'], ['sign_in.tap_submit', 'failed']]);
     expect(inner[1].screenshot).toMatch(/step_sign_in\.tap_submit_failure\.png$/);
@@ -194,6 +194,7 @@ describe('the call step governs the whole subscenario', () => {
     );
     expect(r.exitKind).toBe('ok');
     expect(result.steps_executed.map((s) => [s.step_id, s.status])).toEqual([['sign_in', 'skipped'], ['after', 'passed']]);
+    expect(byId.sign_in.error_message).toMatch(/^subscenario "login", sub-step sign_in\.tap_submit: /);
     expect(byId.sign_in.sub_steps_executed.map((s) => [s.step_id, s.status])).toEqual([
       ['sign_in.tap_email', 'passed'], ['sign_in.tap_submit', 'failed'],
     ]);
@@ -273,7 +274,7 @@ describe('the call step governs the whole subscenario', () => {
     );
     expect(r.exitKind).toBe('test_failed');
     expect(byId.sign_in).toMatchObject({ status: 'failed', retry_count: 0 });
-    expect(byId.sign_in.error_message).toMatch(/subscenario "login", step "sign_in\.typed": variable "nope" has no value/);
+    expect(byId.sign_in.error_message).toMatch(/^subscenario "login", sub-step sign_in\.typed: variable "nope" has no value/);
     expect(bridge.of('tap')).toHaveLength(1);
   });
 
@@ -286,7 +287,7 @@ describe('the call step governs the whole subscenario', () => {
     expect(r.exitKind).toBe('incomplete');
     expect(result.steps_executed.map((s) => s.step_id)).toEqual(['sign_in']);
     expect(byId.sign_in).toMatchObject({ status: 'skipped', needs_agent: true });
-    expect(byId.sign_in.error_message).toMatch(/^subscenario "login", step "sign_in\.tap_submit": clear_app_data cannot be run by mauto/);
+    expect(byId.sign_in.error_message).toMatch(/^subscenario "login", sub-step sign_in\.tap_submit: clear_app_data cannot be run by mauto/);
   });
 
   test('an inner engine timeout records the call error and the run timeout', async () => {

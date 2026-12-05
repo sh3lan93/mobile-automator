@@ -81,6 +81,15 @@ async function runChildren(steps, ctx, afterStep) {
   return { entries, stopped: null };
 }
 
+// The error message of a step whose sub-step `stopped` it: which sub-step, and
+// which subscenario when the step is an expanded one (the loader sets
+// `expansion` on it), then the sub-step's own message. The one wording, for
+// sub_steps run after their parent and for those an action ran.
+function stoppedMessage(parent, stopped) {
+  const scope = parent.expansion ? `subscenario "${parent.expansion.subscenario_id}", ` : '';
+  return `${scope}sub-step ${stopped.step.id}: ${stopped.record.error_message}`;
+}
+
 // A ctx for one attempt at running sub_steps from an action: every write the
 // walk makes through it (store writes, trace stamps, run failures) is held
 // back, in order, until flushInto(target) makes them through `target`
@@ -152,6 +161,9 @@ async function runNode(step, perform, ctx, afterStep) {
   if (ran) {
     ran.buffer.flushInto(ctx);
     record.sub_steps_executed = ran.entries;
+    // The action threw the stopped sub-step's own error; the record says
+    // which sub-step it was (also when `optional` skipped the step for it).
+    if (ran.stopped && node.outcome.kind !== 'passed') record.error_message = stoppedMessage(step, ran.stopped);
     return node;
   }
   if (!hasSubSteps(step)) return node;
@@ -164,7 +176,7 @@ async function runNode(step, perform, ctx, afterStep) {
     if (stopped) {
       node.outcome = stopped.outcome;
       record.status = recordedStatus(stopped.outcome);
-      record.error_message = `sub-step ${stopped.step.id}: ${stopped.record.error_message}`;
+      record.error_message = stoppedMessage(step, stopped);
       if (stopped.outcome.kind === 'needs_agent') record.needs_agent = true;
       ctx.state.setStatus(step.id, record.status);
     }
