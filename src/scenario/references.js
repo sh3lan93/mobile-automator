@@ -32,6 +32,8 @@ const WAIT_ACTIONS = new Set(waitActions());
 const CONDITION_TYPES_NEEDING_VARIABLE = new Set(['variable_value']);
 const ASSERTION_TYPES_NEEDING_VARIABLE = new Set(['value_matches_variable']);
 
+// The separator between a call's id and an inner id: the one definition,
+// which expand.js prefixes with.
 const SCOPE_SEPARATOR = '.';
 
 // The scope an id is in: the call it is inside, '' for the root.
@@ -214,6 +216,7 @@ function assertionReferences(scenario, index) {
 }
 
 module.exports = {
+  SCOPE_SEPARATOR,
   REFERENCE_CODES,
   referenceIndex,
   stepReferences,

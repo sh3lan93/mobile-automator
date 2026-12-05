@@ -25,9 +25,9 @@ const { fail } = require('../output/envelope');
 const { flattenSteps } = require('./steps');
 const { declaredNames } = require('./subscenario-checks');
 const { invalidInput } = require('./invalid-input');
+const { SCOPE_SEPARATOR } = require('./references');
 
 const CALL_ACTION = 'run_scenario';
-const SEPARATOR = '.';
 
 function prefixStep(step, prefix) {
   if (!step || typeof step !== 'object') return step;
@@ -125,7 +125,7 @@ function expandCalls(doc, { kind, read, chain = [] }) {
     const loaded = resolved.get(step);
     if (loaded) {
       const sub = loaded.expanded;
-      const prefix = `${step.id}${SEPARATOR}`;
+      const prefix = `${step.id}${SCOPE_SEPARATOR}`;
       if (Array.isArray(sub.assertions)) inner.push(...sub.assertions.map((a) => prefixAssertion(a, prefix)));
       return {
         ...step,
@@ -145,4 +145,4 @@ function expandCalls(doc, { kind, read, chain = [] }) {
   return { expanded, failure: null };
 }
 
-module.exports = { expandCalls, SEPARATOR };
+module.exports = { expandCalls };
