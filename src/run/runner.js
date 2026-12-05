@@ -53,10 +53,10 @@ async function runScenario({
     updateReferences,
   };
   // The assertions that follow a step, once it (and its sub_steps) is done,
-  // recorded through `recordCtx`: this ctx, or the ctx of the attempt a
-  // subscenario call's inner step ran in (src/run/tree.js holds those back
-  // until the call is decided).
-  const afterStep = async (stepId, recordCtx = ctx) => {
+  // recorded through `recordCtx`, which every caller names: this ctx, or the
+  // ctx of the attempt a subscenario call's inner step ran in
+  // (src/run/tree.js holds those back until the call is decided).
+  const afterStep = async (stepId, recordCtx) => {
     for (const assertion of assertions.filter((a) => a.after_step === stepId)) {
       await runAssertion(assertion, recordCtx);
     }
@@ -94,7 +94,7 @@ async function runScenario({
       }
       // A skipped step (a false condition, an optional miss) still has its
       // assertions run: they describe the screen the scenario expects either way.
-      await afterStep(step.id);
+      await afterStep(step.id, ctx);
     }
   } catch (err) {
     recordAbort(store, current, err);

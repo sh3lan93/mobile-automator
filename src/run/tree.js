@@ -16,7 +16,7 @@
 // only test.
 //
 // `afterStep(stepId, recordCtx)` evaluates the assertions that follow a step,
-// recording through `recordCtx` (the runner's ctx when left out). It is
+// recording through `recordCtx` (the runner's ctx, or an attempt's). It is
 // passed down rather than kept on ctx, because only the runner knows the
 // scenario's assertions.
 
@@ -90,28 +90,35 @@ function stoppedMessage(parent, stopped) {
   return `${scope}sub-step ${stopped.step.id}: ${stopped.record.error_message}`;
 }
 
+// The writes the sub-step walk makes (runChildren down: settle,
+// runAssertion, capture_value's captureVariable), by receiver: what an
+// attempt holds back. tests/lint/run-attempt-recorder.test.js fails when code
+// under src/run or src/assertion calls a ResultStore write or a trace stamp
+// not listed here (outside its allowlist of top-level writes).
+const HELD_STORE_WRITES = Object.freeze(['addAssertion', 'addObservation', 'captureVariable']);
+const HELD_TRACE_WRITES = Object.freeze(['step']);
+
 // A ctx for one attempt at running sub_steps from an action: every write the
 // walk makes through it (store writes, trace stamps, run failures) is held
 // back, in order, until flushInto(target) makes them through `target`
 // (another attempt's ctx, for a call inside a call), so only the attempt
 // that decided the step is recorded. Its `store` and `trace` have only the
-// writes the walk makes (runChildren down: settle, runAssertion, and
-// capture_value's captureVariable) and forward nothing else: a write the walk
-// starts making elsewhere is a TypeError, not a write that slips past the
-// attempt. What is not a write is not held back: screenshots (files) and the
-// run's variables and state, which later sub-steps read.
+// held writes above and forward nothing else: a write the walk starts making
+// elsewhere is a TypeError, not a write that slips past the attempt. What is
+// not a write is not held back: screenshots (files) and the run's variables
+// and state, which later sub-steps read.
 function attemptRecorder(ctx) {
   const writes = [];
   const held = (write) => (...args) => { writes.push((target) => write(target, ...args)); };
+  // One held write per name, made through `receiver(target)` at flush.
+  const holding = (names, receiver) => Object.freeze(Object.fromEntries(
+    names.map((name) => [name, held((target, ...args) => receiver(target)[name](...args))])
+  ));
   return {
     ctx: {
       ...ctx,
-      store: Object.freeze({
-        addAssertion: held((target, ...args) => target.store.addAssertion(...args)),
-        addObservation: held((target, ...args) => target.store.addObservation(...args)),
-        captureVariable: held((target, ...args) => target.store.captureVariable(...args)),
-      }),
-      trace: Object.freeze({ step: held((target, ...args) => target.trace.step(...args)) }),
+      store: holding(HELD_STORE_WRITES, (target) => target.store),
+      trace: holding(HELD_TRACE_WRITES, (target) => target.trace),
       recordFailure: held((target, ...args) => target.recordFailure(...args)),
     },
     flushInto(target) {
@@ -192,4 +199,4 @@ async function runStep(step, perform, ctx, afterStep) {
   return node;
 }
 
-module.exports = { runStep };
+module.exports = { runStep, HELD_STORE_WRITES, HELD_TRACE_WRITES };
