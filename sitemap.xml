@@ -9,6 +9,10 @@
          <lastmod>2026-12-05</lastmod>
     </url>
     <url>
+         <loc>https://sh3lan93.github.io/mobile-automator/claude-code-mobile-testing/</loc>
+         <lastmod>2026-12-05</lastmod>
+    </url>
+    <url>
          <loc>https://sh3lan93.github.io/mobile-automator/contributing/</loc>
          <lastmod>2026-12-05</lastmod>
     </url>
@@ -17,7 +21,27 @@
          <lastmod>2026-12-05</lastmod>
     </url>
     <url>
+         <loc>https://sh3lan93.github.io/mobile-automator/flutter-test-automation/</loc>
+         <lastmod>2026-12-05</lastmod>
+    </url>
+    <url>
+         <loc>https://sh3lan93.github.io/mobile-automator/how-ai-agents-test-mobile-apps/</loc>
+         <lastmod>2026-12-05</lastmod>
+    </url>
+    <url>
+         <loc>https://sh3lan93.github.io/mobile-automator/mobile-mcp/</loc>
+         <lastmod>2026-12-05</lastmod>
+    </url>
+    <url>
+         <loc>https://sh3lan93.github.io/mobile-automator/react-native-test-automation/</loc>
+         <lastmod>2026-12-05</lastmod>
+    </url>
+    <url>
          <loc>https://sh3lan93.github.io/mobile-automator/case-studies/notesnook/</loc>
+         <lastmod>2026-12-05</lastmod>
+    </url>
+    <url>
+         <loc>https://sh3lan93.github.io/mobile-automator/ci/github-actions/</loc>
          <lastmod>2026-12-05</lastmod>
     </url>
     <url>
@@ -37,10 +61,6 @@
          <lastmod>2026-12-05</lastmod>
     </url>
     <url>
-         <loc>https://sh3lan93.github.io/mobile-automator/concepts/three-tier-design/</loc>
-         <lastmod>2026-12-05</lastmod>
-    </url>
-    <url>
          <loc>https://sh3lan93.github.io/mobile-automator/examples/</loc>
          <lastmod>2026-12-05</lastmod>
     </url>
@@ -50,6 +70,10 @@
     </url>
     <url>
          <loc>https://sh3lan93.github.io/mobile-automator/examples/ios/</loc>
+         <lastmod>2026-12-05</lastmod>
+    </url>
+    <url>
+         <loc>https://sh3lan93.github.io/mobile-automator/examples/sample-app-walkthrough/</loc>
          <lastmod>2026-12-05</lastmod>
     </url>
     <url>
@@ -82,198 +106,6 @@
     </url>
     <url>
          <loc>https://sh3lan93.github.io/mobile-automator/guides/setup/</loc>
-         <lastmod>2026-12-05</lastmod>
-    </url>
-    <url>
-         <loc>https://sh3lan93.github.io/mobile-automator/plans/2026-03-03-ui-ux-design-system/</loc>
-         <lastmod>2026-12-05</lastmod>
-    </url>
-    <url>
-         <loc>https://sh3lan93.github.io/mobile-automator/plans/2026-03-03-ui-ux-implementation/</loc>
-         <lastmod>2026-12-05</lastmod>
-    </url>
-    <url>
-         <loc>https://sh3lan93.github.io/mobile-automator/plans/2026-06-14-cli-migration-prd/</loc>
-         <lastmod>2026-12-05</lastmod>
-    </url>
-    <url>
-         <loc>https://sh3lan93.github.io/mobile-automator/plans/2026-06-21-mobile-mcp-contract-fix-design/</loc>
-         <lastmod>2026-12-05</lastmod>
-    </url>
-    <url>
-         <loc>https://sh3lan93.github.io/mobile-automator/plans/2026-06-21-mobile-mcp-contract-fix-plan/</loc>
-         <lastmod>2026-12-05</lastmod>
-    </url>
-    <url>
-         <loc>https://sh3lan93.github.io/mobile-automator/plans/2026-06-21-recorder-live-capture-design/</loc>
-         <lastmod>2026-12-05</lastmod>
-    </url>
-    <url>
-         <loc>https://sh3lan93.github.io/mobile-automator/plans/2026-06-21-recorder-live-capture-plan/</loc>
-         <lastmod>2026-12-05</lastmod>
-    </url>
-    <url>
-         <loc>https://sh3lan93.github.io/mobile-automator/plans/2026-06-28-mauto-init-agent-skills-design/</loc>
-         <lastmod>2026-12-05</lastmod>
-    </url>
-    <url>
-         <loc>https://sh3lan93.github.io/mobile-automator/plans/2026-06-28-mauto-init-agent-skills-plan/</loc>
-         <lastmod>2026-12-05</lastmod>
-    </url>
-    <url>
-         <loc>https://sh3lan93.github.io/mobile-automator/plans/2026-08-31-observability-design/</loc>
-         <lastmod>2026-12-05</lastmod>
-    </url>
-    <url>
-         <loc>https://sh3lan93.github.io/mobile-automator/plans/2026-08-31-observability-plan/</loc>
-         <lastmod>2026-12-05</lastmod>
-    </url>
-    <url>
-         <loc>https://sh3lan93.github.io/mobile-automator/plans/2026-09-01-node-version-matrix/</loc>
-         <lastmod>2026-12-05</lastmod>
-    </url>
-    <url>
-         <loc>https://sh3lan93.github.io/mobile-automator/plans/2026-09-01-observability-slice-2-plan/</loc>
-         <lastmod>2026-12-05</lastmod>
-    </url>
-    <url>
-         <loc>https://sh3lan93.github.io/mobile-automator/plans/2026-09-05-observability-slice-3-plan/</loc>
-         <lastmod>2026-12-05</lastmod>
-    </url>
-    <url>
-         <loc>https://sh3lan93.github.io/mobile-automator/plans/2026-09-05-observability-slice-4-plan/</loc>
-         <lastmod>2026-12-05</lastmod>
-    </url>
-    <url>
-         <loc>https://sh3lan93.github.io/mobile-automator/plans/2026-09-05-observability-slice-5-plan/</loc>
-         <lastmod>2026-12-05</lastmod>
-    </url>
-    <url>
-         <loc>https://sh3lan93.github.io/mobile-automator/plans/2026-09-28-dependency-audit-gate-plan/</loc>
-         <lastmod>2026-12-05</lastmod>
-    </url>
-    <url>
-         <loc>https://sh3lan93.github.io/mobile-automator/plans/2026-10-15-daemon-lifecycle-156-design/</loc>
-         <lastmod>2026-12-05</lastmod>
-    </url>
-    <url>
-         <loc>https://sh3lan93.github.io/mobile-automator/plans/2026-10-16-daemon-lifecycle-156-plan/</loc>
-         <lastmod>2026-12-05</lastmod>
-    </url>
-    <url>
-         <loc>https://sh3lan93.github.io/mobile-automator/plans/2026-10-26-hidden-workspace-design/</loc>
-         <lastmod>2026-12-05</lastmod>
-    </url>
-    <url>
-         <loc>https://sh3lan93.github.io/mobile-automator/plans/2026-10-26-hidden-workspace-plan/</loc>
-         <lastmod>2026-12-05</lastmod>
-    </url>
-    <url>
-         <loc>https://sh3lan93.github.io/mobile-automator/plans/2026-10-27-replay-plan/</loc>
-         <lastmod>2026-12-05</lastmod>
-    </url>
-    <url>
-         <loc>https://sh3lan93.github.io/mobile-automator/plans/2026-10-27-replay-s0a-plan/</loc>
-         <lastmod>2026-12-05</lastmod>
-    </url>
-    <url>
-         <loc>https://sh3lan93.github.io/mobile-automator/plans/2026-10-27-replay-s0b-plan/</loc>
-         <lastmod>2026-12-05</lastmod>
-    </url>
-    <url>
-         <loc>https://sh3lan93.github.io/mobile-automator/plans/2026-10-27-replay-s0c-plan/</loc>
-         <lastmod>2026-12-05</lastmod>
-    </url>
-    <url>
-         <loc>https://sh3lan93.github.io/mobile-automator/plans/2026-11-01-pr287-blockers-plan/</loc>
-         <lastmod>2026-12-05</lastmod>
-    </url>
-    <url>
-         <loc>https://sh3lan93.github.io/mobile-automator/plans/2026-11-10-replay-r1-plan/</loc>
-         <lastmod>2026-12-05</lastmod>
-    </url>
-    <url>
-         <loc>https://sh3lan93.github.io/mobile-automator/plans/2026-11-11-movie-tracker-showcase-design/</loc>
-         <lastmod>2026-12-05</lastmod>
-    </url>
-    <url>
-         <loc>https://sh3lan93.github.io/mobile-automator/plans/2026-11-11-replay-r2-plan/</loc>
-         <lastmod>2026-12-05</lastmod>
-    </url>
-    <url>
-         <loc>https://sh3lan93.github.io/mobile-automator/plans/2026-11-11-showcase-305-skeleton-plan/</loc>
-         <lastmod>2026-12-05</lastmod>
-    </url>
-    <url>
-         <loc>https://sh3lan93.github.io/mobile-automator/plans/2026-11-12-replay-r3-plan/</loc>
-         <lastmod>2026-12-05</lastmod>
-    </url>
-    <url>
-         <loc>https://sh3lan93.github.io/mobile-automator/plans/2026-11-19-security-audit-fixes/</loc>
-         <lastmod>2026-12-05</lastmod>
-    </url>
-    <url>
-         <loc>https://sh3lan93.github.io/mobile-automator/plans/2026-11-24-showcase-306-search-details-plan/</loc>
-         <lastmod>2026-12-05</lastmod>
-    </url>
-    <url>
-         <loc>https://sh3lan93.github.io/mobile-automator/plans/2026-11-24-showcase-307-settings-plan/</loc>
-         <lastmod>2026-12-05</lastmod>
-    </url>
-    <url>
-         <loc>https://sh3lan93.github.io/mobile-automator/plans/2026-11-24-showcase-308-filters-sort-plan/</loc>
-         <lastmod>2026-12-05</lastmod>
-    </url>
-    <url>
-         <loc>https://sh3lan93.github.io/mobile-automator/plans/2026-11-24-showcase-309-ratings-plan/</loc>
-         <lastmod>2026-12-05</lastmod>
-    </url>
-    <url>
-         <loc>https://sh3lan93.github.io/mobile-automator/plans/2026-11-25-showcase-310-watchlist-plan/</loc>
-         <lastmod>2026-12-05</lastmod>
-    </url>
-    <url>
-         <loc>https://sh3lan93.github.io/mobile-automator/plans/2026-11-25-showcase-311-flags-plan/</loc>
-         <lastmod>2026-12-05</lastmod>
-    </url>
-    <url>
-         <loc>https://sh3lan93.github.io/mobile-automator/plans/2026-11-26-showcase-ci-workflow-plan/</loc>
-         <lastmod>2026-12-05</lastmod>
-    </url>
-    <url>
-         <loc>https://sh3lan93.github.io/mobile-automator/plans/2026-11-29-378-clear-text-plan/</loc>
-         <lastmod>2026-12-05</lastmod>
-    </url>
-    <url>
-         <loc>https://sh3lan93.github.io/mobile-automator/plans/2026-12-01-387-engine-timeouts-plan/</loc>
-         <lastmod>2026-12-05</lastmod>
-    </url>
-    <url>
-         <loc>https://sh3lan93.github.io/mobile-automator/plans/2026-12-01-396-unpinned-daemon-plan/</loc>
-         <lastmod>2026-12-05</lastmod>
-    </url>
-    <url>
-         <loc>https://sh3lan93.github.io/mobile-automator/plans/2026-12-02-stability-promise-plan/</loc>
-         <lastmod>2026-12-05</lastmod>
-    </url>
-    <url>
-         <loc>https://sh3lan93.github.io/mobile-automator/plans/2026-12-03-case-study-374-plan/</loc>
-         <lastmod>2026-12-05</lastmod>
-    </url>
-    <url>
-         <loc>https://sh3lan93.github.io/mobile-automator/plans/2026-12-05-437-html-report-plan/</loc>
-         <lastmod>2026-12-05</lastmod>
-    </url>
-    <url>
-         <loc>https://sh3lan93.github.io/mobile-automator/plans/2026-12-05-438-multi-scenario-run-plan/</loc>
-         <lastmod>2026-12-05</lastmod>
-    </url>
-    <url>
-         <loc>https://sh3lan93.github.io/mobile-automator/plans/2026-12-05-445-subscenario-file-kind-plan/</loc>
-         <lastmod>2026-12-05</lastmod>
-    </url>
-    <url>
-         <loc>https://sh3lan93.github.io/mobile-automator/plans/2026-12-05-subscenarios-446-plan/</loc>
          <lastmod>2026-12-05</lastmod>
     </url>
     <url>
@@ -313,11 +145,11 @@
          <lastmod>2026-12-05</lastmod>
     </url>
     <url>
-         <loc>https://sh3lan93.github.io/mobile-automator/references/mobile-mcp-tools/</loc>
+         <loc>https://sh3lan93.github.io/mobile-automator/vs/appium/</loc>
          <lastmod>2026-12-05</lastmod>
     </url>
     <url>
-         <loc>https://sh3lan93.github.io/mobile-automator/references/platform-resolutions/</loc>
+         <loc>https://sh3lan93.github.io/mobile-automator/vs/maestro/</loc>
          <lastmod>2026-12-05</lastmod>
     </url>
 </urlset>

@@ -1,0 +1,59 @@
+# mobile-automator
+
+> `mauto` is an open-source, host-agnostic CLI that turns any AI coding
+> agent into a mobile QA engineer. The agent decides what to test and
+> judges agent-decided assertions; `mauto` performs deterministic device
+> actions through mobile-mcp and emits a uniform JSON envelope.
+
+Install: `npm i -g mobile-automator`. Source: https://github.com/sh3lan93/mobile-automator
+
+## Pages
+
+- [AI mobile test automation, driven by your coding agent](/): AI mobile test automation for any coding agent. The host-agnostic mauto CLI generates test scenarios and runs them on real Android and iOS devices.
+- [React Native test automation: testing Notesnook with mauto](case-studies/notesnook/): React Native test automation on a real encrypted notes app: 11 agent-free scenarios, 55/55 runs passed on the default engine, 0 flaky, every failure explained.
+- [Changelog](changelog/): Release history for mobile-automator: new features, breaking changes, and migration notes for every mauto version.
+- [Run mobile tests in CI: a GitHub Actions workflow guide](ci/github-actions/): Copy a GitHub Actions workflow that boots an Android emulator, runs mauto with JUnit and HTML reports, and handles exit codes 0, 6, 7 and ANR dialogs.
+- [Claude Code mobile testing: install mauto and run a test](claude-code-mobile-testing/): Claude Code mobile testing with mauto: install the CLI, add Agent Skills and MCP, generate a scenario, and replay it on a device with no test code.
+- [Core Concepts](concepts/): The mental model behind mobile-automator: the agent/mauto/mobile-mcp contract, pulled-on-demand skills, and cross-session memory.
+- [Architecture Overview](concepts/architecture/): Architecture overview of mobile-automator - the agent (brain), the mauto CLI verbs, and the mobile-mcp automation engine it wraps.
+- [Cross-Session Memory](concepts/memory/): How mobile-automator's cross-session memory works: the run-history, app-knowledge, and preferences kinds, plus the verbs that make the agent smarter over time.
+- [How Skills Work](concepts/skills/): How mobile-automator skills work: native Agent Skills installed per host by mauto init, with guide content and placeholders resolved at emit time.
+- [Contributing](contributing/): Contributing guide for mobile-automator - development setup, code standards, testing workflow, PR guidelines, and project architecture.
+- [Examples](examples/): Runnable Android and iOS scenario examples, plus the Reel Tracker showcase app - login, lists, permissions, gestures, alerts, and error handling.
+- [Android Examples](examples/android/): Android test scenario examples - login flow, RecyclerView scrolling, permission dialogs, toast notifications, and error handling patterns.
+- [iOS Examples](examples/ios/): iOS test scenario examples - Face ID authentication, tab bar navigation, swipe-to-go-back gestures, alert handling, and background sync.
+- [Sample Shop walkthrough: a real mauto run](examples/sample-app-walkthrough/): A real mauto run on the Sample Shop app: four device screenshots from a two-product cart scenario, the assertions behind them, and what each step proves.
+- [Showcase App: Reel Tracker](examples/showcase/): Reel Tracker, a Compose Multiplatform movie app in the repo: 13 platform-agnostic scenarios replayed on Android and iOS, plus a clone-to-recording walkthrough.
+- [FAQ & Troubleshooting](faq/): Frequently asked questions and troubleshooting for mobile-automator - setup issues, device detection, test generation, and execution problems.
+- [Flutter automated testing: widget tests vs device replay](flutter-test-automation/): Flutter automated testing has three layers: flutter test, integration_test, and black-box replay. See where mauto fits and the pinned Flutter 3.35.6 limits.
+- [Getting Started](getting-started/): Get started with mobile-automator: install the CLI, then follow the Quick Start walkthrough to generate and execute your first mobile test.
+- [Installation](getting-started/installation/): Install the host-agnostic mauto CLI from npm, wire it into your project and agent, and verify your device is visible.
+- [Quick Start](getting-started/quick-start/): The canonical end-to-end walkthrough: install mauto, init and set up your project, then generate and execute your first mobile test.
+- [Guides](guides/): The setup, generate, and execute command guides for mobile-automator, with the canonical end-to-end walkthrough linked from Quick Start.
+- [Execute Command Guide](guides/execute/): Execute test scenarios on real devices and simulators with AI vision assertions, flakiness detection, and detailed result reports.
+- [Generate Command Guide](guides/generate/): Generate test scenarios from natural language descriptions using mobile-automator's AI-powered test generation.
+- [Setup Guide](guides/setup/): How the mauto setup verb scaffolds the workspace and how the setup workflow analyzes your project into config.json, with modes and flags.
+- [How do AI agents test mobile apps? Inside the mauto model](how-ai-agents-test-mobile-apps/): How do AI agents test mobile apps? They inspect the UI through tools, act, and judge only what tools cannot. See the agent, CLI, engine, and device split.
+- [Mobile MCP server: how mauto exposes mobile QA to agents](mobile-mcp/): A mobile MCP server can expose workflows, not raw taps. See how mauto mcp serves generate, execute, and setup prompts, and why the device stays behind the CLI.
+- [React Native test automation: the Notesnook case study](react-native-test-automation/): React Native test automation on a real app: 11 mauto scenarios against Notesnook's WebView editor, 55 of 55 runs on the default engine, zero flakes.
+- [Reference Documentation](reference/): Reference index for mauto: CLI verbs, assertion and action types, scenario and result schemas, internal engine, telemetry, stability, and iOS verification.
+- [Assertion Types Reference](reference/assertions/): All 27 assertion types in mobile-automator - element state, text content, visual layout, navigation, accessibility, and platform-specific checks.
+- [CLI Verbs Reference](reference/cli-verbs/): Complete reference for every mauto CLI verb - device actions, authoring, workspace, reasoning, sessions, and memory - with the uniform JSON envelope.
+- [iOS Support and Verification](reference/ios-verification/): How much of mauto is verified on iOS: which CI workflows drive an iOS simulator, what only recorded fixtures cover, and the manual pre-1.0 checklist.
+- [MCP Tool Reference](reference/mcp-tools/): MCP tool reference for mobile-automator - device automation primitives including tap, swipe, type, screenshot, and element inspection.
+- [Test Result Schema](reference/result-schema/): Test result schema reference - execution reports with step outcomes, assertion results, captured variables, and observation categories.
+- [Test Scenario Schema Reference](reference/schema/): Test Scenario Schema reference - named step IDs, 20 action types, 27 assertion types, variables, retry policies, and conditional logic.
+- [Stability Promise](reference/stability/): What mobile-automator 1.0 freezes under semantic versioning, what counts as a breaking change, how a surface is deprecated, and which test enforces it.
+- [Telemetry & Privacy](reference/telemetry/): What mauto telemetry collects, field by field, and what it never sends. Nothing leaves your machine unless you run mauto telemetry enable.
+- [Appium alternative: mauto and the element-first approach](vs/appium/): Compare mauto and Appium: keep the accessibility tree, drop the WebDriver server, driver matrix, and capability wrangling. Includes a migration path.
+- [Maestro alternative: mauto for agent-authored mobile tests](vs/maestro/): Compare mauto and Maestro honestly: Maestro's mature YAML tooling versus agent-authored JSON, semantic cross-platform actions, and agent-free CI replay.
+
+## Notes for agents
+
+- Assertions split three ways: mechanical types are decided by `mauto assert`
+  over the element list; `screenshot_match` is a pixel diff against a stored
+  baseline; the rest return `needs_agent` for the host agent to judge.
+- A scenario using only mechanical assertions plus recorded `screenshot_match`
+  baselines replays to a verdict with no agent present. That is the CI path.
+- iOS simulators are verified in CI. Real iOS devices are not verified.
+- Every verb returns `{ok, data, error, hint, schema_version}`.

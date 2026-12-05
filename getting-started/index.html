@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Get started with mobile-automator - install the mauto CLI, wire it into your project and agent, and run your first automated test in minutes.">
+        <meta name="description" content="Get started with mobile-automator: install the CLI, then follow the Quick Start walkthrough to generate and execute your first mobile test.">
       
       
       
@@ -45,12 +45,6 @@
     
     
       
-        
-        
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
-        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
-      
     
     
       <link rel="stylesheet" href="../stylesheets/extra.css">
@@ -63,21 +57,37 @@
     
   
   <!-- Open Graph -->
-  <meta property="og:type" content="website" />
-  <meta property="og:title" content="Getting Started - mobile-automator" />
-  <meta property="og:description" content="Get started with mobile-automator - install the mauto CLI, wire it into your project and agent, and run your first automated test in minutes." />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Getting Started" />
+  <meta property="og:description" content="Get started with mobile-automator: install the CLI, then follow the Quick Start walkthrough to generate and execute your first mobile test." />
   <meta property="og:url" content="https://sh3lan93.github.io/mobile-automator/getting-started/" />
   <meta property="og:site_name" content="mobile-automator" />
-  <meta property="og:image" content="https://sh3lan93.github.io/mobile-automator/assets/logo.svg" />
+  <!-- A raster 1200x630 card. The previous og:image was assets/logo.svg, and
+       no social or chat surface renders SVG previews, so every share was
+       text-only. -->
+  <meta property="og:image" content="https://sh3lan93.github.io/mobile-automator/assets/og-card.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="mobile-automator: AI-driven mobile QA automation. Turn any AI coding agent into a mobile QA engineer." />
+  <meta property="og:locale" content="en_US" />
 
-  <!-- Twitter Card -->
-  <meta name="twitter:card" content="summary" />
-  <meta name="twitter:title" content="Getting Started - mobile-automator" />
-  <meta name="twitter:description" content="Get started with mobile-automator - install the mauto CLI, wire it into your project and agent, and run your first automated test in minutes." />
-  <meta name="twitter:image" content="https://sh3lan93.github.io/mobile-automator/assets/logo.svg" />
+  <!-- Twitter Card. summary_large_image, because a 1200x630 card is rendered
+       small and unreadable under `summary`. -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Getting Started" />
+  <meta name="twitter:description" content="Get started with mobile-automator: install the CLI, then follow the Quick Start walkthrough to generate and execute your first mobile test." />
+  <meta name="twitter:image" content="https://sh3lan93.github.io/mobile-automator/assets/og-card.png" />
+  <meta name="twitter:image:alt" content="mobile-automator: AI-driven mobile QA automation." />
+
+  
+  <meta property="article:modified_time" content="<span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 5, 2026 17:22:14 UTC">December 5, 2026</span>" />
+  
   
 
-  </head>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"mobile-automator","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Intelligent mobile QA automation for any AI coding agent via the mauto CLI - auto-generate test scenarios and execute them with AI-powered assertions on real devices and emulators","url":"https://sh3lan93.github.io/mobile-automator/","softwareVersion":"1.2.0-rc.1","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/mobile-automator","installUrl":"https://www.npmjs.com/package/mobile-automator","image":"https://sh3lan93.github.io/mobile-automator/assets/og-card.png","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/mobile-automator"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Getting Started","description":"Get started with mobile-automator: install the CLI, then follow the Quick Start walkthrough to generate and execute your first mobile test.","url":"https://sh3lan93.github.io/mobile-automator/getting-started/","mainEntityOfPage":"https://sh3lan93.github.io/mobile-automator/getting-started/","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"publisher":{"@type":"Organization","name":"mobile-automator","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/mobile-automator/assets/logo.svg"}},"inLanguage":"en","dateModified":"<span class=\"git-revision-date-localized-plugin git-revision-date-localized-plugin-date\" title=\"December 5, 2026 17:22:14 UTC\">December 5, 2026</span>"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/mobile-automator/"},{"@type":"ListItem","position":2,"name":"Getting Started","item":"https://sh3lan93.github.io/mobile-automator/getting-started/"}]}</script>
+</head>
   
   
     
@@ -96,7 +106,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#getting-started-with-mobile-automator" class="md-skip">
+        <a href="#getting-started" class="md-skip">
           Skip to content
         </a>
       
@@ -363,24 +373,6 @@
         
       
       
-        <label class="md-nav__link md-nav__link--active" for="__toc">
-          
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Getting Started
-  
-
-    
-  </span>
-  
-  
-
-          <span class="md-nav__icon md-icon"></span>
-        </label>
-      
       <a href="./" class="md-nav__link md-nav__link--active">
         
   
@@ -397,265 +389,6 @@
   
 
       </a>
-      
-        
-
-  
-
-<nav class="md-nav md-nav--secondary" aria-label="Table of Contents">
-  
-  
-  
-    
-  
-  
-    <label class="md-nav__title" for="__toc">
-      <span class="md-nav__icon md-icon"></span>
-      Table of Contents
-    </label>
-    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
-      
-        <li class="md-nav__item">
-  <a href="#what-is-mobile-automator" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        What is mobile-automator?
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#why-use-mobile-automator" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Why Use mobile-automator?
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#three-simple-steps-to-get-started" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Three Simple Steps to Get Started
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Three Simple Steps to Get Started">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#1-install-mauto" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        1. Install mauto
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#2-wire-it-into-your-project" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        2. Wire It Into Your Project
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#3-generate-execute-tests" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        3. Generate &amp; Execute Tests
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#the-workflow" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        The Workflow
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#quick-start" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Quick Start
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#requirements" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Requirements
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Requirements">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#platform-specific-setup" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Platform-Specific Setup
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#what-youll-learn" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        What You'll Learn
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#next-steps" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Next Steps
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#key-features-preview" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Key Features Preview
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Key Features Preview">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#brain-hands-split" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Brain / Hands Split
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#platform-modes" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Platform Modes
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#loading-indicator-handling" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Loading Indicator Handling
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#intelligent-test-execution" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Intelligent Test Execution
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#result-observations" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Result Observations
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#supported-platforms" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Supported Platforms
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#getting-help" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Getting Help
-      
-    </span>
-  </a>
-  
-</li>
-      
-    </ul>
-  
-</nav>
       
     </li>
   
@@ -718,6 +451,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../claude-code-mobile-testing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Claude Code
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -750,7 +511,7 @@
   <span class="md-ellipsis">
     
   
-    Core Concepts
+    Use Cases
   
 
     
@@ -763,6 +524,310 @@
         
         <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
           <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Use Cases
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../how-ai-agents-test-mobile-apps/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How AI agents test mobile apps
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../react-native-test-automation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    React Native
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../flutter-test-automation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flutter
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mobile-mcp/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mobile MCP server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ci/github-actions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CI with GitHub Actions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Comparisons
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Comparisons
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../vs/maestro/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    mauto vs Maestro
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../vs/appium/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    mauto vs Appium
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Core Concepts
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -815,34 +880,6 @@
     
   
     Architecture
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../concepts/three-tier-design/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Layered Architecture
   
 
     
@@ -934,10 +971,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
         
           
-          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
             
   
   
@@ -955,8 +992,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1100,10 +1137,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
         
           
-          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
             
   
   
@@ -1121,8 +1158,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1406,10 +1443,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
         
           
-          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
             
   
   
@@ -1427,8 +1464,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1453,6 +1490,34 @@
     
   
     Example Scenarios
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/sample-app-walkthrough/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sample App Walkthrough
   
 
     
@@ -1572,10 +1637,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
         
           
-          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="0">
             
   
   
@@ -1593,8 +1658,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_7">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_9">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1742,252 +1807,6 @@
     
   
   
-    <label class="md-nav__title" for="__toc">
-      <span class="md-nav__icon md-icon"></span>
-      Table of Contents
-    </label>
-    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
-      
-        <li class="md-nav__item">
-  <a href="#what-is-mobile-automator" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        What is mobile-automator?
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#why-use-mobile-automator" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Why Use mobile-automator?
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#three-simple-steps-to-get-started" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Three Simple Steps to Get Started
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Three Simple Steps to Get Started">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#1-install-mauto" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        1. Install mauto
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#2-wire-it-into-your-project" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        2. Wire It Into Your Project
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#3-generate-execute-tests" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        3. Generate &amp; Execute Tests
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#the-workflow" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        The Workflow
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#quick-start" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Quick Start
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#requirements" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Requirements
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Requirements">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#platform-specific-setup" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Platform-Specific Setup
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#what-youll-learn" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        What You'll Learn
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#next-steps" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Next Steps
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#key-features-preview" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Key Features Preview
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Key Features Preview">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#brain-hands-split" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Brain / Hands Split
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#platform-modes" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Platform Modes
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#loading-indicator-handling" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Loading Indicator Handling
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#intelligent-test-execution" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Intelligent Test Execution
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#result-observations" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Result Observations
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#supported-platforms" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Supported Platforms
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#getting-help" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Getting Help
-      
-    </span>
-  </a>
-  
-</li>
-      
-    </ul>
-  
 </nav>
                   </div>
                 </div>
@@ -2006,154 +1825,13 @@
   
 
 
-<h1 id="getting-started-with-mobile-automator">Getting Started with mobile-automator<a class="headerlink" href="#getting-started-with-mobile-automator" title="Permanent link">&para;</a></h1>
-<p>Welcome! This section will help you get up and running with mobile-automator in just a few minutes.</p>
-<h2 id="what-is-mobile-automator">What is mobile-automator?<a class="headerlink" href="#what-is-mobile-automator" title="Permanent link">&para;</a></h2>
-<p>mobile-automator is a <strong>host-agnostic <code>mauto</code> CLI</strong> that turns <strong>any</strong> AI coding agent into a mobile QA engineer. The agent decides <em>what</em> to test; <code>mauto</code> performs the deterministic actions — tap, type, swipe, assert — by driving a real device or emulator through <a href="https://github.com/mobile-next/mobile-mcp">mobile-mcp</a>. Instead of writing tests manually, you:</p>
-<ol>
-<li><strong>Wire it into your project</strong> — <code>mauto init</code> installs native Agent Skills for your agent; <code>mauto setup</code> scaffolds the workspace</li>
-<li><strong>Generate tests</strong> — Describe flows in plain English; the agent drives the app and writes JSON scenarios</li>
-<li><strong>Execute tests</strong> — The agent replays scenarios with semantic understanding and intelligent retry logic</li>
-<li><strong>Review results</strong> — Detailed execution reports with observations and context</li>
-</ol>
-<h2 id="why-use-mobile-automator">Why Use mobile-automator?<a class="headerlink" href="#why-use-mobile-automator" title="Permanent link">&para;</a></h2>
+<h1 id="getting-started">Getting Started<a class="headerlink" href="#getting-started" title="Permanent link">&para;</a></h1>
+<p>mobile-automator is a host-agnostic <code>mauto</code> CLI that turns any AI coding agent into a mobile QA engineer. This section takes you from installation to a first result; use the two pages below in order.</p>
 <ul>
-<li><strong>No manual test writing</strong> — Describe flows in plain English, tests are generated automatically</li>
-<li><strong>Any agent</strong> — Claude Code, Cursor, Gemini CLI, GitHub Copilot, OpenAI Agents, or any MCP-capable agent</li>
-<li><strong>Intelligent retries</strong> — Handles timing issues and loading indicators automatically</li>
-<li><strong>Platform-agnostic by default</strong> — One scenario runs on Android and iOS (Flutter, React Native, KMP, CMP)</li>
-<li><strong>Visual regression detection</strong> — Spots UI changes semantically, not pixel-by-pixel</li>
-<li><strong>Context-aware debugging</strong> — Includes device state, environment, and network info in failures</li>
-<li><strong>Portable targets</strong> — Visible text + role + coordinates, never brittle resource-ids</li>
+<li><a href="installation/">Installation</a> — Prerequisites, <code>npm i -g mobile-automator</code>, wiring <code>mauto init</code> into your agent, and verifying a device is visible.</li>
+<li><a href="quick-start/">Quick Start</a> — The canonical end-to-end walkthrough: install, init, setup, device, generate, execute, and review the result.</li>
 </ul>
-<h2 id="three-simple-steps-to-get-started">Three Simple Steps to Get Started<a class="headerlink" href="#three-simple-steps-to-get-started" title="Permanent link">&para;</a></h2>
-<h3 id="1-install-mauto">1. Install <code>mauto</code><a class="headerlink" href="#1-install-mauto" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code>npm<span class="w"> </span>i<span class="w"> </span>-g<span class="w"> </span>mobile-automator<span class="w">      </span><span class="c1"># exposes `mauto` globally</span>
-</code></pre></div>
-<p><a href="installation/">Full installation guide →</a></p>
-<h3 id="2-wire-it-into-your-project">2. Wire It Into Your Project<a class="headerlink" href="#2-wire-it-into-your-project" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>/path/to/your/mobile-app
-mauto<span class="w"> </span>init<span class="w"> </span>--agent<span class="w"> </span>claude<span class="w">      </span><span class="c1"># or: cursor | gemini | copilot | agents | all</span>
-mauto<span class="w"> </span>setup<span class="w">                    </span><span class="c1"># add --mode agnostic for cross-platform apps</span>
-mauto<span class="w"> </span>devices<span class="w">                  </span><span class="c1"># confirm a device is visible</span>
-</code></pre></div>
-<p><code>init</code> installs native Agent Skills and (for Claude Code/Cursor) slash-commands/rules + the <code>mauto</code> MCP entry. <code>setup</code> scaffolds the <code>.mobile-automator/</code> workspace.</p>
-<h3 id="3-generate-execute-tests">3. Generate &amp; Execute Tests<a class="headerlink" href="#3-generate-execute-tests" title="Permanent link">&para;</a></h3>
-<p>Open your agent in the project. In <strong>Claude Code</strong>, <code>init</code> installs slash commands:</p>
-<div class="highlight"><pre><span></span><code>/mobile-automator-generate     → describe a flow; the agent drives the app and writes a scenario
-/mobile-automator-execute      → the agent replays the scenario and reports pass/fail
-</code></pre></div>
-<p>In <strong>Cursor</strong>, ask the agent in plain language. Any other agent: use <code>mauto mcp</code> or <code>mauto bootstrap</code> + <code>mauto guide &lt;topic&gt;</code> and call the verbs directly.</p>
-<h2 id="the-workflow">The Workflow<a class="headerlink" href="#the-workflow" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code>1. Generate (once)      → Describe test in plain English
-2. Execute (many times) → Replay automatically across devices and builds
-</code></pre></div>
-<h2 id="quick-start">Quick Start<a class="headerlink" href="#quick-start" title="Permanent link">&para;</a></h2>
-<p>Get your first test running in <strong>5 minutes</strong>:</p>
-<p><a href="quick-start/">Complete walkthrough →</a></p>
-<h2 id="requirements">Requirements<a class="headerlink" href="#requirements" title="Permanent link">&para;</a></h2>
-<p>Before you begin, ensure you have:</p>
-<ul>
-<li>✅ <strong>Node.js</strong> v22.12+ (for the mobile-mcp automation engine)</li>
-<li>✅ <strong>An AI coding agent</strong> (Claude Code, Cursor, Gemini CLI, GitHub Copilot, OpenAI Agents, or any MCP-capable agent)</li>
-<li>✅ <strong>Mobile project</strong> (Android, iOS, Flutter, React Native, KMP, or CMP)</li>
-<li>✅ <strong>Connected device or simulator</strong> (physical device or emulator)</li>
-</ul>
-<h3 id="platform-specific-setup">Platform-Specific Setup<a class="headerlink" href="#platform-specific-setup" title="Permanent link">&para;</a></h3>
-<p><strong>Android:</strong>
-- Android SDK with API 21+ (Android 5.0+)
-- ADB (Android Debug Bridge) available in PATH
-- Device or emulator connected</p>
-<p><strong>iOS:</strong>
-- Xcode Command Line Tools installed
-- iOS 12.0+ simulator or physical device
-- Device trusted on your computer</p>
-<p><a href="installation/">Detailed installation guide →</a></p>
-<h2 id="what-youll-learn">What You'll Learn<a class="headerlink" href="#what-youll-learn" title="Permanent link">&para;</a></h2>
-<p>In this Getting Started section:</p>
-<ul>
-<li><a href="installation/"><strong>Installation</strong></a> — How to install <code>mauto</code> and wire it into your project</li>
-<li><a href="quick-start/"><strong>Quick Start</strong></a> — Your first test in 5 minutes</li>
-<li>Overview of the complete workflow</li>
-<li>Where to go next for deeper learning</li>
-</ul>
-<h2 id="next-steps">Next Steps<a class="headerlink" href="#next-steps" title="Permanent link">&para;</a></h2>
-<ol>
-<li><strong>New to mobile-automator?</strong> → Start with <a href="installation/">Installation</a></li>
-<li><strong>Ready to test?</strong> → Jump to <a href="quick-start/">Quick Start</a></li>
-<li><strong>Want to understand more?</strong> → Read <a href="../concepts/architecture/">Core Concepts</a></li>
-<li><strong>Looking for detailed guides?</strong> → Check out <a href="../guides/setup/">Full Guides</a></li>
-</ol>
-<h2 id="key-features-preview">Key Features Preview<a class="headerlink" href="#key-features-preview" title="Permanent link">&para;</a></h2>
-<h3 id="brain-hands-split">Brain / Hands Split<a class="headerlink" href="#brain-hands-split" title="Permanent link">&para;</a></h3>
-<p>The agent (brain) resolves targets and judges visual assertions; <code>mauto</code> (hands) performs deterministic actions via mobile-mcp. Every verb emits <code>{ok, data, error, hint, schema_version}</code>; add <code>--human</code> for readable output.</p>
-<h3 id="platform-modes">Platform Modes<a class="headerlink" href="#platform-modes" title="Permanent link">&para;</a></h3>
-<p>Choose <strong>platform-aware</strong> (default) for single-OS apps, or <strong>platform-agnostic</strong> (<code>mauto setup --mode agnostic</code>) for cross-platform apps. In agnostic mode, OS gestures map to semantic actions — <code>press_back</code>, <code>dismiss_keyboard</code>, <code>grant_permission</code>, <code>deny_permission</code>, <code>clear_text</code> — resolved to the right native primitive at runtime.</p>
-<h3 id="loading-indicator-handling">Loading Indicator Handling<a class="headerlink" href="#loading-indicator-handling" title="Permanent link">&para;</a></h3>
-<p>The generate and execute workflows account for your app's loading patterns: progress indicators, shimmer effects, spinners, skeleton screens.</p>
-<h3 id="intelligent-test-execution">Intelligent Test Execution<a class="headerlink" href="#intelligent-test-execution" title="Permanent link">&para;</a></h3>
-<ul>
-<li>Automatically retries on timing issues</li>
-<li>Detects flakiness and provides diagnostics</li>
-<li>Includes device state in failure reports</li>
-<li>Semantic visual testing (not pixel-matching)</li>
-</ul>
-<h3 id="result-observations">Result Observations<a class="headerlink" href="#result-observations" title="Permanent link">&para;</a></h3>
-<p>Execution results include:
-- ✅ Pass/fail status
-- 🔍 Regression detection (UI changes)
-- ⚡ Flakiness detection (timing issues)
-- 🧠 Context awareness (device, environment, network)</p>
-<h2 id="supported-platforms">Supported Platforms<a class="headerlink" href="#supported-platforms" title="Permanent link">&para;</a></h2>
-<table>
-<thead>
-<tr>
-<th>Platform</th>
-<th>Status</th>
-<th>Build System</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><strong>Android</strong></td>
-<td>✅ Full Support</td>
-<td>Gradle</td>
-</tr>
-<tr>
-<td><strong>iOS</strong></td>
-<td>✅ Full Support</td>
-<td>Xcode</td>
-</tr>
-<tr>
-<td><strong>Flutter</strong></td>
-<td>✅ Full Support</td>
-<td>Flutter CLI</td>
-</tr>
-<tr>
-<td><strong>React Native</strong></td>
-<td>✅ Full Support</td>
-<td>React Native CLI</td>
-</tr>
-<tr>
-<td><strong>Kotlin Multiplatform (KMP)</strong></td>
-<td>✅ Full Support</td>
-<td>Gradle</td>
-</tr>
-<tr>
-<td><strong>Compose Multiplatform (CMP)</strong></td>
-<td>✅ Full Support</td>
-<td>Gradle + Xcode</td>
-</tr>
-</tbody>
-</table>
-<h2 id="getting-help">Getting Help<a class="headerlink" href="#getting-help" title="Permanent link">&para;</a></h2>
-<ul>
-<li><strong><a href="../faq/">Troubleshooting Guide</a></strong> — Common issues and solutions</li>
-<li><strong><a href="../">Full Documentation</a></strong> — Complete reference</li>
-<li><strong><a href="https://github.com/sh3lan93/mobile-automator/issues">GitHub Issues</a></strong> — Report bugs or request features</li>
-</ul>
-<hr />
-<p><strong>Ready to get started?</strong> Head to the <a href="installation/">Installation Guide</a>!</p>
+<p>Once you have a result file, continue with <a href="../concepts/">Core Concepts</a> to understand the agent/verb/engine split, or go straight to the <a href="../guides/">command guides</a> for each stage in depth.</p>
 
 
 
@@ -2162,8 +1840,26 @@ mauto<span class="w"> </span>devices<span class="w">                  </span><sp
 
 
   
+    
+  
   
 
+
+  <aside class="md-source-file">
+    
+      
+  <span class="md-source-file__fact">
+    <span class="md-icon" title="Last update">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
+    </span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 5, 2026 17:22:14 UTC">December 5, 2026</span>
+  </span>
+
+    
+    
+    
+    
+  </aside>
 
 
 
@@ -2232,11 +1928,6 @@ mauto<span class="w"> </span>devices<span class="w">                  </span><sp
       <div class="md-copyright">
   
   
-    Made with
-    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
-      Material for MkDocs
-    </a>
-  
 </div>
       
         
@@ -2246,11 +1937,16 @@ mauto<span class="w"> </span>devices<span class="w">                  </span><sp
     
     
     
-      
-      
-    
-    <a href="https://github.com/sh3lan93/mobile-automator" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+    <a href="https://github.com/sh3lan93/mobile-automator" target="_blank" rel="noopener" title="mobile-automator on GitHub" class="md-social__link">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="https://www.npmjs.com/package/mobile-automator" target="_blank" rel="noopener" title="mobile-automator on npm" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M288 288h-32v-64h32zm288-128v192H288v32H160v-32H0V160zm-416 32H32v128h64v-96h32v96h32zm160 0H192v160h64v-32h64zm224 0H352v128h64v-96h32v96h32v-96h32v96h32z"/></svg>
     </a>
   
 </div>
@@ -2271,8 +1967,19 @@ mauto<span class="w"> </span>devices<span class="w">                  </span><sp
       <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.instant", "navigation.tracking", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.code.annotate"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
+  
       <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
+  <script>
+    // mkdocs-material renders the search panel as role="dialog" with no
+    // accessible name, which fails WCAG 4.1.2 and Lighthouse's
+    // aria-dialog-name audit. The markup lives in the theme's own partial, so
+    // name it here rather than forking the partial.
+    document.querySelectorAll('.md-search[role="dialog"]').forEach(function (el) {
+      if (!el.getAttribute('aria-label')) el.setAttribute('aria-label', 'Search the documentation');
+    });
+  </script>
+
   </body>
 </html>
