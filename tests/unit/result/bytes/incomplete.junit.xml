@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="mauto" tests="5" failures="0" skipped="3" errors="0" time="8">
+  <testsuite name="profile_flow" tests="5" failures="0" skipped="3" errors="0" time="8" timestamp="2026-11-11T10:00:00.000Z" file="scenarios/profile_flow.json">
+    <properties>
+      <property name="run_id" value="run_20261111_100000"/>
+      <property name="status" value="incomplete"/>
+      <property name="metadata.app_version" value="1.4.0"/>
+      <property name="metadata.device_model" value="Pixel 8"/>
+      <property name="metadata.api_level" value="36"/>
+      <property name="metadata.environment" value="staging"/>
+      <property name="metadata.timestamp" value="2026-11-11T10:00:00.000Z"/>
+    </properties>
+    <testcase name="assert_profile_visible" classname="profile_flow" file="scenarios/profile_flow.json">
+      <properties>
+        <property name="step_id" value="open_profile"/>
+        <property name="type" value="element_exists"/>
+      </properties>
+    </testcase>
+    <testcase name="assert_avatar_looks_right" classname="profile_flow" file="scenarios/profile_flow.json">
+      <properties>
+        <property name="step_id" value="open_profile"/>
+        <property name="type" value="visual_state"/>
+      </properties>
+      <skipped message="assert_avatar_looks_right needs agent judgment (visual_state)"/>
+    </testcase>
+    <testcase name="assert_dark_mode" classname="profile_flow" file="scenarios/profile_flow.json">
+      <properties>
+        <property name="step_id" value="toggle_theme"/>
+        <property name="type" value="dark_mode_active"/>
+      </properties>
+      <skipped message="assert_dark_mode needs agent judgment (dark_mode_active)"/>
+    </testcase>
+    <testcase name="step: open_profile" classname="profile_flow" file="scenarios/profile_flow.json">
+      <properties>
+        <property name="retried" value="false"/>
+        <property name="retry_count" value="0"/>
+      </properties>
+    </testcase>
+    <testcase name="step: toggle_theme" classname="profile_flow" file="scenarios/profile_flow.json">
+      <properties>
+        <property name="retried" value="false"/>
+        <property name="retry_count" value="0"/>
+      </properties>
+      <skipped message="step toggle_theme needs agent judgment"/>
+    </testcase>
+  </testsuite>
+</testsuites>

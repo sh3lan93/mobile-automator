@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mauto report: profile_flow</title>
+<style>
+:root { color-scheme: light; }
+body { font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #1f2328; background: #f6f8fa; margin: 0; padding: 24px; }
+main { max-width: 1100px; margin: 0 auto; }
+h1 { font-size: 22px; margin: 0 0 4px; }
+h2 { font-size: 18px; margin: 0 0 12px; display: flex; gap: 10px; align-items: center; }
+h3 { font-size: 15px; margin: 20px 0 8px; }
+code, pre { font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+pre { background: #f6f8fa; border: 1px solid #d0d7de; border-radius: 6px; padding: 8px; white-space: pre-wrap; word-break: break-word; margin: 6px 0; }
+.totals { color: #59636e; margin: 0 0 16px; }
+.run { background: #fff; border: 1px solid #d0d7de; border-radius: 8px; padding: 16px 20px; margin: 16px 0; }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 2px 16px; margin: 0; }
+.facts dt { color: #59636e; }
+.facts dd { margin: 0; word-break: break-word; }
+.cases { list-style: none; padding: 0; margin: 0; }
+.case { border: 1px solid #d0d7de; border-left-width: 6px; border-radius: 6px; padding: 8px 12px; margin: 6px 0; }
+.case .head { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.case .facts { margin-top: 6px; }
+.dur { color: #59636e; }
+.badge { display: inline-block; border-radius: 10px; padding: 1px 9px; font-size: 12px; font-weight: 600; color: #fff; }
+.note { margin: 6px 0; }
+.note-label { font-weight: 600; }
+.missing { color: #59636e; font-style: italic; }
+.shots { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 6px; }
+figure { margin: 0; }
+figcaption { color: #59636e; font-size: 12px; }
+img { max-width: 320px; max-height: 560px; border: 1px solid #d0d7de; border-radius: 4px; }
+table.summary { border-collapse: collapse; width: 100%; background: #fff; margin-bottom: 16px; }
+table.summary th, table.summary td { border: 1px solid #d0d7de; padding: 4px 8px; text-align: left; }
+.badge.st-passed { background: #1a7f37; } .case.st-passed { border-left-color: #1a7f37; }
+.badge.st-failed { background: #cf222e; } .case.st-failed { border-left-color: #cf222e; }
+.badge.st-pending { background: #9a6700; } .case.st-pending { border-left-color: #d4a72c; }
+.badge.st-skipped { background: #6e7781; } .case.st-skipped { border-left-color: #afb8c1; }
+.badge.st-unknown { background: #82071e; } .case.st-unknown { border-left-color: #82071e; border-left-style: dashed; }
+</style>
+</head>
+<body>
+<main>
+<h1>mauto report</h1>
+<p class="totals">1 run(s), 5 case(s), 0 failing, 3 skipped or pending</p>
+
+<section class="run" id="run-0">
+<h2><span class="badge st-pending">incomplete</span> profile_flow</h2>
+<dl class="facts"><dt>run id</dt><dd>run_20261111_100000</dd><dt>status</dt><dd>incomplete</dd><dt>duration</dt><dd>8 s</dd><dt>summary</dt><dd>incomplete: 1/3 assertion(s) passed across 2 step(s), 3 pending agent judgment.</dd><dt>app version</dt><dd>1.4.0</dd><dt>device model</dt><dd>Pixel 8</dd><dt>api level</dt><dd>36</dd><dt>environment</dt><dd>staging</dd><dt>timestamp</dt><dd>2026-11-11T10:00:00.000Z</dd><dt>executor kind</dt><dd>runner</dd><dt>executor mauto version</dt><dd>0.40.0-rc.1</dd><dt>executor engine</dt><dd>mobilecli</dd><dt>executor platform</dt><dd>android</dd><dt>executor device id</dt><dd>emulator-5554</dd><dt>executor scenario path</dt><dd>scenarios/profile_flow.json</dd><dt>executor scenario sha256</dt><dd>0000000000000000000000000000000000000000000000000000000000000000</dd><dt>executor mode</dt><dd>platform-agnostic</dd></dl>
+<h3>Steps (2)</h3><ol class="cases"><li class="case st-passed"><div class="head"><span class="badge st-passed">passed</span> <code>open_profile</code></div><dl class="facts"><dt>retried</dt><dd>no</dd><dt>retry count</dt><dd>0</dd></dl></li><li class="case st-pending"><div class="head"><span class="badge st-pending">pending</span> <code>toggle_theme</code></div><dl class="facts"><dt>retried</dt><dd>no</dd><dt>retry count</dt><dd>0</dd></dl><p class="note"><span class="note-label">pending</span>: step toggle_theme needs agent judgment</p></li></ol>
+<h3>Assertions (3)</h3><ol class="cases"><li class="case st-passed"><div class="head"><span class="badge st-passed">passed</span> <code>assert_profile_visible</code></div><dl class="facts"><dt>type</dt><dd>element_exists</dd><dt>step</dt><dd>open_profile</dd><dt>judged by</dt><dd>mauto (mechanical)</dd><dt>message</dt><dd>Profile is visible</dd></dl></li><li class="case st-pending"><div class="head"><span class="badge st-pending">pending</span> <code>assert_avatar_looks_right</code></div><dl class="facts"><dt>type</dt><dd>visual_state</dd><dt>step</dt><dd>open_profile</dd><dt>judged by</dt><dd>none (agent)</dd></dl><p class="note"><span class="note-label">pending</span>: assert_avatar_looks_right needs agent judgment (visual_state)</p></li><li class="case st-pending"><div class="head"><span class="badge st-pending">pending</span> <code>assert_dark_mode</code></div><dl class="facts"><dt>type</dt><dd>dark_mode_active</dd><dt>step</dt><dd>toggle_theme</dd><dt>judged by</dt><dd>none (agent)</dd></dl><p class="note"><span class="note-label">pending</span>: assert_dark_mode needs agent judgment (dark_mode_active)</p></li></ol>
+
+
+
+</section>
+</main>
+</body>
+</html>
