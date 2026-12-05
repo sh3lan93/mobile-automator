@@ -9,16 +9,14 @@
 // the problems found, an empty list when the suite answered as it should.
 //
 // The outcome and exit rules are the install's own: exitCodeFor
-// (src/output/envelope.js), suiteExitKind and scenarioOutcome
-// (src/run/suite/summary.js) come in from the install under test, so this file
-// never holds a second copy of them. A standalone run is read by the same
+// (src/output/envelope.js), suiteExitKind, scenarioOutcome and the NOT_RUN
+// outcome (src/run/suite/summary.js) come in from the install under test, so
+// this file never holds a second copy of them. A standalone run is read by the same
 // scenarioOutcome as a suite entry, off its exit kind, never its status alone
 // (#387).
 
 const fs = require('fs');
 const path = require('path');
-
-const NOT_RUN = 'not_run';
 
 // A merged report's content, its path resolved against the project root when
 // relative; null when there is no path or no file.
@@ -34,14 +32,14 @@ function readReport(projectDir, file) {
 const list = (ids) => `[${ids.join(', ')}]`;
 const sameList = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 
-// `data`, `code`: the suite's answer (lib/mauto.js withExit). `requested`: the
+// `data`, `code`: the suite's answer (lib/mauto.js, with acceptKinds). `requested`: the
 // scenario ids passed, in order. `standalone`: a Map, scenario id -> that
 // scenario's standalone `mauto run` as `{ status, error_kind }` (its
 // data.status and the envelope's exit kind, null for ok); null or absent when
 // the run had no answer (a harness error), and such a scenario is not
 // compared. `junitXml`, `html`: the merged reports' content, null when missing.
 function suiteProblems({
-  data, code, requested, standalone, junitXml, html, exitCodeFor, suiteExitKind, scenarioOutcome,
+  data, code, requested, standalone, junitXml, html, exitCodeFor, suiteExitKind, scenarioOutcome, NOT_RUN,
 }) {
   if (!data || !Array.isArray(data.scenarios) || !data.totals) {
     return [`mauto suite answered no data with scenarios and totals: ${JSON.stringify(data)}`];

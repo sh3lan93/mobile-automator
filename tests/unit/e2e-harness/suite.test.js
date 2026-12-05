@@ -8,11 +8,11 @@ const { suiteProblems, readReport } = require('../../../sample-app/scripts/lib/s
 // The install's own rules, injected as run-e2e.mjs injects them from the
 // install under test: never a second copy of the status or exit rule.
 const { exitCodeFor } = require('../../../src/output/envelope');
-const { suiteExitKind, scenarioOutcome } = require('../../../src/run/suite/summary');
+const { suiteExitKind, scenarioOutcome, NOT_RUN } = require('../../../src/run/suite/summary');
 const { toJUnit } = require('../../../src/result/junit');
 const { toHtml } = require('../../../src/result/html');
 
-const rules = { exitCodeFor, suiteExitKind, scenarioOutcome };
+const rules = { exitCodeFor, suiteExitKind, scenarioOutcome, NOT_RUN };
 
 // One `mauto suite` data.scenarios entry per outcome, as handleSuite writes it.
 const entry = (id, outcome) => {
@@ -232,6 +232,16 @@ describe('suiteProblems', () => {
     const g = fixture({ a: 'failed', b: 'not_run' });
     g.junitXml = toJUnit([resultFor(entry('a', 'failed')), resultFor({ ...entry('b', 'passed') })]).xml;
     expect(suiteProblems(g)).toEqual([expect.stringMatching(/JUnit testsuites are \[a, b\], expected \[a\]/)]);
+  });
+
+  test('which scenarios ran is read off the injected NOT_RUN, never a local copy', () => {
+    // With another not-run value injected, the not_run entry counts as having
+    // run, so the reports that left it out no longer match.
+    const f = fixture({ a: 'failed', b: 'not_run' }, { NOT_RUN: 'not_run_elsewhere' });
+    expect(suiteProblems(f)).toEqual(expect.arrayContaining([
+      expect.stringMatching(/JUnit testsuites are \[a\], expected \[a, b\]/),
+      expect.stringMatching(/HTML report has 1 run sections, expected 2/),
+    ]));
   });
 });
 

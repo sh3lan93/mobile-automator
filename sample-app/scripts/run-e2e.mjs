@@ -106,7 +106,7 @@ if (!fs.existsSync(path.join(pkgDir, 'src/run/suite/summary.js'))) {
   die(`${pkgDir} has no src/run/suite/summary.js; it predates mauto suite (#438).`);
 }
 const { exitCodeFor } = require(path.join(pkgDir, 'src/output/envelope.js'));
-const { suiteExitKind, scenarioOutcome } = require(path.join(pkgDir, 'src/run/suite/summary.js'));
+const { suiteExitKind, scenarioOutcome, NOT_RUN } = require(path.join(pkgDir, 'src/run/suite/summary.js'));
 log(`mauto under test: ${fs.realpathSync(bin)} (package ${pkgDir})`);
 
 // --- The engine, validated against the install under test's config schema ---
@@ -244,7 +244,7 @@ async function runSuite(ids, files, standalone) {
       data, code, requested: ids, standalone,
       junitXml: readReport(projectDir, data && data.junit_path),
       html: readReport(projectDir, data && data.html_path),
-      exitCodeFor, suiteExitKind, scenarioOutcome,
+      exitCodeFor, suiteExitKind, scenarioOutcome, NOT_RUN,
     });
   } catch (err) {
     if (err && err.firstError) {
