@@ -4,7 +4,7 @@
 
 **Goal:** Rename mobile-automator to Greenlight everywhere (package, command, environment variables, workspace folder, host files, docs) in one 2.0 release, with a `glight migrate` verb for existing workspaces.
 
-**Naming:** The product is "Greenlight" in prose. Every technical name is `glight`: package, command, `glight-session-daemon`, `.glight/`, `GLIGHT_*`, `glight-<topic>` host files.
+**Naming:** The product is "Greenlight" in prose. Every technical name is `glight`, except the npm package, which is `glight-cli` (npm refuses `glight` as too similar to `giget`): command, `glight-session-daemon`, `.glight/`, `GLIGHT_*`, `glight-<topic>` host files.
 
 **Architecture:** One new leaf module, `src/brand.js`, becomes the single source of every brand-derived name outside the workspace folder (which `src/workspace/layout.js` already single-sources). Each surface is cut over in its own PR, old name out and new name in, with no fallback. The previous workspace name survives only as a constant that discovery uses to fail loudly and `migrate` uses to rename.
 
@@ -39,7 +39,7 @@
 - [x] Command clash with `RevylAI/greenlight` resolved 2026-12-05: the brand stays Greenlight, every technical name is `glight` (see the spec's Intent).
 - [x] Repository name chosen 2026-12-05: `<REPO_SLUG>` is `sh3lan93/glight` and `<DOCS_URL>` is `https://sh3lan93.github.io/glight/` (a custom `glight.dev` domain is optional and would replace it).
 - [ ] Trademark search by a lawyer.
-- [ ] Publish a placeholder `glight@0.0.0` by hand to claim the npm name; configure trusted publishing for it.
+- [ ] Publish a placeholder `glight-cli@0.0.0` by hand to claim the npm name; configure trusted publishing for it.
 - [x] PRD #483 and slices #484–#492 filed 2026-12-05 (Task N is slice S N); milestone row and branch prefix `greenlight/<issue>-<slug>` added to `CLAUDE.md`.
 
 ### Task 1: Brand module and environment variables
@@ -50,7 +50,7 @@
 
 **Interfaces:**
 - Produces, from `src/brand.js` (a leaf: requires nothing):
-  - `PACKAGE_NAME = 'glight'`, `CLI_NAME = 'glight'`, `DAEMON_NAME = 'glight-session-daemon'`, `USER_DIRNAME = 'glight'`, `ENV_PREFIX = 'GLIGHT_'`
+  - `PACKAGE_NAME = 'glight-cli'`, `CLI_NAME = 'glight'`, `DAEMON_NAME = 'glight-session-daemon'`, `USER_DIRNAME = 'glight'`, `ENV_PREFIX = 'GLIGHT_'`
   - `envName(suffix: string): string`, e.g. `envName('TIMEOUT_SCALE') === 'GLIGHT_TIMEOUT_SCALE'`
   - `readEnv(suffix: string, env = process.env): string | undefined`
   - `PREVIOUS = { PACKAGE_NAME: 'mobile-automator', CLI_NAME: 'mauto', DAEMON_NAME: 'mauto-session-daemon', USER_DIRNAME: 'mauto', ENV_PREFIX: 'MAUTO_' }` (frozen)
@@ -106,7 +106,7 @@ test('PREVIOUS is frozen', () => { expect(Object.isFrozen(brand.PREVIOUS)).toBe(
 
 **Files:**
 - Rename: `bin/mauto.js` → `bin/glight.js`; `sample-app/scripts/lib/mauto.js`, `scripts/install-packed-mauto.sh`, `tests/unit/e2e-harness/mauto.test.js`, `tests/unit/showcase-ci/fake-mauto.js` to `glight` equivalents
-- Modify: `package.json` (`name`, `bin`, `description`, `repository`, `homepage` left for Task 8), `src/cli.js:2168` (`.name(CLI_NAME)`) and every hint or message string in `src/` that names the command, `src/init/skill-meta.js`, `src/init/host-plan.js`, `src/init/adapters.js`, `src/mcp/prompts.js` and the MCP server name, `src/guide/content/*.md`, `src/guide/emitter.js`, `src/schemas/*.json` (`description` prose only), `scripts/cli-surface-baseline.js`, `tests/lint/cli-surface-additive.test.js`
+- Modify: `package.json` (`name` becomes `glight-cli`, `bin`, `description`, `repository`, `homepage` left for Task 8), `src/cli.js:2168` (`.name(CLI_NAME)`) and every hint or message string in `src/` that names the command, `src/init/skill-meta.js`, `src/init/host-plan.js`, `src/init/adapters.js`, `src/mcp/prompts.js` and the MCP server name, `src/guide/content/*.md`, `src/guide/emitter.js`, `src/schemas/*.json` (`description` prose only), `scripts/cli-surface-baseline.js`, `tests/lint/cli-surface-additive.test.js`
 - Create: `tests/fixtures/cli_surface_v2.json`
 
 **Interfaces:**
@@ -224,10 +224,10 @@ test('the previous failure names migrate and the old daemon', () => {
 - Modify: `README.md`, `docs/**` except `docs/plans/`, `mkdocs.yml`, `TROUBLESHOOTING.md`, `SECURITY.md`, `ROADMAP.md`, `CLAUDE.md`, `.github/CLAUDE.md`, `tests/lint/CLAUDE.md`, `sample-app/README.md`, `showcase-app/` docs, `case-study/` docs, `squirrel.toml`, `.github/workflows/*.yml` (names, install lines, release body), `.github/upstream-watch.json` prose, `CHANGELOG.md` (2.0 entry only)
 - Rewrite: `docs/reference/stability.md`
 
-- [ ] **Step 1: Replace names** across the files above: `mobile-automator` → `glight` (package, skills) or `Greenlight` (product in prose), `mauto` → `glight`, `MAUTO_` → `GLIGHT_`, `.mobile-automator/` → `.glight/`. Leave repository and docs URLs for Task 8.
+- [ ] **Step 1: Replace names** across the files above: `mobile-automator` → `glight-cli` (npm package, install lines), `glight` (skills) or `Greenlight` (product in prose), `mauto` → `glight`, `MAUTO_` → `GLIGHT_`, `.mobile-automator/` → `.glight/`. Leave repository and docs URLs for Task 8.
 - [ ] **Step 2: Rewrite the stability page** for 2.0. It must contain, under its own heading, that the 1.x names were removed in 2.0 without the deprecation step, the reason given in the spec's Constraints section, and that the deprecation rule applies in full from 2.0.
 - [ ] **Step 3: Reword the root `CLAUDE.md` invariant** to "Preserve the `.glight/` workspace layout" and add a Known-rough-edges line describing the `previous` discovery outcome and `migrate`.
-- [ ] **Step 4: Write the 2.0 changelog entry**: every removed name with its replacement, and the upgrade path in three steps: install `glight`, run `glight migrate`, rename environment variables.
+- [ ] **Step 4: Write the 2.0 changelog entry**: every removed name with its replacement, and the upgrade path in three steps: install `glight-cli`, run `glight migrate`, rename environment variables.
 - [ ] **Step 5: Add an upgrade page** `docs/guides/upgrade-to-2.md`, linked from the README and `mkdocs.yml` nav, with the same three steps and the `pkill -f mauto-session-daemon` note.
 - [ ] **Step 6: Run** `npm run lint:guides && npx jest tests/lint && mkdocs build --strict`. Expected: PASS. Fix every docs lint test that pinned an old name.
 - [ ] **Step 7: Commit.** No version bump unless `src/` changed.
@@ -248,17 +248,17 @@ test('the previous failure names migrate and the old daemon', () => {
   - Its failure message prints each offending `file:line`.
 - [ ] **Step 2: Run it.** Expected: FAIL, listing whatever Tasks 1 to 7 missed. Fix each, or add to the allowlist only with a comment saying why the old name must stay.
 - [ ] **Step 3: See it red on purpose.** Add `mauto` to `README.md`, run, expect FAIL; revert.
-- [ ] **Step 4: Rename the repository** to `<REPO_SLUG>` (owner action), then update URLs. Set up a redirect page at the old Pages URL pointing to `<DOCS_URL>`; GitHub redirects the repository but not Pages.
+- [ ] **Step 4: Rename the repository** to `<REPO_SLUG>` (owner action), then update URLs. In the same step update the npm trusted publisher for `glight-cli` to the new repository name, or the 2.0.0 publish fails. Set up a redirect page at the old Pages URL pointing to `<DOCS_URL>`; GitHub redirects the repository but not Pages.
 - [ ] **Step 5: Run** `npm test && npm run lint && npm run lint:guides`. Expected: PASS.
 - [ ] **Step 6: Bump to `-rc.7`, commit.**
 
 ### Task 9: Release 2.0.0
 
 **Files:**
-- Modify: `package.json` (`version: 2.0.0`), `CHANGELOG.md` (rename `[Unreleased]`), `.github/workflows/release.yml` and `auto-tag.yml` (package name, install lines, `npm trust list glight`), `.github/CLAUDE.md`
+- Modify: `package.json` (`version: 2.0.0`), `CHANGELOG.md` (rename `[Unreleased]`), `.github/workflows/release.yml` and `auto-tag.yml` (package name, install lines, `npm trust list glight-cli`), `.github/CLAUDE.md`
 
 - [ ] **Step 1: Real-device check.** `MAUTO_BIN` in `sample-app/scripts/run-e2e.mjs` is now `GLIGHT_BIN`; run `GLIGHT_BIN=$(command -v glight) node sample-app/scripts/run-e2e.mjs` on Android and an iOS simulator. Expected: the same results as 1.2.0, including the entries in `known-failures.json`.
 - [ ] **Step 2: Migrate a real 1.x workspace** by hand: install 1.2.0, run `mauto setup` in a scratch project, install the release candidate tarball, run `glight doctor` (expect the `previous` failure naming `migrate`), `glight migrate`, then `glight run` on one scenario. Paste the three envelopes into the PR.
-- [ ] **Step 3: Graduate** to `2.0.0`, merge; confirm the pipeline tags, releases and publishes `glight@2.0.0` (`npm view glight dist-tags`).
-- [ ] **Step 4: Deprecate the old package** (owner action, outward-facing): `npm deprecate mobile-automator "Renamed to glight: npm i -g glight, then run glight migrate"`.
+- [ ] **Step 3: Graduate** to `2.0.0`, merge; confirm the pipeline tags, releases and publishes `glight-cli@2.0.0` (`npm view glight-cli dist-tags`).
+- [ ] **Step 4: Deprecate the old package** (owner action, outward-facing): `npm deprecate mobile-automator "Renamed to glight-cli: npm i -g glight-cli, then run glight migrate"`.
 - [ ] **Step 5: Close the milestone**; update the milestone row in `CLAUDE.md` to complete.

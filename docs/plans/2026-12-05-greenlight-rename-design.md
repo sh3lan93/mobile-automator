@@ -6,7 +6,7 @@ Date: 2026-12-05. Status: awaiting approval. No code has been written.
 
 The tool is being prepared for a public marketing launch. `mobile-automator` is a generic name and `mauto` is an abbreviation of it; the launch needs a brand people recognise and remember. The owner chose **Greenlight**: the tests pass, you are cleared to ship.
 
-**Brand and technical name differ.** The product is called Greenlight in prose, on the site and in the docs. Everything a machine reads uses `glight`: the command, npm package, workspace folder, environment-variable prefix and host-file names. The reason is an existing tool: `RevylAI/greenlight` (about 2,500 stars, checked 2026-12-05) is a CLI for mobile developers that installs a `greenlight` command through Homebrew and `go install` and reads a `.greenlight.yml` file in the project root. Told of this, the owner kept the brand and changed the command. The owner's first choice, `gl`, was dropped because the oh-my-zsh git plugin defines `gl` as an alias for `git pull`.
+**Brand and technical name differ.** The product is called Greenlight in prose, on the site and in the docs. Everything a machine reads uses `glight`: the command, workspace folder, environment-variable prefix and host-file names. The npm package alone is `glight-cli`: on 2026-12-05 npm refused to publish `glight` as too similar to the existing package `giget`, and the owner chose `glight-cli`. The reason is an existing tool: `RevylAI/greenlight` (about 2,500 stars, checked 2026-12-05) is a CLI for mobile developers that installs a `greenlight` command through Homebrew and `go install` and reads a `.greenlight.yml` file in the project root. Told of this, the owner kept the brand and changed the command. The owner's first choice, `gl`, was dropped because the oh-my-zsh git plugin defines `gl` as an alias for `git pull`.
 
 The owner wants one name everywhere, so this is a full rename (command, environment variables, workspace folder, package, repository, docs), not a brand laid over the old names.
 
@@ -52,7 +52,7 @@ The owner wants one name everywhere, so this is a full rename (command, environm
 
 | Surface | Today | Greenlight |
 |---|---|---|
-| npm package | `mobile-automator` | `glight` |
+| npm package | `mobile-automator` | `glight-cli` |
 | CLI command | `mauto` (alias `mobile-automator`) | `glight` |
 | Daemon command | `mauto-session-daemon` | `glight-session-daemon` |
 | Environment variables | `MAUTO_*` (15 in `src/` and `bin/`) | `GLIGHT_*`, same suffixes |
@@ -73,7 +73,7 @@ Design calls (the author's, not the owner's):
 
 ## What 2.0 does
 
-**Package.** `glight` is published with the commands `glight` and `glight-session-daemon` only. `mobile-automator` gets no further release; it is marked with `npm deprecate`, pointing at `glight`. Its last version stays installable, and because the two packages share no command name they can be installed side by side.
+**Package.** `glight-cli` is published with the commands `glight` and `glight-session-daemon` only. `mobile-automator` gets no further release; it is marked with `npm deprecate`, pointing at `glight-cli`. Its last version stays installable, and because the two packages share no command name they can be installed side by side.
 
 **Environment variables.** Only `GLIGHT_*` is read. Design call: `glight doctor` reports any `MAUTO_*` variable that is set, with its new name, because a silently ignored variable is the hardest leftover to notice.
 
@@ -101,7 +101,7 @@ It refuses when `.glight/` already exists beside the old folder. It is one-shot 
 ## Open items the owner must close before work starts
 
 1. **Brand overlap.** The command clash is resolved by `glight`, but the product still shares the name Greenlight with Revyl's mobile-developer tool. The owner accepted this on 2026-12-05. One smaller overlap: `aroffringa/glight` (62 stars) is stage-lighting control software for Linux, a different audience.
-2. **Handles and domains.** Checked 2026-12-05: `glight` is unclaimed on npm, PyPI, crates.io and Homebrew; `glight.dev`, `glight.sh` and `glight.com` have no DNS records (not confirmed with a registrar); `glight.io` and `glight.app` are registered; the GitHub handle `glight` is taken. Decided by the owner 2026-12-05: the repository is renamed to `sh3lan93/glight`, so the docs move to `https://sh3lan93.github.io/glight/`. Registering `glight.dev` as a custom docs domain is optional and still open.
+2. **Handles and domains.** Checked 2026-12-05: `glight` is unclaimed on PyPI, crates.io and Homebrew, and `glight-cli` is unpublished on npm (the name is not secured until the placeholder publish succeeds; fallback `@sh3lan93/glight`); `glight.dev`, `glight.sh` and `glight.com` have no DNS records (not confirmed with a registrar); `glight.io` and `glight.app` are registered; the GitHub handle `glight` is taken. Decided by the owner 2026-12-05: the repository is renamed to `sh3lan93/glight`, so the docs move to `https://sh3lan93.github.io/glight/`. Registering `glight.dev` as a custom docs domain is optional and still open.
 3. **Trademark.** No search has been run for Greenlight. It is a widely used name, including in software for the same audience; a lawyer's search is needed.
 4. **First publish.** Claim the npm name by hand, then configure trusted publishing for it.
 
