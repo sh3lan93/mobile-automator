@@ -76,12 +76,17 @@ function load(caller, sub = subscenario()) {
 
 const SCREEN = [[el('Email'), el('Submit'), el('Home')]];
 
-async function run({ scenario: sc, file, sha256 }, { methods = {}, elements = SCREEN, platform } = {}) {
-  const bridge = makeFakeBridge({ elements, methods, platform });
+// `wrapStore` lets a test make a store write fail; `trace` stamps into a fake.
+async function run(
+  { scenario: sc, file, sha256 },
+  { methods = {}, elements = SCREEN, platform, screenshots = null, wrapStore = (s) => s, trace } = {}
+) {
+  const bridge = makeFakeBridge({ elements, methods, platform, screenshots });
   const r = await replay(
     {
       bridge,
-      resultStoreFactory: (args) => new ResultStore(args),
+      resultStoreFactory: (args) => wrapStore(new ResultStore(args)),
+      ...(trace ? { trace } : {}),
       memoryStoreFactory: null,
       projectRoot: root,
       finalizeRun,
@@ -252,6 +257,65 @@ describe('the call step governs the whole subscenario', () => {
     expect(byId.sign_in.status).toBe('error');
     expect(byId.sign_in.sub_steps_executed[0]).toMatchObject({ step_id: 'sign_in.tap_email', status: 'error' });
     expect(r.exitKind).toBe('timeout');
+  });
+});
+
+// An error that escapes the inner walk (a typed refusal, a store write that
+// fails, a bug) is not a failure of the call: it is not retried, `optional`
+// does not forgive it, and it ends the run as it would from an inline
+// sub-step, the call recorded `error` by the runner's abort.
+describe('an error that escapes an inner step', () => {
+  const governed = { retry_policy: { max_attempts: 3, backoff_ms: 0 }, optional: true };
+  const resultFile = () => JSON.parse(fs.readFileSync(path.join(root, '.mobile-automator', 'results', `${RUN_ID}.json`), 'utf8'));
+
+  test('a baseline link refused under a call ends the run environment, the call tried once', async () => {
+    const { UnsafePathError } = require('../../../src/workspace/safe-fs');
+    const { solidPng, writePng } = require('../../helpers/png');
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-run-call-out-'));
+    const secret = writePng(path.join(outside, 'secret.png'), solidPng(20, 20, [0, 0, 0, 255]));
+    // A reference is relative to the workspace (.mobile-automator/).
+    const ref = path.join('screenshots', 'reference', 'login.png');
+    const link = path.join(root, '.mobile-automator', ref);
+    fs.mkdirSync(path.dirname(link), { recursive: true });
+    fs.symlinkSync(secret, link);
+    const looks = { id: 'looks_right', after_step: 'tap_submit', type: 'screenshot_match', description: 'd', reference_screenshot: ref };
+    const loaded = load(scenario([call(governed), step('after', 'press_back')]), subscenario(LOGIN_STEPS, [looks]));
+    let taps = 0;
+    try {
+      const err = await run(loaded, {
+        screenshots: [solidPng(20, 20, [255, 255, 255, 255])],
+        methods: { tap: () => { taps += 1; } },
+      }).catch((e) => e);
+      expect(err).toBeInstanceOf(UnsafePathError);
+      expect(err.kind).toBe('environment');
+      expect(taps).toBe(2);
+      const result = resultFile();
+      expect(result.steps_executed.map((s) => [s.step_id, s.status])).toEqual([['sign_in', 'error']]);
+    } finally {
+      fs.rmSync(outside, { recursive: true, force: true });
+    }
+  });
+
+  test('a store write that fails under a call propagates as itself, the call tried once', async () => {
+    // The optional miss notes a state_context observation, and that write fails.
+    const inner = [...LOGIN_STEPS, step('tap_maybe', 'tap', { target: 'Nope', optional: true })];
+    const boom = new Error('disk on fire');
+    const wrapStore = (store) => {
+      const addObservation = store.addObservation.bind(store);
+      store.addObservation = (entry) => {
+        if (entry.step_id === 'sign_in.tap_maybe') throw boom;
+        return addObservation(entry);
+      };
+      return store;
+    };
+    const loaded = load(scenario([call(governed), step('after', 'press_back')]), subscenario(inner, []));
+    let taps = 0;
+    const err = await run(loaded, { wrapStore, methods: { tap: () => { taps += 1; } } }).catch((e) => e);
+    expect(err).toBe(boom);
+    expect(taps).toBe(2);
+    const result = resultFile();
+    expect(result.steps_executed.map((s) => [s.step_id, s.status])).toEqual([['sign_in', 'error']]);
+    expect(result.steps_executed[0].error_message).toBe('mauto run aborted: disk on fire');
   });
 });
 
