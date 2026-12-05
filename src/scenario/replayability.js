@@ -28,6 +28,7 @@ const {
   assertionReferences,
 } = require('./references');
 const { flattenSteps } = require('./steps');
+const { ownValue } = require('../util/own-key');
 
 // Severity and wording for every finding code: the replay codes are defined
 // here, the referential ones in `references.js`, and `CODES` assembles both, so
@@ -54,12 +55,14 @@ const CODES = {
 
 // The one constructor for a `data.warnings` entry: `{ code, action, path,
 // message }` plus `step_id` or `assertion_id` from `ids`. `action` is omitted
-// when the finding has none (an assertion).
-function makeFinding(code, fields, path, ids = {}) {
+// when the finding has none (an assertion). `codes` is the table the code's
+// wording comes from: CODES, or a file kind's superset of it (a subscenario's,
+// src/scenario/subscenario-checks.js).
+function makeFinding(code, fields, path, ids = {}, codes = CODES) {
   const f = { code };
   if (fields.action !== undefined) f.action = fields.action;
   f.path = path;
-  f.message = CODES[code].message(fields);
+  f.message = ownValue(codes, code).message(fields);
   return Object.assign(f, ids);
 }
 
@@ -101,29 +104,29 @@ function findReplayWarnings(scenario) {
   return findings;
 }
 
-function isBlocking(finding) {
-  const row = CODES[finding.code];
+function isBlocking(finding, codes = CODES) {
+  const row = ownValue(codes, finding.code);
   return Boolean(row && row.blocking);
 }
 
 // Splits findings into the `--strict`-failing ones and builds the one-line
 // hint: blocking clauses first, then advisories, one clause per code (counted),
-// each ending `— see data.warnings`. A code without a CODES row is advisory
-// with a generic clause.
-function summarize(findings) {
-  const blocking = findings.filter(isBlocking);
+// each ending `— see data.warnings`. A code without a row in `codes` (CODES
+// unless a file kind passes its superset) is advisory with a generic clause.
+function summarize(findings, codes = CODES) {
+  const blocking = findings.filter((f) => isBlocking(f, codes));
   const counts = new Map();
   for (const f of findings) counts.set(f.code, (counts.get(f.code) || 0) + 1);
   const clauseOf = (code, n) => {
-    const row = CODES[code];
+    const row = ownValue(codes, code);
     return `${row && row.clause ? row.clause(n) : `${n} ${code} finding(s)`} — see data.warnings`;
   };
-  const codes = [...counts.keys()];
+  const found = [...counts.keys()];
   const ordered = [
-    ...codes.filter((c) => CODES[c] && CODES[c].blocking),
-    ...codes.filter((c) => !(CODES[c] && CODES[c].blocking)),
+    ...found.filter((c) => isBlocking({ code: c }, codes)),
+    ...found.filter((c) => !isBlocking({ code: c }, codes)),
   ];
   return { blocking, hint: ordered.map((c) => clauseOf(c, counts.get(c))).join('; ') };
 }
 
-module.exports = { findReplayWarnings, summarize, isBlocking, CODES };
+module.exports = { findReplayWarnings, summarize, isBlocking, makeFinding, CODES };
