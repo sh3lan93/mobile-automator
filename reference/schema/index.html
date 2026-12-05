@@ -80,12 +80,12 @@
   <meta name="twitter:image:alt" content="mobile-automator: AI-driven mobile QA automation." />
 
   
-  <meta property="article:modified_time" content="<span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 5, 2026 14:50:45 UTC">December 5, 2026</span>" />
+  <meta property="article:modified_time" content="<span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 5, 2026 16:05:07 UTC">December 5, 2026</span>" />
   
   
 
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"mobile-automator","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Intelligent mobile QA automation for any AI coding agent via the mauto CLI - auto-generate test scenarios and execute them with AI-powered assertions on real devices and emulators","url":"https://sh3lan93.github.io/mobile-automator/","softwareVersion":"1.2.0-rc.1","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/mobile-automator","installUrl":"https://www.npmjs.com/package/mobile-automator","image":"https://sh3lan93.github.io/mobile-automator/assets/og-card.png","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/mobile-automator"}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Test Scenario Schema","description":"Test Scenario Schema reference - named step IDs, 20 action types, 27 assertion types, variables, retry policies, and conditional logic.","url":"https://sh3lan93.github.io/mobile-automator/reference/schema/","mainEntityOfPage":"https://sh3lan93.github.io/mobile-automator/reference/schema/","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"publisher":{"@type":"Organization","name":"mobile-automator","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/mobile-automator/assets/logo.svg"}},"inLanguage":"en","dateModified":"<span class=\"git-revision-date-localized-plugin git-revision-date-localized-plugin-date\" title=\"December 5, 2026 14:50:45 UTC\">December 5, 2026</span>"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"mobile-automator","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Intelligent mobile QA automation for any AI coding agent via the mauto CLI - auto-generate test scenarios and execute them with AI-powered assertions on real devices and emulators","url":"https://sh3lan93.github.io/mobile-automator/","softwareVersion":"1.2.0-rc.2","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/mobile-automator","installUrl":"https://www.npmjs.com/package/mobile-automator","image":"https://sh3lan93.github.io/mobile-automator/assets/og-card.png","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/mobile-automator"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Test Scenario Schema","description":"Test Scenario Schema reference - named step IDs, 20 action types, 27 assertion types, variables, retry policies, and conditional logic.","url":"https://sh3lan93.github.io/mobile-automator/reference/schema/","mainEntityOfPage":"https://sh3lan93.github.io/mobile-automator/reference/schema/","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"publisher":{"@type":"Organization","name":"mobile-automator","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/mobile-automator/assets/logo.svg"}},"inLanguage":"en","dateModified":"<span class=\"git-revision-date-localized-plugin git-revision-date-localized-plugin-date\" title=\"December 5, 2026 16:05:07 UTC\">December 5, 2026</span>"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/mobile-automator/"},{"@type":"ListItem","position":2,"name":"Reference","item":"https://sh3lan93.github.io/mobile-automator/reference/"},{"@type":"ListItem","position":3,"name":"Test Scenario Schema","item":"https://sh3lan93.github.io/mobile-automator/reference/schema/"}]}</script>
 </head>
   
@@ -1562,10 +1562,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#15-run_scenario-schema-22-unsupported-by-mauto-run-yet" class="md-nav__link">
+  <a href="#15-run_scenario-schema-22" class="md-nav__link">
     <span class="md-ellipsis">
       
-        15. run_scenario (schema 2.2; unsupported by mauto run yet)
+        15. run_scenario (schema 2.2)
       
     </span>
   </a>
@@ -2595,10 +2595,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#15-run_scenario-schema-22-unsupported-by-mauto-run-yet" class="md-nav__link">
+  <a href="#15-run_scenario-schema-22" class="md-nav__link">
     <span class="md-ellipsis">
       
-        15. run_scenario (schema 2.2; unsupported by mauto run yet)
+        15. run_scenario (schema 2.2)
       
     </span>
   </a>
@@ -2868,7 +2868,7 @@
 <li><strong>Conditional execution</strong> — Optional steps, conditional branching, retry policies</li>
 <li><strong>Structured preconditions</strong> — Setup actions and device state requirements</li>
 </ul>
-<p><strong>Schema version identifier:</strong> Every scenario carries a <code>$schema_version</code> field (note the leading <code>$</code>). It accepts <code>"2.0"</code>, <code>"2.1"</code> or <code>"2.2"</code> and defaults to <code>"2.0"</code>. <strong>2.1 is the current version</strong> and is purely additive over 2.0 — it adds platform-agnostic semantic actions (<code>press_back</code>, <code>dismiss_keyboard</code>, <code>grant_permission</code>, <code>deny_permission</code>, <code>clear_text</code>). Existing <code>"2.0"</code> scenarios remain valid; new scenarios should use <code>"2.1"</code>. <code>"2.2"</code> is additive over 2.1 and adds the <code>run_scenario</code> step, which <code>mauto run</code> cannot replay yet (unsupported; see below).</p>
+<p><strong>Schema version identifier:</strong> Every scenario carries a <code>$schema_version</code> field (note the leading <code>$</code>). It accepts <code>"2.0"</code>, <code>"2.1"</code> or <code>"2.2"</code> and defaults to <code>"2.0"</code>. <strong>2.1 is the current version</strong> and is purely additive over 2.0 — it adds platform-agnostic semantic actions (<code>press_back</code>, <code>dismiss_keyboard</code>, <code>grant_permission</code>, <code>deny_permission</code>, <code>clear_text</code>). Existing <code>"2.0"</code> scenarios remain valid; new scenarios should use <code>"2.1"</code>. <code>"2.2"</code> is additive over 2.1 and adds the <code>run_scenario</code> step, which calls a subscenario (see below).</p>
 <h2 id="schema-structure-overview">Schema Structure Overview<a class="headerlink" href="#schema-structure-overview" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>Test Scenario
 ├─ Metadata
@@ -3240,10 +3240,10 @@
 <p>Not executable: <code>clear_app_data</code> is accepted by the schema, but no <code>mauto</code> verb runs it yet, so a scenario using it cannot replay unattended. <code>mauto validate</code> warns about it (<code>--strict</code> fails). To reset app state, use <code>app_state: "fresh_install"</code> with <code>uninstall_app</code> then <code>install_app</code> precondition device actions.</p>
 <p><strong>Fields:</strong>
 - <code>action</code> — <code>"clear_app_data"</code> (unsupported, not executable)</p>
-<h4 id="15-run_scenario-schema-22-unsupported-by-mauto-run-yet">15. run_scenario (schema 2.2; unsupported by <code>mauto run</code> yet)<a class="headerlink" href="#15-run_scenario-schema-22-unsupported-by-mauto-run-yet" title="Permanent link">&para;</a></h4>
-<p>Calls a subscenario by id: the step's <code>subscenario</code> field names <code>.mobile-automator/subscenarios/&lt;subscenario_id&gt;.json</code>. <code>mauto validate</code> expands the call at load time (the subscenario's steps run under the ids <code>&lt;step id&gt;.&lt;inner id&gt;</code>, its assertions travel with it) and checks the whole tree; an unknown id or an invalid subscenario file fails validation, naming the call step and the file. run_scenario is not mechanically executable yet: <code>mauto run</code> cannot replay it, so <code>mauto validate</code> warns about it (<code>--strict</code> fails) and <code>mauto run</code> refuses the scenario before any device work. A caller may anchor an assertion to the call step itself, not to a step inside the call. A call has no <code>target</code>, <code>target_pattern</code> or <code>sub_steps</code>; a subscenario cannot call another subscenario yet.</p>
+<h4 id="15-run_scenario-schema-22">15. run_scenario (schema 2.2)<a class="headerlink" href="#15-run_scenario-schema-22" title="Permanent link">&para;</a></h4>
+<p>Calls a subscenario by id: the step's <code>subscenario</code> field names <code>.mobile-automator/subscenarios/&lt;subscenario_id&gt;.json</code>. <code>mauto validate</code> expands the call at load time (the subscenario's steps run under the ids <code>&lt;step id&gt;.&lt;inner id&gt;</code>, its assertions travel with it) and checks the whole tree; an unknown id or an invalid subscenario file fails validation, naming the call step and the file. <code>mauto run</code> replays the call by running the subscenario's steps as the call step's action: the call's <code>condition</code>, <code>retry_policy</code> and <code>optional</code> cover the whole subscenario (a retry runs every inner step again), and an inner step that fails, times out or needs an agent ends the call the same way, its message naming the subscenario and the inner step. The result records the call as one step whose <code>sub_steps_executed</code> holds the inner steps under their expanded ids; the subscenario's assertions are recorded under their expanded ids, each once even when the call is retried. A caller may anchor an assertion to the call step itself, not to a step inside the call. A call has no <code>target</code>, <code>target_pattern</code> or <code>sub_steps</code>; a subscenario cannot call another subscenario yet.</p>
 <p><strong>Fields:</strong>
-- <code>action</code> — <code>"run_scenario"</code> (unsupported by <code>mauto run</code> yet)
+- <code>action</code> — <code>"run_scenario"</code>
 - <code>subscenario</code> (required) — the called subscenario's <code>subscenario_id</code></p>
 <hr />
 <h3 id="step-field-options">Step Field Options<a class="headerlink" href="#step-field-options" title="Permanent link">&para;</a></h3>
@@ -3364,7 +3364,7 @@
 </tr>
 <tr>
 <td><code>sub_steps</code></td>
-<td>Run after the parent step passes, each with its own condition and retries, and listed in the parent's <code>sub_steps_executed</code>. A failing sub-step fails the parent and stops the run. <code>after_step</code> assertions may name a sub-step.</td>
+<td>Run after the parent step passes, each with its own condition and retries, and listed in the parent's <code>sub_steps_executed</code>. A failing sub-step fails the parent and stops the run. <code>after_step</code> assertions may name a sub-step. A <code>run_scenario</code> call runs its expanded steps as its action instead, so its <code>condition</code>, <code>retry_policy</code> and <code>optional</code> apply to them all (see <a href="#15-run_scenario-schema-22">run_scenario</a>).</td>
 </tr>
 </tbody>
 </table>
@@ -3932,7 +3932,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 5, 2026 14:50:45 UTC">December 5, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 5, 2026 16:05:07 UTC">December 5, 2026</span>
   </span>
 
     
