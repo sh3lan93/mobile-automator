@@ -2377,6 +2377,27 @@ function buildProgram(deps = {}) {
   const withBridge = (explicitDevice, fn) =>
     connectBridge(resolveVerbDevice(explicitDevice), fn);
 
+  // What `mauto run` and `mauto suite` share once every refusal is made: one
+  // bridge, one device lookup (its failure is the verb's), then `fn(replayDeps,
+  // shared)` with the replay deps replayAndFinalize takes (src/run/handle.js)
+  // and the input the device and the flags resolve to. The device id is
+  // resolved here, not inside the bridge, so the executor records the device
+  // the run connected to (null: mobile-mcp auto-selected one).
+  const withReplayDevice = (opts, fn) => {
+    const deviceId = resolveVerbDevice(opts.device);
+    return connectBridge(deviceId, async (bridge) => {
+      const { device, failure } = await lookUpDevice(bridge);
+      if (failure) return failure;
+      return fn(
+        { bridge, resultStoreFactory, memoryStoreFactory, projectRoot, finalizeRun, clock, cwd },
+        {
+          deviceId, device, updateReferences: opts.updateReferences === true,
+          appVersion: opts.appVersion, environment: opts.environment,
+        }
+      );
+    });
+  };
+
   // `mauto run <scenario>` (replay R1, #278; graduated in #284). prepareRun
   // (src/run/prepare.js) makes every refusal before connectBridge, so none
   // touches a device. Its report options (--junit, --html) and their values
@@ -2400,30 +2421,17 @@ function buildProgram(deps = {}) {
       // The preAction hook saw only the flag and the environment; this covers
       // a minted id, so verb.end lands in the same trace as the run's stamps.
       emitters.setRunId(prepared.runId);
-      // Resolved here, not inside withBridge, so the executor records the
-      // device the run connected to (null: mobile-mcp auto-selected one).
-      const deviceId = resolveVerbDevice(opts.device);
       // Every envelope handleRun returns carries the run's frozen data, so
       // each one renders as the run summary under --human. A refusal above, a
       // connect or device-lookup failure or a thrown error take the generic
       // render.
-      return connectBridge(deviceId, async (bridge) => {
-        const { device, failure } = await lookUpDevice(bridge);
-        if (failure) return failure;
-        return {
-          ...(await handleRun(
-            {
-              bridge, resultStoreFactory, memoryStoreFactory, projectRoot, finalizeRun, clock, cwd,
-              trace: makeRunTrace({ projectRoot, runId: prepared.runId }),
-            },
-            {
-              ...prepared, deviceId, device, updateReferences: opts.updateReferences === true,
-              appVersion: opts.appVersion, environment: opts.environment,
-            }
-          )),
-          renderHuman: renderRunHuman,
-        };
-      });
+      return withReplayDevice(opts, async (replayDeps, shared) => ({
+        ...(await handleRun(
+          { ...replayDeps, trace: makeRunTrace({ projectRoot, runId: prepared.runId }) },
+          { ...prepared, ...shared }
+        )),
+        renderHuman: renderRunHuman,
+      }));
     })));
 
   // `mauto suite <path...>` (#438): several scenarios, one invocation, one
@@ -2453,26 +2461,15 @@ function buildProgram(deps = {}) {
         validator, projectRoot, cwd, paths, includeTags: opts.includeTags, excludeTags: opts.excludeTags,
       });
       if (selection.failure) return emit(selection.failure, humanFlag());
-      const deviceId = resolveVerbDevice(opts.device);
       // Every envelope handleSuite returns carries the suite's frozen data, so
       // each one renders as the suite summary under --human.
-      return connectBridge(deviceId, async (bridge) => {
-        const { device, failure } = await lookUpDevice(bridge);
-        if (failure) return failure;
-        return {
-          ...(await handleSuite(
-            {
-              bridge, resultStoreFactory, memoryStoreFactory, projectRoot, finalizeRun, clock, cwd,
-              makeTrace: (runId) => makeRunTrace({ projectRoot, runId }),
-            },
-            {
-              ...options, selected: selection.selected, deviceId, device, updateReferences: opts.updateReferences === true,
-              appVersion: opts.appVersion, environment: opts.environment, failFast: opts.failFast === true,
-            }
-          )),
-          renderHuman: renderSuiteHuman,
-        };
-      });
+      return withReplayDevice(opts, async (replayDeps, shared) => ({
+        ...(await handleSuite(
+          { ...replayDeps, makeTrace: (runId) => makeRunTrace({ projectRoot, runId }) },
+          { ...options, selected: selection.selected, ...shared, failFast: opts.failFast === true }
+        )),
+        renderHuman: renderSuiteHuman,
+      }));
     })));
 
   program
