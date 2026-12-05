@@ -10,6 +10,19 @@
   <link rel="sitemap" type="application/xml" href="{{ config.site_url }}sitemap.xml">
   <link rel="alternate" type="text/plain" title="llms.txt" href="{{ config.site_url }}llms.txt">
   <link rel="alternate" type="text/plain" title="llms-full.txt" href="{{ config.site_url }}llms-full.txt">
+  {# Search-console ownership verification. A github.io project page cannot use
+     DNS verification, so the HTML-tag method is the only one available. Read
+     from mkdocs.yml `extra:` and rendered only when set, so an unset key ships
+     no empty meta tag. Google needs the tag on the property's home page and
+     Bing on the site root; emitting it site-wide satisfies both. #}
+  {% set google_site_verification = config.extra.get('google_site_verification') %}
+  {% if google_site_verification %}
+  <meta name="google-site-verification" content="{{ google_site_verification }}" />
+  {% endif %}
+  {% set bing_site_verification = config.extra.get('bing_site_verification') %}
+  {% if bing_site_verification %}
+  <meta name="msvalidate.01" content="{{ bing_site_verification }}" />
+  {% endif %}
   {% if page %}
   <!-- Open Graph -->
   <meta property="og:type" content="{% if page.file.src_path == 'index.md' %}website{% else %}article{% endif %}" />

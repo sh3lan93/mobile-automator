@@ -134,6 +134,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   base path left paths without a leading slash, so `SKIP_SUFFIXES` and
   `PRIORITY` never matched and the index silently fell back to alphabetical
   with navigation chrome still in it. No CLI, schema or runtime change.
+- **Search-console ownership verification is wired up.** A github.io project
+  page cannot use DNS verification, so `docs/overrides/main.html` now emits
+  `google-site-verification` and `msvalidate.01` from `extra:` keys in
+  `mkdocs.yml`. The keys ship commented out and an unset key renders no meta
+  tag, so nothing changes until a token is pasted. No CLI, schema or runtime
+  change.
 
 ## [1.1.0]
 

@@ -61,6 +61,12 @@ theme:
 
 extra:
   author: Mobile QA Skills Contributors
+  # Search-console ownership verification (HTML-tag method — a github.io project
+  # page cannot use DNS). Uncomment and paste each console's `content` value;
+  # an unset key renders no meta tag at all, so this ships inert until a token
+  # exists. Verify in the console only after the deploy that carries it.
+  # google_site_verification: <content value from Google Search Console>
+  # bing_site_verification: <content value from Bing Webmaster Tools>
   social:
     - icon: fontawesome/brands/github
       link: https://github.com/sh3lan93/mobile-automator
