@@ -104,8 +104,9 @@ function hasEarlierFailure(store) {
 // and sha256, and the run id — plus the device id the CLI resolved (null when
 // mobile-mcp auto-selects) and the device's record (lookUpDevice; null when the
 // platform is unknown). The result records them as its executor (#275).
-// Returns { envelope, exitKind, result }: every envelope carries the run's
-// frozen data (runData), and `result` is the result it finalized.
+// Returns { envelope, exitKind, result, hints }: every envelope carries the
+// run's frozen data (runData), `result` is the result it finalized and `hints`
+// the finalize-level hints the envelope's hint starts with.
 // `cwd` is the directory a relative scenario path is resolved against.
 async function replayAndFinalize(
   {
@@ -187,9 +188,12 @@ async function replayAndFinalize(
     failures: outcome.failures.map((f) => f.message),
   };
   const ended = endOfRun({ result, hints, facts, outcome, earlierFailure, runId, projectRoot, writeFile }, input);
-  // The finalized result rides beside the envelope for `mauto suite` (#438),
-  // which renders its merged report from it; handleRun never emits it.
-  return { ...ended, result };
+  // The finalized result and the finalize-level hints ride beside the envelope
+  // for `mauto suite` (#438): it renders its merged report from the result, and
+  // carries the hints about the run as a whole (the store's warnings,
+  // "platform unknown") without the sentences that point into this run's
+  // data. handleRun never emits either.
+  return { ...ended, result, hints: [...hints] };
 }
 
 // What a finalized run ends with: its reports written, then the envelope and

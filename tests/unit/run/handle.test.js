@@ -645,3 +645,23 @@ describe('the finalized result (#438)', () => {
     expect(Object.keys(r).sort()).toEqual(['envelope', 'exitKind', 'runOutcome']);
   });
 });
+
+// #438: the hints that are about the run as a whole (the store's warnings,
+// "platform unknown"), apart from the sentences that say where to look in this
+// run's data, so `mauto suite` can carry them without those.
+describe('the finalize-level hints (#438)', () => {
+  const { replayAndFinalize } = require('../../../src/run/handle');
+  const failing = { ...scenario, steps: [{ ...scenario.steps[0], target: 'Nope' }] };
+
+  test('a failed run on an unknown platform: hints holds "platform unknown", never the data.failures sentence', async () => {
+    const r = await replayAndFinalize(deps((args) => new ResultStore(args)), { ...prepared(failing), device: null });
+    expect(r.exitKind).toBe('test_failed');
+    expect(r.hints).toEqual(['platform unknown: the bridge could not report it']);
+    expect(r.envelope.hint).toContain('See data.failures');
+  });
+
+  test('a passing run on a known platform has none', async () => {
+    const r = await replayAndFinalize(deps((args) => new ResultStore(args)), { ...prepared(scenario), device: { platform: 'android' } });
+    expect(r.hints).toEqual([]);
+  });
+});

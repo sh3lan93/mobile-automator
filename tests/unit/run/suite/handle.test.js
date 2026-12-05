@@ -29,7 +29,7 @@ const selected = (...ids) => ids.map((id) => ({
 }));
 
 // What replayAndFinalize returns for a run that ended `kind`.
-function outcome(kind, input, { hint = null, duration = 1.5 } = {}) {
+function outcome(kind, input, { hint = null, hints = [], duration = 1.5 } = {}) {
   const status = { ok: 'passed', test_failed: 'failed', incomplete: 'incomplete', timeout: 'error' }[kind];
   const data = {
     run_id: input.runId, scenario_id: input.scenario.scenario_id, status,
@@ -37,7 +37,7 @@ function outcome(kind, input, { hint = null, duration = 1.5 } = {}) {
   };
   const result = { run_id: input.runId, scenario_id: input.scenario.scenario_id, status, steps_executed: [], assertion_results: [] };
   return {
-    envelope: kind === 'ok' ? ok(data, hint) : fail(kind, `run ${input.runId} ${status}`, hint, data), exitKind: kind, result,
+    envelope: kind === 'ok' ? ok(data, hint) : fail(kind, `run ${input.runId} ${status}`, hint, data), exitKind: kind, result, hints,
   };
 }
 
@@ -101,12 +101,33 @@ test('by default the suite goes on after a failed and an incomplete scenario; fa
 });
 
 test('an incomplete scenario alone ends the suite incomplete (exit 7)', async () => {
-  const r = await handleSuite(deps({ replay: fakeReplay({ b: 'incomplete' }, { hint: 'mauto result add-assertion ...' }) }), { selected: selected('a', 'b') });
+  const r = await handleSuite(deps({ replay: fakeReplay({ b: 'incomplete' }) }), { selected: selected('a', 'b') });
   expect(r.exitKind).toBe('incomplete');
   expect(exitCodeFor(r.exitKind)).toBe(7);
   expect(r.envelope.data.status).toBe('incomplete');
-  // The incomplete run's own hint (the commands that complete it) survives.
-  expect(r.envelope.hint).toContain('mauto result add-assertion ...');
+});
+
+// A run's own hint says where to look in its data (data.failures, data.pending)
+// or lists the commands that complete it; the suite envelope has neither, and
+// N scenarios would repeat it N times. Only the hints about the run as a whole
+// reach the suite, each once.
+test('the suite hint carries the runs\' finalize-level hints, deduped, never a run\'s own hint', async () => {
+  const replay = fakeReplay({ a: 'test_failed', b: 'incomplete' }, {
+    hint: 'See data.failures; the result is saved to x. mauto result add-assertion --run-id r',
+    hints: ['memory not updated: disk full'],
+  });
+  const r = await handleSuite(deps({ replay }), { selected: selected('a', 'b', 'c') });
+  expect(r.envelope.hint).toBe('memory not updated: disk full See data.scenarios; each result_path is that scenario\'s result file.');
+});
+
+test('a passing suite carries the finalize-level hints alone, and none when there are none', async () => {
+  const withHints = await handleSuite(
+    deps({ replay: fakeReplay({}, { hint: 'run hint', hints: ['platform unknown: the bridge could not report it'] }) }),
+    { selected: selected('a', 'b') }
+  );
+  expect(withHints.envelope.hint).toBe('platform unknown: the bridge could not report it');
+  const without = await handleSuite(deps({ replay: fakeReplay({}, { hint: 'run hint' }) }), { selected: selected('a') });
+  expect(without.envelope).not.toHaveProperty('hint');
 });
 
 test('--fail-fast stops after the first failed scenario: the rest are not_run', async () => {
