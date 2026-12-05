@@ -198,6 +198,42 @@ describe('a scenario calling a subscenario (#446)', () => {
     expect(env.data.call).toMatchObject({ step_id: 'sign_in', subscenario: 'login', file: subFile() });
   });
 
+  // Nesting (#450): login calls otp; a cycle back to login fails, naming the chain.
+  const OTP = {
+    $schema_version: '2.2',
+    subscenario_id: 'otp',
+    inputs: { code: { type: 'string' } },
+    steps: [{ id: 'type_code', action: 'type', target: 'Code', value: '${code}', description: 'Type' }],
+  };
+  const nesting = (extraOtpSteps = []) => {
+    fs.writeFileSync(subFile(), JSON.stringify({
+      ...SUB, steps: [...SUB.steps, { id: 'verify', action: 'run_scenario', subscenario: 'otp', with: { code: '${email}' }, description: 'Verify' }],
+    }));
+    fs.writeFileSync(path.join(subs, 'otp.json'), JSON.stringify({ ...OTP, steps: [...OTP.steps, ...extraOtpSteps] }));
+  };
+
+  test('validate --strict passes for a scenario whose subscenario calls another (#450)', () => {
+    nesting();
+    const r = runCli(['validate', write('checkout.json', caller([call('sign_in')])), '--strict'], dir);
+    expect(r.status).toBe(0);
+    expect(JSON.parse(r.stdout)).toEqual({ ok: true, data: { valid: true }, schema_version: SCHEMA_VERSION });
+    const own = runCli(['validate', subFile()], dir);
+    expect(own.status).toBe(0);
+    expect(JSON.parse(own.stdout).data).toEqual({ valid: true, kind: 'subscenario' });
+  });
+
+  test('a cycle fails validation, naming the chain, through the scenario and on its own (#450)', () => {
+    nesting([{ id: 'again', action: 'run_scenario', subscenario: 'login', with: { email: 'x' }, description: 'Again' }]);
+    const r = runCli(['validate', write('checkout.json', caller([call('sign_in')]))], dir);
+    expect(r.status).toBe(3);
+    const env = JSON.parse(r.stdout);
+    expect(env.error.kind).toBe('invalid_input');
+    expect(env.error.message).toMatch(/^call "sign_in" .*call "verify" .*call "again" \(steps\[1\]\) to subscenario "login" makes a cycle: login -> otp -> login$/);
+    const own = runCli(['validate', subFile()], dir);
+    expect(own.status).toBe(3);
+    expect(JSON.parse(own.stdout).error.message).toMatch(/makes a cycle: login -> otp -> login$/);
+  });
+
   test('an invalid subscenario file fails, naming the call step and the file', () => {
     fs.writeFileSync(subFile(), JSON.stringify({ ...SUB, steps: [] }));
     const r = runCli(['validate', write('checkout.json', caller([call('sign_in')]))], dir);
