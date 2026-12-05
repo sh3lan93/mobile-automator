@@ -39,7 +39,7 @@ function idRefusal(id) {
   return null;
 }
 
-// `{ subscenario, sha256, warnings, hint }` or `{ failure }`, as
+// `{ kind, subscenario, sha256, warnings, hint }` or `{ failure }`, as
 // loadSubscenario returns.
 function readSubscenario(validator, projectRoot, id) {
   const refusal = idRefusal(id);
