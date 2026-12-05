@@ -623,6 +623,79 @@ describe('outputs returned to the caller (#449)', () => {
   });
 });
 
+// Nesting (#450): a call inside a call runs as a call inside a call. Each
+// level binds its inputs from its caller's scope and returns its outputs to
+// it, and every record carries the ids of every enclosing call.
+describe('a call inside a call (#450)', () => {
+  const OTP = {
+    $schema_version: '2.2',
+    subscenario_id: 'otp',
+    inputs: { code: { type: 'string' } },
+    outputs: { verified_name: { type: 'string' } },
+    steps: [
+      step('type_code', 'type', { value: '${code}' }),
+      step('read_name', 'capture_value', { target: 'Home', capture_to: 'verified_name' }),
+    ],
+    assertions: [exists('home_seen', 'read_name')],
+  };
+  const LOGIN = {
+    ...subscenario([
+      LOGIN_STEPS[1],
+      step('verify', 'run_scenario', { subscenario: 'otp', with: { code: '${email}' }, outputs: { verified_name: 'display_name' } }),
+    ], []),
+    inputs: { email: { type: 'string' } },
+    outputs: { display_name: { type: 'string' } },
+  };
+  const caller = scenario([
+    step('read_account', 'capture_value', { target: 'Email', capture_to: 'account' }),
+    call({ with: { email: 'user-${account}' }, outputs: { display_name: 'final_name' } }),
+    step('echo', 'type', { value: '${final_name}' }),
+  ], [], {
+    variables: {
+      account: { type: 'string', description: 'the account' },
+      final_name: { type: 'string', description: 'what the nested call read' },
+    },
+  });
+
+  test('values pass down two levels and back up, every record under every enclosing call', async () => {
+    fs.writeFileSync(path.join(root, '.mobile-automator', 'subscenarios', 'otp.json'), JSON.stringify(OTP));
+    const loaded = load(caller, LOGIN);
+    expect(loaded.warnings).toEqual([]);
+    const { r, bridge, byId, result, assertions } = await run(loaded);
+
+    expect(r.exitKind).toBe('ok');
+    // The root's value reached the inner `type` through both inputs; the
+    // inner capture came back through both outputs to the root's later step.
+    expect(bridge.of('type').map((c) => c.args[0])).toEqual(['user-Email', 'Home']);
+    expect(result.captured_variables).toEqual({
+      account: 'Email',
+      'sign_in.verify.verified_name': 'Home',
+      'sign_in.display_name': 'Home',
+      final_name: 'Home',
+    });
+    expect(byId.sign_in.sub_steps_executed.map((s) => [s.step_id, s.status])).toEqual([
+      ['sign_in.tap_submit', 'passed'], ['sign_in.verify', 'passed'],
+    ]);
+    expect(byId.sign_in.sub_steps_executed[1].sub_steps_executed.map((s) => [s.step_id, s.status])).toEqual([
+      ['sign_in.verify.type_code', 'passed'], ['sign_in.verify.read_name', 'passed'],
+    ]);
+    expect(assertions.map((a) => [a.assertion_id, a.step_id, a.status])).toEqual([
+      ['sign_in.verify.home_seen', 'sign_in.verify.read_name', 'passed'],
+    ]);
+  });
+
+  test('a failing step two levels down fails both calls, naming each', async () => {
+    fs.writeFileSync(path.join(root, '.mobile-automator', 'subscenarios', 'otp.json'), JSON.stringify({
+      ...OTP, steps: [OTP.steps[0], step('read_name', 'capture_value', { target: 'Nowhere', capture_to: 'verified_name' })],
+    }));
+    const { r, byId } = await run(load(caller, LOGIN));
+    expect(r.exitKind).toBe('test_failed');
+    expect(byId.sign_in.status).toBe('failed');
+    expect(byId.sign_in.error_message).toMatch(/subscenario "login", .*sign_in\.verify/);
+    expect(byId.sign_in.sub_steps_executed[1].error_message).toMatch(/subscenario "otp", .*sign_in\.verify\.read_name/);
+  });
+});
+
 describe('agnostic mode', () => {
   test('a semantic inner action resolves as it does at top level', async () => {
     const agnostic = { mode: 'platform-agnostic' };
