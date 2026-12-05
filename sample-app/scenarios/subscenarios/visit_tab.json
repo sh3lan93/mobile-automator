@@ -1,0 +1,22 @@
+{
+  "$schema_version": "2.2",
+  "subscenario_id": "visit_tab",
+  "description": "Visits a bottom-nav tab through open_tab and passes its header back up. It exists so the E2E runs a nested call: the tab name goes in two levels down and the header comes back two levels up.",
+  "inputs": {
+    "tab": { "type": "string", "description": "The tab's on-screen name, passed on to open_tab" }
+  },
+  "outputs": {
+    "header": { "type": "string", "description": "open_tab's header output, returned unchanged" }
+  },
+  "steps": [
+    {
+      "id": "open",
+      "action": "run_scenario",
+      "description": "Open the tab with the shared open_tab flow",
+      "subscenario": "open_tab",
+      "with": { "tab": "${tab}" },
+      "outputs": { "header": "header" }
+    }
+  ],
+  "assertions": []
+}

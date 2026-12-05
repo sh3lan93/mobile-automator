@@ -39,6 +39,31 @@ function examples(mode) {
   return { sub: subs[0], scenario: scenarios[0] };
 }
 
+// A scenario assertion names its element with `element_description`
+// (src/assertion/fields.js); `target` is the CLI flag's name, which the
+// schema accepts and `mauto run` never reads, so validate cannot catch it
+// (#455: the guide example once read `"target": "Cart header"`, and the docs
+// pages copied it). The ids of every assertion in `docs` that carries one.
+const assertionsWithTarget = (docs) =>
+  docs.flatMap((d) => (Array.isArray(d.assertions) ? d.assertions : [])).filter((a) => 'target' in a).map((a) => a.id);
+
+// The docs pages that teach the subscenario format, held to the same rule.
+const SUBSCENARIO_DOCS = ['docs/reference/subscenarios.md', 'docs/examples/subscenarios.md'];
+
+describe.each(SUBSCENARIO_DOCS)('%s: example assertions', (rel) => {
+  const docs = fencedBlocks(fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8'))
+    .filter((b) => b.lang === 'json')
+    .map((b) => JSON.parse(b.lines.join('\n')));
+
+  test('the page has example assertions to check', () => {
+    expect(docs.flatMap((d) => (Array.isArray(d.assertions) ? d.assertions : [])).length).toBeGreaterThan(0);
+  });
+
+  test('no example assertion names its element with `target`', () => {
+    expect(assertionsWithTarget(docs)).toEqual([]);
+  });
+});
+
 describe.each(MODES)('generate guide (%s): the subscenario examples validate', (mode) => {
   let dir;
   beforeEach(() => {
@@ -56,6 +81,11 @@ describe.each(MODES)('generate guide (%s): the subscenario examples validate', (
     const { sub, scenario } = examples(mode);
     const calls = scenario.steps.filter((s) => s.action === 'run_scenario');
     expect(calls.map((s) => s.subscenario)).toEqual([sub.subscenario_id]);
+  });
+
+  test('no assertion in the examples names its element with `target`', () => {
+    const { sub, scenario } = examples(mode);
+    expect(assertionsWithTarget([sub, scenario])).toEqual([]);
   });
 
   test('the subscenario passes validate and the scenario passes validate --strict, with no findings', () => {

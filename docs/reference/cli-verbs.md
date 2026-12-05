@@ -188,6 +188,8 @@ Used to author scenario JSON, evaluate assertions, and assemble result files.
 <a id="subscenario-list"></a>
 
 !!! note "`subscenario list` entries"
+    For what subscenarios are and how a scenario calls one, see [Subscenarios](subscenarios.md).
+
     Each entry in `data.subscenarios` names the file it was read from. Its `id` is the file name without `.json`, and the file is read as a call to that id would read it, so `valid: true` means a scenario can call it.
 
     A valid entry:
@@ -439,6 +441,7 @@ Cross-session memory lives in `.mobile-automator/memory/`. There are three kinds
 ## Related references
 
 - [Test Scenario Schema](schema.md) — action and assertion structure that `validate` checks
+- [Subscenarios](subscenarios.md) — what `validate`, `subscenario list`, `run` and `suite` do with subscenario calls
 - [Test Result Schema](result-schema.md) — the file `result finalize` assembles
 - [Cross-Session Memory](../concepts/memory.md) — how memory verbs and auto-harvesting work
 - [Internal Engine (mobile-mcp)](mcp-tools.md) — the primitives `mauto` verbs wrap

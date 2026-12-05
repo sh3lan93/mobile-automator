@@ -41,6 +41,11 @@
 // (./lib/suite.js). Any problem, or a suite that throws, fails the job. An
 // engine timeout reruns the whole suite once under E2E_RETRIES=1, reported
 // FLAKY when the rerun is clean.
+//
+// Subscenarios (#455): sample-app/scenarios/subscenarios/*.json are copied
+// into the scratch workspace's subscenarios/ and validated (--strict) before
+// any scenario, so a scenario's run_scenario calls resolve. They are never
+// run on their own: only the top-level scenarios/*.json are scenarios.
 
 import fs from 'node:fs';
 import os from 'node:os';
@@ -58,6 +63,7 @@ const { suiteProblems, readReport } = require('./lib/suite.js');
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SCENARIOS_DIR = path.join(HERE, '..', 'scenarios');
+const SUBSCENARIOS_DIR = path.join(SCENARIOS_DIR, 'subscenarios');
 const GOLDEN_DIR = path.join(SCENARIOS_DIR, 'golden');
 const KNOWN_FAILURES = path.join(GOLDEN_DIR, 'known-failures.json');
 const DEFAULT_ORDER = ['smoke_nav', 'golden_search_empty'];
@@ -107,6 +113,12 @@ if (!fs.existsSync(path.join(pkgDir, 'src/run/suite/summary.js'))) {
 }
 const { exitCodeFor } = require(path.join(pkgDir, 'src/output/envelope.js'));
 const { suiteExitKind, scenarioOutcome, NOT_RUN } = require(path.join(pkgDir, 'src/run/suite/summary.js'));
+// The scenarios the suite runs and the subscenarios they call (#455) are
+// listed the way the install lists them: top-level *.json files, sorted.
+if (!fs.existsSync(path.join(pkgDir, 'src/util/json-file-names.js'))) {
+  die(`${pkgDir} has no src/util/json-file-names.js; it predates subscenarios (#443).`);
+}
+const { jsonFileNames } = require(path.join(pkgDir, 'src/util/json-file-names.js'));
 log(`mauto under test: ${fs.realpathSync(bin)} (package ${pkgDir})`);
 
 // --- The engine, validated against the install under test's config schema ---
@@ -280,7 +292,19 @@ async function main() {
   await mauto.run(['config', 'set', 'engine', engine]);
   assertSessionEngine(await mauto.run(['session', 'status']), engine);
 
-  const files = fs.readdirSync(SCENARIOS_DIR).filter((f) => f.endsWith('.json'));
+  // Subscenarios first, so a scenario that calls one validates (#455). They
+  // are never run on their own: discovery below is the install's jsonFileNames
+  // over scenarios/, which lists top-level files only and skips the
+  // subscenarios/ directory.
+  const subscenariosDest = path.join(workspace, 'subscenarios');
+  fs.mkdirSync(subscenariosDest, { recursive: true });
+  for (const f of jsonFileNames(SUBSCENARIOS_DIR)) {
+    const dest = path.join(subscenariosDest, f);
+    fs.copyFileSync(path.join(SUBSCENARIOS_DIR, f), dest);
+    await mauto.run(['validate', '--strict', dest]);
+  }
+
+  const files = jsonFileNames(SCENARIOS_DIR);
   const scenarios = new Map();
   const scenarioPaths = new Map();
   for (const f of files) {
