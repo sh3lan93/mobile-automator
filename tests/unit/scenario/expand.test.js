@@ -42,8 +42,8 @@ const loaded = (sub) => ({ kind: 'subscenario', subscenario: sub, expanded: sub,
 // A stub reader over a table of subscenarios; records each call.
 function reader(table) {
   const calls = [];
-  const read = (id, chain) => {
-    calls.push({ id, chain });
+  const read = (id) => {
+    calls.push({ id });
     if (Object.hasOwn(table, id)) return table[id];
     return {
       failure: {
@@ -118,10 +118,10 @@ describe('expandCalls', () => {
     expect(expanded.steps[0].sub_steps[0].sub_steps[0].id).toBe('sign_in.tap_sign_in');
   });
 
-  test('the reader is given the chain of calls that reached it', () => {
+  test('the reader is given the called subscenario id', () => {
     const { read, calls } = reader({ login: loaded(LOGIN) });
     expandCalls(scenario([call('sign_in')]), { kind: 'scenario', read });
-    expect(calls).toEqual([{ id: 'login', chain: [{ step_id: 'sign_in', path: 'steps[0]', subscenario: 'login' }] }]);
+    expect(calls).toEqual([{ id: 'login' }]);
   });
 
   test('an unknown subscenario fails, naming the call step, its path and the file', () => {

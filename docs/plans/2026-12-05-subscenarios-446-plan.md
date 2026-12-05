@@ -13,13 +13,13 @@ read → schema → extraCheck → expandCalls(doc, ctx) → findWarnings(expand
 ### Resolver — `src/scenario/expand.js` (new, pure apart from the injected reader)
 
 ```js
-expandCalls(doc, { kind, read, chain = [] })
+expandCalls(doc, { kind, read })
   -> { expanded, failure: null } | { failure }
 ```
 
 - Walks `doc.steps` (including `sub_steps`). For each `run_scenario` step:
-  - `kind === 'subscenario'` (a call inside a subscenario): refused, `invalid_input`, "a subscenario cannot call another subscenario yet" naming the subscenario, the call step and its path. S6 (#450) replaces this branch with depth/cycle checks over `chain`; `read(id, chain)` already carries the chain.
-  - `read(id, chain)` returns a loaded subscenario (already checked and itself expanded through the same pipeline) or `{ failure }`. A failure (unknown id, invalid file, no workspace) is re-wrapped once: `call "<step_id>" (<path>) to subscenario "<id>": <cause>`, `data.call = { step_id, path, subscenario, file }`, `data.cause` = the inner error/data. All unresolvable calls are collected; the message names the first, `data.errors` lists all.
+  - `kind === 'subscenario'` (a call inside a subscenario): refused, `invalid_input`, "a subscenario cannot call another subscenario yet" naming the subscenario, the call step and its path. S6 (#450) replaces this branch with depth/cycle checks and adds what they need.
+  - `read(id)` returns a loaded subscenario (already checked and itself expanded through the same pipeline) or `{ failure }`. A failure (unknown id, invalid file, no workspace) is re-wrapped once: `call "<step_id>" (<path>) to subscenario "<id>": <cause>`, `data.call = { step_id, path, subscenario, file }`, `data.cause` = the inner error/data. All unresolvable calls are collected; the message names the first, `data.errors` lists all.
   - The expanded call step = the authored call step plus
     - `sub_steps`: the subscenario's steps, every id prefixed `<call_id>.`, recursively, plus `condition.step_id` of `previous_step_skipped`;
     - `expansion: { subscenario_id, sha256, variables }` — `variables` is the subscenario's readable names (inputs ∪ variables ∪ outputs, the view S1 already builds). S4/S5 add bindings here; S3's runner reads it to open the call's scope.

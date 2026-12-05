@@ -86,7 +86,7 @@ function unresolvedFailure(all) {
 }
 
 // A subscenario calling a subscenario is refused for now; the nesting slice
-// (S6) replaces this with depth and cycle checks over the reader's chain.
+// (S6, #450) replaces this with depth and cycle checks.
 function nestedCallRefusal(sub, { step, path }) {
   return invalidInput(
     `subscenario "${sub.subscenario_id}" calls subscenario "${step.subscenario}" at step "${step.id}" (${path}): `
@@ -97,12 +97,10 @@ function nestedCallRefusal(sub, { step, path }) {
 }
 
 // `doc` is schema-valid. `kind` is the file kind ('scenario' or
-// 'subscenario'); `read(id, chain)` returns a loaded subscenario (already
-// checked and expanded through the same loader, plus `file`) or
-// `{ failure, file }`; `chain` is the calls that led to `doc`, each
-// `{ step_id, path, subscenario }`, and a read is given it with the call
-// appended. Returns `{ expanded, failure: null }` or `{ failure }`.
-function expandCalls(doc, { kind, read, chain = [] }) {
+// 'subscenario'); `read(id)` returns a loaded subscenario (already checked
+// and expanded through the same loader, plus `file`) or `{ failure, file }`.
+// Returns `{ expanded, failure: null }` or `{ failure }`.
+function expandCalls(doc, { kind, read }) {
   const calls = flattenSteps(doc).filter(({ step }) => step.action === CALL_ACTION);
   if (calls.length === 0) return { expanded: doc, failure: null };
   if (kind === 'subscenario') return nestedCallRefusal(doc, calls[0]);
@@ -110,8 +108,8 @@ function expandCalls(doc, { kind, read, chain = [] }) {
   const resolved = new Map(); // call step object -> its loaded subscenario
   const failed = [];
   for (const entry of calls) {
-    const { step, path } = entry;
-    const loaded = read(step.subscenario, [...chain, { step_id: step.id, path, subscenario: step.subscenario }]);
+    const { step } = entry;
+    const loaded = read(step.subscenario);
     if (loaded.failure) failed.push(unresolved(entry, loaded));
     else resolved.set(step, loaded);
   }
