@@ -31,6 +31,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   directory, and a workspace without it behaves as before. Nothing calls a
   subscenario yet. Scenario `validate` envelopes are unchanged.
 
+- **A scenario can call a subscenario: `run_scenario`, scenario schema 2.2
+  and load-time expansion** (subscenarios PRD
+  [#443](https://github.com/sh3lan93/mobile-automator/issues/443), slice S2,
+  [#446](https://github.com/sh3lan93/mobile-automator/issues/446)). Schema
+  2.2 is additive over 2.1: the `run_scenario` step action and its
+  `subscenario` field (a subscenario id; a call has no `target`,
+  `target_pattern` or `sub_steps`). When a scenario is loaded, each call is
+  replaced by the subscenario's steps, as the call step's `sub_steps`, and
+  its assertions are appended to the scenario's, every id prefixed
+  `<call step id>.`, so calling the same subscenario twice works. `mauto
+  validate` checks the expanded tree: an unknown subscenario id, an invalid
+  subscenario file or a linked one fails validation naming the call step
+  and the file, and a call outside a workspace cannot be resolved. A caller
+  may anchor an assertion or a `previous_step_skipped` condition to the call
+  step, not to a step inside it (new blocking warning
+  `cross_scope_reference`), and a step inside a call reads only the
+  subscenario's declared names. No inputs, outputs or nesting yet: a call
+  inside a subscenario is refused. `run_scenario` is not executable by
+  `mauto run` yet (the action catalog marks it unsupported), so `validate`
+  warns `unsupported_action` (`--strict` fails) and `mauto run` refuses a
+  scenario with a call, `invalid_input`, before any device work. 2.0 and
+  2.1 scenarios load exactly as before.
+
 ## [1.1.0]
 
 ### 🔄 Changed
