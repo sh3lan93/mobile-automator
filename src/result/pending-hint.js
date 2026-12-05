@@ -95,13 +95,27 @@ function referenceBlock(references, { projectRoot, scenario }) {
   ];
 }
 
-// For a parent left pending by one of its sub-steps (outcome.js's
-// stoppedSubStep: the last entry of sub_steps_executed), the line saying
-// which sub-step stopped it, which already ran, and that the parent is what
-// gets recorded: a record for the sub-step's id would append, and the parent
-// would stay pending.
+// The deepest stopped entry under `record` and every entry that ran before it
+// on the way down, in document order: outcome.js's stoppedSubStep, followed
+// while the stopped entry has a stop of its own (a call stopped inside a
+// nested call, #452). Null when the record has no sub-step.
+function deepestStop(record) {
+  let sub = stoppedSubStep(record);
+  if (!sub) return null;
+  const ran = [];
+  for (let below = sub; below; below = stoppedSubStep(below.stopped)) {
+    ran.push(...below.ran);
+    sub = below;
+  }
+  return { stopped: sub.stopped, ran };
+}
+
+// For a parent left pending by one of its sub-steps (deepestStop), the line
+// saying which sub-step stopped it, which already ran, and that the parent is
+// what gets recorded: a record for the sub-step's id would append, and the
+// parent would stay pending.
 function subStepLine(step) {
-  const sub = stoppedSubStep(step);
+  const sub = deepestStop(step);
   if (!sub) return [];
   const stopped = sub.stopped.step_id;
   const ran = sub.ran.map((s) => s.step_id);

@@ -765,3 +765,57 @@ describe('validate --expanded names the ids a run records (#452)', () => {
       .toEqual(view.envelope.data.scenario.assertions.map((a) => a.id).sort());
   });
 });
+
+// A stop two levels down (#452): the call's record holds the nested call's
+// entry last, and that entry's own `sub_steps_executed` holds the deeper
+// stop. The pending hint names the deepest stopped step and everything that
+// already ran on the way; the agent finishes with ordinary verbs.
+describe('a call stopped inside a nested call (#452)', () => {
+  const { handleResultAddStep, handleResultAddAssertion, handleResultFinalize } = require('../../../src/cli');
+  const OTP = {
+    $schema_version: '2.2',
+    subscenario_id: 'otp',
+    steps: [step('tap_code', 'tap', { target: 'Email' }), step('tap_go', 'tap', { target: 'Submit' }), step('tap_after', 'tap', { target: 'Submit' })],
+    assertions: [exists('home_seen', 'tap_after')],
+  };
+  const LOGIN = subscenario([LOGIN_STEPS[0], step('verify', 'run_scenario', { subscenario: 'otp' }), LOGIN_STEPS[1]], []);
+
+  // The loader refuses an unsupported action, so swap one into the loaded
+  // tree two levels down, as the one-level test above does.
+  async function stopped() {
+    fs.writeFileSync(path.join(root, '.mobile-automator', 'subscenarios', 'otp.json'), JSON.stringify(OTP));
+    const loaded = load(scenario([call(), step('after', 'press_back')], [exists('signed_in', 'after')]), LOGIN);
+    const inner = loaded.scenario.steps[0].sub_steps[1].sub_steps;
+    inner[1] = { ...inner[1], action: 'clear_app_data' };
+    return { loaded, ...(await run(loaded)) };
+  }
+
+  test('the record holds the deeper stop, and the hint names the deepest stopped step', async () => {
+    const { r, byId } = await stopped();
+    expect(r.exitKind).toBe('incomplete');
+    expect(byId.sign_in).toMatchObject({ status: 'skipped', needs_agent: true });
+    const verify = byId.sign_in.sub_steps_executed[1];
+    expect(verify.step_id).toBe('sign_in.verify');
+    expect(verify.sub_steps_executed.map((s) => [s.step_id, s.status])).toEqual([
+      ['sign_in.verify.tap_code', 'passed'], ['sign_in.verify.tap_go', 'skipped'],
+    ]);
+    expect(r.envelope.hint).toContain(
+      'Step sign_in stopped at its sub-step sign_in.verify.tap_go; mauto run already ran sign_in.tap_email, sign_in.verify.tap_code. ' +
+      'Do sign_in.verify.tap_go and every later sub-step of sign_in, then record sign_in once (not its sub-steps):'
+    );
+    expect(r.envelope.hint).toContain(`mauto result add-step --run-id ${RUN_ID} --step-id sign_in --status <pass|fail|skipped>`);
+  });
+
+  test('the agent records the call step and the rest with ordinary verbs; finalize --scenario passes', async () => {
+    const { loaded } = await stopped();
+    const deps = { resultStoreFactory: (o) => new ResultStore(o), projectRoot: root, validators };
+    const add = (fn, opts) => expect(fn(deps, { runId: RUN_ID, ...opts }).exitKind).toBe('ok');
+    add(handleResultAddStep, { stepId: 'sign_in', status: 'pass' });
+    add(handleResultAddStep, { stepId: 'after', status: 'pass' });
+    add(handleResultAddAssertion, { assertionId: 'sign_in.verify.home_seen', stepId: 'sign_in.verify.tap_after', type: 'element_exists', pass: 'true', judge: 'agent' });
+    add(handleResultAddAssertion, { assertionId: 'signed_in', stepId: 'after', type: 'element_exists', pass: 'true', judge: 'agent' });
+    const fin = handleResultFinalize(deps, { runId: RUN_ID, scenario: loaded.file });
+    expect(fin.exitKind).toBe('ok');
+    expect(fin.envelope.data.status).toBe('passed');
+  });
+});
