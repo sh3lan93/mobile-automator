@@ -1,12 +1,14 @@
 'use strict';
 
 const crypto = require('crypto');
+const path = require('path');
 
 const { fail } = require('../output/envelope');
 const { typedFail } = require('../output/typed-fail');
 const { isTypedRefusal } = require('../output/typed-refusal');
 const { readUserFile } = require('../workspace/safe-fs');
 const { findReplayWarnings, summarize } = require('./replayability');
+const { findSubscenarioWarnings, summarizeSubscenarioWarnings } = require('./subscenario-checks');
 
 const cannotRead = (message) => ({
   failure: {
@@ -14,6 +16,72 @@ const cannotRead = (message) => ({
     exitKind: 'invalid_input',
   },
 });
+
+// Read, hash and parse a JSON file: the prefix every file kind's loader
+// shares. Returns `{ doc, sha256 }` or `{ failure: { envelope, exitKind } }`.
+// `sha256` is the hex SHA-256 of the bytes read. The read goes through
+// safe-fs's readUserFile bounded by `projectRoot` (see loadScenario).
+// `onAbsent`, when given, builds the failure for a file that does not exist
+// (the subscenario store's not-found); otherwise it is a "cannot read file".
+function readJsonFile(file, { projectRoot, onAbsent } = {}) {
+  let raw;
+  let sha256;
+  try {
+    const bytes = readUserFile(projectRoot, file, { encoding: null, throwIfAbsent: true });
+    sha256 = crypto.createHash('sha256').update(bytes).digest('hex');
+    raw = bytes.toString('utf8');
+  } catch (err) {
+    if (err instanceof TypeError) throw err;
+    if (isTypedRefusal(err)) return { failure: typedFail(err) };
+    if (onAbsent && err.code === 'ENOENT') return { failure: onAbsent() };
+    return cannotRead(err.message);
+  }
+
+  try {
+    return { doc: JSON.parse(raw), sha256 };
+  } catch (err) {
+    return {
+      failure: {
+        envelope: fail(
+          'invalid_input',
+          `file is not valid JSON: ${err.message}`,
+          'Fix the JSON syntax and try again.'
+        ),
+        exitKind: 'invalid_input',
+      },
+    };
+  }
+}
+
+const invalid = (message, hint, data) => {
+  const env = fail('invalid_input', message, hint);
+  if (data) env.data = data;
+  return { failure: { envelope: env, exitKind: 'invalid_input' } };
+};
+
+const schemaFailure = (kind, errors) => invalid(
+  `${kind} failed schema validation`,
+  'See data.errors for the specific schema violations.',
+  { valid: false, errors }
+);
+
+// Schema-validate and replay-check a parsed scenario (`doc`, hashed as
+// `sha256` by readJsonFile). Returns loadScenario's shapes.
+function checkScenario(validator, scenario, sha256, opts = {}) {
+  const result = validator.validate(scenario);
+  if (!result.valid) return schemaFailure('scenario', result.errors);
+
+  // Schema-valid is not the same as replayable: surface findings by default
+  // so existing scenarios keep validating; `--strict` fails only on the
+  // blocking ones. Codes, severity and wording live in the replayability module.
+  const warnings = findReplayWarnings(scenario);
+  if (warnings.length === 0) return { scenario, sha256, warnings, hint: null };
+  const { blocking, hint } = summarize(warnings);
+  if (opts.strict && blocking.length > 0) {
+    return invalid('scenario cannot replay unattended; see data.warnings', hint, { valid: false, errors: [], warnings });
+  }
+  return { scenario, sha256, warnings, hint };
+}
 
 // Read, parse, schema-validate and replay-check a scenario file. Returns
 // `{ scenario, sha256, warnings, hint }` (hint null when there are no
@@ -33,58 +101,45 @@ const cannotRead = (message) => ({
 // is then outside it. Leaving it out is a bug: readUserFile's TypeError
 // propagates.
 function loadScenario(validator, file, opts = {}) {
-  const { projectRoot } = opts;
-  let raw;
-  let sha256;
-  try {
-    const bytes = readUserFile(projectRoot, file, { encoding: null, throwIfAbsent: true });
-    sha256 = crypto.createHash('sha256').update(bytes).digest('hex');
-    raw = bytes.toString('utf8');
-  } catch (err) {
-    if (err instanceof TypeError) throw err;
-    if (isTypedRefusal(err)) return { failure: typedFail(err) };
-    return cannotRead(err.message);
-  }
-
-  let scenario;
-  try {
-    scenario = JSON.parse(raw);
-  } catch (err) {
-    return {
-      failure: {
-        envelope: fail(
-          'invalid_input',
-          `file is not valid JSON: ${err.message}`,
-          'Fix the JSON syntax and try again.'
-        ),
-        exitKind: 'invalid_input',
-      },
-    };
-  }
-
-  const result = validator.validate(scenario);
-  if (!result.valid) {
-    const env = fail(
-      'invalid_input',
-      'scenario failed schema validation',
-      'See data.errors for the specific schema violations.'
-    );
-    env.data = { valid: false, errors: result.errors };
-    return { failure: { envelope: env, exitKind: 'invalid_input' } };
-  }
-
-  // Schema-valid is not the same as replayable: surface findings by default
-  // so existing scenarios keep validating; `--strict` fails only on the
-  // blocking ones. Codes, severity and wording live in the replayability module.
-  const warnings = findReplayWarnings(scenario);
-  if (warnings.length === 0) return { scenario, sha256, warnings, hint: null };
-  const { blocking, hint } = summarize(warnings);
-  if (opts.strict && blocking.length > 0) {
-    const env = fail('invalid_input', 'scenario cannot replay unattended; see data.warnings', hint);
-    env.data = { valid: false, errors: [], warnings };
-    return { failure: { envelope: env, exitKind: 'invalid_input' } };
-  }
-  return { scenario, sha256, warnings, hint };
+  const read = readJsonFile(file, { projectRoot: opts.projectRoot });
+  if (read.failure) return read;
+  return checkScenario(validator, read.doc, read.sha256, opts);
 }
 
-module.exports = { loadScenario };
+// Schema-validate a parsed subscenario (#445), check that `file` is named
+// `<subscenario_id>.json`, and run its reference checks. Every blocking
+// finding fails (a subscenario has no advisory mode to fall back on: a caller
+// cannot replay a broken one); advisory ones are returned as warnings.
+// Returns `{ subscenario, sha256, warnings, hint }` or `{ failure }`.
+function checkSubscenario(validator, subscenario, sha256, file) {
+  const result = validator.validate(subscenario);
+  if (!result.valid) return schemaFailure('subscenario', result.errors);
+
+  const id = subscenario.subscenario_id;
+  const expected = `${id}.json`;
+  const name = path.basename(file);
+  if (name !== expected) {
+    return invalid(
+      `subscenario file name "${name}" does not match its subscenario_id "${id}"`,
+      `Rename the file to ${expected}, or change subscenario_id to match the file name.`
+    );
+  }
+
+  const warnings = findSubscenarioWarnings(subscenario);
+  if (warnings.length === 0) return { subscenario, sha256, warnings, hint: null };
+  const { blocking, hint } = summarizeSubscenarioWarnings(warnings);
+  if (blocking.length > 0) {
+    return invalid('subscenario has blocking findings; see data.warnings', hint, { valid: false, errors: [], warnings });
+  }
+  return { subscenario, sha256, warnings, hint };
+}
+
+// loadScenario's twin for a subscenario file: the same read (and the same
+// `projectRoot` rule), then checkSubscenario. `onAbsent` as for readJsonFile.
+function loadSubscenario(validator, file, { projectRoot, onAbsent } = {}) {
+  const read = readJsonFile(file, { projectRoot, onAbsent });
+  if (read.failure) return read;
+  return checkSubscenario(validator, read.doc, read.sha256, file);
+}
+
+module.exports = { loadScenario, loadSubscenario, readJsonFile, checkScenario, checkSubscenario };
