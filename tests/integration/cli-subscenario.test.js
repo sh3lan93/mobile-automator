@@ -173,6 +173,21 @@ describe('a scenario calling a subscenario (#446)', () => {
     expect(JSON.parse(strict.stdout).data.warnings.map((w) => w.code)).toEqual(['missing_input']);
   });
 
+  test('a call mapping an output the subscenario does not declare: unknown_output, and --strict fails (#449)', () => {
+    fs.writeFileSync(subFile(), JSON.stringify(SUB));
+    const file = write('checkout.json', caller([call('sign_in', { with: { email: 'a' }, outputs: { dispaly_name: 'user_name' } })]));
+    const r = runCli(['validate', file], dir);
+    expect(r.status).toBe(0);
+    const env = JSON.parse(r.stdout);
+    expect(env.data.warnings).toEqual([{
+      code: 'unknown_output', action: 'run_scenario', path: expect.stringMatching(/^steps\[\d+\]$/), step_id: 'sign_in',
+      message: 'call "sign_in" maps "dispaly_name" in "outputs", which subscenario "login" does not declare as an output',
+    }]);
+    expect(env.hint).toBe('1 call output(s) are not declared by the subscenario — see data.warnings');
+    const strict = runCli(['validate', file, '--strict'], dir);
+    expect(strict.status).toBe(3);
+  });
+
   test('an unknown subscenario fails, naming the call step and the file', () => {
     const r = runCli(['validate', write('checkout.json', caller([call('sign_in')]))], dir);
     expect(r.status).toBe(3);

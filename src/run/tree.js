@@ -24,7 +24,7 @@ const { runOne, recordedStatus, isTimedOutOutcome } = require('./step');
 const { handlerFor } = require('./actions');
 const { RunAbortError } = require('./fatal');
 const { substitute, UndefinedVariableError } = require('./variables');
-const { bindInputs } = require('../scenario/inputs');
+const { bindInputs, bindOutputs } = require('../scenario/inputs');
 const { scopedName } = require('../scenario/references');
 const { ownValue } = require('../util/own-key');
 
@@ -37,8 +37,9 @@ const hasSubSteps = (step) => Array.isArray(step.sub_steps) && step.sub_steps.le
 // the binding validate checks, each string substituted against the CALLER's
 // variables) plus whatever the call's own steps capture, and declaring the
 // subscenario's names (`expansion.types`) for capture_value. So the call
-// never reads the caller's variables, the caller never sees the call's
-// captures, and two calls of one subscenario cannot affect each other.
+// never reads the caller's variables, the caller sees none of the call's
+// captures but the outputs it maps (returnOutputs, #449), and two calls of
+// one subscenario cannot affect each other.
 // `scope` qualifies what a capture records (`<call id>.<name>`).
 //
 // A `with` value that reads a caller variable with no value throws
@@ -60,6 +61,23 @@ function childScope(step, ctx, { skipping = false } = {}) {
     }
   }));
   return { ...ctx, variables, declaredVariables: expansion.types, scope: scopedName(ctx.scope, step.id) };
+}
+
+// A passed call returns its outputs (#449): each pair of bindOutputs (the
+// binding validate checks) whose output the call's scope captured is written
+// to the caller's variable, in `ctx` (the CALLER's: the runner's, or the
+// attempt's of an enclosing call), and recorded under the variable's name in
+// the caller's scope. An output nothing captured (its capture step skipped)
+// writes nothing, so the variable keeps whatever value it had, as after a
+// skipped capture_value. Only the attempt that decided the call is read.
+function returnOutputs(step, callScope, ctx) {
+  const typeOf = (name) => ownValue(ctx.declaredVariables, name);
+  for (const [output, variable] of bindOutputs(step.expansion.outputs, step.outputs, typeOf).pairs) {
+    const value = ownValue(callScope.variables, output);
+    if (value === undefined || value === null) continue;
+    ctx.variables[variable] = value;
+    ctx.store.captureVariable(scopedName(ctx.scope, variable), value);
+  }
 }
 
 // What a parent keeps of a sub-step it ran.
@@ -197,7 +215,7 @@ async function runNode(step, perform, ctx, afterStep) {
       }
       throw new RunAbortError(err);
     }
-    ran = { ...result, buffer };
+    ran = { ...result, buffer, scope: scoped };
     return result;
   };
   let node;
@@ -210,6 +228,9 @@ async function runNode(step, perform, ctx, afterStep) {
   ctx.state.setStatus(step.id, record.status);
   if (ran) {
     ran.buffer.flushInto(ctx);
+    // Only a call that passed returns its outputs: a skipped one (its
+    // condition, or `optional` after a failure) and a failed one return none.
+    if (step.expansion && node.outcome.kind === 'passed') returnOutputs(step, ran.scope, ctx);
     record.sub_steps_executed = ran.entries;
     // The action threw the stopped sub-step's own error; the record says
     // which sub-step it was (also when `optional` skipped the step for it).
