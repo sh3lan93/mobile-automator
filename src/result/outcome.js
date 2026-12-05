@@ -2,12 +2,13 @@
 
 // What counts as a failure in a result file — the one definition shared by
 // `result finalize` (src/result/store.js, which derives the run status and
-// counts) and the JUnit export (src/result/junit.js, which decides which
-// entries render a <failure>). Keeping both on these predicates is what stops
-// the result file and its export disagreeing (#296); the cross-check in
-// tests/unit/result/outcome.test.js renders derived statuses through toJUnit.
+// counts) and the reports (src/result/report-context.js, which decides which
+// entries the JUnit and HTML exports render failing). Keeping both on these
+// predicates is what stops the result file and its export disagreeing (#296);
+// the cross-check in tests/unit/result/outcome.test.js renders derived
+// statuses through toJUnit.
 //
-// The predicates take anything: the JUnit renderer reads older and
+// The predicates take anything: the report renderers read older and
 // hand-edited files, so a null or non-object entry is simply not failing.
 
 const { hasUnrecorded } = require('./scenario-check');

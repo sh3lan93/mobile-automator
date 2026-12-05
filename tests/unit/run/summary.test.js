@@ -12,7 +12,7 @@ const ROOT = path.join(path.sep, 'tmp', 'proj');
 
 const KEYS = [
   'run_id', 'scenario_id', 'status', 'result_path', 'duration_seconds', 'steps', 'assertions',
-  'failed_step', 'failures', 'pending', 'junit_path', 'executor',
+  'failed_step', 'failures', 'pending', 'junit_path', 'html_path', 'executor',
 ];
 
 function result(over = {}) {
@@ -57,7 +57,7 @@ test('measurements is not part of the envelope data', () => {
   expect(build()).not.toHaveProperty('measurements');
 });
 
-test('carries the run facts, the result path relative to the root, and junit_path null by default', () => {
+test('carries the run facts, the result path relative to the root, and junit_path and html_path null by default', () => {
   expect(build()).toMatchObject({
     run_id: 'run_20261115_120000',
     scenario_id: 'demo',
@@ -68,12 +68,17 @@ test('carries the run facts, the result path relative to the root, and junit_pat
     failures: ['step s2 (tap): not found'],
     pending: [{ assertion_id: 'a3', step_id: 's1', type: 'visual_state' }],
     junit_path: null,
+    html_path: null,
     executor: { kind: 'runner' },
   });
 });
 
 test('junit_path is the path given', () => {
   expect(build(result(), { junitPath: '/abs/report.xml' }).junit_path).toBe('/abs/report.xml');
+});
+
+test('html_path is the path given (#437)', () => {
+  expect(build(result(), { htmlPath: '/abs/report.html' }).html_path).toBe('/abs/report.html');
 });
 
 test('steps partition steps_executed; a needs_agent step counts only under needs_agent', () => {

@@ -1,0 +1,291 @@
+'use strict';
+
+// The HTML report (#437): what it shows, that it never reads green for a red
+// run, that it is self-contained and inert, and that it counts exactly as the
+// JUnit export does (both read src/result/report-context.js).
+
+const path = require('path');
+
+const { toHtml } = require('../../../src/result/html');
+const { toJUnit } = require('../../../src/result/junit');
+
+const fixture = (name) => require(path.join(__dirname, 'fixtures', `${name}.json`));
+const PASSED = fixture('passed');
+const FAILED = fixture('failed');
+const HOSTILE = fixture('hostile-strings');
+const NOTHING_RECORDED = fixture('failed-nothing-recorded');
+const INCOMPLETE = fixture('incomplete');
+const RICH = fixture('rich');
+const ALL = [PASSED, FAILED, HOSTILE, NOTHING_RECORDED, INCOMPLETE, RICH];
+
+const clone = (value) => JSON.parse(JSON.stringify(value));
+const PNG_URI = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
+// The run sections, in order, and the cases (<li class="case …">) inside a
+// chunk of the document: { cls, body }.
+const runsOf = (html) => html.split('<section class="run"').slice(1);
+const casesOf = (chunk) => [...chunk.matchAll(/<li class="case (st-[a-z]+)">([\s\S]*?)<\/li>/g)]
+  .map(([, cls, body]) => ({ cls, body }));
+const caseNamed = (chunk, name) => casesOf(chunk).find((c) => c.body.includes(`<code>${name}</code>`));
+const badgeOf = (run) => run.match(/<h2><span class="badge (st-[a-z]+)">([^<]*)<\/span>/).slice(1);
+
+describe('toHtml — document', () => {
+  test('a self-contained, inert document: doctype, charset, CSP, inline style, no script', () => {
+    const { html } = toHtml([RICH]);
+    expect(html.startsWith('<!doctype html>\n')).toBe(true);
+    expect(html).toContain('<meta charset="utf-8">');
+    expect(html).toContain(
+      `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'">`
+    );
+    expect(html).toMatch(/<style>[\s\S]*<\/style>/);
+    expect(html).not.toMatch(/<script/i);
+    expect(html).not.toMatch(/https?:|\/\//);
+    expect(html.trimEnd().endsWith('</html>')).toBe(true);
+  });
+
+  test('deterministic: the same results render to the same bytes', () => {
+    const images = new Map([[RICH.steps_executed[4].screenshot, { dataUri: PNG_URI }]]);
+    expect(toHtml(ALL, { images }).html).toBe(toHtml(clone(ALL), { images: new Map(images) }).html);
+  });
+
+  test('does not mutate its input', () => {
+    const input = clone(ALL);
+    toHtml(input);
+    expect(input).toEqual(ALL);
+  });
+
+  test.each([
+    ['each fixture alone', ALL.map((r) => [r])],
+    ['all fixtures together', [ALL]],
+  ])('counts equal toJUnit\'s for the same results (%s)', (_label, inputs) => {
+    for (const results of inputs) {
+      const { html, ...counts } = toHtml(results);
+      const { xml, ...junit } = toJUnit(results);
+      expect(counts).toEqual(junit);
+      expect(html).toEqual(expect.any(String));
+      expect(xml).toEqual(expect.any(String));
+    }
+  });
+});
+
+describe('toHtml — a run', () => {
+  test('a passed run: green badge, every step and assertion passed', () => {
+    const [run] = runsOf(toHtml([PASSED]).html);
+    expect(badgeOf(run)).toEqual(['st-passed', 'passed']);
+    expect(run).toContain('login_flow');
+    expect(run).toContain(PASSED.run_id);
+    expect(run).toContain('12.5 s');
+    expect(casesOf(run).every((c) => c.cls === 'st-passed')).toBe(true);
+  });
+
+  test('a failed run: red badge, failed and error steps with their messages, the failed assertion with expected/actual', () => {
+    const [run] = runsOf(toHtml([FAILED]).html);
+    expect(badgeOf(run)).toEqual(['st-failed', 'failed']);
+    expect(caseNamed(run, 'tap_pay')).toMatchObject({ cls: 'st-failed' });
+    expect(caseNamed(run, 'tap_pay').body).toContain('Pay button not found');
+    expect(caseNamed(run, 'read_receipt').cls).toBe('st-failed');
+    expect(caseNamed(run, 'read_receipt').body).toContain('>error<');
+    expect(caseNamed(run, 'rate_app').cls).toBe('st-skipped');
+    const total = caseNamed(run, 'assert_total');
+    expect(total.cls).toBe('st-failed');
+    expect(total.body).toContain('$20.00');
+    expect(total.body).toContain('$25.00');
+    expect(total.body).toContain('Total mismatch');
+  });
+
+  test('incomplete: needs_agent steps and assertions are pending, never passed or failed', () => {
+    const [run] = runsOf(toHtml([INCOMPLETE]).html);
+    expect(badgeOf(run)).toEqual(['st-pending', 'incomplete']);
+    for (const name of ['toggle_theme', 'assert_avatar_looks_right', 'assert_dark_mode']) {
+      expect(caseNamed(run, name).cls).toBe('st-pending');
+      expect(caseNamed(run, name).body).toContain('>pending<');
+    }
+  });
+
+  test('rich: header facts, durations, retries, tags, metadata, executor, judge, score', () => {
+    const [run] = runsOf(toHtml([RICH]).html);
+    for (const text of [
+      'checkout_rich', 'run_20261205_090000', '42.25 s', 'smoke', 'checkout', 'Pixel 9', 'staging', '2.3.0', '36',
+      'scenarios/checkout_rich.json', 'emulator-5554', 'mobilecli', 'platform-agnostic', RICH.summary,
+    ]) expect(run).toContain(text);
+    const openCart = caseNamed(run, 'open_cart').body;
+    expect(openCart).toContain('2.25 s');
+    expect(openCart).toMatch(/retried[\s\S]*yes/);
+    expect(openCart).toMatch(/retry count[\s\S]*2/);
+    expect(openCart).toContain('Cart badge animated twice');
+    expect(openCart).toContain('Step open_cart passed after 3 attempts');
+    const looks = caseNamed(run, 'assert_cart_looks').body;
+    expect(looks).toContain('screenshot_match');
+    expect(looks).toContain('reference_screenshot');
+    expect(looks).toContain('pixelmatch');
+    expect(looks).toContain('0.91');
+    expect(caseNamed(run, 'confirm_look').cls).toBe('st-pending');
+    expect(caseNamed(run, 'apply_coupon').cls).toBe('st-skipped');
+  });
+
+  test('crashes and observations: a step\'s own beside it, the rest in their own sections', () => {
+    const [run] = runsOf(toHtml([RICH]).html);
+    const tapPay = caseNamed(run, 'tap_pay').body;
+    expect(tapPay).toContain('crash-0001');
+    expect(tapPay).toMatch(/<pre>Fatal Exception: java.lang.IllegalStateException\n {2}at com.example.shop.Pay.onClick\(Pay.kt:42\)<\/pre>/);
+    const unclaimed = run.slice(run.lastIndexOf('</ol>'));
+    expect(unclaimed).toContain('crash-0002');
+    expect(unclaimed).toContain('<pre>ANR in com.example.helper</pre>');
+    expect(unclaimed).toContain('Device was in dark mode');
+    expect(unclaimed).toContain('Receipt screen used to load in 2s');
+    expect(unclaimed).not.toContain('crash-0001');
+  });
+
+  test('screenshot_match with both images present embeds them as data URIs', () => {
+    const looks = RICH.assertion_results[1];
+    const images = new Map([
+      [looks.reference_screenshot, { dataUri: PNG_URI }],
+      [looks.actual_screenshot, { dataUri: PNG_URI }],
+    ]);
+    const body = caseNamed(runsOf(toHtml([RICH], { images }).html)[0], 'assert_cart_looks').body;
+    expect(body.match(/<img src="data:image\/png;base64,[^"]+" alt="[^"]*">/g)).toHaveLength(2);
+    expect(body).toMatch(/reference[\s\S]*actual/);
+  });
+
+  test('an unavailable or missing image is a note naming the path and the reason', () => {
+    const looks = RICH.assertion_results[1];
+    const images = new Map([
+      [looks.reference_screenshot, { dataUri: PNG_URI }],
+      [looks.actual_screenshot, { unavailable: 'not found' }],
+    ]);
+    const body = caseNamed(runsOf(toHtml([RICH], { images }).html)[0], 'assert_cart_looks').body;
+    expect(body.match(/<img /g)).toHaveLength(1);
+    expect(body).toContain(`${looks.actual_screenshot}`);
+    expect(body).toContain('not found');
+    // Not in the map at all: still a note, never a broken <img>.
+    const step = caseNamed(runsOf(toHtml([RICH]).html)[0], 'tap_pay').body;
+    expect(step).not.toContain('<img');
+    expect(step).toContain(RICH.steps_executed[4].screenshot);
+  });
+
+  test('an image the map holds that is not a PNG data URI is never embedded', () => {
+    const shot = RICH.steps_executed[4].screenshot;
+    for (const dataUri of ['javascript:alert(1)', 'data:image/svg+xml;base64,PHN2Zz4=', 'data:image/png;base64,"><script>', 42]) {
+      const body = caseNamed(runsOf(toHtml([RICH], { images: new Map([[shot, { dataUri }]]) }).html)[0], 'tap_pay').body;
+      expect(body).not.toContain('<img');
+      expect(body).not.toContain('javascript:');
+      expect(body).not.toContain('<script');
+    }
+  });
+
+  test('a red status with nothing failing: red badge and a failing run status row, never green', () => {
+    const { html, failures } = toHtml([NOTHING_RECORDED]);
+    const [run] = runsOf(html);
+    expect(badgeOf(run)[0]).toBe('st-failed');
+    expect(failures).toBeGreaterThan(0);
+    const row = caseNamed(run, 'run status');
+    expect(row.cls).toBe('st-failed');
+    expect(row.body).toContain('no failed step or assertion was recorded');
+    // Only the step that did pass is green; nothing at run level is.
+    expect(run.slice(0, run.indexOf('<h3>'))).not.toContain('st-passed');
+  });
+
+  test('an unknown run status is never green', () => {
+    const [run] = runsOf(toHtml([{ ...PASSED, status: 'PASSED' }]).html);
+    expect(badgeOf(run)).toEqual(['st-unknown', 'PASSED']);
+    expect(caseNamed(run, 'run status').cls).toBe('st-failed');
+  });
+
+  test('a passed status over a failing step does not get a green badge', () => {
+    const [run] = runsOf(toHtml([{ ...FAILED, status: 'passed' }]).html);
+    expect(badgeOf(run)[0]).not.toBe('st-passed');
+  });
+
+  test('incomplete with nothing pending: a pending run status row', () => {
+    const [run] = runsOf(toHtml([{ ...PASSED, status: 'incomplete' }]).html);
+    expect(caseNamed(run, 'run status').cls).toBe('st-pending');
+  });
+
+  test('an unrecognised step or assertion status is not green', () => {
+    const result = clone(PASSED);
+    result.steps_executed[0].status = 'PASSED';
+    result.assertion_results = [{ assertion_id: 'odd_one', status: 'ok' }];
+    const [run] = runsOf(toHtml([result]).html);
+    for (const name of [result.steps_executed[0].step_id, 'odd_one']) {
+      expect(caseNamed(run, name).cls).toBe('st-unknown');
+      expect(caseNamed(run, name).body).toContain('unrecognised');
+    }
+  });
+
+  test('tolerates a malformed result as junit does', () => {
+    const { html, tests } = toHtml([{ run_id: 'r', scenario_id: null, status: 'failed', steps_executed: 'x', crashes: [null, 1], tags: {} }]);
+    expect(tests).toBe(1);
+    expect(runsOf(html)[0]).toContain('>r<');
+  });
+});
+
+describe('toHtml — several runs', () => {
+  test('a summary table links each run by its index, never an id from the result', () => {
+    const { html, suites } = toHtml([PASSED, FAILED, HOSTILE]);
+    expect(suites).toBe(3);
+    const summary = html.slice(html.indexOf('<table class="summary">'), html.indexOf('</table>') + 8);
+    expect(summary.match(/<a href="#run-\d+">/g)).toEqual(['<a href="#run-0">', '<a href="#run-1">', '<a href="#run-2">']);
+    for (const r of [PASSED, FAILED]) expect(summary).toContain(r.run_id);
+    expect(summary).toContain('st-passed');
+    expect(summary).toContain('st-failed');
+    expect(runsOf(html).map((r) => r.match(/^ id="([^"]+)"/)[1])).toEqual(['run-0', 'run-1', 'run-2']);
+    expect([...html.matchAll(/ (?:id|href)="([^"]*)"/g)].map((m) => m[1]).every((v) => /^#?run-\d+$/.test(v))).toBe(true);
+  });
+
+  test('a single run has no summary table', () => {
+    expect(toHtml([PASSED]).html).not.toContain('<table class="summary">');
+  });
+});
+
+describe('toHtml — escaping (hostile-strings fixture)', () => {
+  // The fixture's strings, plus markup no fixture carries. No URL or
+  // `javascript:` is planted as text: the assertions below hold the whole
+  // document to having none, and the image test above covers both as a src.
+  const hostile = clone(HOSTILE);
+  hostile.summary = '<script>alert(1)</script>';
+  hostile.tags = ['<img src=x onerror=alert(1)>', '" onmouseover="alert(1)'];
+  hostile.metadata.environment = '<a href="x">x</a>';
+  hostile.executor.engine = "' onload='alert(1)";
+  hostile.steps_executed[0].error_message = '<iframe src="x"></iframe>';
+  const { html } = toHtml([hostile, hostile]);
+
+  // Every string the result carries, wherever it sits.
+  const strings = (value) => {
+    if (typeof value === 'string') return [value];
+    if (value && typeof value === 'object') return Object.values(value).flatMap(strings);
+    return [];
+  };
+
+  test('no markup from input: no script, no javascript:, no event handler, no URL', () => {
+    expect(html).not.toMatch(/<script/i);
+    expect(html).not.toMatch(/<(img|iframe)\s/i);
+    // The only links are the summary table's own, to a run's index.
+    expect(html).not.toMatch(/<a (?!href="#run-\d+">)/i);
+    expect(html).not.toMatch(/javascript:/i);
+    expect(html).not.toMatch(/<[^>]*\son[a-z]+=/i);
+    expect(html).not.toMatch(/https?:|\/\//);
+  });
+
+  test('no raw < or " of any input string reaches the output', () => {
+    for (const s of strings(hostile).filter((v) => /[<"]/.test(v))) {
+      expect(html).not.toContain(s);
+    }
+    expect(html).toContain('search_&lt;&amp;&gt;&quot;&#39;');
+  });
+
+  test('control characters are stripped', () => {
+    // eslint-disable-next-line no-control-regex
+    expect(html).not.toMatch(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/);
+    expect(html).not.toMatch(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/);
+  });
+
+  test('the CSP meta is present', () => {
+    expect(html).toContain(`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'">`);
+  });
+
+  test('every class in the document is one of the fixed ones', () => {
+    const classes = new Set([...html.matchAll(/class="([^"]*)"/g)].flatMap((m) => m[1].split(' ')));
+    for (const cls of classes) expect(cls).toMatch(/^[a-z][a-z-]*$/);
+    expect([...classes].some((c) => c.includes('script') || c.includes('onerror'))).toBe(false);
+  });
+});

@@ -42,8 +42,8 @@
   project (#347). This covers the host files `mauto init` installs (`.claude/`, `.cursor/`,
   `.gemini/`, `.github/`, `.agents/`, `.mcp.json`), a reference screenshot outside the
   workspace, and a report or screenshot path you name inside the project
-  (`result export --out`, `run --junit`, `crash get --out`, `mauto screenshot <path>`,
-  #362). Every directory below the project root is checked, as well as the file itself.
+  (`result export --out`, `run --junit`, `run --html`, `crash get --out`,
+  `mauto screenshot <path>`, #362). Every directory below the project root is checked, as well as the file itself.
   A path outside the project (for example `/tmp/r.xml`) is not checked.
 - A project directory owned by root or writable by everyone (for example a `build/`
   a Docker container created) is refused too: `chown` it, `chmod o-w` it, write the
@@ -61,7 +61,7 @@
   `chown -R "$(id -u)" .mobile-automator`. In a CI container that runs as root over a
   checkout owned by another uid, set `MAUTO_TRUST_WORKSPACE_OWNER=1` instead. It skips
   the owner check only, never the symlink checks, and only inside the checkout: a file
-  outside the project (an `--out` or `--junit` target, a `MAUTO_LOG_DIR` outside the
+  outside the project (an `--out`, `--junit` or `--html` target, a `MAUTO_LOG_DIR` outside the
   workspace, the telemetry consent file) must still be yours.
   For the session socket directory (the per-user `mauto-<uid>` directory in the temp
   directory), remove it, and mauto recreates it 0700. Its owner or root may have to

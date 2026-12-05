@@ -15,6 +15,10 @@ const { runTracePath } = require('../../../src/observe/paths');
 const { readTrace, deriveRun } = require('../../../src/observe/trace');
 const { callTimeoutError } = require('../../../src/device/device-call');
 const { RUN_DATA_KEYS } = require('../../../src/run/summary');
+const { REPORTS } = require('../../../src/result/reports');
+const { reportValues } = require('../../../src/run/report-options');
+const { prepareRun } = require('../../../src/run/prepare');
+const { ScenarioValidator } = require('../../../src/scenario/validator');
 const { makeFakeBridge, makeFakeClock, homeElements } = require('../../helpers/fake-bridge');
 
 const RUN_ID = 'run_20261111_093000';
@@ -145,6 +149,13 @@ describe('mauto run — refusals before any device work', () => {
     const { r, factory } = await runCli([writeScenario(scenario()), '--run-id', RUN_ID, '--junit', path.join(root, 'nope', 'r.xml')]);
     expect(r.exitKind).toBe('invalid_input');
     expect(r.envelope.error.message).toBe(`--junit directory does not exist: ${path.join(root, 'nope')}`);
+    expect(factory).not.toHaveBeenCalled();
+  });
+
+  test('--html into a missing directory is invalid_input before any device work (#437)', async () => {
+    const { r, factory } = await runCli([writeScenario(scenario()), '--run-id', RUN_ID, '--html', path.join(root, 'nope', 'r.html')]);
+    expect(r.exitKind).toBe('invalid_input');
+    expect(r.envelope.error.message).toBe(`--html directory does not exist: ${path.join(root, 'nope')}`);
     expect(factory).not.toHaveBeenCalled();
   });
 
@@ -443,6 +454,55 @@ describe('mauto run — a run', () => {
     expect(r.envelope.data.junit_path).toBe(out);
     const file = JSON.parse(fs.readFileSync(path.join(root, r.envelope.data.result_path), 'utf8'));
     expect(fs.readFileSync(out, 'utf8')).toBe(require('../../../src/result/junit').toJUnit([file]).xml);
+  });
+
+  test('--junit and --html together write both reports result export renders, and name them (#437)', async () => {
+    const xmlOut = path.join(root, 'report.xml');
+    const htmlOut = path.join(root, 'report.html');
+    const { r } = await runCli([writeScenario(scenario()), '--run-id', RUN_ID, '--junit', xmlOut, '--html', htmlOut]);
+    expect(r.exitKind).toBe('ok');
+    expect(r.envelope.data).toMatchObject({ junit_path: xmlOut, html_path: htmlOut });
+    const file = JSON.parse(fs.readFileSync(path.join(root, r.envelope.data.result_path), 'utf8'));
+    expect(fs.readFileSync(xmlOut, 'utf8')).toBe(require('../../../src/result/junit').toJUnit([file]).xml);
+    const { loadReportImages } = require('../../../src/result/report-images');
+    expect(fs.readFileSync(htmlOut, 'utf8'))
+      .toBe(require('../../../src/result/html').toHtml([file], { images: loadReportImages(root, [file]) }).html);
+  });
+
+  // The report options come from the registry (src/run/report-options.js):
+  // every entry is a `mauto run` flag taking a path, and its value reaches
+  // prepareRun, comes out under the entry's option and is written and named
+  // under its data key, alone.
+  describe.each(REPORTS.map((r) => [r.flag, r]))('the registry drives %s (#437)', (flag, report) => {
+    test('mauto run has the flag, taking a path, with the entry\'s help text', () => {
+      const run = buildProgram({ projectRoot: root, emit: () => {} }).commands.find((c) => c.name() === 'run');
+      const option = run.options.find((o) => o.long === flag);
+      expect(option).toBeDefined();
+      expect(option.flags).toBe(`${flag} <path>`);
+      expect(option.required).toBe(true);
+      expect(option.description).toBe(report.description);
+    });
+
+    test('its value reaches prepareRun and the report is written under its data key', async () => {
+      const out = path.join(root, `report.${report.format}`);
+      const { r } = await runCli([writeScenario(scenario()), '--run-id', RUN_ID, flag, out]);
+      expect(r.exitKind).toBe('ok');
+      for (const other of REPORTS) expect(r.envelope.data[other.dataKey]).toBe(other === report ? out : null);
+      expect(fs.existsSync(out)).toBe(true);
+    });
+
+    test('reportValues hands prepareRun the parsed value, which comes out under the entry\'s option', () => {
+      const run = buildProgram({ projectRoot: root, emit: () => {} }).commands.find((c) => c.name() === 'run');
+      run.action(() => {});
+      run.parse(['scenario.json', flag, 'r.out'], { from: 'user' });
+      const reports = reportValues(run.opts());
+      expect(reports).toEqual(Object.fromEntries(REPORTS.map((o) => [o.format, o === report ? 'r.out' : undefined])));
+      const prepared = prepareRun({
+        validator: new ScenarioValidator(), projectRoot: root, file: writeScenario(scenario()), runId: RUN_ID,
+        reports, cwd: root, env: {},
+      });
+      expect(prepared[report.option]).toBe(path.join(root, 'r.out'));
+    });
   });
 
   test('--app-version and --environment reach the result beside the device fields (#389)', async () => {

@@ -36,6 +36,7 @@ function renderRunHuman(envelope) {
   if (d.pending.length) lines.push('pending:', ...d.pending.map(pendingLine));
   lines.push(`result: ${d.result_path}`);
   if (d.junit_path) lines.push(`junit: ${d.junit_path}`);
+  if (d.html_path) lines.push(`html: ${d.html_path}`);
   if (envelope.hint) lines.push(`hint: ${envelope.hint}`);
   // Failures and ids can carry device text; never let it drive the terminal (#349).
   return neutraliseControls(lines.join('\n'));

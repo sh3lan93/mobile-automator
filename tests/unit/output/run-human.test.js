@@ -20,6 +20,7 @@ function data(over = {}) {
     failures: [],
     pending: [],
     junit_path: null,
+    html_path: null,
     executor: { kind: 'runner' },
     ...over,
   };
@@ -34,13 +35,14 @@ test('a passed run: the headline, the counts and the result; empty sections omit
   ].join('\n'));
 });
 
-test('a failed run: the error line first, then the failed step, failures, junit and hint', () => {
+test('a failed run: the error line first, then the failed step, failures, junit, html and hint', () => {
   const envelope = fail('test_failed', 'run run_20261115_120000 failed', 'See data.failures.', data({
     status: 'failed',
     steps: { total: 5, passed: 4, failed: 1, error: 0, skipped: 0, needs_agent: 0 },
     failed_step: 'tap_more',
     failures: ['step tap_more (tap): not found', 'assertion a1: nope'],
     junit_path: '/abs/report.xml',
+    html_path: '/abs/report.html',
   }));
   expect(renderRunHuman(envelope)).toBe([
     'error [test_failed]: run run_20261115_120000 failed',
@@ -53,6 +55,7 @@ test('a failed run: the error line first, then the failed step, failures, junit 
     '  - assertion a1: nope',
     'result: .mobile-automator/results/run_20261115_120000.json',
     'junit: /abs/report.xml',
+    'html: /abs/report.html',
     'hint: See data.failures.',
   ].join('\n'));
 });

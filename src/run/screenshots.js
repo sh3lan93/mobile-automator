@@ -196,5 +196,5 @@ function writeReference(projectRoot, actualPath, referencePath) {
 
 module.exports = {
   referencePathFor, resolveReference, runArtifacts, assertArtifacts, assertArtifactId, captureStable, writeReference,
-  readPng, PNG_MAX_BYTES,
+  readPng, readPngBytes, PNG_MAX_BYTES,
 };
