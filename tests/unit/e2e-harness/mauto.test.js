@@ -171,6 +171,42 @@ describe('createMauto().run', () => {
       expect(err.message).toContain('cannot write junit');
     });
 
+    // `mauto suite` (#465): the harness checks the exit code against the
+    // install's own exit rule, so it opts in to getting the code back.
+    describe('withExit', () => {
+      const suiteData = { status: 'failed', scenarios: [] };
+
+      test('an ok answer returns { data, code }', async () => {
+        const { exec } = fakeExec({ stdout: envelope({ ok: true, data: suiteData }), stderr: '', code: 0 });
+        const mauto = createMauto({ bin: 'mauto', cwd: '/p', exec });
+        await expect(mauto.run(['suite', 'a.json'], { withExit: true })).resolves.toEqual({ data: suiteData, code: 0 });
+      });
+
+      test('an accepted kind returns { data, code } with its non-zero exit', async () => {
+        const { exec } = fakeExec({
+          stdout: envelope({ ok: false, error: { kind: 'test_failed', message: 'suite failed' }, data: suiteData }),
+          stderr: '',
+          code: 6,
+        });
+        const mauto = createMauto({ bin: 'mauto', cwd: '/p', exec });
+        await expect(
+          mauto.run(['suite', 'a.json'], { acceptKinds: runKinds, withExit: true })
+        ).resolves.toEqual({ data: suiteData, code: 6 });
+      });
+
+      test('a kind not accepted still throws', async () => {
+        const { exec } = fakeExec({
+          stdout: envelope({ ok: false, error: { kind: 'timeout', message: 'engine timed out' }, data: suiteData }),
+          stderr: '',
+          code: 2,
+        });
+        const mauto = createMauto({ bin: 'mauto', cwd: '/p', exec });
+        const err = await mauto.run(['suite', 'a.json'], { acceptKinds: runKinds, withExit: true }).catch((e) => e);
+        expect(err).toBeInstanceOf(MautoError);
+        expect(err.envelope.error.kind).toBe('timeout');
+      });
+    });
+
     test('without acceptKinds a test_failed envelope throws as before', async () => {
       const { exec } = fakeExec({ stdout: testFailed({ data: failedVerdict }), stderr: '', code: 6 });
       const mauto = createMauto({ bin: 'mauto', cwd: '/p', exec });

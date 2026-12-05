@@ -23,6 +23,11 @@
 // step or assertion needed an agent), both with the run summary in `data`. It must still look like the contract says: a
 // non-zero exit and a `data` key. An accepted kind that exited 0, or that
 // carries no data, throws — the same spirit as "reported ok but exited N".
+//
+// A second opt-in, `opts.withExit` (#465): the answer becomes `{ data, code }`
+// (the process exit code) for an ok envelope and for an accepted kind alike, so
+// a caller can check the code against the install's own exit rule. Every throw
+// is unchanged.
 
 const { execFile } = require('child_process');
 
@@ -111,6 +116,7 @@ function createMauto({ bin, cwd, env = {}, log = () => {}, exec = defaultExec } 
     const stderrTail = tail(stderr);
     const context = { verb, args, envelope, stderr, code };
     const withStderr = (msg) => (stderrTail ? `${msg}\n  stderr (tail):\n${stderrTail}` : msg);
+    const answer = (data) => (opts.withExit ? { data, code } : data);
 
     if (!envelope) {
       throw new MautoError(
@@ -127,7 +133,7 @@ function createMauto({ bin, cwd, env = {}, log = () => {}, exec = defaultExec } 
       if (!Object.prototype.hasOwnProperty.call(envelope, 'data')) {
         throw new MautoError(withStderr(`mauto ${verb} reported ${kind} (exit ${code}) with no data`), context);
       }
-      return envelope.data;
+      return answer(envelope.data);
     }
     if (!envelope.ok) {
       const hint = envelope.hint ? `\n  hint: ${envelope.hint}` : '';
@@ -136,7 +142,7 @@ function createMauto({ bin, cwd, env = {}, log = () => {}, exec = defaultExec } 
     if (code !== 0) {
       throw new MautoError(withStderr(`mauto ${verb} reported ok but exited ${code}`), context);
     }
-    return envelope.data;
+    return answer(envelope.data);
   }
 
   return { run };
