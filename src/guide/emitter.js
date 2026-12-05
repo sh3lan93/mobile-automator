@@ -33,6 +33,7 @@ const PORTED_TOPICS = new Set(['generate', 'execute', 'setup']);
 const SCENARIO_SCHEMA = path.resolve(__dirname, '../schemas/scenario_schema.json');
 const RESULT_SCHEMA = path.resolve(__dirname, '../schemas/result_schema.json');
 const CONFIG_SCHEMA = path.resolve(__dirname, '../schemas/config_schema.json');
+const SUBSCENARIO_SCHEMA = path.resolve(__dirname, '../schemas/subscenario_schema.json');
 
 const TOPICS = {
   generate:
@@ -84,7 +85,11 @@ const SCHEMA_FILES = {
   scenario: SCENARIO_SCHEMA,
   result: RESULT_SCHEMA,
   config: CONFIG_SCHEMA,
+  subscenario: SUBSCENARIO_SCHEMA,
 };
+
+// The names `mauto schema` accepts, in the order its hint lists them.
+const SCHEMA_NAMES = Object.freeze(Object.keys(SCHEMA_FILES));
 
 function emitSchema(name) {
   const file = ownValue(SCHEMA_FILES, name);
@@ -138,4 +143,4 @@ function emitBootstrap() {
   return lines.join('\n');
 }
 
-module.exports = { emitGuide, emitSchema, emitBootstrap, TOPICS, SEMANTIC_ACTIONS };
+module.exports = { emitGuide, emitSchema, emitBootstrap, TOPICS, SEMANTIC_ACTIONS, SCHEMA_NAMES };

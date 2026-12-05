@@ -66,6 +66,12 @@ describe('guide/emitter', () => {
       expect(() => JSON.parse(s)).not.toThrow();
     });
 
+    it('emitSchema(subscenario) parses as JSON and names the scenario schema it $refs', () => {
+      const s = emitSchema('subscenario');
+      const parsed = JSON.parse(s);
+      expect(parsed.properties.steps.$ref).toBe('scenario_schema.json#/properties/steps');
+    });
+
     it.each(['bogus', 'constructor', '__proto__', 'toString'])('throws on an unknown schema name %j', (name) => {
       expect(() => emitSchema(name)).toThrow(/unknown schema name/);
     });

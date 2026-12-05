@@ -1422,7 +1422,7 @@ function handleSchema({ emitter = guideEmitter } = {}, name) {
     raw = emitter.emitSchema(name);
   } catch (err) {
     return {
-      envelope: fail('invalid_input', `unknown schema "${name}"`, 'Names: scenario, result, config.'),
+      envelope: fail('invalid_input', `unknown schema "${name}"`, `Names: ${guideEmitter.SCHEMA_NAMES.join(', ')}.`),
       exitKind: 'invalid_input',
     };
   }
@@ -2782,7 +2782,7 @@ function buildProgram(deps = {}) {
 
   program
     .command('schema <name>')
-    .description('Print the RAW JSON schema (scenario|result|config)')
+    .description(`Print the RAW JSON schema (${guideEmitter.SCHEMA_NAMES.join('|')})`)
     .action(withEnvelope((name) => emitMaybeRaw(handleSchema({}, name))));
 
   program

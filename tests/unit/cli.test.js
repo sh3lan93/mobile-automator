@@ -2418,6 +2418,22 @@ describe('cli handlers', () => {
       expect(r.envelope.hint).toMatch(/config/);
     });
 
+    // #445: the subscenario schema is printed like the others, and the hint
+    // names every schema the emitter knows.
+    test('returns raw JSON for subscenario', () => {
+      const r = handleSchema({}, 'subscenario');
+      expect(r.exitKind).toBe('ok');
+      expect(r.envelope).toBeUndefined();
+      const parsed = JSON.parse(r.raw);
+      expect(parsed.properties.subscenario_id).toBeDefined();
+      expect(parsed.required).toEqual(['$schema_version', 'subscenario_id', 'steps']);
+    });
+
+    test('unknown schema name lists every schema name', () => {
+      const r = handleSchema({}, 'bogus');
+      expect(r.envelope.hint).toBe('Names: scenario, result, config, subscenario.');
+    });
+
     test('the config set rejection hint points at a command that works', () => {
       const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-cfg-'));
       const rejected = handleConfigSet({ projectRoot }, 'mode', 'windows');

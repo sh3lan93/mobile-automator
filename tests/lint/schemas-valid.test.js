@@ -42,6 +42,16 @@ function load(file) {
   return JSON.parse(fs.readFileSync(path.join(SCHEMA_DIR, file), 'utf8'));
 }
 
+// A schema may $ref a sibling by its file name (the subscenario schema takes
+// its steps from scenario_schema.json, #445), the way the CLI registers it in
+// src/scenario/validator.js. Each compile below registers every other schema
+// under its file name first, so such a ref resolves and a misspelled one
+// still fails to compile.
+function withSiblings(ajv, file) {
+  for (const other of SCHEMA_FILES) if (other !== file) ajv.addSchema(load(other), other);
+  return ajv;
+}
+
 describe('src/schemas (#191)', () => {
   test('discovers the schemas (scenario, result, config at least)', () => {
     expect(SCHEMA_FILES.length).toBeGreaterThanOrEqual(3);
@@ -94,7 +104,7 @@ describe('src/schemas (#191)', () => {
       // validateFormats: false because the CLI registers no formats either
       // (result_schema.json uses `format: date-time`); format checking is not
       // what this guard is about.
-      const ajv = new Ajv({ strict: true, allowUnionTypes: true, validateFormats: false });
+      const ajv = withSiblings(new Ajv({ strict: true, allowUnionTypes: true, validateFormats: false }), file);
       expect(() => ajv.compile(load(file))).not.toThrow();
     });
 
@@ -105,7 +115,7 @@ describe('src/schemas (#191)', () => {
       // stay as-is and only the console noise is muted here.
       const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
       try {
-        const ajv = createCliAjv();
+        const ajv = withSiblings(createCliAjv(), file);
         expect(() => ajv.compile(load(file))).not.toThrow();
       } finally {
         warn.mockRestore();
