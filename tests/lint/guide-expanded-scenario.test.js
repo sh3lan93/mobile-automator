@@ -22,6 +22,17 @@ describe('guides replay the expanded scenario (#452)', () => {
         expect(execute).not.toMatch(/Read the (JSON scenario file|scenario JSON)/);
       });
 
+      it('execute handles a failed validate right after loading, before reading any field of data.scenario', () => {
+        // validate's schema already refuses a missing or unknown $schema_version;
+        // a version step between the load and the ok:false check would halt on a
+        // failed validate with a misleading error instead of validate's own.
+        const load = execute.indexOf('`mauto validate <path> --expanded`');
+        const failed = execute.indexOf('If `validate` itself fails (`ok: false`)');
+        expect(load).toBeGreaterThan(-1);
+        expect(failed).toBeGreaterThan(load);
+        expect(execute.slice(load, failed)).not.toContain('$schema_version');
+      });
+
       it('execute says how to replay and record a subscenario call', () => {
         expect(execute).toContain('**4.4 Subscenario call (`run_scenario`)**');
         expect(execute).toContain('`mauto result add-step --step-id <its expanded id>`');
