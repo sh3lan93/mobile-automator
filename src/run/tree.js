@@ -22,6 +22,7 @@
 
 const { runOne, recordedStatus, isTimedOutOutcome } = require('./step');
 const { handlerFor } = require('./actions');
+const { RunAbortError } = require('./fatal');
 
 const hasSubSteps = (step) => Array.isArray(step.sub_steps) && step.sub_steps.length > 0;
 
@@ -110,18 +111,6 @@ function attemptRecorder(ctx) {
   };
 }
 
-// What runSubSteps throws when an error escapes the walk it ran (a typed
-// refusal from an assertion, a store write that failed, a bug): `fatal`, so
-// the step's attempt stops at once and `optional` does not forgive it. runNode
-// then throws the original error, untouched, as an inline sub-step would.
-class EscapedSubStepError extends Error {
-  constructor() {
-    super('an error escaped a sub-step');
-    this.name = 'EscapedSubStepError';
-    this.fatal = true;
-  }
-}
-
 // Run a step and its sub_steps: through its action when the action runs them
 // (`ctx.runSubSteps()`; each call is one attempt, and only the last attempt's
 // writes are recorded, so a retried step records each sub-step's once), else
@@ -134,30 +123,29 @@ class EscapedSubStepError extends Error {
 async function runNode(step, perform, ctx, afterStep) {
   const children = hasSubSteps(step) ? step.sub_steps : [];
   let ran = null;
-  let escaped = null;
   const runSubSteps = async () => {
     const buffer = attemptRecorder(ctx);
-    ran = { entries: [], buffer };
     let result;
     try {
       result = await runChildren(children, buffer.ctx, afterStep);
     } catch (err) {
-      escaped = { error: err };
-      throw new EscapedSubStepError();
+      // What the attempt recorded before the error is kept, as it would be
+      // inline; a write that fails here must not replace the error.
+      try {
+        buffer.flushInto(ctx);
+      } catch {
+        // The escaped error is the one worth reporting.
+      }
+      throw new RunAbortError(err);
     }
     ran = { ...result, buffer };
     return result;
   };
-  const node = await runOne(step, { ...ctx, runSubSteps }, perform);
-  if (escaped) {
-    // What the attempt recorded before the error is kept, as it would be
-    // inline; a write that fails here must not replace the error.
-    try {
-      ran.buffer.flushInto(ctx);
-    } catch {
-      // The escaped error is the one worth reporting.
-    }
-    throw escaped.error;
+  let node;
+  try {
+    node = await runOne(step, { ...ctx, runSubSteps }, perform);
+  } catch (err) {
+    throw err instanceof RunAbortError ? err.cause : err;
   }
   const { record } = node;
   ctx.state.setStatus(step.id, record.status);

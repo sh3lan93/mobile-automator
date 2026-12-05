@@ -305,6 +305,12 @@ describe('the call step governs the whole subscenario', () => {
 describe('an error that escapes an inner step', () => {
   const governed = { retry_policy: { max_attempts: 3, backoff_ms: 0 }, optional: true };
   const resultFile = () => JSON.parse(fs.readFileSync(path.join(root, '.mobile-automator', 'results', `${RUN_ID}.json`), 'utf8'));
+  // The evidence the run captured: an escaped error is not a failure of the
+  // call, so the call takes no failure screenshot.
+  const shots = () => {
+    const dir = path.join(root, '.mobile-automator', 'screenshots', 'checkout', RUN_ID);
+    return fs.existsSync(dir) ? fs.readdirSync(dir) : [];
+  };
 
   test('a baseline link refused under a call ends the run environment, the call tried once', async () => {
     const { UnsafePathError } = require('../../../src/workspace/safe-fs');
@@ -329,6 +335,7 @@ describe('an error that escapes an inner step', () => {
       expect(taps).toBe(2);
       const result = resultFile();
       expect(result.steps_executed.map((s) => [s.step_id, s.status])).toEqual([['sign_in', 'error']]);
+      expect(shots()).not.toContain('step_sign_in_failure.png');
     } finally {
       fs.rmSync(outside, { recursive: true, force: true });
     }
