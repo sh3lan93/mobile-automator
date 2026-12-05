@@ -11,6 +11,7 @@ const {
   isPendingAssertion,
   isPendingStep,
   deriveRunStatus,
+  stoppedSubStep,
 } = require('../../../src/result/outcome');
 const { toJUnit } = require('../../../src/result/junit');
 const { parseXml, findAll } = require('../../helpers/parse-xml');
@@ -206,5 +207,26 @@ describe('deriveRunStatus with unrecorded scenario entries (#335)', () => {
 
   test('a pending run with gaps stays incomplete', () => {
     expect(deriveRunStatus([step('passed')], [assertion('needs_agent')], gaps)).toBe('incomplete');
+  });
+});
+
+// The sub-step that stopped a parent is the last entry of its
+// sub_steps_executed (src/run/tree.js): the one reading, shared by the
+// handover observation, the pending hint and the reports (#454).
+describe('stoppedSubStep', () => {
+  test('the last entry stopped it; the ones before it ran', () => {
+    const a = { step_id: 'a', status: 'passed' };
+    const b = { step_id: 'b', status: 'failed' };
+    expect(stoppedSubStep({ step_id: 'p', sub_steps_executed: [a, b] })).toEqual({ stopped: b, ran: [a] });
+    expect(stoppedSubStep({ step_id: 'p', sub_steps_executed: [b] })).toEqual({ stopped: b, ran: [] });
+  });
+
+  test.each([
+    ['no sub-steps', { step_id: 'p' }],
+    ['an empty list', { step_id: 'p', sub_steps_executed: [] }],
+    ['a non-list', { step_id: 'p', sub_steps_executed: 'x' }],
+    ['a null record', null],
+  ])('%s: none', (_label, record) => {
+    expect(stoppedSubStep(record)).toBeNull();
   });
 });

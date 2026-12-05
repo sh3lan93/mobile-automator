@@ -29,6 +29,19 @@ const isFailingAssertion = (assertion) => statusOf(assertion) === 'failed';
 const isPendingAssertion = (assertion) => statusOf(assertion) === 'needs_agent';
 const isPendingStep = (step) => step !== null && typeof step === 'object' && step.needs_agent === true;
 
+// The sub-step that stopped a parent: the walk over sub_steps stops at the
+// first that failed or needs an agent (src/run/tree.js), so it is always the
+// last entry of `sub_steps_executed`, and the entries before it ran. The one
+// reading, for the handover observation (store.js), the pending hint
+// (pending-hint.js) and the reports' stop chain (report-context.js).
+// { stopped, ran }, or null when the record has no sub-step.
+function stoppedSubStep(record) {
+  const subs = record !== null && typeof record === 'object' && Array.isArray(record.sub_steps_executed)
+    ? record.sub_steps_executed
+    : [];
+  return subs.length ? { stopped: subs[subs.length - 1], ran: subs.slice(0, -1) } : null;
+}
+
 // The run status `result finalize` derives when `--status` is omitted (#296).
 // It used to read assertions only, so a run whose step failed finalized
 // `passed` while its JUnit export was red. Every entry counts — a step
@@ -65,4 +78,5 @@ module.exports = {
   isPendingAssertion,
   isPendingStep,
   deriveRunStatus,
+  stoppedSubStep,
 };
