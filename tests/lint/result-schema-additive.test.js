@@ -19,7 +19,8 @@
 //  - tests/fixtures/result_schema_v1.json — the 1.0 baseline: the schema as
 //    1.0 freezes it. Fields added since v2.0 are frozen from here on. Named
 //    for the 1.0 freeze point, not a schema version: the result schema's own
-//    schema_version stays "2.0".
+//    schema_version stays "2.0". It may only grow: re-copied when
+//    subscenarios graduated (#455), which froze executor.subscenarios.
 
 const fs = require('fs');
 const path = require('path');

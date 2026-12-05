@@ -1,0 +1,106 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Mobile QA Subscenario",
+  "description": "Schema for a subscenario file: a reusable block of steps and assertions with typed inputs and outputs, stored as subscenarios/<subscenario_id>.json in the workspace. Steps and assertions use the scenario schema's own definitions (print it with `mauto schema scenario`); the $refs below name that schema as scenario_schema.json. A subscenario has no platform, app package, metadata or preconditions: it runs inside the scenario that calls it.",
+  "type": "object",
+  "required": [
+    "$schema_version",
+    "subscenario_id",
+    "steps"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema_version": {
+      "type": "string",
+      "enum": ["2.2"],
+      "description": "Schema version identifier. '2.2', the first version with subscenarios."
+    },
+    "subscenario_id": {
+      "description": "Unique identifier in snake_case, the same form as a scenario_id (e.g., 'login'). The file name must be <subscenario_id>.json.",
+      "allOf": [
+        { "$ref": "scenario_schema.json#/properties/scenario_id" }
+      ]
+    },
+    "description": {
+      "type": "string",
+      "description": "What this subscenario does, for whoever calls it"
+    },
+    "inputs": {
+      "type": "object",
+      "description": "Values the caller passes in. An input with no default is required.",
+      "additionalProperties": {
+        "$ref": "#/definitions/input"
+      }
+    },
+    "variables": {
+      "description": "Variables the subscenario captures for its own use, declared as a scenario declares its variables.",
+      "allOf": [
+        { "$ref": "scenario_schema.json#/properties/variables" }
+      ]
+    },
+    "outputs": {
+      "type": "object",
+      "description": "Values the subscenario returns to its caller. Each must be captured by one of its steps; a call's outputs field maps the ones it wants to its own variables.",
+      "additionalProperties": {
+        "$ref": "#/definitions/output"
+      }
+    },
+    "steps": {
+      "$ref": "scenario_schema.json#/properties/steps"
+    },
+    "assertions": {
+      "$ref": "scenario_schema.json#/properties/assertions"
+    }
+  },
+  "definitions": {
+    "input": {
+      "type": "object",
+      "required": ["type"],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "$ref": "scenario_schema.json#/properties/variables/additionalProperties/properties/type"
+        },
+        "description": {
+          "type": "string",
+          "description": "What the caller should pass"
+        },
+        "default": {
+          "description": "Value used when the caller passes none; must match type."
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "type": { "const": "string" } }, "required": ["type"] },
+          "then": { "properties": { "default": { "type": "string" } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "integer" } }, "required": ["type"] },
+          "then": { "properties": { "default": { "type": "integer" } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "number" } }, "required": ["type"] },
+          "then": { "properties": { "default": { "type": "number" } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "boolean" } }, "required": ["type"] },
+          "then": { "properties": { "default": { "type": "boolean" } } }
+        }
+      ]
+    },
+    "output": {
+      "type": "object",
+      "required": ["type"],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "$ref": "scenario_schema.json#/properties/variables/additionalProperties/properties/type"
+        },
+        "description": {
+          "type": "string",
+          "description": "What the value is"
+        }
+      }
+    }
+  }
+}
