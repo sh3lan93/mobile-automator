@@ -93,7 +93,7 @@
   
   
 
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"mobile-automator","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Intelligent mobile QA automation for any AI coding agent via the mauto CLI - auto-generate test scenarios and execute them with AI-powered assertions on real devices and emulators","url":"https://sh3lan93.github.io/mobile-automator/","softwareVersion":"1.2.0-rc.4","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/mobile-automator","installUrl":"https://www.npmjs.com/package/mobile-automator","image":"https://sh3lan93.github.io/mobile-automator/assets/og-card.png","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/mobile-automator"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"mobile-automator","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Intelligent mobile QA automation for any AI coding agent via the mauto CLI - auto-generate test scenarios and execute them with AI-powered assertions on real devices and emulators","url":"https://sh3lan93.github.io/mobile-automator/","softwareVersion":"1.2.0-rc.5","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/mobile-automator","installUrl":"https://www.npmjs.com/package/mobile-automator","image":"https://sh3lan93.github.io/mobile-automator/assets/og-card.png","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/mobile-automator"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Changelog & Release Notes","description":"Release history for mobile-automator: new features, breaking changes, and migration notes for every mauto version.","url":"https://sh3lan93.github.io/mobile-automator/changelog/","mainEntityOfPage":"https://sh3lan93.github.io/mobile-automator/changelog/","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"publisher":{"@type":"Organization","name":"mobile-automator","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/mobile-automator/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-05"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/mobile-automator/"},{"@type":"ListItem","position":2,"name":"Changelog","item":"https://sh3lan93.github.io/mobile-automator/changelog/"}]}</script>
 </head>
@@ -10824,6 +10824,26 @@ behind the package.</p>
   that input is left without a value.</p>
 </li>
 <li>
+<p><strong>Typed outputs: a call returns values to its caller with <code>outputs</code></strong>
+  (subscenarios PRD
+  <a href="https://github.com/sh3lan93/mobile-automator/issues/443">#443</a>, slice S5,
+  <a href="https://github.com/sh3lan93/mobile-automator/issues/449">#449</a>). The
+  <code>run_scenario</code> step gains <code>outputs</code>, a map from the subscenario's output
+  name to a variable declared in the caller's <code>variables</code> (additive to
+  scenario schema 2.2). When the call passes, each mapped output the
+  subscenario captured is written to that variable, which later steps and
+  assertions read with <code>${name}</code>, and <code>captured_variables</code> records it under
+  the variable's name as well as <code>&lt;call step id&gt;.&lt;output&gt;</code>. A skipped call,
+  an optional call that failed, or an output whose capture step was skipped
+  writes nothing; a retried call returns its last attempt's outputs.
+  <code>mauto validate</code> reports, before any device work, two new blocking
+  warnings: <code>unknown_output</code> (a mapped name the subscenario does not
+  declare) and <code>output_type_mismatch</code> (an output whose type does not fit
+  the variable's; an integer output fits a number variable), plus
+  <code>undeclared_capture_variable</code> at <code>outputs.&lt;output&gt;</code> for a variable the
+  caller does not declare.</p>
+</li>
+<li>
 <p><strong>The JUnit and HTML reports show a subscenario call's inner steps</strong>
   (subscenarios PRD
   <a href="https://github.com/sh3lan93/mobile-automator/issues/443">#443</a>, slice
@@ -14279,7 +14299,7 @@ gemini
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 5, 2026 18:15:35 UTC">December 5, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 5, 2026 19:34:35 UTC">December 5, 2026</span>
   </span>
 
     
