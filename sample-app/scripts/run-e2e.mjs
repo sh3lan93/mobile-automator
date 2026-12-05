@@ -209,8 +209,12 @@ function writeSummary(summary, suite) {
 async function runSuite(ids, files, standalone) {
   const suite = {
     exit_code: null, status: null, totals: null, flaky: false, retried: false, first_error: null, problems: [],
-    junit: path.join(suiteDir, 'suite.xml'), html: path.join(suiteDir, 'suite.html'),
+    // The paths the suite answered with; null until it answers, so a suite
+    // that never wrote its reports never names a file.
+    junit: null, html: null,
   };
+  const junitPath = path.join(suiteDir, 'suite.xml');
+  const htmlPath = path.join(suiteDir, 'suite.html');
   log(`=== mauto suite (${ids.join(', ')}) ===`);
   try {
     fs.mkdirSync(suiteDir, { recursive: true });
@@ -218,7 +222,7 @@ async function runSuite(ids, files, standalone) {
       retries,
       attempt: (n) => {
         log(`suite attempt ${n}`);
-        return mauto.run(['suite', ...files, '--junit', suite.junit, '--html', suite.html], {
+        return mauto.run(['suite', ...files, '--junit', junitPath, '--html', htmlPath], {
           acceptKinds: ['test_failed', 'incomplete'],
           withExit: true,
         });
@@ -232,8 +236,8 @@ async function runSuite(ids, files, standalone) {
     suite.exit_code = code;
     suite.status = data && data.status;
     suite.totals = data && data.totals;
-    if (data && data.junit_path) suite.junit = data.junit_path;
-    if (data && data.html_path) suite.html = data.html_path;
+    suite.junit = (data && data.junit_path) || null;
+    suite.html = (data && data.html_path) || null;
     suite.problems = suiteProblems({
       data, code, requested: ids, standalone,
       junitXml: readReport(projectDir, data && data.junit_path),
@@ -443,8 +447,8 @@ async function main() {
   const suiteWord = suite.problems.length ? 'FAIL' : `PASS${suite.flaky ? ' FLAKY (passed on retry after an engine timeout)' : ''}`;
   console.log(`[e2e] mauto suite: ${suiteWord} (exit ${suite.exit_code}, ${suite.status || 'no answer'})`);
   if (suite.totals) console.log(`[e2e]     totals: ${JSON.stringify(suite.totals)}`);
-  console.log(`[e2e]     junit: ${suite.junit}`);
-  console.log(`[e2e]     html: ${suite.html}`);
+  console.log(`[e2e]     junit: ${suite.junit || 'not written'}`);
+  console.log(`[e2e]     html: ${suite.html || 'not written'}`);
   for (const p of suite.problems) console.log(`[e2e]     ${p}`);
   if (suite.first_error) console.log(`[e2e]     retried: the first attempt failed: ${suite.first_error}`);
   if (suite.flaky && process.env.GITHUB_ACTIONS === 'true') console.log(flakyAnnotation('mauto suite', suite.first_error));
