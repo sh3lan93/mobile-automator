@@ -23,7 +23,7 @@
 const { runOne, recordedStatus, isTimedOutOutcome } = require('./step');
 const { handlerFor } = require('./actions');
 const { RunAbortError } = require('./fatal');
-const { substitute, UndefinedVariableError } = require('./variables');
+const { substitute, setVariable, UndefinedVariableError } = require('./variables');
 const { bindInputs, bindOutputs } = require('../scenario/inputs');
 const { scopedName } = require('../scenario/references');
 const { ownValue } = require('../util/own-key');
@@ -75,8 +75,7 @@ function returnOutputs(step, callScope, ctx) {
   for (const [output, variable] of bindOutputs(step.expansion.outputs, step.outputs, typeOf).pairs) {
     const value = ownValue(callScope.variables, output);
     if (value === undefined || value === null) continue;
-    ctx.variables[variable] = value;
-    ctx.store.captureVariable(scopedName(ctx.scope, variable), value);
+    setVariable(ctx, variable, value);
   }
 }
 
