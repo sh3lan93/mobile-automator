@@ -13,7 +13,7 @@ const path = require('path');
 
 const { REPO_ROOT, shippingDocs } = require('./docs-corpus');
 const { EXIT, exitCodeFor } = require('../../src/output/envelope');
-const { RUN_DATA_KEYS } = require('../../src/run/summary');
+const { RUN_DATA_KEYS, runData } = require('../../src/run/summary');
 
 const DOC = 'docs/reference/cli-verbs.md';
 const read = (rel) => fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8');
@@ -30,6 +30,14 @@ describe('cli-verbs.md states the `mauto run` contract the code has', () => {
 
   test('the row lists exactly the keys of `data`, in order', () => {
     expect(row).toContain(`Returns \`{${RUN_DATA_KEYS.join(', ')}}\``);
+  });
+
+  // The count keys, read off a built value (#470), so a key added to
+  // `data.steps` or `data.assertions` fails the reference until it is listed.
+  test('the page lists the keys of `data.steps` and `data.assertions`, in order', () => {
+    const built = runData({ run_id: 'r', scenario_id: 's', status: 'passed' }, { projectRoot: '/p', resultFile: '/p/r.json' });
+    expect(read(DOC)).toContain(`\`data.steps\` counts \`{${Object.keys(built.steps).join(', ')}}\``);
+    expect(read(DOC)).toContain(`\`data.assertions\` counts \`{${Object.keys(built.assertions).join(', ')}}\``);
   });
 
   test('the row gives the four outcome exit codes', () => {
