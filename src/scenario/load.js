@@ -45,36 +45,99 @@ function readJsonFile(file, { projectRoot, onAbsent } = {}) {
   }
 }
 
-const schemaFailure = (kind, errors) => invalidInput(
-  `${kind} failed schema validation`,
-  'See data.errors for the specific schema violations.',
-  { valid: false, errors }
-);
+// The file name a subscenario must have: `<subscenario_id>.json`. Null when
+// `file` has it, the refusal otherwise.
+function checkSubscenarioFileName(subscenario, file) {
+  const id = subscenario.subscenario_id;
+  const expected = `${id}.json`;
+  const name = path.basename(file);
+  if (name === expected) return null;
+  return invalidInput(
+    `subscenario file name "${name}" does not match its subscenario_id "${id}"`,
+    `Rename the file to ${expected}, or change subscenario_id to match the file name.`
+  );
+}
 
-// Schema-validate and replay-check a parsed scenario (`doc`, hashed as
-// `sha256` by readJsonFile). Returns loadScenario's shapes.
-function checkScenario(validator, scenario, sha256, opts = {}) {
-  const result = validator.validate(scenario);
-  if (!result.valid) return schemaFailure('scenario', result.errors);
+// What differs between the file kinds this module loads; checkDoc is the one
+// pipeline over them.
+//   resultKey        the key the parsed document is returned under
+//   findWarnings     the kind's findings (codes, severity and wording live in
+//                    the replayability / subscenario-checks modules)
+//   summarize        findings -> { blocking, hint }
+//   failsOnBlocking  whether blocking findings fail, given the load's opts
+//   blockingMessage  the failure's message when they do
+//   extraCheck       (doc, file) -> null or a failure; runs after the schema,
+//                    before the findings
+const KINDS = {
+  // Schema-valid is not the same as replayable: findings are surfaced by
+  // default so existing scenarios keep validating; `--strict` fails only on
+  // the blocking ones.
+  scenario: {
+    kind: 'scenario',
+    resultKey: 'scenario',
+    findWarnings: findReplayWarnings,
+    summarize,
+    failsOnBlocking: (opts) => Boolean(opts.strict),
+    blockingMessage: 'scenario cannot replay unattended; see data.warnings',
+    extraCheck: () => null,
+  },
+  // A subscenario (#445) must be named `<subscenario_id>.json`, and every
+  // blocking finding fails: it has no advisory mode to fall back on, since a
+  // caller cannot replay a broken one. `strict` changes nothing here.
+  subscenario: {
+    kind: 'subscenario',
+    resultKey: 'subscenario',
+    findWarnings: findSubscenarioWarnings,
+    summarize: summarizeSubscenarioWarnings,
+    failsOnBlocking: () => true,
+    blockingMessage: 'subscenario has blocking findings; see data.warnings',
+    extraCheck: checkSubscenarioFileName,
+  },
+};
 
-  // Schema-valid is not the same as replayable: surface findings by default
-  // so existing scenarios keep validating; `--strict` fails only on the
-  // blocking ones. Codes, severity and wording live in the replayability module.
-  const warnings = findReplayWarnings(scenario);
-  if (warnings.length === 0) return { scenario, sha256, warnings, hint: null };
-  const { blocking, hint } = summarize(warnings);
-  if (opts.strict && blocking.length > 0) {
-    return invalidInput('scenario cannot replay unattended; see data.warnings', hint, { valid: false, errors: [], warnings });
+// Schema-validate a parsed document (`doc`, hashed as `sha256` by
+// readJsonFile, read from `file`) as the kind `spec` describes, run its extra
+// check, then its findings. Returns `{ [spec.resultKey]: doc, sha256,
+// warnings, hint }` (hint null when there are no warnings) or `{ failure }`.
+function checkDoc(spec, validator, doc, sha256, file, opts) {
+  const result = validator.validate(doc);
+  if (!result.valid) {
+    return invalidInput(
+      `${spec.kind} failed schema validation`,
+      'See data.errors for the specific schema violations.',
+      { valid: false, errors: result.errors }
+    );
   }
-  return { scenario, sha256, warnings, hint };
+
+  const refused = spec.extraCheck(doc, file);
+  if (refused) return refused;
+
+  const warnings = spec.findWarnings(doc);
+  if (warnings.length === 0) return { [spec.resultKey]: doc, sha256, warnings, hint: null };
+  const { blocking, hint } = spec.summarize(warnings);
+  if (spec.failsOnBlocking(opts) && blocking.length > 0) {
+    return invalidInput(spec.blockingMessage, hint, { valid: false, errors: [], warnings });
+  }
+  return { [spec.resultKey]: doc, sha256, warnings, hint };
+}
+
+// The one load: read `file` (readJsonFile, with `opts.projectRoot` and
+// `opts.onAbsent`), let `pick(doc)` choose `{ spec, validator }`, then
+// checkDoc. `tagKind` adds the chosen spec's `kind` to a success.
+function loadFile(file, opts, pick, { tagKind = false } = {}) {
+  const read = readJsonFile(file, { projectRoot: opts.projectRoot, onAbsent: opts.onAbsent });
+  if (read.failure) return read;
+  const { spec, validator } = pick(read.doc);
+  const checked = checkDoc(spec, validator, read.doc, read.sha256, file, opts);
+  return checked.failure || !tagKind ? checked : { kind: spec.kind, ...checked };
 }
 
 // Read, parse, schema-validate and replay-check a scenario file. Returns
 // `{ scenario, sha256, warnings, hint }` (hint null when there are no
 // warnings) or `{ failure: { envelope, exitKind } }`. Shared by `validate`
-// (which wraps it in an envelope), `mauto run` (which refuses before any
-// device work) and `result finalize --scenario`. `sha256` is the hex SHA-256
-// of the bytes read — the one place a scenario is hashed, so the runner and
+// (through loadValidatable), `mauto run` (which refuses before any device
+// work) and `result finalize --scenario`. `sha256` is the hex SHA-256 of the
+// bytes read — the one place a scenario is hashed, so the runner and
 // finalize can never disagree on what "the same scenario" means (#275).
 // `strict` fails on blocking replayability findings instead of warning.
 //
@@ -87,37 +150,7 @@ function checkScenario(validator, scenario, sha256, opts = {}) {
 // is then outside it. Leaving it out is a bug: readUserFile's TypeError
 // propagates.
 function loadScenario(validator, file, opts = {}) {
-  const read = readJsonFile(file, { projectRoot: opts.projectRoot });
-  if (read.failure) return read;
-  return checkScenario(validator, read.doc, read.sha256, opts);
-}
-
-// Schema-validate a parsed subscenario (#445), check that `file` is named
-// `<subscenario_id>.json`, and run its reference checks. Every blocking
-// finding fails (a subscenario has no advisory mode to fall back on: a caller
-// cannot replay a broken one); advisory ones are returned as warnings.
-// Returns `{ subscenario, sha256, warnings, hint }` or `{ failure }`.
-function checkSubscenario(validator, subscenario, sha256, file) {
-  const result = validator.validate(subscenario);
-  if (!result.valid) return schemaFailure('subscenario', result.errors);
-
-  const id = subscenario.subscenario_id;
-  const expected = `${id}.json`;
-  const name = path.basename(file);
-  if (name !== expected) {
-    return invalidInput(
-      `subscenario file name "${name}" does not match its subscenario_id "${id}"`,
-      `Rename the file to ${expected}, or change subscenario_id to match the file name.`
-    );
-  }
-
-  const warnings = findSubscenarioWarnings(subscenario);
-  if (warnings.length === 0) return { subscenario, sha256, warnings, hint: null };
-  const { blocking, hint } = summarizeSubscenarioWarnings(warnings);
-  if (blocking.length > 0) {
-    return invalidInput('subscenario has blocking findings; see data.warnings', hint, { valid: false, errors: [], warnings });
-  }
-  return { subscenario, sha256, warnings, hint };
+  return loadFile(file, { projectRoot: opts.projectRoot, strict: opts.strict }, () => ({ spec: KINDS.scenario, validator }));
 }
 
 // Whether a parsed file declares itself a subscenario: an object with its own
@@ -132,35 +165,30 @@ function isSubscenarioDoc(doc) {
     && Object.hasOwn(doc, 'subscenario_id') && !Object.hasOwn(doc, 'scenario_id');
 }
 
-// loadScenario's twin for a subscenario file: the same read (and the same
-// `projectRoot` rule), then checkSubscenario. `onAbsent` as for readJsonFile.
+// loadScenario's twin for a subscenario file (#445): the same read (and the
+// same `projectRoot` rule), checked as KINDS.subscenario describes. Returns
+// `{ subscenario, sha256, warnings, hint }` or `{ failure }`. `onAbsent` as
+// for readJsonFile.
 function loadSubscenario(validator, file, { projectRoot, onAbsent } = {}) {
-  const read = readJsonFile(file, { projectRoot, onAbsent });
-  if (read.failure) return read;
-  return checkSubscenario(validator, read.doc, read.sha256, file);
+  return loadFile(file, { projectRoot, onAbsent }, () => ({ spec: KINDS.subscenario, validator }));
 }
 
 // Read a file once and check it as the kind it declares (`validate`'s load):
 // a subscenario when isSubscenarioDoc says so, a scenario otherwise.
 // `validators` is `{ scenario, subscenario }`, both validators; each compiles
 // its schema on its first validate(), and only the one for the file's kind is
-// called, so a scenario never pays for compiling the second schema. `opts` as for
-// loadScenario (`projectRoot`, `strict`). `strict` reaches only a scenario: a
-// subscenario's blocking findings fail anyway (see checkSubscenario), so it
-// changes nothing there.
+// called, so a scenario never pays for compiling the second schema. `opts` as
+// for loadScenario (`projectRoot`, `strict`); `strict` reaches only a
+// scenario (see KINDS).
 //
 // Returns `{ kind: 'scenario', scenario, sha256, warnings, hint }`,
 // `{ kind: 'subscenario', subscenario, sha256, warnings, hint }`, or
 // `{ failure }`.
 function loadValidatable(validators, file, opts = {}) {
-  const read = readJsonFile(file, { projectRoot: opts.projectRoot });
-  if (read.failure) return read;
-  if (isSubscenarioDoc(read.doc)) {
-    const checked = checkSubscenario(validators.subscenario, read.doc, read.sha256, file);
-    return checked.failure ? checked : { kind: 'subscenario', ...checked };
-  }
-  const checked = checkScenario(validators.scenario, read.doc, read.sha256, opts);
-  return checked.failure ? checked : { kind: 'scenario', ...checked };
+  return loadFile(file, { projectRoot: opts.projectRoot, strict: opts.strict }, (doc) => {
+    const spec = isSubscenarioDoc(doc) ? KINDS.subscenario : KINDS.scenario;
+    return { spec, validator: validators[spec.kind] };
+  }, { tagKind: true });
 }
 
 module.exports = { invalidInput, loadScenario, loadSubscenario, loadValidatable };

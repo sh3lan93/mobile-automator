@@ -108,6 +108,18 @@ describe('loadSubscenario', () => {
     expect(r.failure.envelope.hint).toContain('login.json');
   });
 
+  // The order of the checks: schema, then the file name, then the findings.
+  test('a schema-invalid file with the wrong name fails on the schema first', () => {
+    const r = load(write(path.join(dir, 'sign_in.json'), { ...SUB, platform: 'android' }));
+    expect(r.failure.envelope.error.message).toBe('subscenario failed schema validation');
+  });
+
+  test('a wrong name is refused before any blocking finding', () => {
+    const doc = { ...SUB, outputs: { ...SUB.outputs, order_no: { type: 'string' } } };
+    const r = load(write(path.join(dir, 'sign_in.json'), doc));
+    expect(r.failure.envelope.error.message).toContain('does not match its subscenario_id');
+  });
+
   test('the name check applies outside the workspace too', () => {
     expect(load(write(path.join(outside, 'other.json'), SUB)).failure.exitKind).toBe('invalid_input');
     expect(load(write(path.join(outside, 'login.json'), SUB)).failure).toBeUndefined();
@@ -247,6 +259,28 @@ describe('loadValidatable', () => {
   test('a file with both ids stays a scenario', () => {
     const file = write(path.join(root, 'smoke.json'), { ...SCENARIO, subscenario_id: 'login' });
     expect(validate(file).r.kind).toBe('scenario');
+  });
+
+  // `strict` reaches only a scenario: a subscenario's advisory findings stay
+  // warnings under it, and its blocking ones fail without it.
+  test('strict changes nothing for a subscenario', () => {
+    const advisory = { ...SUB, steps: [...SUB.steps, { id: 'wait', action: 'wait_for_element', target: 'x', description: 'x' }] };
+    const ok = validate(write(path.join(dir, 'login.json'), advisory), { strict: true }).r;
+    expect(ok.kind).toBe('subscenario');
+    expect(ok.warnings.map((w) => w.code)).toEqual(['missing_wait_config']);
+    const blocking = { ...SUB, outputs: { ...SUB.outputs, order_no: { type: 'string' } } };
+    const bad = validate(write(path.join(dir, 'login.json'), blocking), { strict: false }).r;
+    expect(bad.failure.envelope.error.message).toBe('subscenario has blocking findings; see data.warnings');
+  });
+
+  test('a scenario with a blocking finding passes without strict and fails with it', () => {
+    const doc = { ...SCENARIO, steps: [...SCENARIO.steps, { id: 'wipe', action: 'clear_app_data', target_package: SCENARIO.app_package, description: 'Clear' }] };
+    const file = write(path.join(root, 'smoke.json'), doc);
+    const lax = validate(file).r;
+    expect(lax.kind).toBe('scenario');
+    expect(lax.warnings.length).toBeGreaterThan(0);
+    const strict = validate(file, { strict: true }).r;
+    expect(strict.failure.envelope.error.message).toBe('scenario cannot replay unattended; see data.warnings');
   });
 
   test('unparseable JSON fails before any kind is chosen', () => {
