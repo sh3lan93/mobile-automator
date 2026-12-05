@@ -95,7 +95,7 @@
   
   
 
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"mobile-automator","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Intelligent mobile QA automation for any AI coding agent via the mauto CLI - auto-generate test scenarios and execute them with AI-powered assertions on real devices and emulators","url":"https://sh3lan93.github.io/mobile-automator/","softwareVersion":"1.2.0-rc.3","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/mobile-automator","installUrl":"https://www.npmjs.com/package/mobile-automator","image":"https://sh3lan93.github.io/mobile-automator/assets/og-card.png","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/mobile-automator"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"mobile-automator","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Intelligent mobile QA automation for any AI coding agent via the mauto CLI - auto-generate test scenarios and execute them with AI-powered assertions on real devices and emulators","url":"https://sh3lan93.github.io/mobile-automator/","softwareVersion":"1.2.0-rc.4","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/mobile-automator","installUrl":"https://www.npmjs.com/package/mobile-automator","image":"https://sh3lan93.github.io/mobile-automator/assets/og-card.png","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/mobile-automator"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"CLI Verbs Reference","description":"Complete reference for every mauto CLI verb - device actions, authoring, workspace, reasoning, sessions, and memory - with the uniform JSON envelope.","url":"https://sh3lan93.github.io/mobile-automator/reference/cli-verbs/","mainEntityOfPage":"https://sh3lan93.github.io/mobile-automator/reference/cli-verbs/","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"publisher":{"@type":"Organization","name":"mobile-automator","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/mobile-automator/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-05"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/mobile-automator/"},{"@type":"ListItem","position":2,"name":"Reference","item":"https://sh3lan93.github.io/mobile-automator/reference/"},{"@type":"ListItem","position":3,"name":"CLI Verbs","item":"https://sh3lan93.github.io/mobile-automator/reference/cli-verbs/"}]}</script>
 </head>
@@ -2546,7 +2546,7 @@ mauto<span class="w"> </span><span class="nb">type</span><span class="w"> </span
 <tr>
 <td><code>undeclared_capture_variable</code></td>
 <td>blocking</td>
-<td>A step's <code>capture_to</code> or <code>condition.variable_name</code>, or an assertion's <code>variable_name</code>, is not a key of the root <code>variables</code> block (inside an expanded subscenario call, not a name the subscenario declares), or a <code>variable_value</code> condition or <code>value_matches_variable</code> assertion has no <code>variable_name</code>.</td>
+<td>A step's <code>capture_to</code> or <code>condition.variable_name</code>, or an assertion's <code>variable_name</code>, is not a key of the root <code>variables</code> block (inside an expanded subscenario call, not a name the subscenario declares), or a <code>variable_value</code> condition or <code>value_matches_variable</code> assertion has no <code>variable_name</code>. Also a <code>${name}</code> in a call's <code>with</code> (the message names <code>with.&lt;input&gt;</code>) that the caller does not declare, and, inside a subscenario (a call, or a subscenario file), a <code>${name}</code> in a step's <code>value</code> or <code>target</code> or an assertion's text that the subscenario does not declare. A top-level scenario's <code>${name}</code> reads are not checked here; <code>mauto run</code> fails a step that reads a variable with no value.</td>
 <td>Fails with <code>invalid_input</code> and <code>data.valid: false</code></td>
 </tr>
 <tr>
@@ -2559,6 +2559,24 @@ mauto<span class="w"> </span><span class="nb">type</span><span class="w"> </span
 <td><code>cross_scope_reference</code></td>
 <td>blocking</td>
 <td>An assertion's <code>after_step</code> or a <code>previous_step_skipped</code> condition's <code>step_id</code> names a step in another scope of an expanded subscenario call: a caller naming a step inside the call (<code>sign_in.tap_submit</code>; anchor to the call step <code>sign_in</code> instead), or a step inside a call naming one outside it.</td>
+<td>Fails with <code>invalid_input</code> and <code>data.valid: false</code></td>
+</tr>
+<tr>
+<td><code>missing_input</code></td>
+<td>blocking</td>
+<td>A subscenario call's <code>with</code> leaves out an input the subscenario declares with no <code>default</code>. The message names the call step, the subscenario and the input.</td>
+<td>Fails with <code>invalid_input</code> and <code>data.valid: false</code></td>
+</tr>
+<tr>
+<td><code>unknown_input</code></td>
+<td>blocking</td>
+<td>A subscenario call's <code>with</code> passes a name the subscenario does not declare in <code>inputs</code>.</td>
+<td>Fails with <code>invalid_input</code> and <code>data.valid: false</code></td>
+</tr>
+<tr>
+<td><code>input_type_mismatch</code></td>
+<td>blocking</td>
+<td>A value in a subscenario call's <code>with</code> does not have its input's declared type: a literal of another type, exactly <code>"${name}"</code> naming a caller variable of another type, or any other string with a <code>${name}</code> for an input that is not a string.</td>
 <td>Fails with <code>invalid_input</code> and <code>data.valid: false</code></td>
 </tr>
 <tr>
