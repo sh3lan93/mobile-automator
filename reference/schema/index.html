@@ -1457,6 +1457,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#subscenarios" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Subscenarios
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#related-references" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2433,6 +2444,17 @@
     <span class="md-ellipsis">
       
         Validation Rules
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#subscenarios" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Subscenarios
       
     </span>
   </a>
@@ -3433,11 +3455,92 @@
 - <code>type</code> must be one of 27 supported types</p>
 <p>Validate a scenario file at any time with <code>mauto validate &lt;file&gt;</code>, which returns the uniform envelope with <code>data.valid</code> and, for broken references or actions that cannot replay, <code>data.warnings</code> (<code>--strict</code> fails on them).</p>
 <hr />
+<h2 id="subscenarios">Subscenarios<a class="headerlink" href="#subscenarios" title="Permanent link">&para;</a></h2>
+<p>A subscenario is a reusable block of steps and assertions with typed inputs and outputs. It is a lighter file than a scenario: it has no <code>platform</code>, <code>app_package</code>, <code>metadata</code> or <code>preconditions</code>, because it runs inside whichever scenario calls it. Print its schema with <code>mauto schema subscenario</code>.</p>
+<p>Subscenarios live in an optional <code>subscenarios/</code> directory of the workspace, beside <code>scenarios/</code>, one file per subscenario, named <code>&lt;subscenario_id&gt;.json</code>. <code>mauto setup</code> does not create the directory; a workspace without it has no subscenarios. A subscenario is read by its id, never by a path, and like a scenario a file reached through a link inside the checkout is refused.</p>
+<p>Calling a subscenario from a scenario is not available yet; today a subscenario file can be written and checked with <code>mauto validate</code>.</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"$schema_version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2.2"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"subscenario_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"login"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Signs in with the given account"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"inputs"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"email"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"string"</span><span class="p">,</span><span class="w"> </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Account to sign in with"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"remember"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"boolean"</span><span class="p">,</span><span class="w"> </span><span class="nt">"default"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"variables"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"otp"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"string"</span><span class="p">,</span><span class="w"> </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"One-time code read from the screen"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"outputs"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"display_name"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"string"</span><span class="p">,</span><span class="w"> </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Name shown after sign-in"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"steps"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"tap_sign_in"</span><span class="p">,</span><span class="w"> </span><span class="nt">"action"</span><span class="p">:</span><span class="w"> </span><span class="s2">"tap"</span><span class="p">,</span><span class="w"> </span><span class="nt">"target"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Sign in button"</span><span class="p">,</span><span class="w"> </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Open the sign-in form"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"read_name"</span><span class="p">,</span><span class="w"> </span><span class="nt">"action"</span><span class="p">:</span><span class="w"> </span><span class="s2">"capture_value"</span><span class="p">,</span><span class="w"> </span><span class="nt">"target"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Profile name"</span><span class="p">,</span><span class="w"> </span><span class="nt">"capture_to"</span><span class="p">:</span><span class="w"> </span><span class="s2">"display_name"</span><span class="p">,</span><span class="w"> </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Read the signed-in name"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"assertions"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"name_shown"</span><span class="p">,</span><span class="w"> </span><span class="nt">"after_step"</span><span class="p">:</span><span class="w"> </span><span class="s2">"read_name"</span><span class="p">,</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"element_exists"</span><span class="p">,</span><span class="w"> </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"The profile name is shown"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="p">]</span>
+<span class="p">}</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Required</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>$schema_version</code></td>
+<td>yes</td>
+<td><code>"2.2"</code></td>
+</tr>
+<tr>
+<td><code>subscenario_id</code></td>
+<td>yes</td>
+<td>snake_case, the same form as <code>scenario_id</code>; must equal the file name without <code>.json</code></td>
+</tr>
+<tr>
+<td><code>description</code></td>
+<td>no</td>
+<td>What the subscenario does</td>
+</tr>
+<tr>
+<td><code>inputs</code></td>
+<td>no</td>
+<td>Values the caller passes in: <code>{ "type", "description"?, "default"? }</code>. <code>type</code> is one of the variable types (<code>string</code>, <code>integer</code>, <code>number</code>, <code>boolean</code>) and a <code>default</code> must have that type. An input with no default is required.</td>
+</tr>
+<tr>
+<td><code>variables</code></td>
+<td>no</td>
+<td>Values the subscenario captures for its own use, declared as a scenario's <a href="#variables-object">variables</a> are</td>
+</tr>
+<tr>
+<td><code>outputs</code></td>
+<td>no</td>
+<td>Values returned to the caller: <code>{ "type", "description"? }</code>. Each must be captured by a step.</td>
+</tr>
+<tr>
+<td><code>steps</code></td>
+<td>yes</td>
+<td>Steps, exactly as in a scenario (at least one)</td>
+</tr>
+<tr>
+<td><code>assertions</code></td>
+<td>no</td>
+<td>Assertions, exactly as in a scenario</td>
+</tr>
+</tbody>
+</table>
+<p>Any other root field is refused. A step or assertion may read any name declared in <code>inputs</code>, <code>variables</code> or <code>outputs</code>; a step may capture into a variable or an output, never into an input. <code>mauto validate</code> reports the scenario's reference warnings for a subscenario's steps and assertions, plus <code>uncaptured_output</code>, <code>name_clash</code> and <code>capture_into_input</code>, and fails on every blocking one without <code>--strict</code>; the codes are listed in the <a href="../cli-verbs/">CLI verb reference</a>.</p>
+<hr />
 <h2 id="related-references">Related References<a class="headerlink" href="#related-references" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="../assertions/">Assertion Types</a> — All 27 assertion types with examples</li>
 <li><a href="../mcp-tools/">MCP Tools Reference</a> — Device automation primitives</li>
 <li><a href="../result-schema/">Test Result Schema</a> — How results are structured</li>
+<li><code>mauto schema subscenario</code> — the subscenario schema, which takes its steps and assertions from this one</li>
 </ul>
 <p><a href="../">← Back to Reference Index</a></p>
 

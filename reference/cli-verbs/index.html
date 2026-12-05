@@ -2079,7 +2079,7 @@ mauto<span class="w"> </span><span class="nb">type</span><span class="w"> </span
 <tbody>
 <tr>
 <td><code>mauto validate &lt;file&gt; [--strict]</code></td>
-<td>Validate a scenario JSON file against the <a href="../schema/">scenario schema</a>; warns (or, with <code>--strict</code>, fails) on actions that cannot replay unattended and on broken references (duplicate step ids, dangling <code>after_step</code> or condition <code>step_id</code>, steps with no <code>target</code>, undeclared variables), and warns on <code>launch_app</code> steps that leave <code>cold</code> unset and on waits with no <code>wait_config</code></td>
+<td>Validate a scenario JSON file against the <a href="../schema/">scenario schema</a>, or a <a href="../schema/#subscenarios">subscenario</a> file against the subscenario schema (a file with a <code>subscenario_id</code> and no <code>scenario_id</code>; see the note below); for a scenario, warns (or, with <code>--strict</code>, fails) on actions that cannot replay unattended and on broken references (duplicate step ids, dangling <code>after_step</code> or condition <code>step_id</code>, steps with no <code>target</code>, undeclared variables), and warns on <code>launch_app</code> steps that leave <code>cold</code> unset and on waits with no <code>wait_config</code></td>
 </tr>
 <tr>
 <td><code>mauto run &lt;scenario&gt; [--device &lt;id&gt; --run-id &lt;id&gt; --timeout-ms &lt;ms&gt; --update-references --judge &lt;none&gt; --junit &lt;path&gt; --html &lt;path&gt; --app-version &lt;v&gt; --environment &lt;v&gt;]</code></td>
@@ -2211,6 +2211,30 @@ mauto<span class="w"> </span><span class="nb">type</span><span class="w"> </span
 </tbody>
 </table>
 <p>Under <code>--strict</code>, a blocking warning fails <code>validate</code> with exit code 3 and the error message <code>scenario cannot replay unattended; see data.warnings</code>.</p>
+<p><strong>A subscenario file</strong> (one with a <code>subscenario_id</code> and no <code>scenario_id</code>) is checked against the subscenario schema, then its file name must be <code>&lt;subscenario_id&gt;.json</code>, then its steps and assertions get the same warnings as a scenario's (a step or assertion may read any name declared in its <code>inputs</code>, <code>variables</code> or <code>outputs</code>), plus three of its own, all blocking:</p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Trigger</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>uncaptured_output</code></td>
+<td>An output in <code>outputs</code> that no step captures with <code>capture_to</code>; <code>path</code> is <code>outputs.&lt;name&gt;</code>.</td>
+</tr>
+<tr>
+<td><code>name_clash</code></td>
+<td>A name declared in more than one of <code>inputs</code>, <code>variables</code> and <code>outputs</code>; reported at each repeat after the first, <code>path</code> <code>&lt;block&gt;.&lt;name&gt;</code>.</td>
+</tr>
+<tr>
+<td><code>capture_into_input</code></td>
+<td>A step's <code>capture_to</code> names an input that is not also a variable or an output, overwriting the caller's value.</td>
+</tr>
+</tbody>
+</table>
+<p>A subscenario has no <code>--strict</code> mode to opt into, so <code>--strict</code> changes nothing for one: any blocking warning fails <code>validate</code> with exit code 3, the error message <code>subscenario has blocking findings; see data.warnings</code> and <code>data.valid: false</code>, and advisory ones come back on a success. A valid subscenario answers <code>{"valid": true, "kind": "subscenario"}</code>, plus <code>warnings</code> when there are advisory ones. A schema error fails with <code>subscenario failed schema validation</code> and <code>data.errors</code>, and a file name that does not match the id fails with <code>invalid_input</code> naming both.</p>
 </div>
 <div class="admonition note">
 <p class="admonition-title"><code>assert screenshot_match</code> and reference screenshots</p>
@@ -2338,7 +2362,7 @@ mauto<span class="w"> </span><span class="nb">type</span><span class="w"> </span
 </tr>
 <tr>
 <td><code>mauto schema &lt;name&gt;</code></td>
-<td>Print a schema: <code>scenario</code>, <code>result</code>, or <code>config</code></td>
+<td>Print a schema: <code>scenario</code>, <code>result</code>, <code>config</code>, or <code>subscenario</code></td>
 </tr>
 <tr>
 <td><code>mauto bootstrap</code></td>
