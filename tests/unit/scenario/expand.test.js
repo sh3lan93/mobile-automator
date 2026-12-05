@@ -513,8 +513,7 @@ describe('typed outputs through `outputs` (#449)', () => {
   });
 
   test('a call with no `outputs`, of a subscenario with none, carries an empty block', () => {
-    const { outputs, ...rest } = SUB;
-    const sub = { ...rest, variables: { display_name: { type: 'string', description: 'x' }, cart_count: { type: 'integer', description: 'x' } } };
+    const sub = { ...SUB, outputs: undefined, variables: { display_name: { type: 'string', description: 'x' }, cart_count: { type: 'integer', description: 'x' } } };
     expect(load(doc([signIn()]), sub).scenario.steps[0].expansion.outputs).toEqual({});
   });
 
