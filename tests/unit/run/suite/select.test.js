@@ -149,9 +149,9 @@ describe('subscenarios are never selected as scenarios (#455)', () => {
     expect(ids(select(['flows']))).toEqual(['checkout', 'smoke']);
   });
 
-  test('the workspace directory itself is refused: its top-level *.json is config.json, not a scenario', () => {
-    // .mobile-automator's own top-level *.json is config.json, which is not a
-    // scenario; its subscenarios/ is never read as one.
+  test('the workspace directory itself is refused: its top-level config.json is not a scenario', () => {
+    // Only config.json decides this one; the subscenarios/ skip is proven by
+    // the test above, where a subscenario is the only thing that could fail it.
     write('.mobile-automator/config.json', { mode: 'platform-agnostic' });
     write('.mobile-automator/scenarios/checkout.json', caller('checkout'));
     const r = select(['.mobile-automator']);
