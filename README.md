@@ -7,6 +7,10 @@
 [![Host](https://img.shields.io/badge/Host-macOS%20%7C%20Linux-lightgrey.svg)](#)
 [![Node](https://img.shields.io/badge/Node-%E2%89%A522.12-brightgreen.svg)](#)
 
+![An agent writes a test for a movie app on an iPhone simulator, then mauto run replays it without the agent](docs/assets/demo.gif)
+
+*Left: the app on an iPhone simulator. First, an agent (Claude Code here; any supported agent works) turns a plain-language request into a scenario. Then `mauto run` replays that scenario with no agent: 16 steps and 9 assertions pass. The video is sped up.*
+
 ## What you get
 
 - **Tests from a description.** Describe a flow in plain language. The agent runs it on the app and saves it as a JSON scenario.
