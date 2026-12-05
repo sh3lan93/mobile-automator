@@ -734,7 +734,7 @@ Assertions live in the scenario's top-level `assertions` array. Each one names t
   "platform": "android",
   "app_package": "com.example.app",
   "metadata": {
-    "app_version": "1.0.0",
+    "app_version": "2.4.1",
     "environment": "staging"
   },
   "steps": [

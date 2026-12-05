@@ -73,7 +73,7 @@ The default schema for test scenarios. Defines structure for steps, assertions, 
   "description": "Verify the user can log in and reach the dashboard",
   "platform": "android",
   "app_package": "com.example.app",
-  "metadata": { "app_version": "1.0.0", "environment": "staging" },
+  "metadata": { "app_version": "2.4.1", "environment": "staging" },
   "steps": [
     { "id": "tap_login", "action": "tap", "description": "Tap the login button", "target": "Login button" }
   ],
