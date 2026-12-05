@@ -4,9 +4,11 @@ Features and improvements currently on the radar for Mobile Automator.
 
 ---
 
-> **Current focus:** the 1.0 readiness gate,
-> [#267](https://github.com/sh3lan93/mobile-automator/issues/267) — defining what a
-> stable 1.0 promises and closing the gaps before it. The previous gate,
+> **1.0 has shipped.** The 1.0 readiness gate,
+> [#267](https://github.com/sh3lan93/mobile-automator/issues/267), is closed, and
+> [the stability promise](docs/reference/stability.md) says what 1.x keeps
+> stable. Current work: subscenarios
+> ([#443](https://github.com/sh3lan93/mobile-automator/issues/443)). The gate before it,
 > [`production-ready`](https://github.com/sh3lan93/mobile-automator/milestone/4)
 > ([#168](https://github.com/sh3lan93/mobile-automator/issues/168)), is complete:
 > `mobile-automator` is published on npm and every release is gated.

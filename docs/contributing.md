@@ -661,9 +661,9 @@ gh pr merge 42
 Once your PR is merged, it will be included in the next release. See the [Changelog](changelog.md) for version history details.
 
 **Version numbers:** We use Semantic Versioning
-- **Major** (1.0.0) — Breaking changes
+- **Major** (2.0.0) — Breaking changes
 - **Minor** (1.1.0) — New features, backwards compatible
-- **Patch** (1.1.1) — Bug fixes
+- **Patch** (1.0.1) — Bug fixes
 
 ---
 

@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.0]
+
+### 🎉 Stable release
+
+- **mobile-automator 1.0**
+  ([#267](https://github.com/sh3lan93/mobile-automator/issues/267)). The 1.0
+  readiness gate is closed: the stability promise is written down
+  ([#372](https://github.com/sh3lan93/mobile-automator/issues/372)), the
+  default engine is decided
+  ([#373](https://github.com/sh3lan93/mobile-automator/issues/373)), iOS is
+  verified by a weekly simulator leg and a manual checklist
+  ([#404](https://github.com/sh3lan93/mobile-automator/issues/404)), tracked
+  upstream issues are watched
+  ([#405](https://github.com/sh3lan93/mobile-automator/issues/405)), and a
+  real-app case study is published
+  ([#374](https://github.com/sh3lan93/mobile-automator/issues/374)).
+  - From this release `mauto` follows semantic versioning over the surfaces
+    listed in [`docs/reference/stability.md`](docs/reference/stability.md):
+    the verb set and envelope, error kinds and exit codes, scenario schema
+    2.0/2.1, the result schema, `config.json` keys and the workspace layout.
+    Within 1.x they only grow; a removal or narrowing is a major release.
+  - This is the first GitHub Release not marked a prerelease, and it is
+    marked Latest.
+  - No code change: the CLI is the same as 0.48.0.
+
 ## [0.48.0]
 
 ### ✨ Added
