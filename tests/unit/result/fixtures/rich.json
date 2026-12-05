@@ -79,7 +79,11 @@
     "device_id": "emulator-5554",
     "scenario_path": "scenarios/checkout_rich.json",
     "scenario_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
-    "mode": "platform-agnostic"
+    "mode": "platform-agnostic",
+    "subscenarios": [
+      { "subscenario_id": "login", "sha256": "2222222222222222222222222222222222222222222222222222222222222222" },
+      { "subscenario_id": "cart", "sha256": "3333333333333333333333333333333333333333333333333333333333333333" }
+    ]
   },
   "tags": ["smoke", "checkout"],
   "summary": "failed: 1/3 assertion(s) passed across 6 step(s), 2 step(s) failed, 2 pending agent judgment."

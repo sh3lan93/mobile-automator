@@ -305,6 +305,31 @@ describe('result coverage — schema ↔ store ↔ verbs', () => {
       expect(saved.executor.scenario_sha256).toMatch(/^[0-9a-f]{64}$/);
     });
 
+    test('--scenario on finalize reaches executor.subscenarios for a scenario that calls one (#451)', () => {
+      const root = tmpProjectRoot();
+      const runId = 'run_20260101_000012';
+      const subs = path.join(workspaceDir(root), 'subscenarios');
+      fs.mkdirSync(subs, { recursive: true });
+      fs.writeFileSync(path.join(subs, 'login.json'), JSON.stringify({
+        $schema_version: '2.2', subscenario_id: 'login',
+        steps: [{ id: 'tap_it', action: 'tap', target: 'Sign in', description: 'Tap' }],
+      }));
+      const scenarioPath = path.join(root, 's.json');
+      fs.writeFileSync(scenarioPath, JSON.stringify({
+        $schema_version: '2.2', scenario_id: 's', name: 'n', description: 'd', platform: 'cross-platform',
+        app_package: 'com.example.app', metadata: { app_version: '1', environment: 'staging' },
+        steps: [{ id: 'sign_in', action: 'run_scenario', subscenario: 'login', description: 'Sign in' }], assertions: [],
+      }));
+      new ResultStore({ runId, scenarioId: 's', projectRoot: root }).addStep({ step_id: 'sign_in', status: 'pass' });
+      const r = handleResultFinalize(
+        { resultStoreFactory: (o) => new ResultStore(o), projectRoot: root, validators: createValidators() },
+        { runId, scenario: scenarioPath }
+      );
+      expect(r.exitKind).toBe('ok');
+      const saved = JSON.parse(fs.readFileSync(path.join(workspaceDir(root), 'results', `${runId}.json`), 'utf8'));
+      expect(saved.executor.subscenarios).toEqual([{ subscenario_id: 'login', sha256: expect.stringMatching(/^[0-9a-f]{64}$/) }]);
+    });
+
     test('a crash supplied to addCrash reaches the finalized result', () => {
       const store = new ResultStore({ runId: 'run_20260101_000006', scenarioId: 's', projectRoot: tmpProjectRoot() });
       store.addStep({ step_id: 'step_1', status: 'fail' });
