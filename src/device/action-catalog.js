@@ -21,8 +21,7 @@
 //                   calls (src/run/actions/). The execute guide documents the
 //                   agent's composition.
 //   'unsupported' — no `mauto` verb reaches it: the engine has no primitive, or
-//                   (clear_app_data, since 1.0.15; run_scenario, a subscenario
-//                   call) mauto has not wired it. Not
+//                   (clear_app_data, since 1.0.15) mauto has not wired it. Not
 //                   mechanically executable; the guide must NOT promise a verb,
 //                   and the agent reports it honestly / handles it manually.
 //
@@ -120,15 +119,16 @@ const ACTION_CATALOG = {
   wait_for_element_gone: { requiresTarget: true, waitAction: true, resolution: 'composed' },
   wait_for_loading_complete: { requiresTarget: false, waitAction: true, resolution: 'composed' },
   capture_value: { requiresTarget: true, resolution: 'composed' },
+  // A call to a subscenario (#446, schema 2.2), expanded at load time into
+  // the call step's sub_steps: `mauto run` composes it in-process by running
+  // them (src/run/actions/call.js, #447); the agent runs them with the
+  // ordinary verbs.
+  run_scenario: { requiresTarget: false, resolution: 'composed' },
 
   // --- unsupported (no mobile-mcp 1.0.5 primitive) -----------------------
   clear_app_data: { requiresTarget: false, resolution: 'unsupported' },
   enable_wifi: { resolution: 'unsupported' },
   disable_wifi: { resolution: 'unsupported' },
-  // A call to a subscenario (#446, schema 2.2). Expanded at load time, so
-  // `mauto validate` checks it, but `mauto run` has no handler for it yet:
-  // a strict load refuses it before any device work (slice S3 adds one).
-  run_scenario: { requiresTarget: false, resolution: 'unsupported' },
 };
 
 // Steps that locate an element on screen (tap, waits, scroll, capture) need a

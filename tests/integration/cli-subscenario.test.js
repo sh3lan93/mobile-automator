@@ -122,7 +122,8 @@ describe('mauto validate <scenario> is unchanged', () => {
 
 // A scenario that calls a subscenario (#446): `validate` expands the call at
 // load time and checks the whole tree, inside a workspace whose
-// `subscenarios/` holds the called file; `run` still refuses the call.
+// `subscenarios/` holds the called file. Since #447 `mauto run` replays a
+// call, so neither `validate --strict` nor `run` refuses one.
 describe('a scenario calling a subscenario (#446)', () => {
   const CONFIG_FIXTURE = path.join(REPO_ROOT, 'tests', 'fixtures', 'config.platform-aware.json');
   let subs;
@@ -145,18 +146,11 @@ describe('a scenario calling a subscenario (#446)', () => {
   };
   const subFile = () => path.join(subs, 'login.json');
 
-  test('validate passes for two calls of the same subscenario, warning that run cannot replay them yet', () => {
+  test('validate --strict passes for two calls of the same subscenario, with no warning', () => {
     fs.writeFileSync(subFile(), JSON.stringify(SUB));
-    const r = runCli(['validate', write('checkout.json', caller([call('first_user'), call('second_user')]))], dir);
+    const r = runCli(['validate', write('checkout.json', caller([call('first_user'), call('second_user')])), '--strict'], dir);
     expect(r.status).toBe(0);
-    const env = JSON.parse(r.stdout);
-    expect(env.ok).toBe(true);
-    expect(env.data.valid).toBe(true);
-    expect(env.data).not.toHaveProperty('kind');
-    expect(env.data.warnings.map((w) => [w.code, w.step_id])).toEqual([
-      ['unsupported_action', 'first_user'],
-      ['unsupported_action', 'second_user'],
-    ]);
+    expect(JSON.parse(r.stdout)).toEqual({ ok: true, data: { valid: true }, schema_version: SCHEMA_VERSION });
   });
 
   test('an unknown subscenario fails, naming the call step and the file', () => {
@@ -178,17 +172,5 @@ describe('a scenario calling a subscenario (#446)', () => {
       `call "sign_in" (steps[2]) to subscenario "login" (${subFile()}): subscenario failed schema validation`
     );
     expect(env.data.cause.data.errors.length).toBeGreaterThan(0);
-  });
-
-  test('run refuses a scenario with a call, invalid_input (exit 3), before any device work', () => {
-    fs.writeFileSync(subFile(), JSON.stringify(SUB));
-    const r = runCli(['run', write('checkout.json', caller([call('sign_in')]))], dir);
-    expect(r.status).toBe(3);
-    const env = JSON.parse(r.stdout);
-    expect(env.error.kind).toBe('invalid_input');
-    expect(env.error.message).toBe('scenario cannot replay unattended; see data.warnings');
-    expect(env.data.warnings).toEqual([expect.objectContaining({ code: 'unsupported_action', step_id: 'sign_in', action: 'run_scenario' })]);
-    // Refused before the run: no result file was written.
-    expect(fs.existsSync(path.join(dir, '.mobile-automator', 'results'))).toBe(false);
   });
 });
