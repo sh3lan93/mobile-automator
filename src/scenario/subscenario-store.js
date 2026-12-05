@@ -15,21 +15,16 @@
 
 const path = require('path');
 
-const { fail } = require('../output/envelope');
 const { workspaceDir } = require('../workspace/layout');
 const { pathSegmentRefusal } = require('../util/path-segment');
 const scenarioSchema = require('../schemas/scenario_schema.json');
-const { loadSubscenario } = require('./load');
+const { invalidInput, loadSubscenario } = require('./load');
 
 const SUBSCENARIOS_DIRNAME = 'subscenarios';
 
 // The subscenario schema takes its id form from the scenario schema's
 // scenario_id; so does this check.
 const ID_PATTERN = new RegExp(scenarioSchema.properties.scenario_id.pattern);
-
-const invalid = (message, hint) => ({
-  failure: { envelope: fail('invalid_input', message, hint), exitKind: 'invalid_input' },
-});
 
 function subscenarioPath(projectRoot, id) {
   return path.join(workspaceDir(projectRoot), SUBSCENARIOS_DIRNAME, `${id}.json`);
@@ -49,7 +44,7 @@ function idRefusal(id) {
 function readSubscenario(validator, projectRoot, id) {
   const refusal = idRefusal(id);
   if (refusal) {
-    return invalid(
+    return invalidInput(
       `invalid subscenario id ${JSON.stringify(id === undefined ? null : id)}: ${refusal}`,
       'A subscenario id is snake_case (lowercase letters, digits and underscores, starting with a letter).'
     );
@@ -57,7 +52,7 @@ function readSubscenario(validator, projectRoot, id) {
   const file = subscenarioPath(projectRoot, id);
   return loadSubscenario(validator, file, {
     projectRoot,
-    onAbsent: () => invalid(
+    onAbsent: () => invalidInput(
       `no subscenario "${id}": ${file} does not exist`,
       `Create ${SUBSCENARIOS_DIRNAME}/${id}.json in the workspace, or check the id.`
     ).failure,

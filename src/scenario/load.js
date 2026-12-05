@@ -10,11 +10,12 @@ const { readUserFile } = require('../workspace/safe-fs');
 const { findReplayWarnings, summarize } = require('./replayability');
 const { findSubscenarioWarnings, summarizeSubscenarioWarnings } = require('./subscenario-checks');
 
-const cannotRead = (message) => ({
-  failure: {
-    envelope: fail('invalid_input', `cannot read file: ${message}`, 'Check that the path exists and is readable.'),
-    exitKind: 'invalid_input',
-  },
+// The one builder of a loader's invalid_input failure:
+// `{ failure: { envelope, exitKind } }`, `data` on the envelope only when
+// given. Every refusal in this module and the subscenario store's goes
+// through it.
+const invalidInput = (message, hint, data) => ({
+  failure: { envelope: fail('invalid_input', message, hint, data), exitKind: 'invalid_input' },
 });
 
 // Read, hash and parse a JSON file: the prefix every file kind's loader
@@ -34,32 +35,17 @@ function readJsonFile(file, { projectRoot, onAbsent } = {}) {
     if (err instanceof TypeError) throw err;
     if (isTypedRefusal(err)) return { failure: typedFail(err) };
     if (onAbsent && err.code === 'ENOENT') return { failure: onAbsent() };
-    return cannotRead(err.message);
+    return invalidInput(`cannot read file: ${err.message}`, 'Check that the path exists and is readable.');
   }
 
   try {
     return { doc: JSON.parse(raw), sha256 };
   } catch (err) {
-    return {
-      failure: {
-        envelope: fail(
-          'invalid_input',
-          `file is not valid JSON: ${err.message}`,
-          'Fix the JSON syntax and try again.'
-        ),
-        exitKind: 'invalid_input',
-      },
-    };
+    return invalidInput(`file is not valid JSON: ${err.message}`, 'Fix the JSON syntax and try again.');
   }
 }
 
-const invalid = (message, hint, data) => {
-  const env = fail('invalid_input', message, hint);
-  if (data) env.data = data;
-  return { failure: { envelope: env, exitKind: 'invalid_input' } };
-};
-
-const schemaFailure = (kind, errors) => invalid(
+const schemaFailure = (kind, errors) => invalidInput(
   `${kind} failed schema validation`,
   'See data.errors for the specific schema violations.',
   { valid: false, errors }
@@ -78,7 +64,7 @@ function checkScenario(validator, scenario, sha256, opts = {}) {
   if (warnings.length === 0) return { scenario, sha256, warnings, hint: null };
   const { blocking, hint } = summarize(warnings);
   if (opts.strict && blocking.length > 0) {
-    return invalid('scenario cannot replay unattended; see data.warnings', hint, { valid: false, errors: [], warnings });
+    return invalidInput('scenario cannot replay unattended; see data.warnings', hint, { valid: false, errors: [], warnings });
   }
   return { scenario, sha256, warnings, hint };
 }
@@ -119,7 +105,7 @@ function checkSubscenario(validator, subscenario, sha256, file) {
   const expected = `${id}.json`;
   const name = path.basename(file);
   if (name !== expected) {
-    return invalid(
+    return invalidInput(
       `subscenario file name "${name}" does not match its subscenario_id "${id}"`,
       `Rename the file to ${expected}, or change subscenario_id to match the file name.`
     );
@@ -129,7 +115,7 @@ function checkSubscenario(validator, subscenario, sha256, file) {
   if (warnings.length === 0) return { subscenario, sha256, warnings, hint: null };
   const { blocking, hint } = summarizeSubscenarioWarnings(warnings);
   if (blocking.length > 0) {
-    return invalid('subscenario has blocking findings; see data.warnings', hint, { valid: false, errors: [], warnings });
+    return invalidInput('subscenario has blocking findings; see data.warnings', hint, { valid: false, errors: [], warnings });
   }
   return { subscenario, sha256, warnings, hint };
 }
@@ -154,4 +140,4 @@ function loadSubscenario(validator, file, { projectRoot, onAbsent } = {}) {
   return checkSubscenario(validator, read.doc, read.sha256, file);
 }
 
-module.exports = { loadScenario, loadSubscenario, readJsonFile, checkScenario, checkSubscenario, isSubscenarioDoc };
+module.exports = { invalidInput, loadScenario, loadSubscenario, readJsonFile, checkScenario, checkSubscenario, isSubscenarioDoc };
