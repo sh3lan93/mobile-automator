@@ -217,12 +217,21 @@ describe('loadScenario expands calls (#446)', () => {
     expect(r.failure).toBeUndefined();
     expect(r.scenario).toEqual(doc);
     expect(r.expanded).not.toBe(r.scenario);
-    const codes = r.warnings.map((w) => w.code);
-    expect(codes).not.toContain('duplicate_step_id');
+    // No duplicate ids, and the inner captures resolve in each call's scope:
+    // the only findings are the two calls, which mauto run cannot replay yet.
+    expect(r.warnings.map((w) => w.code)).toEqual(['unsupported_action', 'unsupported_action']);
     // The call itself is not executable by mauto run yet: the advisory that
     // makes `mauto run` (strict) refuse it.
     expect(r.warnings.filter((w) => w.code === 'unsupported_action').map((w) => w.step_id))
       .toEqual(['first_user', 'second_user']);
+  });
+
+  test('a caller may anchor to the call step, not to a step inside it', () => {
+    write(path.join(subs, 'login.json'), LOGIN);
+    const ok = load(caller([call('sign_in')], [{ id: 'after_call', after_step: 'sign_in', type: 'element_exists', target: 'Home', description: 'x' }]));
+    expect(ok.warnings.map((w) => w.code)).toEqual(['unsupported_action']);
+    const bad = load(caller([call('sign_in')], [{ id: 'inner', after_step: 'sign_in.read_name', type: 'element_exists', target: 'Home', description: 'x' }]));
+    expect(bad.warnings.filter((w) => w.code === 'cross_scope_reference').map((w) => w.assertion_id)).toEqual(['inner']);
   });
 
   test('mauto run\'s strict load refuses a scenario with a call', () => {
