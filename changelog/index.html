@@ -53,6 +53,15 @@
 
     
     
+  <!-- Discovery files. The sitemap link matters here: this is a GitHub Pages
+       project site, so the `Sitemap:` line in /mobile-automator/robots.txt is
+       never read — crawlers fetch the host root (sh3lan93.github.io/robots.txt),
+       which this site does not control. llms.txt and llms-full.txt are linked
+       from every page because agents reach them by following a link, not by
+       guessing the path. -->
+  <link rel="sitemap" type="application/xml" href="https://sh3lan93.github.io/mobile-automator/sitemap.xml">
+  <link rel="alternate" type="text/plain" title="llms.txt" href="https://sh3lan93.github.io/mobile-automator/llms.txt">
+  <link rel="alternate" type="text/plain" title="llms-full.txt" href="https://sh3lan93.github.io/mobile-automator/llms-full.txt">
   
   <!-- Open Graph -->
   <meta property="og:type" content="article" />
@@ -78,12 +87,14 @@
   <meta name="twitter:image:alt" content="mobile-automator: AI-driven mobile QA automation." />
 
   
-  <meta property="article:modified_time" content="<span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 5, 2026 17:22:14 UTC">December 5, 2026</span>" />
+  
+  
+  <meta property="article:modified_time" content="2026-12-05" />
   
   
 
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"mobile-automator","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Intelligent mobile QA automation for any AI coding agent via the mauto CLI - auto-generate test scenarios and execute them with AI-powered assertions on real devices and emulators","url":"https://sh3lan93.github.io/mobile-automator/","softwareVersion":"1.2.0-rc.2","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/mobile-automator","installUrl":"https://www.npmjs.com/package/mobile-automator","image":"https://sh3lan93.github.io/mobile-automator/assets/og-card.png","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/mobile-automator"}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Changelog & Release Notes","description":"Release history for mobile-automator: new features, breaking changes, and migration notes for every mauto version.","url":"https://sh3lan93.github.io/mobile-automator/changelog/","mainEntityOfPage":"https://sh3lan93.github.io/mobile-automator/changelog/","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"publisher":{"@type":"Organization","name":"mobile-automator","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/mobile-automator/assets/logo.svg"}},"inLanguage":"en","dateModified":"<span class=\"git-revision-date-localized-plugin git-revision-date-localized-plugin-date\" title=\"December 5, 2026 17:22:14 UTC\">December 5, 2026</span>"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Changelog & Release Notes","description":"Release history for mobile-automator: new features, breaking changes, and migration notes for every mauto version.","url":"https://sh3lan93.github.io/mobile-automator/changelog/","mainEntityOfPage":"https://sh3lan93.github.io/mobile-automator/changelog/","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"publisher":{"@type":"Organization","name":"mobile-automator","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/mobile-automator/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-05"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/mobile-automator/"},{"@type":"ListItem","position":2,"name":"Changelog","item":"https://sh3lan93.github.io/mobile-automator/changelog/"}]}</script>
 </head>
   
@@ -1835,6 +1846,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#docs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        📝 Docs
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2317,7 +2339,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#docs" class="md-nav__link">
+  <a href="#docs_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         📝 Docs
@@ -3775,7 +3797,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#docs_1" class="md-nav__link">
+  <a href="#docs_2" class="md-nav__link">
     <span class="md-ellipsis">
       
         📝 Docs
@@ -3825,7 +3847,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#docs_2" class="md-nav__link">
+  <a href="#docs_3" class="md-nav__link">
     <span class="md-ellipsis">
       
         📝 Docs
@@ -3981,7 +4003,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#docs_3" class="md-nav__link">
+  <a href="#docs_4" class="md-nav__link">
     <span class="md-ellipsis">
       
         📝 Docs
@@ -4031,7 +4053,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#docs_4" class="md-nav__link">
+  <a href="#docs_5" class="md-nav__link">
     <span class="md-ellipsis">
       
         📝 Docs
@@ -4779,7 +4801,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#docs_5" class="md-nav__link">
+  <a href="#docs_6" class="md-nav__link">
     <span class="md-ellipsis">
       
         📝 Docs
@@ -6284,6 +6306,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#docs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        📝 Docs
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -6766,7 +6799,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#docs" class="md-nav__link">
+  <a href="#docs_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         📝 Docs
@@ -8224,7 +8257,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#docs_1" class="md-nav__link">
+  <a href="#docs_2" class="md-nav__link">
     <span class="md-ellipsis">
       
         📝 Docs
@@ -8274,7 +8307,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#docs_2" class="md-nav__link">
+  <a href="#docs_3" class="md-nav__link">
     <span class="md-ellipsis">
       
         📝 Docs
@@ -8430,7 +8463,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#docs_3" class="md-nav__link">
+  <a href="#docs_4" class="md-nav__link">
     <span class="md-ellipsis">
       
         📝 Docs
@@ -8480,7 +8513,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#docs_4" class="md-nav__link">
+  <a href="#docs_5" class="md-nav__link">
     <span class="md-ellipsis">
       
         📝 Docs
@@ -9228,7 +9261,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#docs_5" class="md-nav__link">
+  <a href="#docs_6" class="md-nav__link">
     <span class="md-ellipsis">
       
         📝 Docs
@@ -10766,6 +10799,23 @@ behind the package.</p>
   field.</p>
 </li>
 </ul>
+<h3 id="docs">📝 Docs<a class="headerlink" href="#docs" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>The docs site is discoverable by AI agents and crawlers.</strong> <code>llms.txt</code> and
+  <code>llms-full.txt</code> now publish absolute URLs; the homepage entry was
+  root-relative (<code>/</code>), which on a GitHub Pages project site resolves to the
+  host root and 404s. Every page links both files from its <code>&lt;head&gt;</code> and its
+  footer, and the sitemap is linked from <code>&lt;head&gt;</code> too: the <code>Sitemap:</code> line in
+  <code>/mobile-automator/robots.txt</code> is never read, because crawlers fetch the host
+  root (<code>sh3lan93.github.io/robots.txt</code>), which a project page does not
+  control. <code>dateModified</code> in the <code>TechArticle</code> JSON-LD and
+  <code>article:modified_time</code> are ISO 8601 instead of the rendered <code>&lt;span&gt;</code> the
+  date plugin emits. The <code>llms.txt</code> index also drops the changelog and
+  contributing pages and follows its documented priority order: stripping the
+  base path left paths without a leading slash, so <code>SKIP_SUFFIXES</code> and
+  <code>PRIORITY</code> never matched and the index silently fell back to alphabetical
+  with navigation chrome still in it. No CLI, schema or runtime change.</li>
+</ul>
 <h2 id="110">[1.1.0]<a class="headerlink" href="#110" title="Permanent link">&para;</a></h2>
 <h3 id="changed">🔄 Changed<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h3>
 <ul>
@@ -11129,7 +11179,7 @@ behind the package.</p>
   Latest only when it is the highest release tag, so a 1.0.x fix cut after
   1.1.0 does not take Latest.</li>
 </ul>
-<h3 id="docs">📝 Docs<a class="headerlink" href="#docs" title="Permanent link">&para;</a></h3>
+<h3 id="docs_1">📝 Docs<a class="headerlink" href="#docs_1" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>The default engine stays <code>mobilecli</code> for 1.0, and the docs give the
   measured <code>legacy</code> floor</strong>
@@ -12539,7 +12589,7 @@ grep<span class="w"> </span>-rl<span class="w"> </span><span class="s1">'mobile-
   Android versions (verified on Android 16 / API 36; not on API 33)
   (<a href="https://github.com/sh3lan93/mobile-automator/issues/251">#251</a>).</li>
 </ul>
-<h3 id="docs_1">📝 Docs<a class="headerlink" href="#docs_1" title="Permanent link">&para;</a></h3>
+<h3 id="docs_2">📝 Docs<a class="headerlink" href="#docs_2" title="Permanent link">&para;</a></h3>
 <ul>
 <li><code>TROUBLESHOOTING.md</code> makes <code>mauto config set engine legacy</code> the recipe for
   the previous robots and adds an entry for missing text-field labels / hidden
@@ -12592,7 +12642,7 @@ grep<span class="w"> </span>-rl<span class="w"> </span><span class="s1">'mobile-
   <code>MOBILEMCP_LEGACY_ROBOT=1</code> it passes
   (<a href="https://github.com/sh3lan93/mobile-automator/issues/251">#251</a>).</li>
 </ul>
-<h3 id="docs_2">📝 Docs<a class="headerlink" href="#docs_2" title="Permanent link">&para;</a></h3>
+<h3 id="docs_3">📝 Docs<a class="headerlink" href="#docs_3" title="Permanent link">&para;</a></h3>
 <ul>
 <li><code>sample-app/README.md</code> explains how the E2E works, the known-failure
   outcomes and how to run it locally. <code>TROUBLESHOOTING.md</code> covers "engine
@@ -12721,7 +12771,7 @@ affected hosts the same way.</p>
   <code>package.json</code> <code>os</code>. <code>tests/lint/lockfile-in-sync.test.js</code> now also checks
   the lockfile's copy of <code>os</code>.</li>
 </ul>
-<h3 id="docs_3">📝 Docs<a class="headerlink" href="#docs_3" title="Permanent link">&para;</a></h3>
+<h3 id="docs_4">📝 Docs<a class="headerlink" href="#docs_4" title="Permanent link">&para;</a></h3>
 <ul>
 <li>The README, installation guide and FAQ state the supported hosts (macOS and
   Linux) and the WSL2 route on Windows, including how to reach a device from
@@ -12755,7 +12805,7 @@ affected hosts the same way.</p>
   before the pre-flight install when <code>app_state</code> is <code>fresh_install</code>
   (<a href="https://github.com/sh3lan93/mobile-automator/issues/166">#166</a>).</li>
 </ul>
-<h3 id="docs_4">📝 Docs<a class="headerlink" href="#docs_4" title="Permanent link">&para;</a></h3>
+<h3 id="docs_5">📝 Docs<a class="headerlink" href="#docs_5" title="Permanent link">&para;</a></h3>
 <ul>
 <li>The assertions reference now documents the split between mechanical
   assertions (15, checked by <code>mauto assert</code>) and agent-judged assertions (12,
@@ -13396,7 +13446,7 @@ under [0.27.0] ships in this version, including its breaking changes:</p>
 <li><strong>The result store is now crash-atomic and never silently discards a corrupt result.</strong> For a QA tool the result file is the product, yet <code>src/result/store.js</code> wrote it with a plain <code>writeFileSync</code> (an <code>O_TRUNC</code> that zeroes the file before streaming) and, on read, swallowed any parse error as an empty run — so a crash mid-write left truncated JSON and the <em>next</em> <code>result add-step</code> clobbered every prior step with no warning. Both write sites (<code>_persistInProgress</code>, <code>finalize</code>) now write to a hidden same-dir temp file, <code>fsync</code>, then atomic <code>rename(2)</code> (a reader or crash sees old-complete or new-complete, never torn; the temp file is cleaned up on failure). <code>_load</code> now distinguishes <code>ENOENT</code> (legitimate first step → empty accumulator) from a <code>JSON.parse</code> failure (a crash artifact): the corrupt bytes are preserved as a <code>&lt;runId&gt;.json.corrupt.&lt;ts&gt;</code> sidecar and a structured warning is recorded on the store, which <code>mauto result add-step</code>/<code>finalize</code> thread into the success envelope's <code>hint</code> (the <code>ok()</code> envelope now carries an optional <code>hint</code>) — a single contract channel, so the model layer stays print-free and unit-testable (no <code>console</code> side-effect). The finalized object shape is unchanged, so files still validate against <code>result_schema.json</code>. (<a href="https://github.com/sh3lan93/mobile-automator/issues/119">#119</a>, Refs <a href="https://github.com/sh3lan93/mobile-automator/issues/116">#116</a>)</li>
 <li><code>mauto press</code> now resolves the four platform-agnostic semantic actions (<code>press_back</code>, <code>dismiss_keyboard</code>, <code>grant_permission</code>, <code>deny_permission</code>) to per-platform mechanics on Android and iOS instead of forwarding the raw token to mobile-mcp (which only understands hardware buttons). Android <code>press_back</code>/<code>dismiss_keyboard</code> map to the <code>BACK</code> button; iOS <code>press_back</code> is the left-edge interactive-pop swipe; permission actions tap the system dialog's Allow/Deny affordance by label; iOS keyboard dismissal taps a return key or swipes down. An action that cannot be resolved on the connected platform now fails honestly (<code>ok:false</code>, <code>device</code> error) rather than as a silent no-op or a bogus button press. Hardware buttons (<code>BACK</code>/<code>HOME</code>/<code>ENTER</code>) keep their existing passthrough. (#112)</li>
 </ul>
-<h3 id="docs_5">📝 Docs<a class="headerlink" href="#docs_5" title="Permanent link">&para;</a></h3>
+<h3 id="docs_6">📝 Docs<a class="headerlink" href="#docs_6" title="Permanent link">&para;</a></h3>
 <ul>
 <li>Migrated the shipping docs off the removed Gemini-<em>extension</em> model to the host-agnostic <code>mauto</code> CLI: rewrote <code>TROUBLESHOOTING.md</code>, <code>CONTRIBUTING.md</code>, the <code>ROADMAP.md</code> "Last updated"/extension-era items, and the entire <code>docs/</code> MkDocs site (getting-started, index, faq, guides, concepts, reference/references). Replaced colon slash-commands (<code>/mobile-automator:*</code> → hyphen <code>/mobile-automator-*</code> or <code>mauto guide &lt;topic&gt;</code>), <code>gemini extensions install/link</code> → <code>npm install &amp;&amp; npm link</code> + <code>mauto init/setup</code>, dropped the removed <code>setup_state.json</code> and <code>.gemini/skills/.archive</code> restore flow, added the missing <code>mauto devices</code> checkpoint to the quick-start, and reframed the <code>mobile_*</code> reference pages as the internal mobile-mcp engine that <code>mauto</code> verbs wrap. A new guard test (<code>tests/lint/docs-no-stale-extension.test.js</code>) fails on those stale tokens in shipping docs (excluding the changelog and <code>docs/plans/**</code>) so the docs can't drift back. (<a href="https://github.com/sh3lan93/mobile-automator/issues/124">#124</a>, Refs <a href="https://github.com/sh3lan93/mobile-automator/issues/116">#116</a>)</li>
 </ul>
@@ -14260,6 +14310,22 @@ gemini
     
     <a href="https://www.npmjs.com/package/mobile-automator" target="_blank" rel="noopener" title="mobile-automator on npm" class="md-social__link">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M288 288h-32v-64h32zm288-128v192H288v32H160v-32H0V160zm-416 32H32v128h64v-96h32v96h32zm160 0H192v160h64v-32h64zm224 0H352v128h64v-96h32v96h32v-96h32v96h32z"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="https://sh3lan93.github.io/mobile-automator/llms.txt" target="_blank" rel="noopener" title="llms.txt - documentation index for AI agents" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M0 64C0 28.7 28.7 0 64 0h149.5c17 0 33.3 6.7 45.3 18.7l106.5 106.6c12 12 18.7 28.3 18.7 45.3V448c0 35.3-28.7 64-64 64H64c-35.3 0-64-28.7-64-64zm208-5.5V152c0 13.3 10.7 24 24 24h93.5zM120 256c-13.3 0-24 10.7-24 24s10.7 24 24 24h144c13.3 0 24-10.7 24-24s-10.7-24-24-24zm0 96c-13.3 0-24 10.7-24 24s10.7 24 24 24h144c13.3 0 24-10.7 24-24s-10.7-24-24-24z"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="https://sh3lan93.github.io/mobile-automator/llms-full.txt" target="_blank" rel="noopener" title="llms-full.txt - full documentation text for AI agents" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M0 64C0 28.7 28.7 0 64 0h149.5c17 0 33.3 6.7 45.3 18.7l106.5 106.6c12 12 18.7 28.3 18.7 45.3V448c0 35.3-28.7 64-64 64H64c-35.3 0-64-28.7-64-64zm208-5.5V152c0 13.3 10.7 24 24 24h93.5zm-53.8 237.1c8.6-10.1 7.5-25.2-2.6-33.8s-25.2-7.5-33.8 2.6l-48 56c-7.7 9-7.7 22.2 0 31.2l48 56c8.6 10.1 23.8 11.2 33.8 2.6s11.2-23.8 2.6-33.8L119.6 336zm112-31.2c-8.6-10.1-23.8-11.2-33.8-2.6s-11.2 23.8-2.6 33.8l34.6 40.4-34.6 40.4c-8.6 10.1-7.5 25.2 2.6 33.8s25.2 7.5 33.8-2.6l48-56c7.7-9 7.7-22.2 0-31.2z"/></svg>
     </a>
   
 </div>
