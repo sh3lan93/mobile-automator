@@ -75,6 +75,53 @@ describe('telemetry control surface', () => {
       .toEqual({ enabled: false, reason: 'kill_switch' });
   });
 
+  // The one old name still read (rename plan, Review Focus 1): a user who
+  // opted out under the 1.x variable expects no events after upgrading.
+  describe('the 1.x opt-out variable', () => {
+    const OLD = 'MAUTO_TELEMETRY';
+
+    it('still disables when it holds the disabling value', () => {
+      expect(telemetry.resolveTelemetry({ env: { ...TOKEN, [OLD]: '0' }, loadConfig: () => ON, readConsent: () => true }))
+        .toEqual({ enabled: false, reason: 'kill_switch' });
+      expect(telemetry.envKillSwitch({ [OLD]: '0' })).toBe('kill_switch');
+      // The name reported is the one that is set, so a hint never points at a
+      // variable the user did not export.
+      expect(telemetry.killSwitchName({ [OLD]: '0' })).toBe(OLD);
+      expect(telemetry.killSwitchName({ [OLD]: '0', GLIGHT_TELEMETRY: '0' })).toBe('GLIGHT_TELEMETRY');
+      expect(telemetry.killSwitchName({ DO_NOT_TRACK: '1' })).toBeNull();
+    });
+
+    it('disables even when the new variable is set to something else', () => {
+      expect(telemetry.resolveTelemetry({ env: { ...TOKEN, [OLD]: '0', GLIGHT_TELEMETRY: '1' }, loadConfig: () => ON, readConsent: () => true }))
+        .toEqual({ enabled: false, reason: 'kill_switch' });
+    });
+
+    it('keeps the device engine telemetry off too', () => {
+      expect(telemetry.resolveEngineTelemetry({ [OLD]: '0', MOBILEMCP_DISABLE_TELEMETRY: '' }))
+        .toEqual({ disableValue: '1', enabled: false, reason: 'kill_switch' });
+    });
+
+    it('has no effect with any other value: it never enables', () => {
+      for (const v of ['1', 'true', '']) {
+        expect(telemetry.envKillSwitch({ [OLD]: v })).toBeNull();
+        // Not configured stays not configured...
+        expect(telemetry.resolveTelemetry({ env: { ...TOKEN, [OLD]: v }, loadConfig: () => null }))
+          .toEqual({ enabled: false, reason: 'not_configured' });
+        // ...and an enabled, consented project resolves as if it were unset.
+        expect(telemetry.resolveTelemetry({ env: { ...TOKEN, [OLD]: v }, loadConfig: () => ON, readConsent: () => true }))
+          .toEqual({ enabled: true, reason: 'enabled' });
+      }
+    });
+
+    it('is the only old-named variable read: the old token name is ignored', () => {
+      expect(telemetry.resolveTelemetry({
+        env: { GLIGHT_TELEMETRY_TOKEN: TOKEN_PLACEHOLDER, MAUTO_TELEMETRY_TOKEN: 'phc_real' },
+        loadConfig: () => ON,
+        readConsent: () => true,
+      })).toEqual({ enabled: false, reason: 'no_token' });
+    });
+  });
+
   it('honours DO_NOT_TRACK', () => {
     for (const v of ['1', 'true', 'TRUE']) {
       expect(telemetry.resolveTelemetry({ env: { ...TOKEN, DO_NOT_TRACK: v }, loadConfig: () => ON, readConsent: () => true }))

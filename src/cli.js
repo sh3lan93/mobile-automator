@@ -4,7 +4,6 @@ const path = require('path');
 const { Command } = require('commander');
 
 const { version: PKG_VERSION } = require('../package.json');
-const { envName } = require('./brand');
 
 const { ok, fail, render, exitCodeFor } = require('./output/envelope');
 const selectionStore = require('./device/selection');
@@ -1335,7 +1334,7 @@ function handleTelemetryEnable({ projectRoot, env = process.env }) {
   // key and this user's consent (#348).
   const hint =
     data.reason === 'kill_switch'
-      ? `Telemetry is enabled for this project, but ${envName('TELEMETRY')}=0 is set in this environment and overrides it.`
+      ? `Telemetry is enabled for this project, but ${observeTelemetry.killSwitchName(env)}=0 is set in this environment and overrides it.`
       : data.reason === 'do_not_track'
         ? 'Telemetry is enabled for this project, but DO_NOT_TRACK is set in this environment and overrides it.'
         : data.reason === 'no_token'

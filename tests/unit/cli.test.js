@@ -4031,6 +4031,16 @@ describe('mauto telemetry', () => {
     expect(fs.existsSync(path.join(root, '.mobile-automator', 'telemetry-consent.json'))).toBe(false);
   });
 
+  it('enable under the 1.x kill switch stays off and names the variable that is set', () => {
+    const root = workspace({});
+    const env = userConfigEnv({ GLIGHT_TELEMETRY_TOKEN: 'phc_real', MAUTO_TELEMETRY: '0' });
+    const { envelope } = handleTelemetryEnable({ projectRoot: root, env });
+    expect(envelope.data.enabled).toBe(false);
+    expect(envelope.data.reason).toBe('kill_switch');
+    expect(envelope.hint).toMatch(/MAUTO_TELEMETRY=0 is set/);
+    expect(envelope.hint).not.toMatch(/GLIGHT_TELEMETRY/);
+  });
+
   it('enable under a kill switch writes the intent but does NOT claim to be on', () => {
     const root = workspace({});
     const env = userConfigEnv({ GLIGHT_TELEMETRY_TOKEN: 'phc_real', GLIGHT_TELEMETRY: '0' });
