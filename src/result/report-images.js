@@ -4,7 +4,8 @@
 // what the renderers take: finalized result objects, tolerated as junit.js
 // tolerates them (a malformed entry or a non-string path is skipped). Every
 // path a result names under report-context.js's image fields (a step's
-// `screenshot`, an assertion's `reference_screenshot` and `actual_screenshot`)
+// `screenshot`, an assertion's `actual_screenshot`, `reference_screenshot` and
+// `diff_screenshot`)
 // is read through readPngBytes (src/run/screenshots.js), i.e. safe-fs's
 // readUserFile: inside the project a link on the way or at the leaf is
 // refused, never followed (#347, #363), and a file past the PNG cap is

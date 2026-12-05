@@ -386,7 +386,7 @@ class ResultStore {
   // decided verdicts for one id.
   addAssertion({
     step_id, assertion_id, type, status, pass, message, expected = null, actual = null, mechanical, judge,
-    reference_screenshot = null, actual_screenshot = null, similarity_score = null,
+    reference_screenshot = null, actual_screenshot = null, diff_screenshot = null, similarity_score = null,
   } = {}) {
     return this._withLock(() => {
       this._refreshFromDisk();
@@ -407,6 +407,7 @@ class ResultStore {
       // every other assertion's record is unchanged.
       if (reference_screenshot != null) entry.reference_screenshot = String(reference_screenshot);
       if (actual_screenshot != null) entry.actual_screenshot = String(actual_screenshot);
+      if (diff_screenshot != null) entry.diff_screenshot = String(diff_screenshot);
       if (similarity_score != null) entry.similarity_score = Number(similarity_score);
 
       upsertPending(this._assertions, entry, {

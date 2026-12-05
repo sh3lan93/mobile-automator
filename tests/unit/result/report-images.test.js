@@ -36,13 +36,17 @@ test('an absolute path is read as named', () => {
   expect(loadReportImages(root, [stepResult(abs)]).get(abs)).toEqual({ dataUri: dataUriOf(png) });
 });
 
-test('assertion actual and reference screenshots are loaded too', () => {
+test('assertion actual, reference and diff screenshots are loaded too', () => {
   writePng(path.join(root, 'actual.png'), png);
   writePng(path.join(root, 'ref.png'), png);
+  writePng(path.join(root, 'diff.png'), png);
   const images = loadReportImages(root, [{
-    assertion_results: [{ assertion_id: 'a1', status: 'passed', actual_screenshot: 'actual.png', reference_screenshot: 'ref.png' }],
+    assertion_results: [{
+      assertion_id: 'a1', status: 'failed', actual_screenshot: 'actual.png', reference_screenshot: 'ref.png', diff_screenshot: 'diff.png',
+    }],
   }]);
-  expect([...images.keys()].sort()).toEqual(['actual.png', 'ref.png']);
+  expect([...images.keys()].sort()).toEqual(['actual.png', 'diff.png', 'ref.png']);
+  expect(images.get('diff.png')).toEqual({ dataUri: dataUriOf(png) });
   expect(images.get('actual.png')).toEqual({ dataUri: dataUriOf(png) });
 });
 

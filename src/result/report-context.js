@@ -73,6 +73,7 @@ const STEP_IMAGE_FIELDS = Object.freeze([['screenshot', 'screenshot']]);
 const ASSERTION_IMAGE_FIELDS = Object.freeze([
   ['actual_screenshot', 'actual'],
   ['reference_screenshot', 'reference'],
+  ['diff_screenshot', 'diff'],
 ]);
 
 // The images `entry` (a step or an assertion object) names under `fields`:

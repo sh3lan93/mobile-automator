@@ -112,6 +112,16 @@ const RESULT_CAPABILITIES = {
     writeCheck: 'substring',
     schemaPointer: '/properties/assertion_results/items/properties/actual_screenshot',
   },
+  // #458: the diff image the comparison wrote, so a reader need not derive it
+  // from a naming rule.
+  assertion_diff_screenshot: {
+    verb: 'add-assertion',
+    flags: ['--diff-screenshot'],
+    store: 'addAssertion',
+    writes: 'entry.diff_screenshot = String(diff_screenshot)',
+    writeCheck: 'substring',
+    schemaPointer: '/properties/assertion_results/items/properties/diff_screenshot',
+  },
   assertion_similarity_score: {
     verb: 'add-assertion',
     flags: ['--similarity-score'],

@@ -37,6 +37,7 @@
       "expected": "similarity >= 0.98", "actual": "similarity 0.91",
       "reference_screenshot": "references/checkout_rich/assert_cart_looks.android.png",
       "actual_screenshot": "screenshots/run_20261205_090000/assert_cart_looks.png",
+      "diff_screenshot": "screenshots/run_20261205_090000/assert_cart_looks.diff.png",
       "similarity_score": 0.91, "message": "Screenshot differs from the reference"
     },
     {

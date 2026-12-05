@@ -31,7 +31,8 @@
 //   evidence               -> one `[[ATTACHMENT|<path>]]` line each in the
 //                             testcase's <system-out>: a failed or errored
 //                             step's screenshot, a failed assertion's
-//                             actual_screenshot and reference_screenshot.
+//                             actual_screenshot, reference_screenshot and
+//                             diff_screenshot.
 //                             Paths are emitted as recorded, cleaned like any string
 //   crashes[], observations[], a step's own `observations` string
 //                          -> text lines in the <system-out> of the step

@@ -325,6 +325,7 @@ describe('toJUnit', () => {
     expect(systemOutLines(assertion)).toEqual([
       '[[ATTACHMENT|shots/actual<&>.png]]',
       '[[ATTACHMENT|refs/"ref" & <r>.png]]',
+      '[[ATTACHMENT|shots/diff "<&>".png]]',
     ]);
     expect(systemOutLines(suite)).toEqual(['observation (type: regression): suite <level> & note']);
   });
@@ -433,8 +434,20 @@ describe('toJUnit', () => {
         ]);
       });
 
-      test('a failed assertion attaches the actual and the reference screenshot, paths as recorded', () => {
+      test('a failed assertion attaches the actual, the reference and the diff image, paths as recorded', () => {
         expect(systemOutLines(caseNamed(richSuite(), 'assert_cart_looks'))).toEqual([
+          '[[ATTACHMENT|screenshots/run_20261205_090000/assert_cart_looks.png]]',
+          '[[ATTACHMENT|references/checkout_rich/assert_cart_looks.android.png]]',
+          '[[ATTACHMENT|screenshots/run_20261205_090000/assert_cart_looks.diff.png]]',
+        ]);
+      });
+
+      // #458: a comparison that wrote no diff image attaches only the two it compared.
+      test('a failed assertion without a diff image attaches the actual and the reference only', () => {
+        const result = clone(RICH);
+        delete result.assertion_results[1].diff_screenshot;
+        const [suite] = suitesOf(toJUnit([result]).xml);
+        expect(systemOutLines(caseNamed(suite, 'assert_cart_looks'))).toEqual([
           '[[ATTACHMENT|screenshots/run_20261205_090000/assert_cart_looks.png]]',
           '[[ATTACHMENT|references/checkout_rich/assert_cart_looks.android.png]]',
         ]);
@@ -443,12 +456,13 @@ describe('toJUnit', () => {
       test('nothing is attached for a passed step or assertion, even one that records a screenshot', () => {
         const result = clone(RICH);
         result.steps_executed[0].screenshot = 'shots/launch.png';
-        Object.assign(result.assertion_results[0], { actual_screenshot: 'a.png', reference_screenshot: 'r.png' });
+        Object.assign(result.assertion_results[0], { actual_screenshot: 'a.png', reference_screenshot: 'r.png', diff_screenshot: 'passed-diff.png' });
         const { xml } = toJUnit([result]);
         expect(xml).not.toContain('shots/launch.png');
         expect(xml).not.toContain('a.png]]');
         expect(xml).not.toContain('r.png]]');
-        expect(xml.match(/\[\[ATTACHMENT\|/g)).toHaveLength(4);
+        expect(xml).not.toContain('passed-diff.png');
+        expect(xml.match(/\[\[ATTACHMENT\|/g)).toHaveLength(5);
       });
     });
 
