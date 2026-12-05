@@ -3,17 +3,43 @@
 {% block extrahead %}
   {% if page %}
   <!-- Open Graph -->
-  <meta property="og:type" content="website" />
-  <meta property="og:title" content="{{ page.meta.get('title', page.title) }} - {{ config.site_name }}" />
+  <meta property="og:type" content="{% if page.file.src_path == 'index.md' %}website{% else %}article{% endif %}" />
+  <meta property="og:title" content="{{ page.meta.get('title', page.title) }}" />
   <meta property="og:description" content="{{ page.meta.get('description', config.site_description) }}" />
   <meta property="og:url" content="{{ page.canonical_url }}" />
   <meta property="og:site_name" content="{{ config.site_name }}" />
-  <meta property="og:image" content="{{ config.site_url }}assets/logo.svg" />
+  <!-- A raster 1200x630 card. The previous og:image was assets/logo.svg, and
+       no social or chat surface renders SVG previews, so every share was
+       text-only. -->
+  <meta property="og:image" content="{{ config.site_url }}assets/og-card.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="mobile-automator: AI-driven mobile QA automation. Turn any AI coding agent into a mobile QA engineer." />
+  <meta property="og:locale" content="en_US" />
 
-  <!-- Twitter Card -->
-  <meta name="twitter:card" content="summary" />
-  <meta name="twitter:title" content="{{ page.meta.get('title', page.title) }} - {{ config.site_name }}" />
+  <!-- Twitter Card. summary_large_image, because a 1200x630 card is rendered
+       small and unreadable under `summary`. -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="{{ page.meta.get('title', page.title) }}" />
   <meta name="twitter:description" content="{{ page.meta.get('description', config.site_description) }}" />
-  <meta name="twitter:image" content="{{ config.site_url }}assets/logo.svg" />
+  <meta name="twitter:image" content="{{ config.site_url }}assets/og-card.png" />
+  <meta name="twitter:image:alt" content="mobile-automator: AI-driven mobile QA automation." />
+
+  {% if page.meta.get('git_revision_date_localized') %}
+  <meta property="article:modified_time" content="{{ page.meta.git_revision_date_localized }}" />
   {% endif %}
+  {% endif %}
+{% endblock %}
+
+{% block scripts %}
+  {{ super() }}
+  <script>
+    // mkdocs-material renders the search panel as role="dialog" with no
+    // accessible name, which fails WCAG 4.1.2 and Lighthouse's
+    // aria-dialog-name audit. The markup lives in the theme's own partial, so
+    // name it here rather than forking the partial.
+    document.querySelectorAll('.md-search[role="dialog"]').forEach(function (el) {
+      if (!el.getAttribute('aria-label')) el.setAttribute('aria-label', 'Search the documentation');
+    });
+  </script>
 {% endblock %}

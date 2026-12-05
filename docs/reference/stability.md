@@ -1,6 +1,6 @@
 ---
 title: "Stability Promise"
-description: "What mobile-automator 1.0 freezes under semantic versioning, what counts as a breaking change, how a surface is deprecated, and which test enforces each promise."
+description: "What mobile-automator 1.0 freezes under semantic versioning, what counts as a breaking change, how a surface is deprecated, and which test enforces it."
 ---
 
 # Stability Promise
