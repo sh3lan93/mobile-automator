@@ -7,6 +7,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### 🗑️ Removed
+
+- **The `MAUTO_*` environment variables are no longer read** (Greenlight
+  rename PRD [#483](https://github.com/sh3lan93/mobile-automator/issues/483),
+  slice S1, [#484](https://github.com/sh3lan93/mobile-automator/issues/484)).
+  This is a breaking change, the first slice of 2.0: there is no fallback, and
+  a variable set under its old name is ignored. The one exception is the
+  telemetry opt-out, described below. Removed: `MAUTO_LOG_DIR`,
+  `MAUTO_LOG_LEVEL`, `MAUTO_RUN_ID`, `MAUTO_TELEMETRY`,
+  `MAUTO_TELEMETRY_HOST`, `MAUTO_TELEMETRY_TOKEN`, `MAUTO_TIMEOUT_SCALE` and
+  `MAUTO_TRUST_WORKSPACE_OWNER`, plus the variables the CLI passes to its own
+  session daemon (`MAUTO_SESSION_*`).
+
+### 🔄 Changed
+
+- **Environment variables are now `GLIGHT_*`, with the same suffixes and the
+  same values** ([#484](https://github.com/sh3lan93/mobile-automator/issues/484)):
+  `GLIGHT_LOG_DIR`, `GLIGHT_LOG_LEVEL`, `GLIGHT_RUN_ID`, `GLIGHT_TELEMETRY`,
+  `GLIGHT_TELEMETRY_HOST`, `GLIGHT_TELEMETRY_TOKEN`, `GLIGHT_TIMEOUT_SCALE` and
+  `GLIGHT_TRUST_WORKSPACE_OWNER`. To upgrade, rename each variable you export.
+  The command, the package and the workspace folder keep their names in this
+  slice. **Telemetry opt-out exception:** `MAUTO_TELEMETRY=0` still turns
+  telemetry off, for the CLI and for the device engine, so an opt-out made
+  before the rename keeps holding. Any other value under that old name has no
+  effect, and it never turns telemetry on. `mauto telemetry enable` names
+  whichever of the two variables is set when it reports the override.
+  Internally, every variable name is built in one module, `src/brand.js`, and
+  a lint guard (`tests/lint/brand-single-source.test.js`) fails the build when
+  a file under `src/` or `bin/` spells an old-prefix name anywhere or a
+  new-prefix name in code. The sample-app E2E harness reads `GLIGHT_BIN`
+  (was `MAUTO_BIN`).
+
+---
+
 ## [1.2.0]
 
 ### 🎉 Subscenarios graduate
