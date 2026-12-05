@@ -11,12 +11,14 @@
 // about how `mauto assert` and `mauto tap` resolve a target. Each rule below is
 // one of those regressions, made a build failure:
 //
-//   1. no OS-id vocabulary anywhere in the harness source;
+//   1. no OS-id vocabulary anywhere in the harness source, the scenarios or
+//      the subscenarios they call (sample-app/scenarios/subscenarios/, #455);
 //   2. the harness runs each scenario through the shipped `mauto run` verb
 //      (#283) and never resolves a target itself — no findFirst, matches or
 //      resolveTarget, no evaluator / action-catalog / fields require — and
 //      defines no matcher of its own;
-//   3. no scenario names an element by a Semantics id from the app source;
+//   3. no scenario or subscenario names an element by a Semantics id from
+//      the app source;
 //   4. the harness has no package.json, so no private dependency pins;
 //   5. every known failure is pinned to an issue, a reason, and exactly one
 //      failure — the step it fails at, or the exact set of assertions that
@@ -35,6 +37,7 @@ const path = require('path');
 
 const { REPO_ROOT } = require('./docs-corpus');
 const { targetValues, osIdLines } = require('./scenario-targets');
+const { jsonFileNames } = require('../../src/util/json-file-names');
 
 const SCRIPTS = path.join(REPO_ROOT, 'sample-app', 'scripts');
 const SCENARIOS = path.join(REPO_ROOT, 'sample-app', 'scenarios');
@@ -64,6 +67,12 @@ const scenarioFiles = fs
   .filter((f) => f.endsWith('.json'))
   .map((f) => path.join(SCENARIOS, f));
 const loadScenario = (p) => JSON.parse(read(p));
+// The subscenarios the scenarios call (#455): what the harness copies into the
+// workspace's subscenarios/, listed by the CLI's own lister. Their steps and
+// assertions reach the device like a scenario's, so rules 1 and 3 cover them.
+const SUBSCENARIOS = path.join(SCENARIOS, 'subscenarios');
+const subscenarioFiles = jsonFileNames(SUBSCENARIOS).map((f) => path.join(SUBSCENARIOS, f));
+const deviceFiles = [...scenarioFiles, ...subscenarioFiles];
 
 // --- 1. No OS-id vocabulary ---------------------------------------------------
 
@@ -85,6 +94,17 @@ describe('E2E harness — no OS element ids', () => {
 
   test('no file under sample-app/scripts names identifier / resource-id / resource_id', () => {
     const offenders = scriptFiles.flatMap((file) => osIdLines(rel(file), read(file)));
+    expect(offenders).toEqual([]);
+  });
+
+  test('the subscenarios exist (the scenario rules below cover them, not vacuously)', () => {
+    expect(subscenarioFiles.map(rel)).toEqual(
+      expect.arrayContaining(['sample-app/scenarios/subscenarios/open_tab.json', 'sample-app/scenarios/subscenarios/visit_tab.json'])
+    );
+  });
+
+  test('no scenario or subscenario file names identifier / resource-id / resource_id', () => {
+    const offenders = deviceFiles.flatMap((file) => osIdLines(rel(file), read(file)));
     expect(offenders).toEqual([]);
   });
 });
@@ -178,7 +198,7 @@ describe('E2E scenarios — on-screen strings, not Semantics ids', () => {
 
   test('no step target or assertion target/expected value equals a Semantics id', () => {
     const offenders = [];
-    for (const file of scenarioFiles) {
+    for (const file of deviceFiles) {
       for (const { where, value } of targetValues(loadScenario(file))) {
         const hit = ids.exact.has(value) || [...ids.prefixes].some((p) => value.startsWith(p));
         if (hit) offenders.push(`${rel(file)} ${where}: ${JSON.stringify(value)}`);

@@ -108,3 +108,60 @@ test('any scenario that fails a strict load refuses the whole selection, even on
 test('a missing path is the load\'s invalid_input', () => {
   expect(select(['missing.json']).failure.envelope.error.message).toMatch(/cannot read file/);
 });
+
+// #438's acceptance "a multi-scenario run skips subscenarios/" (#455), on a
+// real workspace: a real subscenario in .mobile-automator/subscenarios/ and a
+// 2.2 scenario calling it.
+describe('subscenarios are never selected as scenarios (#455)', () => {
+  const SUB = {
+    $schema_version: '2.2',
+    subscenario_id: 'login',
+    steps: [{ id: 'tap_submit', action: 'tap', target: 'Submit', description: 'Submit' }],
+    assertions: [],
+  };
+  const caller = (id) => ({
+    ...scenario(id),
+    $schema_version: '2.2',
+    steps: [
+      { id: 'launch', action: 'launch_app', description: 'Launch' },
+      { id: 'sign_in', action: 'run_scenario', subscenario: 'login', description: 'Sign in' },
+    ],
+  });
+  const stepIds = (s) => s.scenario.steps.map((st) => [st.id, (st.sub_steps || []).map((x) => x.id)]);
+
+  beforeEach(() => {
+    write('.mobile-automator/subscenarios/login.json', SUB);
+  });
+
+  test('the workspace\'s scenarios directory selects the caller, with its call expanded, and no subscenario', () => {
+    write('.mobile-automator/scenarios/checkout.json', caller('checkout'));
+    const r = select(['.mobile-automator/scenarios']);
+    expect(ids(r)).toEqual(['checkout']);
+    expect(stepIds(r.selected[0])).toEqual([['launch', []], ['sign_in', ['sign_in.tap_submit']]]);
+  });
+
+  test('a directory holding scenarios and a subscenarios/ directory selects only its top-level scenarios', () => {
+    // The sample-app layout: scenarios at the top, the subscenarios they call
+    // (copied into the workspace by the E2E) in subscenarios/ beneath.
+    write('flows/checkout.json', caller('checkout'));
+    write('flows/smoke.json', scenario('smoke'));
+    write('flows/subscenarios/login.json', SUB);
+    expect(ids(select(['flows']))).toEqual(['checkout', 'smoke']);
+  });
+
+  test('the workspace directory itself is refused: its top-level *.json is config.json, not a scenario', () => {
+    // .mobile-automator's own top-level *.json is config.json, which is not a
+    // scenario; its subscenarios/ is never read as one.
+    write('.mobile-automator/config.json', { mode: 'platform-agnostic' });
+    write('.mobile-automator/scenarios/checkout.json', caller('checkout'));
+    const r = select(['.mobile-automator']);
+    expect(r.failure.exitKind).toBe('invalid_input');
+    expect(r.failure.envelope.error.message).toBe('scenario failed schema validation');
+  });
+
+  test('a subscenario file named explicitly is refused as a scenario, not run', () => {
+    const r = select(['.mobile-automator/subscenarios/login.json']);
+    expect(r.failure.exitKind).toBe('invalid_input');
+    expect(r.failure.envelope.error.message).toBe('scenario failed schema validation');
+  });
+});

@@ -1,0 +1,60 @@
+{
+  "$schema_version": "2.2",
+  "scenario_id": "subscenario_tabs",
+  "name": "Bottom-nav through subscenarios",
+  "description": "Launches Sample Shop and opens the More tab through a nested subscenario call (visit_tab calls open_tab), passing the tab name in as an input and reading the header back as an output, then returns Home. Targets are the ones smoke_nav proves on every leg: 'More', and the Home tab by its tab semantics label 'Tab 1 of 3' ('Home' alone matches the 'Home & Kitchen' tile first, #251). The check is value_matches_variable, not element_text: it compares the header the subscenario captured with the same element read again, so it holds on iOS too, where the app-bar title is missing and the first 'More' is the nav label (#415).",
+  "platform": "cross-platform",
+  "app_package": "io.github.sh3lan93.mobileautomator.sampleShop",
+  "mode": "platform-agnostic",
+  "metadata": {
+    "app_version": "debug",
+    "environment": "ci"
+  },
+  "tags": ["smoke", "navigation", "subscenarios"],
+  "variables": {
+    "more_header": { "type": "string", "description": "The More tab's header, returned by visit_tab" }
+  },
+  "steps": [
+    {
+      "id": "launch",
+      "action": "launch_app",
+      "description": "Launch Sample Shop"
+    },
+    {
+      "id": "wait_home",
+      "action": "wait_for_element",
+      "description": "Wait for the Home tab's nav label, which confirms the app launched and rendered. Not the app-bar title 'Sample Shop': the launcher icon carries the same label, so that wait also passes on the device home screen with the app in the background (#326)",
+      "target": "Tab 1 of 3",
+      "wait_config": { "type": "element_visible", "timeout_ms": 30000 },
+      "on_failure": "fail"
+    },
+    {
+      "id": "visit_more",
+      "action": "run_scenario",
+      "description": "Open the More tab through the nested visit_tab subscenario and keep its header",
+      "subscenario": "visit_tab",
+      "with": { "tab": "More" },
+      "outputs": { "header": "more_header" }
+    },
+    {
+      "id": "tap_home",
+      "action": "tap",
+      "description": "Tap the Home bottom-nav tab (its label reads 'Home' then 'Tab 1 of 3'; 'Home' alone would match 'Home & Kitchen' first)",
+      "target": "Tab 1 of 3",
+      "checkpoint": true,
+      "expected_state": "Home tab is selected and the app bar reads 'Sample Shop'",
+      "on_failure": "retry",
+      "retry_policy": { "max_attempts": 2, "backoff_ms": 1500 }
+    }
+  ],
+  "assertions": [
+    {
+      "id": "more_header_returned",
+      "after_step": "visit_more",
+      "type": "value_matches_variable",
+      "description": "The header the nested call returned matches the first element matching 'More' on the More tab, which proves the input reached open_tab and its output came back through visit_tab",
+      "element_description": "More",
+      "variable_name": "more_header"
+    }
+  ]
+}
