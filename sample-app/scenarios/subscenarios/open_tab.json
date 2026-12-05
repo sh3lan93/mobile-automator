@@ -1,0 +1,31 @@
+{
+  "$schema_version": "2.2",
+  "subscenario_id": "open_tab",
+  "description": "Opens a bottom-nav tab by its on-screen name and returns the text of the first element matching that name once the tab is open. On Android that is the tab's app-bar header (listed before the nav label); on an iOS simulator, where the Flutter app-bar title is missing from the element list (#415), it is the nav label itself. Either way a later value_matches_variable on the same name reads the same text back.",
+  "inputs": {
+    "tab": { "type": "string", "description": "The tab's on-screen name, e.g. 'More'. Not 'Home', which matches the 'Home & Kitchen' tile first (#251); the Home tab is reached by 'Tab 1 of 3'." }
+  },
+  "outputs": {
+    "header": { "type": "string", "description": "The text read from the first element matching the tab's name after the tap" }
+  },
+  "steps": [
+    {
+      "id": "tap_tab",
+      "action": "tap",
+      "description": "Tap the bottom-nav tab the caller named",
+      "target": "${tab}",
+      "checkpoint": true,
+      "expected_state": "The named tab is selected and the app bar reads its name",
+      "on_failure": "retry",
+      "retry_policy": { "max_attempts": 2, "backoff_ms": 1500 }
+    },
+    {
+      "id": "read_header",
+      "action": "capture_value",
+      "description": "Read the first element matching the tab's name into the header output. The tap's checkpoint screenshot comes first, which gives the tab switch time to land, as smoke_nav's header checks rely on",
+      "target": "${tab}",
+      "capture_to": "header"
+    }
+  ],
+  "assertions": []
+}

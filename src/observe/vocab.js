@@ -97,6 +97,8 @@ const VERB_NAMES = Object.freeze([
   'run',
   // Several scenarios in one invocation (#438).
   'suite',
+  // The workspace's subscenarios, read-only (#453).
+  'subscenario',
 ]);
 
 // Why the daemon stopped. 'crash' is documented but not yet produced.

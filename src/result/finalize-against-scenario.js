@@ -67,6 +67,8 @@ function finalizeAgainstScenario(
         projectRoot,
         scenarioPath: context ? context.file : null,
         scenarioSha256: context ? context.sha256 : null,
+        // The subscenarios it reaches, with their hashes (#451).
+        scenario: context ? context.scenario : null,
       }),
       // With it, the store derives a run that never recorded a declared step
       // or assertion `incomplete`, deciding under its lock (#335).

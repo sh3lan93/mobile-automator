@@ -24,8 +24,10 @@ describe('reference codes', () => {
       'input_type_mismatch',
       'missing_input',
       'missing_target',
+      'output_type_mismatch',
       'undeclared_capture_variable',
       'unknown_input',
+      'unknown_output',
     ]);
     expect(isBlocking({ code: 'missing_wait_config' })).toBe(false);
   });
@@ -477,9 +479,9 @@ describe('scope of an expanded call', () => {
     expect(refCodes(scenario({ steps: [{ id: 'typed', action: 'type', target: 'x', value: '${nope}' }] }))).toEqual([]);
   });
 
-  // A call inside a call is refused by the resolver until S6 (#450), but the
-  // scope index already types a call's names, so a `with` inside a call is
-  // checked against the call's declarations, not the root's (#448).
+  // A call inside a call (#450): the scope index types each call's names, so
+  // a `with` inside a call is checked against the call's declarations, not
+  // the root's (#448). Through real files: expand.test.js, nested calls.
   test('a `with` inside a call is typed against that call\'s declarations', () => {
     const inner = (given) => ({
       id: 'sign_in.nested', action: 'run_scenario', subscenario: 'search', with: given,
@@ -496,6 +498,29 @@ describe('scope of an expanded call', () => {
       'call "sign_in.nested" passes input "q" of subscenario "search" variable "email", declared string; the input is declared integer',
     ]);
     expect(only(doc({ q: 3 }), 'input_type_mismatch')).toEqual([]);
+  });
+
+  // #449: likewise a call's `outputs` inside a call goes to that call's names.
+  test('an `outputs` inside a call is typed against that call\'s declarations', () => {
+    const inner = (mapping) => ({
+      id: 'sign_in.nested', action: 'run_scenario', subscenario: 'search', outputs: mapping,
+      expansion: {
+        subscenario_id: 'search', sha256: 'b'.repeat(64), inputs: {}, outputs: { hits: { type: 'integer' } }, types: { hits: 'integer' },
+      },
+      sub_steps: [],
+    });
+    const doc = (mapping) => {
+      const d = scenario({ variables: { email: { type: 'integer' }, user_name: { type: 'integer' } } });
+      d.steps[1].sub_steps.push(inner(mapping));
+      return d;
+    };
+    expect(only(doc({ hits: 'email' }), 'output_type_mismatch').map((f) => f.message)).toEqual([
+      'call "sign_in.nested" returns output "hits" of subscenario "search", declared integer, into variable "email", declared string',
+    ]);
+    expect(only(doc({ hits: 'user_name' }), 'undeclared_capture_variable').map((f) => f.message)).toEqual([
+      '"outputs.hits" names variable "user_name", which call "sign_in" does not declare '
+        + '(a step inside a call reads only its subscenario\'s inputs, variables and outputs)',
+    ]);
   });
 
   test('an inner assertion reads the call\'s variables', () => {

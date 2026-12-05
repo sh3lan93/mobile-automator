@@ -2,7 +2,7 @@
 
 const { FatalStepError } = require('../fatal');
 const { resolveStep } = require('./gestures');
-const { scopedName } = require('../../scenario/references');
+const { setVariable } = require('../variables');
 
 // capture_value: read the target's displayed text (the evaluator's own
 // textOf, label fallback included) into a variable of the step's scope, so a
@@ -19,8 +19,7 @@ async function captureValue(step, ctx) {
   }
   const { element } = await resolveStep(step, ctx);
   const value = ctx.evaluator.textOf(element);
-  ctx.variables[step.capture_to] = value;
-  ctx.store.captureVariable(scopedName(ctx.scope, step.capture_to), value);
+  setVariable(ctx, step.capture_to, value);
 }
 
 module.exports = { captureValue };

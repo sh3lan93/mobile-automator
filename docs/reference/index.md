@@ -10,6 +10,7 @@ Exact specifications for the `mauto` surface, the scenario format, the assertion
 - [CLI Verbs](cli-verbs.md) — Every `mauto` verb and the uniform `{ok,data,error,hint,schema_version}` envelope.
 - [Assertion Types](assertions.md) — All 27 assertion types, with examples and which are mechanical versus agent-judged.
 - [Test Scenario Schema](schema.md) — The complete scenario structure: steps, 20 action types, variables, conditions, and retries.
+- [Subscenarios](subscenarios.md) — Reusable blocks of steps with typed inputs and outputs, called with `run_scenario`.
 - [Test Result Schema](result-schema.md) — Result file structure, statuses, assertion outcomes, and observation categories.
 - [Internal Engine (mobile-mcp)](mcp-tools.md) — The `mobile_*` primitives that `mauto` verbs wrap; not the agent-facing API.
 - [Telemetry & Privacy](telemetry.md) — What `mauto` collects only if you opt in, field by field.

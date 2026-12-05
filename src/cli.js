@@ -13,6 +13,7 @@ const { typedFail } = require('./output/typed-fail');
 const { isTypedRefusal } = require('./output/typed-refusal');
 const { ScenarioValidator, createSubscenarioValidator } = require('./scenario/validator');
 const { loadValidatable } = require('./scenario/load');
+const { listSubscenarios } = require('./scenario/subscenario-list');
 const { evaluate, MECHANICAL_TYPES, REFERENCE_SCREENSHOT_TYPES } = require('./assertion/evaluator');
 const { observe } = require('./assertion/observe');
 const { fromCliFlags } = require('./assertion/fields');
@@ -314,12 +315,30 @@ async function handleScreenshot({ deviceBridge, projectRoot, cwd = process.cwd()
 // subscenario: its blocking findings already fail. `validators` is the
 // `{ scenario, subscenario }` pair: the subscenario validator checks a
 // subscenario file, and each subscenario a scenario's calls reach (#446).
+//
+// `opts.expanded` (#452) adds the loaded document under its kind's key on
+// success: `loaded[loaded.kind]`, the very object the loader expanded (each
+// call's steps under `sub_steps` with ids `<call_id>.<inner_id>`), so the
+// agent reads the ids `mauto run` and finalize use. Without it the envelope
+// is unchanged.
 function handleValidate({ validators, projectRoot }, file, opts = {}) {
-  const loaded = loadValidatable(validators, file, { ...opts, projectRoot });
+  const loaded = loadValidatable(validators, file, { strict: opts.strict, projectRoot });
   if (loaded.failure) return loaded.failure;
   const data = loaded.kind === 'subscenario' ? { valid: true, kind: 'subscenario' } : { valid: true };
   if (loaded.warnings.length > 0) data.warnings = loaded.warnings;
+  if (opts.expanded) data[loaded.kind] = loaded[loaded.kind];
   return { envelope: ok(data, loaded.hint), exitKind: 'ok' };
+}
+
+// `mauto subscenario list` (#453): the workspace's subscenarios, read-only
+// (src/scenario/subscenario-list.js). A file that cannot be called is listed
+// as invalid, not failed: the verb exits 0 whatever the entries say, and
+// fails only when `subscenarios/` itself is refused (a linked directory,
+// environment).
+function handleSubscenarioList({ validators, projectRoot }) {
+  const listed = listSubscenarios(validators.subscenario, projectRoot);
+  if (listed.failure) return listed.failure;
+  return { envelope: ok({ subscenarios: listed.subscenarios }), exitKind: 'ok' };
 }
 
 // The unsupported-host gate (#165), shared by every site that reaches the
@@ -2381,10 +2400,24 @@ function buildProgram(deps = {}) {
     .command('validate <file>')
     .description('Validate a scenario or subscenario JSON file against its schema')
     .option('--strict', 'fail (instead of warn) when the scenario cannot replay unattended')
+    .option('--expanded', 'also return the document with every subscenario call expanded, as mauto run executes it')
     .action(withEnvelope((file, opts) => {
-      const r = handleValidate({ validators, projectRoot: foundRoot }, file, { strict: Boolean(opts && opts.strict) });
+      const r = handleValidate({ validators, projectRoot: foundRoot }, file, {
+        strict: Boolean(opts && opts.strict), expanded: Boolean(opts && opts.expanded),
+      });
       emit(r, humanFlag());
     }));
+
+  const subscenario = program
+    .command('subscenario')
+    .description('Subscenarios: the reusable blocks a scenario can call');
+
+  subscenario
+    .command('list')
+    .description("List the workspace's subscenarios with their inputs and outputs")
+    .action(withEnvelope(requireWorkspace(() => {
+      emit(handleSubscenarioList({ validators, projectRoot }), humanFlag());
+    })));
 
   // --- Action verbs (one-shot; CLI owns the mechanical work) ---------------
 

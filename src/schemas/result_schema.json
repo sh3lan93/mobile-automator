@@ -70,7 +70,7 @@
     },
     "captured_variables": {
       "type": "object",
-      "description": "Variables captured during test execution via capture_value steps. Keys are variable names declared in the scenario's 'variables' block; a value captured inside a subscenario call is keyed '<call step id>.<name>'.",
+      "description": "Variables captured during test execution via capture_value steps. Keys are variable names declared in the scenario's 'variables' block; a value captured inside a subscenario call is keyed '<call step id>.<name>', and an output the call returns through its 'outputs' is also keyed by the caller's variable name.",
       "additionalProperties": {
         "type": ["string", "number", "boolean", "null"]
       }
@@ -291,7 +291,7 @@
     },
     "executor": {
       "type": "object",
-      "description": "Who produced this result and from what. The first finalize writes it and every later one keeps it. `scenario_sha256` is the hex SHA-256 of the scenario file's bytes; `result finalize --scenario` cross-checks every recorded id against that file.",
+      "description": "Who produced this result and from what. The first finalize writes it and every later one keeps it. `scenario_sha256` is the hex SHA-256 of the scenario file's bytes, or, when the scenario calls subscenarios, a hash that also covers every subscenario it reaches (listed in `subscenarios`); `result finalize --scenario` cross-checks every recorded id against that file.",
       "required": ["kind", "mauto_version"],
       "properties": {
         "kind": { "type": "string", "enum": ["runner", "agent"], "description": "`runner`: `mauto run`; `agent`: an agent recording through the `mauto result` verbs." },
@@ -300,7 +300,19 @@
         "platform": { "type": ["string", "null"], "description": "Device platform, when a device was connected" },
         "device_id": { "type": ["string", "null"], "description": "Device id, when a device was connected" },
         "scenario_path": { "type": ["string", "null"], "description": "Scenario file the run was checked against" },
-        "scenario_sha256": { "type": ["string", "null"], "description": "Hex SHA-256 of that scenario file's bytes" },
+        "scenario_sha256": { "type": ["string", "null"], "description": "Hex SHA-256 of that scenario file's bytes; when the scenario calls subscenarios, the hash also covers every subscenario it reaches" },
+        "subscenarios": {
+          "type": "array",
+          "description": "Each subscenario the scenario reaches, listed once in the order it is first called, with its hash. Absent when the scenario calls none.",
+          "items": {
+            "type": "object",
+            "required": ["subscenario_id", "sha256"],
+            "properties": {
+              "subscenario_id": { "type": "string", "description": "The subscenario's id" },
+              "sha256": { "type": "string", "description": "Hex SHA-256 of the subscenario as loaded: its file's bytes, covering every subscenario it reaches in turn" }
+            }
+          }
+        },
         "mode": { "type": ["string", "null"], "description": "Workspace mode (platform-aware | platform-agnostic)" }
       }
     },

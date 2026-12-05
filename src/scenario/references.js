@@ -1,7 +1,7 @@
 'use strict';
 
 const { targetActions, waitActions } = require('../device/action-catalog');
-const { bindInputs } = require('./inputs');
+const { bindInputs, bindOutputs } = require('./inputs');
 const { blockTypes, variableReferences, stepReferenceFields, assertionReferenceFields } = require('./variables');
 const { isPlainObject } = require('../util/is-plain-object');
 
@@ -37,6 +37,12 @@ const { isPlainObject } = require('../util/is-plain-object');
 // which subscenario-checks.js passes for a subscenario file checked on its
 // own). A root scenario's `${name}` reads are not checked: they never were,
 // and mauto run fails one with no value as before.
+//
+// Outputs (#449): a call's `outputs` is bound to its subscenario's outputs by
+// inputs.js's bindOutputs, the binding mauto run returns them with, against
+// the types of the caller's scope; its problems are `unknown_output`,
+// `output_type_mismatch` and, for a caller variable the caller does not
+// declare, `undeclared_capture_variable` at `outputs.<output>`.
 
 // Which step actions need a target, and which take `wait_config`, are catalog
 // facts (src/device/action-catalog.js), not restated here.
@@ -130,6 +136,18 @@ const REFERENCE_CODES = {
       + `${f.variable === undefined ? `a ${f.actual}` : `variable "${f.variable}", declared ${f.actual}`}; `
       + `the input is declared ${f.expected}`,
   },
+  unknown_output: {
+    blocking: true,
+    clause: (n) => `${n} call output(s) are not declared by the subscenario`,
+    message: (f) => `call "${f.call}" maps "${f.ref}" in "outputs", which subscenario "${f.subscenario}" `
+      + 'does not declare as an output',
+  },
+  output_type_mismatch: {
+    blocking: true,
+    clause: (n) => `${n} call output(s) have the wrong type for the variable they go to`,
+    message: (f) => `call "${f.call}" returns output "${f.ref}" of subscenario "${f.subscenario}", declared ${f.actual}, `
+      + `into variable "${f.variable}", declared ${f.expected}`,
+  },
   undeclared_capture_variable: {
     blocking: true,
     clause: (n) => `${n} variable reference(s) are not declared in "variables"`,
@@ -179,18 +197,25 @@ function readFields(object, fields, index, scope) {
   return out;
 }
 
-// Descriptors for an expanded call's `with` (#448): bindInputs's problems,
-// in its order, against the types of the caller's `scope`.
-function inputReferences(step, index, scope) {
-  const { inputs, subscenario_id: subscenario } = step.expansion;
+// Descriptors for an expanded call's `with` (#448) and `outputs` (#449):
+// bindInputs's problems, then bindOutputs's, each in its order, against the
+// types of the caller's `scope`. A problem names its input or output as
+// `ref`, except a caller variable the caller cannot read, which is reported
+// as any undeclared variable is, at `with.<input>` / `outputs.<output>`.
+function callReferences(step, index, scope) {
+  const { inputs, outputs, subscenario_id: subscenario } = step.expansion;
   const typeOf = (name) => readableIn(index, scope).get(name);
-  return bindInputs(inputs, step.with, typeOf).problems.map((p) => {
-    if (p.code === 'undeclared_capture_variable') {
-      return { code: p.code, fields: variableFields(`with.${p.input}`, p.ref, true, index, scope) };
+  const descriptors = (problems, block, nameKey) => problems.map((p) => {
+    const { code, [nameKey]: name, ...detail } = p;
+    if (code === 'undeclared_capture_variable') {
+      return { code, fields: variableFields(`${block}.${name}`, p.ref, true, index, scope) };
     }
-    const { code, input, ...detail } = p;
-    return { code, fields: { ref: input, call: step.id, subscenario, ...detail } };
+    return { code, fields: { ref: name, call: step.id, subscenario, ...detail } };
   });
+  return [
+    ...descriptors(bindInputs(inputs, step.with, typeOf).problems, 'with', 'input'),
+    ...descriptors(bindOutputs(outputs, step.outputs, typeOf).problems, 'outputs', 'output'),
+  ];
 }
 
 // Indexes the flattened step list (see `steps.js`): `after_step` and duplicate
@@ -247,7 +272,7 @@ function stepReferences(step, position, index) {
   if (captureFields) add('undeclared_capture_variable', captureFields);
   for (const fields of readFields(step, stepReferenceFields(step), index, scope)) add('undeclared_capture_variable', fields);
   if (step.expansion && typeof step.expansion === 'object') {
-    for (const r of inputReferences(step, index, scope)) add(r.code, r.fields);
+    for (const r of callReferences(step, index, scope)) add(r.code, r.fields);
   }
 
   const cond = step.condition;

@@ -84,8 +84,10 @@ describe('scenarioMismatch (#275)', () => {
   test('a different hash -> the scenario changed, checked before the ids', () => {
     const r = recorded({ scenario_id: 'other', executor: { kind: 'runner', scenario_path: 's.json', scenario_sha256: 'e'.repeat(64) } });
     const m = scenarioMismatch(r, { scenario: SCENARIO, sha256: sha });
-    expect(m.message).toBe('the scenario changed since the run');
-    expect(m.data).toEqual({ recorded_sha256: 'e'.repeat(64), scenario_sha256: sha });
+    expect(m.message).toBe('the scenario changed since the run: the scenario file changed');
+    expect(m.data).toEqual({
+      recorded_sha256: 'e'.repeat(64), scenario_sha256: sha, changed: { scenario_file: true, subscenarios: [] },
+    });
   });
 
   test('cross-check problems are returned in data.problems', () => {

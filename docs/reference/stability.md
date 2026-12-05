@@ -18,14 +18,15 @@ These surfaces only grow within a major version. Anything they accept or produce
 | **Command line** | Every command and subcommand, its positional arguments (order, and whether each is required or variadic), and its long options together with the value each takes: none (a flag), optional, required, or several. `mauto <command> --help` lists them. |
 | **The envelope** | Every verb prints one `{ok, data, error, hint, schema_version}` envelope on stdout. The [raw-output verbs](cli-verbs.md#the-uniform-json-envelope) print raw text on success and the envelope on failure. The five keys are frozen; the `schema_version` value is not, and may rise in a minor when a schema gains additions, so do not test it for equality. |
 | **Error kinds and exit codes** | The set of `error.kind` values and the exit code each one maps to, as listed in [Error kinds and exit codes](cli-verbs.md#error-kinds-and-exit-codes). |
-| **Scenario schema** | `$schema_version` `"2.0"` and `"2.1"` scenarios, against [the scenario schema](schema.md) (`mauto schema scenario`). |
-| **Result schema** | Result files, against [the result schema](result-schema.md) (`mauto schema result`). |
-| **Workspace layout** | `.mobile-automator/` with `config.json` at its root, the `scenarios/`, `screenshots/`, `results/` and `memory/` subdirectories, and the memory files `run-history.md`, `app-knowledge.md` and `preferences.md` under `memory/`. |
+| **Scenario schema** | `$schema_version` `"2.0"`, `"2.1"` and `"2.2"` scenarios, against [the scenario schema](schema.md) (`mauto schema scenario`). `"2.2"` adds the `run_scenario` step that calls a subscenario. |
+| **Subscenario schema** | `$schema_version` `"2.2"` subscenario files, against [the subscenario schema](subscenarios.md) (`mauto schema subscenario`). |
+| **Result schema** | Result files, against [the result schema](result-schema.md) (`mauto schema result`), including `executor.subscenarios`, the subscenarios a run reached. |
+| **Workspace layout** | `.mobile-automator/` with `config.json` at its root, the `scenarios/`, `screenshots/`, `results/` and `memory/` subdirectories, and the memory files `run-history.md`, `app-knowledge.md` and `preferences.md` under `memory/`. The optional `subscenarios/` subdirectory, where a subscenario is read from `subscenarios/<subscenario_id>.json`: `mauto setup` does not create it, and a workspace without it has no subscenarios. |
 | **`config.json` keys** | Every key `mauto schema config` defines, with its type and its allowed values. Unknown keys are still accepted. |
 
 ### `data` payloads
 
-The keys a verb documents in `data` on the [CLI Verbs](cli-verbs.md) page are additive only: a 1.x release may add a key, never remove or rename one. Only the keys of `mauto run`'s and `mauto suite`'s `data` are checked by a test. The other verbs keep this promise by review.
+The keys a verb documents in `data` on the [CLI Verbs](cli-verbs.md) page are additive only: a 1.x release may add a key, never remove or rename one. Only the keys of `mauto run`'s and `mauto suite`'s `data` are checked by a test. The other verbs, `mauto subscenario list` and `mauto validate --expanded` among them, keep this promise by review.
 
 ## What counts as a breaking change
 
@@ -40,13 +41,13 @@ A breaking change needs a new major version. Some examples, per surface:
 | Command line | Removing or renaming a command, subcommand, option or positional; making an optional positional required; adding a required positional; making a flag or an optional value require a value; making an option that takes a value into a flag; making a variadic option take one value | Adding a command, an option or an optional positional; making a required value optional |
 | Envelope | Removing or renaming one of the five keys | Adding a `hint` where there was none |
 | Error kinds and exit codes | Removing a kind; mapping a kind to a different exit code; changing an exit code's meaning | Adding a kind |
-| Scenario schema | Removing an action, assertion type or enum value; narrowing a field's type; adding a `required` field; rejecting keys that were accepted | Adding an action, assertion type, optional field or enum value; dropping a `required` field |
+| Scenario and subscenario schemas | Removing an action, assertion type or enum value; narrowing a field's type; adding a `required` field; rejecting keys that were accepted | Adding an action, assertion type, optional field or enum value; dropping a `required` field |
 | Result schema | Removing or renaming a field or enum value; narrowing a type; a field becoming optional or required where it was not | Adding an optional field or an enum value |
 | Workspace layout | Moving, renaming or removing a subdirectory, `config.json` or a memory file | Adding a subdirectory or file |
 | `config.json` | Removing a key or one of its allowed values; narrowing a type; adding a `required` key; rejecting unknown keys | Adding an optional key or an allowed value |
 | `data` payloads | Removing or renaming a documented key, or changing its type | Adding a key |
 
-Scenario files and `config.json` are input, so a field may stop being required. Result files are output that readers rely on, so a required field stays required and an optional one does not become required.
+Scenario files, subscenario files and `config.json` are input, so a field may stop being required. Result files are output that readers rely on, so a required field stays required and an optional one does not become required.
 
 ## Minor and patch releases
 
@@ -82,25 +83,26 @@ Removing something frozen goes through a deprecation first:
 
 ## How this is enforced
 
-Each promise has a test that fails the build when a change breaks it. The baselines under `tests/fixtures/` are copies of the surface at 1.0; a later release may add to them, never take from them.
+Each promise has a test that fails the build when a change breaks it. The baselines under `tests/fixtures/` are copies of the surface at 1.0, or at the release that froze it (subscenarios); a later release may add to them, never take from them.
 
 | Surface | Guard |
 |---|---|
 | Command line | [`tests/lint/cli-surface-additive.test.js`](https://github.com/sh3lan93/mobile-automator/blob/main/tests/lint/cli-surface-additive.test.js) against `tests/fixtures/cli_surface_v1.json`, regenerated by [`scripts/cli-surface-baseline.js`](https://github.com/sh3lan93/mobile-automator/blob/main/scripts/cli-surface-baseline.js), which refuses to drop an entry |
 | Envelope shape | [`tests/unit/output/envelope.test.js`](https://github.com/sh3lan93/mobile-automator/blob/main/tests/unit/output/envelope.test.js) |
 | Error kinds and exit codes | [`tests/unit/output/envelope.test.js`](https://github.com/sh3lan93/mobile-automator/blob/main/tests/unit/output/envelope.test.js) (the frozen kind-to-code table) |
-| Scenario schema | [`tests/lint/schema-additive.test.js`](https://github.com/sh3lan93/mobile-automator/blob/main/tests/lint/schema-additive.test.js) against `scenario_schema_v2.0.json` and `scenario_schema_v2.1.json` |
+| Scenario schema | [`tests/lint/schema-additive.test.js`](https://github.com/sh3lan93/mobile-automator/blob/main/tests/lint/schema-additive.test.js) against `scenario_schema_v2.0.json`, `scenario_schema_v2.1.json` and `scenario_schema_v2.2.json` |
+| Subscenario schema | [`tests/lint/schema-additive.test.js`](https://github.com/sh3lan93/mobile-automator/blob/main/tests/lint/schema-additive.test.js) against `subscenario_schema_v1.json` |
 | Result schema | [`tests/lint/result-schema-additive.test.js`](https://github.com/sh3lan93/mobile-automator/blob/main/tests/lint/result-schema-additive.test.js) against `result_schema_v2.0.json` and `result_schema_v1.json` |
 | `config.json` keys | [`tests/lint/config-schema-additive.test.js`](https://github.com/sh3lan93/mobile-automator/blob/main/tests/lint/config-schema-additive.test.js) against `config_schema_v1.json` |
-| Workspace layout | [`tests/lint/workspace-layout-frozen.test.js`](https://github.com/sh3lan93/mobile-automator/blob/main/tests/lint/workspace-layout-frozen.test.js) |
+| Workspace layout | [`tests/lint/workspace-layout-frozen.test.js`](https://github.com/sh3lan93/mobile-automator/blob/main/tests/lint/workspace-layout-frozen.test.js), which also reads a subscenario from `subscenarios/<id>.json` |
 | `mauto run` `data` keys | [`tests/unit/run/summary.test.js`](https://github.com/sh3lan93/mobile-automator/blob/main/tests/unit/run/summary.test.js) and [`tests/lint/docs-run-contract.test.js`](https://github.com/sh3lan93/mobile-automator/blob/main/tests/lint/docs-run-contract.test.js) |
 | `mauto suite` `data` keys | [`tests/unit/run/suite-summary.test.js`](https://github.com/sh3lan93/mobile-automator/blob/main/tests/unit/run/suite-summary.test.js) and [`tests/lint/docs-run-contract.test.js`](https://github.com/sh3lan93/mobile-automator/blob/main/tests/lint/docs-run-contract.test.js) |
 | Latest and prerelease flags | [`tests/lint/release-gate.test.js`](https://github.com/sh3lan93/mobile-automator/blob/main/tests/lint/release-gate.test.js), over [`scripts/release-flags.js`](https://github.com/sh3lan93/mobile-automator/blob/main/scripts/release-flags.js) |
 
-The three schema guards share one walker, [`tests/lint/schema-additive-walker.js`](https://github.com/sh3lan93/mobile-automator/blob/main/tests/lint/schema-additive-walker.js). It compares the two schemas node by node at the same path, walks `oneOf`/`anyOf`/`allOf` branches by position (so reordering a combinator's branches also reports as a change), and does not resolve `$ref`. A field narrowed inside a definition is caught, but a field whose `$ref` is pointed at a different definition is not. That case is left to review.
+The schema guards (scenario and subscenario, result, config) share one walker, [`tests/lint/schema-additive-walker.js`](https://github.com/sh3lan93/mobile-automator/blob/main/tests/lint/schema-additive-walker.js). It compares the two schemas node by node at the same path, walks `oneOf`/`anyOf`/`allOf` branches by position (so reordering a combinator's branches also reports as a change), and does not resolve `$ref`. A field narrowed inside a definition is caught, but a field whose `$ref` is pointed at a different definition is not. That case is left to review. The subscenario schema takes its steps, assertions and variables from the scenario schema by `$ref`, so those parts are frozen by the scenario baselines.
 
 ## Related references
 
 - [CLI Verbs](cli-verbs.md): every verb, its options, and the error-kind table
-- [Test Scenario Schema](schema.md) and [Test Result Schema](result-schema.md)
+- [Test Scenario Schema](schema.md), [Subscenarios](subscenarios.md) and [Test Result Schema](result-schema.md)
 - [Changelog](../changelog.md)

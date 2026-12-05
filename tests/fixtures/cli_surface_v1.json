@@ -35,8 +35,17 @@
         }
       ],
       "options": {
+        "--expanded": "none",
         "--strict": "none"
       }
+    },
+    "mauto subscenario": {
+      "arguments": [],
+      "options": {}
+    },
+    "mauto subscenario list": {
+      "arguments": [],
+      "options": {}
     },
     "mauto run": {
       "arguments": [
@@ -253,6 +262,7 @@
         "--actual": "<value>",
         "--actual-screenshot": "<value>",
         "--assertion-id": "<value>",
+        "--diff-screenshot": "<value>",
         "--expected": "<value>",
         "--judge": "<value>",
         "--message": "<value>",

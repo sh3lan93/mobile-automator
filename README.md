@@ -15,6 +15,7 @@
 
 - **Tests from a description.** Describe a flow in plain language. The agent runs it on the app and saves it as a JSON scenario.
 - **One scenario for Android and iOS.** Steps target visible text and element roles, not platform IDs, so a cross-platform app (Flutter, React Native, KMP, CMP) can share one scenario.
+- **Shared flows written once.** A subscenario holds steps that many scenarios share, such as signing in, with typed inputs and outputs. Scenarios call it by id with a `run_scenario` step ([reference](https://sh3lan93.github.io/mobile-automator/reference/subscenarios/)).
 - **Replay without an agent.** `mauto run` and `mauto suite` replay saved scenarios, return an exit code and can write JUnit and HTML reports for CI.
 - **Works with any agent.** Setup is built in for Claude Code, Cursor, Gemini CLI, GitHub Copilot and OpenAI Agents. Any other agent that can run shell commands can use it too, with the workflows served over MCP or read from `mauto guide`.
 

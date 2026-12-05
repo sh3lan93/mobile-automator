@@ -129,6 +129,16 @@ describe('a passing call', () => {
     const validate = ajv.compile(require('../../../src/schemas/result_schema.json'));
     expect(validate(result) || validate.errors).toBe(true);
   });
+
+  test('the executor lists the subscenario the run reached, once, with its hash (#451)', async () => {
+    const loaded = load(scenario([call(), call({ id: 'sign_in_again' })], [exists('signed_in', 'sign_in')]));
+    const { result, data } = await run(loaded);
+    const subSha = require('crypto').createHash('sha256')
+      .update(fs.readFileSync(path.join(root, '.mobile-automator', 'subscenarios', 'login.json'))).digest('hex');
+    expect(result.executor.subscenarios).toEqual([{ subscenario_id: 'login', sha256: subSha }]);
+    expect(result.executor.scenario_sha256).toBe(loaded.sha256);
+    expect(data.executor).toEqual(result.executor);
+  });
 });
 
 // The same flow written inline (the call's steps as ordinary sub_steps of a
@@ -524,6 +534,178 @@ describe('inputs and the call\'s scope (#448)', () => {
   });
 });
 
+// Outputs (#449, PRD #443 slice S5): a call that passes writes each mapped
+// output its subscenario captured into the caller's variable, which later
+// caller steps and assertions read; a call that does not pass writes nothing.
+describe('outputs returned to the caller (#449)', () => {
+  const OUTPUTS = { display_name: { type: 'string' } };
+  const USER = { user_name: { type: 'string', description: 'the signed-in name' } };
+  // Reads the display name (by `pattern`), then taps Submit.
+  const returning = (readStep = {}, pattern = '^User ') => ({
+    ...subscenario([
+      step('read_name', 'capture_value', { target_pattern: pattern, capture_to: 'display_name', ...readStep }),
+      LOGIN_STEPS[1],
+    ], []),
+    outputs: OUTPUTS,
+  });
+  const NAMED = [[el('User Ann'), el('Submit'), el('Home')]];
+  // The caller: the call mapping display_name to user_name, then a step and
+  // an assertion reading `${user_name}`.
+  const caller = (callExtra = {}, before = []) => scenario(
+    [...before, call({ outputs: { display_name: 'user_name' }, ...callExtra }), step('echo', 'type', { value: '${user_name}' })],
+    [{ ...exists('greeted', 'echo'), target: '${user_name}' }],
+    { variables: USER }
+  );
+  const typedValues = (bridge) => bridge.of('type').map((c) => c.args[0]);
+
+  test('a passing call\'s output is read by later caller steps and assertions, and recorded under both names', async () => {
+    const loaded = load(caller(), returning());
+    expect(loaded.warnings).toEqual([]);
+    const { r, bridge, result, assertions } = await run(loaded, { elements: NAMED });
+    expect(r.exitKind).toBe('ok');
+    expect(typedValues(bridge)).toEqual(['User Ann']);
+    expect(assertions.map((a) => [a.assertion_id, a.status])).toEqual([['greeted', 'passed']]);
+    expect(result.captured_variables).toEqual({ 'sign_in.display_name': 'User Ann', user_name: 'User Ann' });
+  });
+
+  test('an output the call does not map is not returned', async () => {
+    const loaded = load(caller({ outputs: {} }), returning());
+    const { byId, result } = await run(loaded, { elements: NAMED });
+    expect(byId.echo.error_message).toMatch(/^variable "user_name" has no value/);
+    expect(result.captured_variables).toEqual({ 'sign_in.display_name': 'User Ann' });
+  });
+
+  test('a call skipped by its condition returns nothing: a later read fails as an undefined variable', async () => {
+    const loaded = load(caller({ condition: { type: 'device_property', property: 'platform', value: 'ios' } }), returning());
+    const { r, byId, result } = await run(loaded, { elements: NAMED });
+    expect(r.exitKind).toBe('test_failed');
+    expect(byId.sign_in.status).toBe('skipped');
+    expect(byId.echo.status).toBe('failed');
+    expect(byId.echo.error_message).toMatch(/^variable "user_name" has no value/);
+    expect(result.captured_variables || {}).toEqual({});
+  });
+
+  test('a skipped call leaves a value the caller captured earlier as it was', async () => {
+    const before = [step('read_user', 'capture_value', { target: 'Home', capture_to: 'user_name' })];
+    const loaded = load(caller({ condition: { type: 'device_property', property: 'platform', value: 'ios' } }, before), returning());
+    const { r, bridge } = await run(loaded, { elements: NAMED });
+    expect(r.exitKind).toBe('ok');
+    expect(typedValues(bridge)).toEqual(['Home']);
+  });
+
+  test('an optional call that fails returns nothing, though its inner capture is recorded', async () => {
+    const loaded = load(caller({ optional: true }), returning());
+    const { byId, result } = await run(loaded, { elements: [[el('User Ann'), el('Home')]] });
+    expect(byId.sign_in.status).toBe('skipped');
+    expect(byId.echo.error_message).toMatch(/^variable "user_name" has no value/);
+    expect(result.captured_variables).toEqual({ 'sign_in.display_name': 'User Ann' });
+  });
+
+  test('a retried call returns its last attempt\'s value only', async () => {
+    // Attempt 1 reads User Ann, then its tap fails; attempt 2 reads User Bob.
+    const screens = (n) => (n === 1 ? NAMED[0] : [el('User Bob'), el('Submit'), el('Home')]);
+    const methods = { tap: (_args, n) => { if (n === 1) throw new Error('flaky tap'); } };
+    const loaded = load(caller({ retry_policy: { max_attempts: 2, backoff_ms: 0 } }), returning());
+    const { r, bridge, byId, result } = await run(loaded, { elements: screens, methods });
+    expect(r.exitKind).toBe('ok');
+    expect(byId.sign_in).toMatchObject({ status: 'passed', retry_count: 1 });
+    expect(typedValues(bridge)).toEqual(['User Bob']);
+    expect(result.captured_variables).toEqual({ 'sign_in.display_name': 'User Bob', user_name: 'User Bob' });
+  });
+
+  test('a passing call whose capture step was skipped returns nothing for that output', async () => {
+    const skipped = { condition: { type: 'device_property', property: 'platform', value: 'ios' } };
+    const loaded = load(caller(), returning(skipped));
+    expect(loaded.warnings).toEqual([]);
+    const { byId, result } = await run(loaded, { elements: NAMED });
+    expect(byId.sign_in.status).toBe('passed');
+    expect(byId.echo.error_message).toMatch(/^variable "user_name" has no value/);
+    expect(result.captured_variables || {}).toEqual({});
+  });
+
+  test('a passing call whose capture step was skipped leaves the caller\'s earlier value as it was', async () => {
+    const skipped = { condition: { type: 'device_property', property: 'platform', value: 'ios' } };
+    const before = [step('read_user', 'capture_value', { target: 'Home', capture_to: 'user_name' })];
+    const { r, bridge, result } = await run(load(caller({}, before), returning(skipped)), { elements: NAMED });
+    expect(r.exitKind).toBe('ok');
+    expect(typedValues(bridge)).toEqual(['Home']);
+    expect(result.captured_variables).toEqual({ user_name: 'Home' });
+  });
+});
+
+// Nesting (#450): a call inside a call runs as a call inside a call. Each
+// level binds its inputs from its caller's scope and returns its outputs to
+// it, and every record carries the ids of every enclosing call.
+describe('a call inside a call (#450)', () => {
+  const OTP = {
+    $schema_version: '2.2',
+    subscenario_id: 'otp',
+    inputs: { code: { type: 'string' } },
+    outputs: { verified_name: { type: 'string' } },
+    steps: [
+      step('type_code', 'type', { value: '${code}' }),
+      step('read_name', 'capture_value', { target: 'Home', capture_to: 'verified_name' }),
+    ],
+    assertions: [exists('home_seen', 'read_name')],
+  };
+  const LOGIN = {
+    ...subscenario([
+      LOGIN_STEPS[1],
+      step('verify', 'run_scenario', { subscenario: 'otp', with: { code: '${email}' }, outputs: { verified_name: 'display_name' } }),
+    ], []),
+    inputs: { email: { type: 'string' } },
+    outputs: { display_name: { type: 'string' } },
+  };
+  const caller = scenario([
+    step('read_account', 'capture_value', { target: 'Email', capture_to: 'account' }),
+    call({ with: { email: 'user-${account}' }, outputs: { display_name: 'final_name' } }),
+    step('echo', 'type', { value: '${final_name}' }),
+  ], [], {
+    variables: {
+      account: { type: 'string', description: 'the account' },
+      final_name: { type: 'string', description: 'what the nested call read' },
+    },
+  });
+
+  test('values pass down two levels and back up, every record under every enclosing call', async () => {
+    fs.writeFileSync(path.join(root, '.mobile-automator', 'subscenarios', 'otp.json'), JSON.stringify(OTP));
+    const loaded = load(caller, LOGIN);
+    expect(loaded.warnings).toEqual([]);
+    const { r, bridge, byId, result, assertions } = await run(loaded);
+
+    expect(r.exitKind).toBe('ok');
+    // The root's value reached the inner `type` through both inputs; the
+    // inner capture came back through both outputs to the root's later step.
+    expect(bridge.of('type').map((c) => c.args[0])).toEqual(['user-Email', 'Home']);
+    expect(result.captured_variables).toEqual({
+      account: 'Email',
+      'sign_in.verify.verified_name': 'Home',
+      'sign_in.display_name': 'Home',
+      final_name: 'Home',
+    });
+    expect(byId.sign_in.sub_steps_executed.map((s) => [s.step_id, s.status])).toEqual([
+      ['sign_in.tap_submit', 'passed'], ['sign_in.verify', 'passed'],
+    ]);
+    expect(byId.sign_in.sub_steps_executed[1].sub_steps_executed.map((s) => [s.step_id, s.status])).toEqual([
+      ['sign_in.verify.type_code', 'passed'], ['sign_in.verify.read_name', 'passed'],
+    ]);
+    expect(assertions.map((a) => [a.assertion_id, a.step_id, a.status])).toEqual([
+      ['sign_in.verify.home_seen', 'sign_in.verify.read_name', 'passed'],
+    ]);
+  });
+
+  test('a failing step two levels down fails both calls, naming each', async () => {
+    fs.writeFileSync(path.join(root, '.mobile-automator', 'subscenarios', 'otp.json'), JSON.stringify({
+      ...OTP, steps: [OTP.steps[0], step('read_name', 'capture_value', { target: 'Nowhere', capture_to: 'verified_name' })],
+    }));
+    const { r, byId } = await run(load(caller, LOGIN));
+    expect(r.exitKind).toBe('test_failed');
+    expect(byId.sign_in.status).toBe('failed');
+    expect(byId.sign_in.error_message).toMatch(/subscenario "login", .*sign_in\.verify/);
+    expect(byId.sign_in.sub_steps_executed[1].error_message).toMatch(/subscenario "otp", .*sign_in\.verify\.read_name/);
+  });
+});
+
 describe('agnostic mode', () => {
   test('a semantic inner action resolves as it does at top level', async () => {
     const agnostic = { mode: 'platform-agnostic' };
@@ -532,5 +714,115 @@ describe('agnostic mode', () => {
     expect(asCall.r.exitKind).toBe('ok');
     expect(asCall.byId.sign_in.sub_steps_executed).toEqual([expect.objectContaining({ step_id: 'sign_in.back', status: 'passed' })]);
     expect(asCall.bridge.calls.filter((c) => c.method !== 'screenshot')).toEqual(topLevel.bridge.calls.filter((c) => c.method !== 'screenshot'));
+  });
+});
+
+// The agent path (#452): `mauto validate --expanded` hands the agent the tree
+// `mauto run` executes, so the ids it reads there, in document order, are
+// the ids a run records, id for id. Two calls, one nesting a third
+// subscenario.
+describe('validate --expanded names the ids a run records (#452)', () => {
+  const { handleValidate } = require('../../../src/cli');
+  const { flattenSteps } = require('../../../src/scenario/steps');
+
+  const recordedIds = (records) => records.flatMap((s) => [s.step_id, ...recordedIds(s.sub_steps_executed || [])]);
+
+  test('flattened view ids equal the recorded step ids, nested calls included', async () => {
+    const OTP = {
+      $schema_version: '2.2',
+      subscenario_id: 'otp',
+      steps: [step('tap_code', 'tap', { target: 'Email' }), step('tap_go', 'tap', { target: 'Submit' })],
+      assertions: [exists('home_seen', 'tap_go')],
+    };
+    const LOGIN = subscenario([
+      LOGIN_STEPS[0],
+      step('verify', 'run_scenario', { subscenario: 'otp' }),
+      LOGIN_STEPS[1],
+    ]);
+    fs.writeFileSync(path.join(root, '.mobile-automator', 'subscenarios', 'otp.json'), JSON.stringify(OTP));
+    const loaded = load(scenario([
+      step('first', 'press_back'),
+      call(),
+      step('confirm', 'run_scenario', { subscenario: 'otp' }),
+      step('last', 'press_back'),
+    ], [exists('signed_in', 'sign_in')]), LOGIN);
+
+    const view = handleValidate({ validators, projectRoot: root }, loaded.file, { expanded: true, strict: true });
+    expect(view.exitKind).toBe('ok');
+    const viewIds = flattenSteps(view.envelope.data.scenario).map((e) => e.step.id);
+
+    const { r, result, assertions } = await run(loaded);
+    expect(r.exitKind).toBe('ok');
+    expect(recordedIds(result.steps_executed)).toEqual(viewIds);
+    expect(viewIds).toEqual([
+      'first',
+      'sign_in', 'sign_in.tap_email', 'sign_in.verify', 'sign_in.verify.tap_code', 'sign_in.verify.tap_go', 'sign_in.tap_submit',
+      'confirm', 'confirm.tap_code', 'confirm.tap_go',
+      'last',
+    ]);
+    // The assertions too: the view's root list is the run's, id for id.
+    expect(assertions.map((a) => a.assertion_id).sort())
+      .toEqual(view.envelope.data.scenario.assertions.map((a) => a.id).sort());
+  });
+});
+
+// A stop two levels down (#452): the call's record holds the nested call's
+// entry last, and that entry's own `sub_steps_executed` holds the deeper
+// stop. The pending hint names the deepest stopped step and everything that
+// already ran on the way; the agent finishes with ordinary verbs.
+describe('a call stopped inside a nested call (#452)', () => {
+  const { handleResultAddStep, handleResultAddAssertion, handleResultFinalize } = require('../../../src/cli');
+  const OTP = {
+    $schema_version: '2.2',
+    subscenario_id: 'otp',
+    steps: [step('tap_code', 'tap', { target: 'Email' }), step('tap_go', 'tap', { target: 'Submit' }), step('tap_after', 'tap', { target: 'Submit' })],
+    assertions: [exists('home_seen', 'tap_after')],
+  };
+  const LOGIN = subscenario([LOGIN_STEPS[0], step('verify', 'run_scenario', { subscenario: 'otp' }), LOGIN_STEPS[1]], []);
+
+  // The loader refuses an unsupported action, so swap one into the loaded
+  // tree two levels down, as the one-level test above does.
+  async function stopped() {
+    fs.writeFileSync(path.join(root, '.mobile-automator', 'subscenarios', 'otp.json'), JSON.stringify(OTP));
+    const loaded = load(scenario([call(), step('after', 'press_back')], [exists('signed_in', 'after')]), LOGIN);
+    const inner = loaded.scenario.steps[0].sub_steps[1].sub_steps;
+    inner[1] = { ...inner[1], action: 'clear_app_data' };
+    return { loaded, ...(await run(loaded)) };
+  }
+
+  test('the record holds the deeper stop, and the hint names the deepest stopped step', async () => {
+    const { r, byId } = await stopped();
+    expect(r.exitKind).toBe('incomplete');
+    expect(byId.sign_in).toMatchObject({ status: 'skipped', needs_agent: true });
+    const verify = byId.sign_in.sub_steps_executed[1];
+    expect(verify.step_id).toBe('sign_in.verify');
+    expect(verify.sub_steps_executed.map((s) => [s.step_id, s.status])).toEqual([
+      ['sign_in.verify.tap_code', 'passed'], ['sign_in.verify.tap_go', 'skipped'],
+    ]);
+    expect(r.envelope.hint).toContain(
+      'Step sign_in stopped at its sub-step sign_in.verify.tap_go; mauto run already ran sign_in.tap_email, sign_in.verify.tap_code. ' +
+      'Do sign_in.verify.tap_go and every later sub-step of sign_in, then record sign_in once (not its sub-steps):'
+    );
+    expect(r.envelope.hint).toContain(`mauto result add-step --run-id ${RUN_ID} --step-id sign_in --status <pass|fail|skipped>`);
+  });
+
+  test('the agent records the call step and the rest with ordinary verbs; finalize --scenario passes', async () => {
+    const { loaded } = await stopped();
+    const deps = { resultStoreFactory: (o) => new ResultStore(o), projectRoot: root, validators };
+    const add = (fn, opts) => expect(fn(deps, { runId: RUN_ID, ...opts }).exitKind).toBe('ok');
+    add(handleResultAddStep, { stepId: 'sign_in', status: 'pass' });
+    add(handleResultAddStep, { stepId: 'after', status: 'pass' });
+    add(handleResultAddAssertion, { assertionId: 'sign_in.verify.home_seen', stepId: 'sign_in.verify.tap_after', type: 'element_exists', pass: 'true', judge: 'agent' });
+    add(handleResultAddAssertion, { assertionId: 'signed_in', stepId: 'after', type: 'element_exists', pass: 'true', judge: 'agent' });
+    const fin = handleResultFinalize(deps, { runId: RUN_ID, scenario: loaded.file });
+    expect(fin.exitKind).toBe('ok');
+    expect(fin.envelope.data.status).toBe('passed');
+    // The handover note lists every sub-step already run, the nested level too.
+    const result = JSON.parse(fs.readFileSync(path.join(root, '.mobile-automator', 'results', `${RUN_ID}.json`), 'utf8'));
+    expect(result.observations).toContainEqual(expect.objectContaining({
+      type: 'state_context',
+      step_id: 'sign_in',
+      message: expect.stringContaining('it had already run sub-steps sign_in.tap_email, sign_in.verify.tap_code.'),
+    }));
   });
 });

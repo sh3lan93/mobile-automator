@@ -12,7 +12,7 @@ const {
   isFailingAssertion,
   isPendingAssertion,
   isPendingStep,
-  stoppedSubStep,
+  deepestStop,
 } = require('./outcome');
 const { recordedMetadata, resolveMetadata } = require('./metadata');
 const { ResultStoreRefusal } = require('./refusal');
@@ -88,10 +88,10 @@ function upsertPending(list, entry, { what, id, idOf, isPending }) {
 // What the agent took over from `mauto run` when it recorded a pending step
 // (#329), kept as a typed observation because the replacement record carries
 // none of the runner's facts: why it stopped and, for a parent a sub-step
-// stopped (outcome.js's stoppedSubStep),
+// stopped (outcome.js's deepestStop, nested calls included),
 // which sub-steps it had already run.
 function handoverMessage(pending, step) {
-  const sub = stoppedSubStep(pending);
+  const sub = deepestStop(pending);
   const ran = sub ? sub.ran.map((s) => s.step_id) : [];
   return (
     `mauto run left step '${pending.step_id}' to the agent (${pending.error_message || 'needs an agent'})` +
@@ -119,13 +119,16 @@ function assertionStatus({ status, pass }) {
 
 // The executor a finalize writes (#275, plan decision 4): the first one is
 // kept, so an agent completing a runner's run never rewrites it as its own.
-// The one thing a later finalize may add is the scenario, when the first was
-// written without one; the CLI refuses a scenario that differs from a
-// recorded hash before it gets here.
+// The one thing a later finalize may add is the scenario (its path, hash and
+// the subscenarios it reaches, #451), when the first was written without one;
+// the CLI refuses a scenario that differs from a recorded hash before it gets
+// here.
 function mergeExecutor(existing, incoming) {
   if (!existing) return incoming || null;
   if (incoming && existing.scenario_sha256 == null && incoming.scenario_sha256 != null) {
-    return { ...existing, scenario_path: incoming.scenario_path, scenario_sha256: incoming.scenario_sha256 };
+    const merged = { ...existing, scenario_path: incoming.scenario_path, scenario_sha256: incoming.scenario_sha256 };
+    if (incoming.subscenarios) merged.subscenarios = incoming.subscenarios;
+    return merged;
   }
   return existing;
 }

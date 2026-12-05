@@ -31,15 +31,39 @@ const isPendingStep = (step) => step !== null && typeof step === 'object' && ste
 
 // The sub-step that stopped a parent: the walk over sub_steps stops at the
 // first that failed or needs an agent (src/run/tree.js), so it is always the
-// last entry of `sub_steps_executed`, and the entries before it ran. The one
-// reading, for the handover observation (store.js), the pending hint
-// (pending-hint.js) and the reports' stop chain (report-context.js).
-// { stopped, ran }, or null when the record has no sub-step.
+// last entry of `sub_steps_executed`, and the entries before it ran.
+// { stopped, ran }, or null when the record has no sub-step. Read only
+// through stopPath and deepestStop below.
 function stoppedSubStep(record) {
   const subs = record !== null && typeof record === 'object' && Array.isArray(record.sub_steps_executed)
     ? record.sub_steps_executed
     : [];
   return subs.length ? { stopped: subs[subs.length - 1], ran: subs.slice(0, -1) } : null;
+}
+
+// The entries a stop runs through, from `record` down: `record`, the
+// sub-step that stopped it, the one that stopped that (a call stopped inside
+// a nested call, #452), and so on to the deepest. The one walk of the stop
+// chain: the reports' stopped nodes (report-context.js) and deepestStop
+// below both read it. [record] when it has no sub-step; a stopped entry
+// that is not an object (a hand-edited result) ends the path.
+function stopPath(record) {
+  const path = [record];
+  for (let sub = stoppedSubStep(record); sub; sub = stoppedSubStep(sub.stopped)) {
+    if (sub.stopped === null || typeof sub.stopped !== 'object') break;
+    path.push(sub.stopped);
+  }
+  return path;
+}
+
+// The deepest stopped entry under `record` (the last of stopPath) and every
+// entry that ran before it on the way down, in document order: what the
+// handover observation (store.js) and the pending hint (pending-hint.js)
+// name. Null when the record has no sub-step.
+function deepestStop(record) {
+  const path = stopPath(record);
+  if (path.length < 2) return null;
+  return { stopped: path[path.length - 1], ran: path.slice(0, -1).flatMap((entry) => stoppedSubStep(entry).ran) };
 }
 
 // The run status `result finalize` derives when `--status` is omitted (#296).
@@ -79,4 +103,6 @@ module.exports = {
   isPendingStep,
   deriveRunStatus,
   stoppedSubStep,
+  stopPath,
+  deepestStop,
 };

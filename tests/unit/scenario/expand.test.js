@@ -10,7 +10,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const { expandCalls } = require('../../../src/scenario/expand');
+const { expandCalls, MAX_DEPTH } = require('../../../src/scenario/expand');
 const { loadScenario, loadSubscenario } = require('../../../src/scenario/load');
 const { createValidators } = require('../../../src/scenario/validator');
 
@@ -69,7 +69,7 @@ describe('expandCalls', () => {
   test('a document with no call is returned as the same object, and nothing is read', () => {
     const doc = scenario([{ id: 'launch', action: 'launch_app', description: 'x' }]);
     const { read, calls } = reader({});
-    const r = expandCalls(doc, { kind: 'scenario', read });
+    const r = expandCalls(doc, { read });
     expect(r.failure).toBeNull();
     expect(r.expanded).toBe(doc);
     expect(calls).toEqual([]);
@@ -82,7 +82,7 @@ describe('expandCalls', () => {
     );
     const before = JSON.stringify(doc);
     const { read } = reader({ login: loaded(LOGIN) });
-    const { expanded, failure } = expandCalls(doc, { kind: 'scenario', read });
+    const { expanded, failure } = expandCalls(doc, { read });
     expect(failure).toBeNull();
     expect(JSON.stringify(doc)).toBe(before); // the authored document is untouched
 
@@ -92,6 +92,8 @@ describe('expandCalls', () => {
       subscenario_id: 'login', sha256: 'a'.repeat(64),
       // #448: the input declarations a call binds, and each readable name's type.
       inputs: LOGIN.inputs,
+      // #449: the output declarations a call's `outputs` maps.
+      outputs: LOGIN.outputs,
       types: { email: 'string', token: 'string', display_name: 'string' },
     });
     // The readable names, in declaration order, are the keys of `types`.
@@ -112,7 +114,7 @@ describe('expandCalls', () => {
   test('two calls of the same subscenario expand under distinct prefixes', () => {
     const doc = scenario([call('first_user'), call('second_user')]);
     const { read, calls } = reader({ login: loaded(LOGIN) });
-    const { expanded } = expandCalls(doc, { kind: 'scenario', read });
+    const { expanded } = expandCalls(doc, { read });
     expect(expanded.steps[0].sub_steps[0].id).toBe('first_user.tap_sign_in');
     expect(expanded.steps[1].sub_steps[0].id).toBe('second_user.tap_sign_in');
     expect(expanded.assertions.map((a) => a.id)).toEqual(['first_user.name_shown', 'second_user.name_shown']);
@@ -122,20 +124,20 @@ describe('expandCalls', () => {
   test('a call nested in a caller step\'s sub_steps is expanded in place', () => {
     const doc = scenario([{ id: 'gate', action: 'tap', target: 'x', description: 'x', sub_steps: [call('sign_in')] }]);
     const { read } = reader({ login: loaded(LOGIN) });
-    const { expanded } = expandCalls(doc, { kind: 'scenario', read });
+    const { expanded } = expandCalls(doc, { read });
     expect(expanded.steps[0].sub_steps[0].sub_steps[0].id).toBe('sign_in.tap_sign_in');
   });
 
   test('the reader is given the called subscenario id', () => {
     const { read, calls } = reader({ login: loaded(LOGIN) });
-    expandCalls(scenario([call('sign_in')]), { kind: 'scenario', read });
+    expandCalls(scenario([call('sign_in')]), { read });
     expect(calls).toEqual([{ id: 'login' }]);
   });
 
   test('an unknown subscenario fails, naming the call step, its path and the file', () => {
     const doc = scenario([call('sign_in', 'login'), call('pay', 'payment'), call('ship', 'shipping')]);
     const { read } = reader({ login: loaded(LOGIN) });
-    const { failure } = expandCalls(doc, { kind: 'scenario', read });
+    const { failure } = expandCalls(doc, { read });
     expect(failure.exitKind).toBe('invalid_input');
     const env = failure.envelope;
     expect(env.error.kind).toBe('invalid_input');
@@ -156,21 +158,61 @@ describe('expandCalls', () => {
     expect(env.data.errors[1]).toMatch(/^call "ship" \(steps\[2\]\) to subscenario "shipping"/);
   });
 
-  test('a call inside a subscenario is refused, naming the subscenario, the call and its path', () => {
-    const sub = { ...LOGIN, steps: [...LOGIN.steps, call('nested', 'other')] };
-    const { read, calls } = reader({});
-    const { failure } = expandCalls(sub, { kind: 'subscenario', read });
+  // Nesting (#450): `chain` is the subscenario ids enclosing the document,
+  // itself included when it is a subscenario.
+  test('a call to a subscenario already in the chain is a cycle, refused before any read', () => {
+    const sub = { ...LOGIN, steps: [...LOGIN.steps, call('again', 'login')] };
+    const { read, calls } = reader({ login: loaded(LOGIN) });
+    const { failure } = expandCalls(sub, { read, chain: ['login'] });
     expect(failure.exitKind).toBe('invalid_input');
     expect(failure.envelope.error.message).toBe(
-      'subscenario "login" calls subscenario "other" at step "nested" (steps[3]): '
-      + 'a subscenario cannot call another subscenario yet'
+      'call "again" (steps[3]) to subscenario "login" makes a cycle: login -> login'
     );
-    expect(failure.envelope.data.call).toEqual({ step_id: 'nested', path: 'steps[3]', subscenario: 'other' });
+    expect(failure.envelope.data).toEqual({
+      valid: false,
+      errors: [failure.envelope.error.message],
+      call: { step_id: 'again', path: 'steps[3]', subscenario: 'login', file: null },
+      chain: ['login', 'login'],
+    });
+    expect(failure.envelope.hint).toMatch(/cannot call itself/);
     expect(calls).toEqual([]);
   });
 
+  test(`a call that would nest more than MAX_DEPTH (${MAX_DEPTH}) subscenarios is refused, naming the chain`, () => {
+    const chain = ['s1', 's2', 's3', 's4', 's5'];
+    expect(chain).toHaveLength(MAX_DEPTH);
+    const sub = { ...LOGIN, subscenario_id: 's5', steps: [call('deeper', 's6')] };
+    const { read, calls } = reader({ s6: loaded({ ...LOGIN, subscenario_id: 's6' }) });
+    const { failure } = expandCalls(sub, { read, chain });
+    expect(failure.envelope.error.message).toBe(
+      'call "deeper" (steps[0]) to subscenario "s6" would nest 6 subscenarios, more than the 5 allowed: '
+      + 's1 -> s2 -> s3 -> s4 -> s5 -> s6'
+    );
+    expect(failure.envelope.data.chain).toEqual([...chain, 's6']);
+    expect(failure.envelope.data.call).toEqual({ step_id: 'deeper', path: 'steps[0]', subscenario: 's6', file: null });
+    expect(calls).toEqual([]);
+  });
+
+  test('one level less is read, with the chain', () => {
+    const sub = { ...LOGIN, subscenario_id: 's4', steps: [call('deeper', 's5')] };
+    const seen = [];
+    const read = (id, chain) => { seen.push([id, chain]); return loaded({ ...LOGIN, subscenario_id: 's5' }); };
+    const { failure } = expandCalls(sub, { read, chain: ['s1', 's2', 's3', 's4'] });
+    expect(failure).toBeNull();
+    expect(seen).toEqual([['s5', ['s1', 's2', 's3', 's4']]]);
+  });
+
+  test('a cycle is reported with every other unresolvable call', () => {
+    const sub = { ...LOGIN, steps: [call('again', 'login'), call('pay', 'payment')] };
+    const { read } = reader({});
+    const { failure } = expandCalls(sub, { read, chain: ['login'] });
+    expect(failure.envelope.error.message).toMatch(/^call "again" .* makes a cycle: login -> login$/);
+    expect(failure.envelope.data.errors).toHaveLength(2);
+    expect(failure.envelope.data.errors[1]).toMatch(/^call "pay" \(steps\[1\]\) to subscenario "payment"/);
+  });
+
   test('a subscenario with no call is returned as the same object', () => {
-    const r = expandCalls(LOGIN, { kind: 'subscenario', read: reader({}).read });
+    const r = expandCalls(LOGIN, { read: reader({}).read, chain: ['login'] });
     expect(r.expanded).toBe(LOGIN);
   });
 });
@@ -242,7 +284,7 @@ describe('loadScenario expands calls (#446)', () => {
     expect(callStep.expansion).toMatchObject({ subscenario_id: 'login' });
     expect(callStep.sub_steps.map((s) => s.id)).toEqual(['sign_in.tap_sign_in', 'sign_in.maybe_consent', 'sign_in.read_name']);
     expect(r.scenario.assertions.map((a) => a.id)).toContain('sign_in.name_shown');
-    // sha256 is still the hash of the authored file.
+    // sha256 covers the file and the subscenario it reaches (#451).
     expect(r.sha256).toMatch(/^[0-9a-f]{64}$/);
   });
 
@@ -320,12 +362,208 @@ describe('loadScenario expands calls (#446)', () => {
     expect(r.failure.envelope.error.message).toMatch(/no workspace: cannot resolve subscenario "login"$/);
   });
 
-  test('a subscenario file that calls another is refused, through its caller too', () => {
-    write(path.join(subs, 'login.json'), { ...LOGIN, steps: [...LOGIN.steps, call('nested', 'other')] });
-    const direct = loadSubscenario(validators.subscenario, path.join(subs, 'login.json'), { projectRoot: root });
-    expect(direct.failure.envelope.error.message).toMatch(/a subscenario cannot call another subscenario yet$/);
-    const r = load(caller([call('sign_in')]));
-    expect(r.failure.envelope.error.message).toMatch(/^call "sign_in" .*a subscenario cannot call another subscenario yet$/);
+});
+
+// Nesting (#450, PRD #443 slice S6): a subscenario may call another, through
+// the same loader, up to MAX_DEPTH subscenarios in a chain, never in a cycle.
+describe('nested calls (#450)', () => {
+  const validators = createValidators();
+  let root;
+  let subs;
+  beforeEach(() => {
+    root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-nest-')));
+    subs = path.join(root, '.mobile-automator', 'subscenarios');
+    fs.mkdirSync(subs, { recursive: true });
+  });
+  afterEach(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  const OTP = {
+    $schema_version: '2.2',
+    subscenario_id: 'otp',
+    inputs: { code: { type: 'string' } },
+    outputs: { verified_name: { type: 'string' } },
+    steps: [
+      { id: 'type_code', action: 'type', target: 'Code', value: '${code}', description: 'Type' },
+      { id: 'read_name', action: 'capture_value', target: 'Name', capture_to: 'verified_name', description: 'Read' },
+    ],
+    assertions: [{ id: 'code_ok', after_step: 'type_code', type: 'element_exists', target: 'OK', description: 'x' }],
+  };
+  const NESTING_LOGIN = { ...LOGIN, steps: [...LOGIN.steps, call('verify', 'otp', { with: { code: '${email}' } })] };
+  const sub = (doc) => {
+    const file = path.join(subs, `${doc.subscenario_id}.json`);
+    fs.writeFileSync(file, JSON.stringify(doc));
+    return file;
+  };
+  const fileOf = (id) => path.join(subs, `${id}.json`);
+  const doc = (steps) => ({
+    $schema_version: '2.2', scenario_id: 'checkout', name: 'Checkout', description: 'd', platform: 'android',
+    app_package: 'com.example.app', metadata: { app_version: '1', environment: 'ci' }, steps, assertions: [],
+  });
+  const load = (steps) => {
+    const file = path.join(root, 'checkout.json');
+    fs.writeFileSync(file, JSON.stringify(doc(steps)));
+    return loadScenario(validators, file, { projectRoot: root });
+  };
+  const alone = (id) => loadSubscenario(validators.subscenario, fileOf(id), { projectRoot: root });
+  // The refusal's own data, under every call that wrapped it.
+  const innermost = (data) => (data.cause && data.cause.data ? innermost(data.cause.data) : data);
+  // A subscenario of one step that calls `next`, if given.
+  const link = (id, next) => ({
+    $schema_version: '2.2', subscenario_id: id,
+    steps: [{ id: 'tap', action: 'tap', target: 'x', description: 'x' }, ...(next ? [call('go', next)] : [])],
+  });
+
+  test('scenario -> login -> otp loads clean: every id carries every call, the nested expansion is kept', () => {
+    sub(OTP);
+    sub(NESTING_LOGIN);
+    const r = load([call('sign_in', 'login', WITH)]);
+    expect(r.failure).toBeUndefined();
+    expect(r.warnings).toEqual([]);
+    const signIn = r.scenario.steps[0];
+    expect(signIn.expansion.subscenario_id).toBe('login');
+    const verify = signIn.sub_steps[3];
+    expect(verify.id).toBe('sign_in.verify');
+    // Shaped exactly like a top-level call's expansion.
+    expect(verify.expansion).toEqual({
+      subscenario_id: 'otp',
+      sha256: expect.stringMatching(/^[0-9a-f]{64}$/),
+      inputs: OTP.inputs,
+      outputs: OTP.outputs,
+      types: { code: 'string', verified_name: 'string' },
+    });
+    expect(verify.sub_steps.map((s) => s.id)).toEqual(['sign_in.verify.type_code', 'sign_in.verify.read_name']);
+    // Nested assertions prefixed at both levels, after the outer subscenario's own.
+    expect(r.scenario.assertions.map((a) => [a.id, a.after_step])).toEqual([
+      ['sign_in.name_shown', 'sign_in.read_name'],
+      ['sign_in.verify.code_ok', 'sign_in.verify.type_code'],
+    ]);
+  });
+
+  test('the outer subscenario validated on its own expands its call too', () => {
+    sub(OTP);
+    sub(NESTING_LOGIN);
+    const r = alone('login');
+    expect(r.failure).toBeUndefined();
+    expect(r.warnings).toEqual([]);
+    expect(r.subscenario.steps[3].sub_steps.map((s) => s.id)).toEqual(['verify.type_code', 'verify.read_name']);
+  });
+
+  test('an unknown subscenario at level 2 is reported naming both calls', () => {
+    sub(NESTING_LOGIN);
+    const r = load([call('sign_in', 'login', WITH)]);
+    expect(r.failure.exitKind).toBe('invalid_input');
+    expect(r.failure.envelope.error.message).toBe(
+      `call "sign_in" (steps[0]) to subscenario "login" (${fileOf('login')}): `
+      + `call "verify" (steps[3]) to subscenario "otp" (${fileOf('otp')}): `
+      + `no subscenario "otp": ${fileOf('otp')} does not exist`
+    );
+  });
+
+  test.each([
+    ['a direct self-call', [link('a', 'a')], 'a', ['a', 'a']],
+    ['a two-file cycle', [link('a', 'b'), link('b', 'a')], 'a', ['a', 'b', 'a']],
+    ['a three-file cycle', [link('a', 'b'), link('b', 'c'), link('c', 'a')], 'a', ['a', 'b', 'c', 'a']],
+  ])('%s fails through the scenario and on its own, naming the chain', (_label, docs, first, chain) => {
+    docs.forEach(sub);
+    const named = `makes a cycle: ${chain.join(' -> ')}`;
+
+    const r = load([call('start', first)]);
+    expect(r.failure.exitKind).toBe('invalid_input');
+    expect(r.failure.envelope.error.message).toMatch(new RegExp(`^call "start" \\(steps\\[0\\]\\) to subscenario "${first}" `));
+    expect(r.failure.envelope.error.message.endsWith(`call "go" (steps[1]) to subscenario "${first}" ${named}`)).toBe(true);
+    expect(innermost(r.failure.envelope.data).chain).toEqual(chain);
+
+    const own = alone(first);
+    expect(own.failure.exitKind).toBe('invalid_input');
+    expect(own.failure.envelope.error.message.endsWith(named)).toBe(true);
+    expect(innermost(own.failure.envelope.data).chain).toEqual(chain);
+  });
+
+  test('a cycle not through the first file is named from where it is entered', () => {
+    [link('b', 'c'), link('c', 'b')].forEach(sub);
+    sub(link('a', 'b'));
+    const own = alone('a');
+    expect(own.failure.envelope.error.message.endsWith('makes a cycle: a -> b -> c -> b')).toBe(true);
+  });
+
+  // Inputs and outputs pass level by level (#448, #449): a nested call reads
+  // and writes the names of the subscenario that makes it.
+  test('a nested call\'s `with` reads the outer subscenario\'s input; the root\'s variable is undeclared there', () => {
+    sub(OTP);
+    sub(NESTING_LOGIN);
+    expect(load([call('sign_in', 'login', WITH)]).warnings).toEqual([]);
+
+    sub({ ...LOGIN, steps: [...LOGIN.steps, call('verify', 'otp', { with: { code: '${user_code}' } })] });
+    const rootDoc = { ...doc([call('sign_in', 'login', WITH)]), variables: { user_code: { type: 'string', description: 'c' } } };
+    fs.writeFileSync(path.join(root, 'checkout.json'), JSON.stringify(rootDoc));
+    const r = loadScenario(validators, path.join(root, 'checkout.json'), { projectRoot: root });
+    expect(r.failure.envelope.error.message).toMatch(/^call "sign_in" .*: subscenario has blocking findings; see data.warnings$/);
+    expect(r.failure.envelope.data.cause.data.warnings).toEqual([{
+      code: 'undeclared_capture_variable', action: 'run_scenario', path: 'steps[3]', step_id: 'verify',
+      message: '"with.code" names variable "user_code", which the root "variables" block does not declare',
+    }]);
+  });
+
+  test('a nested call\'s output into an outer variable of another type is output_type_mismatch', () => {
+    sub(OTP);
+    sub({
+      ...LOGIN,
+      variables: { ...LOGIN.variables, attempts: { type: 'integer', description: 'n' } },
+      steps: [...LOGIN.steps, call('verify', 'otp', { with: { code: '${email}' }, outputs: { verified_name: 'attempts' } })],
+    });
+    const own = alone('login');
+    expect(own.failure.envelope.data.warnings).toEqual([{
+      code: 'output_type_mismatch', action: 'run_scenario', path: 'steps[3]', step_id: 'verify',
+      message: 'call "verify" returns output "verified_name" of subscenario "otp", declared string, '
+        + 'into variable "attempts", declared integer',
+    }]);
+    expect(load([call('sign_in', 'login', WITH)]).failure.envelope.data.cause.data.warnings)
+      .toEqual(own.failure.envelope.data.warnings);
+  });
+
+  test('an outer output only a nested call returns is captured; the caller maps it on', () => {
+    sub(OTP);
+    sub({
+      ...LOGIN,
+      variables: {},
+      steps: [LOGIN.steps[0], call('verify', 'otp', { with: { code: '${email}' }, outputs: { verified_name: 'display_name' } })],
+      assertions: [],
+    });
+    expect(alone('login').warnings).toEqual([]);
+    const rootDoc = {
+      ...doc([call('sign_in', 'login', { ...WITH, outputs: { display_name: 'shown_name' } })]),
+      variables: { shown_name: { type: 'string', description: 'n' } },
+    };
+    fs.writeFileSync(path.join(root, 'checkout.json'), JSON.stringify(rootDoc));
+    expect(loadScenario(validators, path.join(root, 'checkout.json'), { projectRoot: root }).warnings).toEqual([]);
+  });
+
+  const chainOf = (n) => Array.from({ length: n }, (_, i) => link(`s${i + 1}`, i + 1 < n ? `s${i + 2}` : undefined));
+
+  test(`a chain of ${MAX_DEPTH} subscenarios is accepted, through a scenario and on its own`, () => {
+    chainOf(MAX_DEPTH).forEach(sub);
+    const r = load([call('start', 's1')]);
+    expect(r.failure).toBeUndefined();
+    const ids = [];
+    let at = r.scenario.steps[0];
+    while (at) { ids.push(at.id); at = (at.sub_steps || []).find((s) => s.action === 'run_scenario'); }
+    expect(ids).toEqual(['start', 'start.go', 'start.go.go', 'start.go.go.go', 'start.go.go.go.go']);
+    expect(alone('s1').failure).toBeUndefined();
+  });
+
+  test(`a chain of ${MAX_DEPTH + 1} is refused, naming the chain, through a scenario and on its own`, () => {
+    chainOf(MAX_DEPTH + 1).forEach(sub);
+    const named = 'would nest 6 subscenarios, more than the 5 allowed: s1 -> s2 -> s3 -> s4 -> s5 -> s6';
+    for (const r of [load([call('start', 's1')]), alone('s1')]) {
+      expect(r.failure.exitKind).toBe('invalid_input');
+      expect(r.failure.envelope.error.message.endsWith(`call "go" (steps[1]) to subscenario "s6" ${named}`)).toBe(true);
+      expect(innermost(r.failure.envelope.data).chain).toEqual(['s1', 's2', 's3', 's4', 's5', 's6']);
+    }
+    // The count starts at the outermost subscenario: s2 on its own is a chain
+    // of five and valid, and a scenario calling s2 directly loads, while s1
+    // calling s2 makes the chain of six refused above.
+    expect(alone('s2').failure).toBeUndefined();
+    expect(load([call('start', 's2')]).failure).toBeUndefined();
   });
 });
 
@@ -461,5 +699,89 @@ describe('typed inputs through `with` (#448)', () => {
       { id: 'typed', action: 'type', target: '${nope}', value: '${gone}', description: 'x' },
     ]));
     expect(r.warnings).toEqual([]);
+  });
+});
+
+// Typed outputs (#449, PRD #443 slice S5): a call's `outputs` maps the
+// subscenario's declared outputs to the caller's variables, checked before
+// any device work through the same binding mauto run returns them with.
+describe('typed outputs through `outputs` (#449)', () => {
+  const validators = createValidators();
+  let root;
+  let subs;
+  beforeEach(() => {
+    root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-outputs-')));
+    subs = path.join(root, '.mobile-automator', 'subscenarios');
+    fs.mkdirSync(subs, { recursive: true });
+  });
+  afterEach(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  const SUB = {
+    $schema_version: '2.2',
+    subscenario_id: 'login',
+    outputs: { display_name: { type: 'string' }, cart_count: { type: 'integer' } },
+    steps: [
+      { id: 'read_name', action: 'capture_value', target: 'Name', capture_to: 'display_name', description: 'Read' },
+      { id: 'read_count', action: 'capture_value', target: 'Cart', capture_to: 'cart_count', description: 'Read' },
+    ],
+  };
+  const VARS = {
+    user_name: { type: 'string', description: 'n' },
+    items: { type: 'number', description: 'c' },
+    flag: { type: 'boolean', description: 'b' },
+  };
+  const doc = (steps, variables = VARS) => ({
+    $schema_version: '2.2', scenario_id: 'checkout', name: 'Checkout', description: 'd', platform: 'android',
+    app_package: 'com.example.app', metadata: { app_version: '1', environment: 'ci' }, variables, steps, assertions: [],
+  });
+  const signIn = (extra = {}) => ({ id: 'sign_in', action: 'run_scenario', subscenario: 'login', description: 'Sign in', ...extra });
+  const load = (scenarioDoc, sub = SUB) => {
+    fs.writeFileSync(path.join(subs, `${sub.subscenario_id}.json`), JSON.stringify(sub));
+    const file = path.join(root, 'checkout.json');
+    fs.writeFileSync(file, JSON.stringify(scenarioDoc));
+    return loadScenario(validators, file, { projectRoot: root });
+  };
+
+  test('outputs mapped to declared caller variables of a fitting type load clean', () => {
+    const r = load(doc([signIn({ outputs: { display_name: 'user_name', cart_count: 'items' } })]));
+    expect(r.warnings).toEqual([]);
+    expect(r.scenario.steps[0].expansion.outputs).toEqual(SUB.outputs);
+  });
+
+  test('a call with no `outputs`, of a subscenario with none, carries an empty block', () => {
+    const sub = { ...SUB, outputs: undefined, variables: { display_name: { type: 'string', description: 'x' }, cart_count: { type: 'integer', description: 'x' } } };
+    expect(load(doc([signIn()]), sub).scenario.steps[0].expansion.outputs).toEqual({});
+  });
+
+  test('an output mapped to a variable the caller does not declare: undeclared_capture_variable at outputs.<output>', () => {
+    const r = load(doc([signIn({ outputs: { display_name: 'nope' } })]));
+    expect(r.warnings).toEqual([{
+      code: 'undeclared_capture_variable', action: 'run_scenario', path: 'steps[0]', step_id: 'sign_in',
+      message: '"outputs.display_name" names variable "nope", which the root "variables" block does not declare',
+    }]);
+  });
+
+  test('an output whose type does not fit the caller variable: output_type_mismatch', () => {
+    const r = load(doc([signIn({ outputs: { display_name: 'flag' } })]));
+    expect(r.warnings).toEqual([{
+      code: 'output_type_mismatch', action: 'run_scenario', path: 'steps[0]', step_id: 'sign_in',
+      message: 'call "sign_in" returns output "display_name" of subscenario "login", declared string, '
+        + 'into variable "flag", declared boolean',
+    }]);
+  });
+
+  test('a mapping naming an output the subscenario does not declare: unknown_output', () => {
+    const r = load(doc([signIn({ outputs: { dispaly_name: 'user_name' } })]));
+    expect(r.warnings).toEqual([{
+      code: 'unknown_output', action: 'run_scenario', path: 'steps[0]', step_id: 'sign_in',
+      message: 'call "sign_in" maps "dispaly_name" in "outputs", which subscenario "login" does not declare as an output',
+    }]);
+  });
+
+  test('an `outputs` value is a variable name: anything else fails the schema', () => {
+    for (const bad of [3, 'User Name', '${user_name}']) {
+      const r = load(doc([signIn({ outputs: { display_name: bad } })]));
+      expect(r.failure.envelope.error.message).toBe('scenario failed schema validation');
+    }
   });
 });

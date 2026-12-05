@@ -9,7 +9,36 @@ Every release of `mobile-automator`, newest first. This page is generated from
 [CHANGELOG.md](https://github.com/sh3lan93/mobile-automator/blob/main/CHANGELOG.md) on each docs build, so it cannot fall
 behind the package.
 
-## [Unreleased]
+## [1.2.0]
+
+### 🎉 Subscenarios graduate
+
+- **Subscenarios are released** (subscenarios PRD
+  [#443](https://github.com/sh3lan93/mobile-automator/issues/443), slice S11,
+  [#455](https://github.com/sh3lan93/mobile-automator/issues/455)). The
+  entries below, slices S1–S10, ship together here. Scenario schema 2.2, the
+  subscenario schema, the optional `subscenarios/` directory and the result
+  field `executor.subscenarios` are now frozen under the
+  [stability promise](https://github.com/sh3lan93/mobile-automator/blob/main/docs/reference/stability.md), each with its guard: a
+  new byte-copied baseline `tests/fixtures/subscenario_schema_v1.json`, the
+  2.2 and 1.0 result baselines refreshed so `run_scenario`'s `with` and
+  `outputs` and `executor.subscenarios` are frozen too (the refresh also
+  freezes `diff_screenshot` and root `tags` from the reporting milestone,
+  which the 1.0 result baseline had not caught up with), and a
+  workspace-layout check that an id resolves to `subscenarios/<id>.json`.
+  The sample app gains a nested fixture, `subscenario_tabs` calling
+  `visit_tab` calling `open_tab`, which passes the tab name in two levels and
+  returns the captured header two levels out; the real-device E2E copies the
+  sample app's `subscenarios/` into its workspace and replays the fixture on
+  both Android engines and the iOS simulator, alone and through `mauto
+  suite`. `mauto suite` is tested never to pick up a subscenario from a
+  `subscenarios/` directory. `./scripts/pack-smoke.sh` lists and expands a
+  subscenario call from the packed tarball. New docs: a
+  [Subscenarios reference](https://github.com/sh3lan93/mobile-automator/blob/main/docs/reference/subscenarios.md), a
+  [how-to](https://github.com/sh3lan93/mobile-automator/blob/main/docs/examples/subscenarios.md), a README line and a FAQ entry.
+  The `generate` guides' example assertion named its element with `target`,
+  which `mauto run` never reads on a scenario assertion; it now uses
+  `element_description`, and a lint guard keeps it that way.
 
 ### ✨ Added
 
@@ -98,6 +127,45 @@ behind the package.
   reads a caller variable nothing captured fails the call; on a skipped call
   that input is left without a value.
 
+- **Typed outputs: a call returns values to its caller with `outputs`**
+  (subscenarios PRD
+  [#443](https://github.com/sh3lan93/mobile-automator/issues/443), slice S5,
+  [#449](https://github.com/sh3lan93/mobile-automator/issues/449)). The
+  `run_scenario` step gains `outputs`, a map from the subscenario's output
+  name to a variable declared in the caller's `variables` (additive to
+  scenario schema 2.2). When the call passes, each mapped output the
+  subscenario captured is written to that variable, which later steps and
+  assertions read with `${name}`, and `captured_variables` records it under
+  the variable's name as well as `<call step id>.<output>`. A skipped call,
+  an optional call that failed, or an output whose capture step was skipped
+  writes nothing; a retried call returns its last attempt's outputs.
+  `mauto validate` reports, before any device work, two new blocking
+  warnings: `unknown_output` (a mapped name the subscenario does not
+  declare) and `output_type_mismatch` (an output whose type does not fit
+  the variable's; an integer output fits a number variable), plus
+  `undeclared_capture_variable` at `outputs.<output>` for a variable the
+  caller does not declare.
+
+- **Nesting: a subscenario can call another subscenario** (subscenarios PRD
+  [#443](https://github.com/sh3lan93/mobile-automator/issues/443), slice S6,
+  [#450](https://github.com/sh3lan93/mobile-automator/issues/450)). A
+  `run_scenario` step inside a subscenario is now expanded like one in a
+  scenario, through the same loader, so ids are prefixed at every level
+  (`sign_in.verify.type_code`) and inputs and outputs pass level by level:
+  a nested call's `with` reads, and its `outputs` write, the names of the
+  subscenario that makes it. A chain holds at most 5 subscenarios (counted from the outermost: one
+  validated on its own counts as the first, so it is valid when a scenario
+  calls it directly, and each subscenario calling it uses one more level); a cycle, a self-call included, or a deeper chain fails
+  `mauto validate` with `invalid_input`, the message naming every call on
+  the way down and the chain (`login -> otp -> login`). In a subscenario
+  that calls another, an output a nested call returns through `outputs`
+  counts as captured, a call mapping an output into an input is
+  `capture_into_input` (the message names the `outputs.<output>` field),
+  and the called subscenario's own captures no longer count for or against
+  the caller. `mauto run` records a nested call's captures under every
+  enclosing call's id (`sign_in.verify.<name>`); the reports already listed
+  a call inside a call.
+
 - **The JUnit and HTML reports show a subscenario call's inner steps**
   (subscenarios PRD
   [#443](https://github.com/sh3lan93/mobile-automator/issues/443), slice
@@ -120,6 +188,61 @@ behind the package.
   ids. Inline `sub_steps` are still not listed, and a result with no call
   renders byte for byte as before.
 
+- **`mauto subscenario list`, and the `generate` guide reuses subscenarios**
+  (subscenarios PRD
+  [#443](https://github.com/sh3lan93/mobile-automator/issues/443), slice S9,
+  [#453](https://github.com/sh3lan93/mobile-automator/issues/453)). A new
+  read-only verb lists every `*.json` in the workspace's `subscenarios/`
+  directory, sorted, each read through the same loader `mauto validate`
+  uses: a valid file gives its `id`, `file`, `description`, `inputs` (type
+  and any default) and `outputs` (type); a file that does not load is
+  listed with `valid: false` and its `error` (`message`, `hint`) instead of
+  failing the verb. A workspace with no `subscenarios/` lists none; a linked
+  `subscenarios/` directory is refused `environment`. Both `generate` guide
+  variants now list subscenarios before recording, call a matching valid
+  one with `run_scenario` instead of regenerating its steps, and extract a
+  flow into a new subscenario when it is shared or already appears in
+  another scenario; a lint test validates the guides' examples with
+  `mauto validate --strict`. The frozen CLI surface baseline gains the new
+  command paths (and `result add-assertion --diff-screenshot`, which it had
+  missed).
+
+- **A result records which subscenarios its scenario reached** (subscenarios
+  PRD [#443](https://github.com/sh3lan93/mobile-automator/issues/443), slice
+  S7, [#451](https://github.com/sh3lan93/mobile-automator/issues/451)). The
+  hash `mauto run` and `result finalize --scenario` record as
+  `executor.scenario_sha256` now covers every subscenario the scenario
+  reaches, so editing one changes the hash and finalizing an earlier run
+  against the edited files is refused; editing a subscenario it does not
+  reach changes nothing. A scenario with no call hashes as its file's bytes,
+  exactly as before. The new optional `executor.subscenarios` lists each
+  reached subscenario once, `{ subscenario_id, sha256 }`, and is absent when
+  the scenario calls none, so such a result is shaped as before. The
+  refusal names what changed: `the scenario changed since the run:
+  subscenario "login" changed` (or `added`, `removed`, or `the scenario file
+  changed`), with the same in `data.changed`. The HTML report shows the list
+  as an `executor subscenarios` row; JUnit leaves it out, as it does the
+  scenario hash.
+
+- **Agents execute the expanded scenario: `mauto validate --expanded`**
+  (subscenarios PRD [#443](https://github.com/sh3lan93/mobile-automator/issues/443),
+  slice S8, [#452](https://github.com/sh3lan93/mobile-automator/issues/452)).
+  With `--expanded`, a successful `validate` also returns the document the
+  loader produced, under `data.scenario` (`data.subscenario` for a
+  subscenario file): each `run_scenario` call carries the subscenario's steps
+  as `sub_steps` under expanded ids `<call_id>.<inner_id>` (a nested call
+  prefixes again) and an `expansion` block, and the subscenario's assertions
+  are appended to the root `assertions` under expanded ids. These are the
+  ids `mauto run` records. Without the flag the envelope is unchanged.
+  `result add-step` and `add-assertion` take expanded ids, and `result
+  finalize --scenario` accepts a run recorded by hand that way. When `mauto
+  run` stops inside a nested call, the pending hint and the handover
+  observation now name the deepest stopped step and every sub-step already
+  run, at every level. The `execute` guides (both variants) run from
+  `data.scenario`, not the raw file, and say how to record a call's inner
+  steps, assertions and captures; the `generate` guides read a subscenario's
+  steps through the same view.
+
 ### 📝 Docs
 
 - **The docs site is discoverable by AI agents and crawlers.** `llms.txt` and
@@ -136,6 +259,11 @@ behind the package.
   base path left paths without a leading slash, so `SKIP_SUFFIXES` and
   `PRIORITY` never matched and the index silently fell back to alphabetical
   with navigation chrome still in it. No CLI, schema or runtime change.
+- **Google Search Console ownership is verified by file.** A github.io project
+  page cannot use DNS verification, so `docs/google2ed9cdb33900f756.html` is
+  published verbatim at the property root. Google matches the file's name and
+  bytes, so it must not be renamed, reformatted or given a trailing newline.
+  No CLI, schema or runtime change.
 
 ## [1.1.0]
 

@@ -12,7 +12,7 @@ const EXAMPLE_DOCS = ['docs/examples/android.md', 'docs/examples/ios.md'];
 const SAMPLE_DIR = 'sample-app/scenarios';
 // Pinned so a scenario that stops parsing (or a moved file) fails instead of
 // silently shrinking the corpus.
-const CORPUS_SIZE = 12;
+const CORPUS_SIZE = 13;
 
 // Returns [label, scenario] pairs.
 function loadCorpus() {

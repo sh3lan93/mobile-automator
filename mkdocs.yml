@@ -143,6 +143,7 @@ nav:
       - CLI Verbs: reference/cli-verbs.md
       - Assertion Types: reference/assertions.md
       - Test Scenario Schema: reference/schema.md
+      - Subscenarios: reference/subscenarios.md
       - Test Result Schema: reference/result-schema.md
       - Internal Engine (mobile-mcp): reference/mcp-tools.md
       - Telemetry & Privacy: reference/telemetry.md
@@ -152,6 +153,7 @@ nav:
       - Example Scenarios: examples/index.md
       - Sample App Walkthrough: examples/sample-app-walkthrough.md
       - Showcase App: examples/showcase.md
+      - Reuse a Flow with a Subscenario: examples/subscenarios.md
       - Android Examples: examples/android.md
       - iOS Examples: examples/ios.md
   - Case Studies:

@@ -22,10 +22,16 @@ const path = require('path');
 const { scaffold } = require('../../src/setup/scaffold');
 const { MemoryStore } = require('../../src/memory/store');
 const { workspaceDir } = require('../../src/workspace/layout');
+const { subscenarioPath } = require('../../src/scenario/subscenario-store');
+const { readSubscenario } = require('../../src/scenario/load');
+const { createSubscenarioValidator } = require('../../src/scenario/validator');
 
 const FROZEN_SUBDIRS = ['scenarios', 'screenshots', 'results', 'memory'];
 const FROZEN_CONFIG_FILE = 'config.json';
 const FROZEN_MEMORY_FILES = ['run-history.md', 'app-knowledge.md', 'preferences.md'];
+// Optional (#455): setup does not create it, and a workspace without it has no
+// subscenarios. Its path is frozen all the same, since users commit the files.
+const FROZEN_SUBSCENARIOS_DIR = 'subscenarios';
 
 describe('workspace layout is frozen', () => {
   let root;
@@ -67,5 +73,25 @@ describe('workspace layout is frozen', () => {
     expect(fs.readFileSync(path.join(ws, 'memory', 'app-knowledge.md'), 'utf8')).toContain('layout probe fact');
     expect(fs.readFileSync(path.join(ws, 'memory', 'preferences.md'), 'utf8')).toContain('layout probe preference');
     expect(fs.readFileSync(path.join(ws, 'memory', 'run-history.md'), 'utf8')).toContain('layout_probe');
+  });
+
+  it(`a subscenario is read from ${FROZEN_SUBSCENARIOS_DIR}/<id>.json under the workspace`, () => {
+    scaffold(root, { mode: 'platform-aware' });
+    const frozen = path.join(ws, FROZEN_SUBSCENARIOS_DIR, 'layout_probe.json');
+    expect(subscenarioPath(root, 'layout_probe')).toBe(frozen);
+
+    // Behavioural too: the one reader finds a file written at the frozen path.
+    fs.mkdirSync(path.dirname(frozen), { recursive: true });
+    fs.writeFileSync(
+      frozen,
+      JSON.stringify({
+        $schema_version: '2.2',
+        subscenario_id: 'layout_probe',
+        steps: [{ id: 'tap', action: 'tap', target: 'Probe', description: 'Tap the probe' }],
+      })
+    );
+    const read = readSubscenario(createSubscenarioValidator(), root, 'layout_probe');
+    expect(read.failure).toBeUndefined();
+    expect(read.subscenario.subscenario_id).toBe('layout_probe');
   });
 });

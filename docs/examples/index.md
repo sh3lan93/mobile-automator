@@ -30,3 +30,7 @@ Every example here is a complete scenario you can copy, adapt, and replay. Each 
 ## Showcase app
 
 - [Reel Tracker](showcase.md) — A real Compose Multiplatform app with 13 platform-agnostic scenarios that run on Android and iOS.
+
+## Reuse
+
+- [Reuse a flow with a subscenario](subscenarios.md) — Move shared steps into a subscenario, call it with an input and an output, validate it and run it.

@@ -440,6 +440,15 @@
           "additionalProperties": {
             "type": ["string", "number", "boolean"]
           }
+        },
+        "outputs": {
+          "type": "object",
+          "description": "run_scenario only (2.2): where the called subscenario's outputs go, by output name: each value names a variable declared in the calling scenario's variables, of a type the output's fits (an integer output fits a number variable). When the call passes, each mapped output the subscenario captured is written to that variable, which later steps and assertions read with ${name}; a skipped or failed call writes nothing. An output left out is not returned.",
+          "additionalProperties": {
+            "allOf": [
+              { "$ref": "#/definitions/step/properties/capture_to" }
+            ]
+          }
         }
       },
       "allOf": [
