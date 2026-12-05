@@ -138,6 +138,7 @@ Used to author scenario JSON, evaluate assertions, and assemble result files.
 | Verb | Description |
 |------|-------------|
 | `mauto validate <file> [--strict]` | Validate a scenario JSON file against the [scenario schema](schema.md), or a [subscenario](schema.md#subscenarios) file against the subscenario schema (a file with a `subscenario_id` and no `scenario_id`; see the note below); for a scenario, warns (or, with `--strict`, fails) on actions that cannot replay unattended and on broken references (duplicate step ids, dangling `after_step` or condition `step_id`, steps with no `target`, undeclared variables), and warns on `launch_app` steps that leave `cold` unset and on waits with no `wait_config` |
+| `mauto subscenario list` | List the workspace's [subscenarios](schema.md#subscenarios): every top-level `*.json` file in `.mobile-automator/subscenarios/`, sorted by file name, with what a call to each needs. Read-only, and needs a workspace. Returns `{subscenarios}`; an empty list when the directory is missing or holds no `*.json`. An invalid file is listed with `valid: false` instead of failing the verb, so it exits `0` whatever the entries say. See [`subscenario list` entries](#subscenario-list) |
 | `mauto run <scenario> [--device <id> --run-id <id> --timeout-ms <ms> --update-references --judge <none> --junit <path> --html <path> --app-version <v> --environment <v>]` | Replay a scenario unattended, in one invocation: the precondition device actions, every step, and every assertion the CLI can decide, then finalize the [result file](result-schema.md). `--run-id` names the run (minted as `run_YYYYMMDD_HHMMSS` when omitted); `--timeout-ms` caps how long any one step waits; `--update-references` records each `screenshot_match` capture as its reference screenshot instead of comparing; `--judge` says who decides the agent-judged assertions (only `none` is accepted, and it is the default); `--junit` also writes the run as a JUnit XML report and `--html` as a self-contained HTML report (for each, the file's directory must exist; both may be given); `--app-version` and `--environment` are recorded in the result's [`metadata`](result-schema.md#metadata-object) (`unknown` when omitted), beside the device model and OS level the run reads from the device. Returns `{run_id, scenario_id, status, result_path, duration_seconds, steps, assertions, failed_step, failures, pending, junit_path, html_path, executor}`. Exits `0` passed, `6` `test_failed`, `7` `incomplete`, `2` `timeout` (the device engine did not answer in time: no verdict) |
 | `mauto suite <path...> [--include-tags <a,b> --exclude-tags <a,b> --fail-fast --device <id> --timeout-ms <ms> --update-references --judge <none> --junit <path> --html <path> --app-version <v> --environment <v>]` | Replay several scenarios unattended in one invocation, one after another on one device, and write one merged report per format. Each path is a scenario file or a directory; a directory contributes its top-level `*.json` files, sorted by name (subdirectories are not read). A file named twice runs once, at its first place. `--include-tags` keeps the scenarios carrying any listed tag, `--exclude-tags` drops those carrying any listed tag, and exclude wins. Each scenario is a plain `mauto run` under its own run id; the other flags mean what they mean for `mauto run`, and there is no `--run-id`. Returns `{status, duration_seconds, totals, scenarios, junit_path, html_path}`. Exits `6` if any scenario is `test_failed`, else `2` if any timed out (no verdict), else `7` if any is `incomplete`, else `0`. See [`suite` selection, policy and exit codes](#suite) |
 | `mauto assert <type> [--target --expected --operator --count --pattern --variable --permission --device --reference <path> --tolerance <n> --mask <x,y,w,h \| element description>… --update-references]` | Evaluate an assertion; mechanical types are decided by the CLI over the element list, `screenshot_match` is decided by the CLI against a [reference screenshot](assertions.md#screenshot_match), and the remaining visual types are deferred to the agent. A failed verdict exits `6` (`test_failed`) with the verdict in `data` |
@@ -183,6 +184,39 @@ Used to author scenario JSON, evaluate assertions, and assemble result files.
     **Exit code.** The suite exits with the strongest kind among its scenarios: `6` (`test_failed`) if any scenario failed; else `2` (`timeout`) if any had no verdict; else `7` (`incomplete`) if any still needs an agent; else `0`. An app failure outranks a timeout because it is the signal CI must not miss; a timeout outranks `incomplete` because no agent verdict can make that suite pass. `error.kind` is the same kind, and the `hint` points at `data.scenarios`. The `hint` carries only what applies to the whole suite (a result-store warning, a platform the device could not report, and for a suite stopped with no verdict the engine-timeout advice `mauto run` gives), each once; a scenario's own hint is not repeated there. To get the commands that complete an `incomplete` scenario, run `mauto result finalize --run-id <id> --scenario <file>` from the project root, with that scenario's `run_id` and `file`. A refusal before any device work exits `3` (`invalid_input`), or with the refusal's own kind for a path refused inside the project, and carries no suite `data`.
 
     **One merged report.** With `--junit` or `--html`, one report per format is written after the last scenario, covering every scenario that ran: the same document `result export` renders for those run ids (JUnit with one `<testsuite>` per scenario, HTML with its summary table on top). No per-scenario report is written. If a report cannot be written, the suite fails with `environment` (exit `5`) and still carries its `data`, with that report's path `null`.
+
+<a id="subscenario-list"></a>
+
+!!! note "`subscenario list` entries"
+    Each entry in `data.subscenarios` names the file it was read from. Its `id` is the file name without `.json`, and the file is read as a call to that id would read it, so `valid: true` means a scenario can call it.
+
+    A valid entry:
+
+    ```json
+    {
+      "id": "login",
+      "file": "/path/to/project/.mobile-automator/subscenarios/login.json",
+      "valid": true,
+      "description": "Signs in with an email and password",
+      "inputs": { "email": { "type": "string" }, "retries": { "type": "integer", "default": 2 } },
+      "outputs": { "display_name": { "type": "string" } }
+    }
+    ```
+
+    `description` is present only when the subscenario has one. `inputs` holds each input's `type`, and its `default` when it declares one (an input with no `default` is one a call must pass in `with`). `outputs` holds each output's `type`. Both are `{}` when the subscenario declares none.
+
+    An invalid entry carries the reason a call to it would fail, as the error `mauto validate` would report for that file:
+
+    ```json
+    {
+      "id": "checkout",
+      "file": "/path/to/project/.mobile-automator/subscenarios/checkout.json",
+      "valid": false,
+      "error": { "message": "subscenario failed schema validation", "hint": "See data.errors for the specific schema violations." }
+    }
+    ```
+
+    A file is invalid when it is not valid JSON, fails the subscenario schema, has a `subscenario_id` other than its file name, has blocking warnings, has a file name that is not a subscenario id, or is a link. The entry carries the message and hint only: where the hint points at `data.errors` or `data.warnings`, run `mauto validate <file>` on the file to see them. A `subscenarios/` directory that is itself a link is refused with `environment` (exit `5`), as every workspace read is, and nothing is listed.
 
 !!! note "`validate` and replay warnings"
     Schema-valid is not the same as replayable, so `validate` also reports replay warnings in `data.warnings`, with a summarising `hint`. A scenario with nothing to report gets the bare `{"valid": true}`.
