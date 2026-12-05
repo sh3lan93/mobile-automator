@@ -20,7 +20,8 @@
 //                 failure. Set on the iOS leg only (./lib/retry.js).
 // E2E_ARTIFACTS_DIR  optional. Screenshots, results and the session log are
 //                 copied here at the end, pass or fail; each scenario's JUnit
-//                 report is written to <E2E_ARTIFACTS_DIR>/junit.
+//                 report is written to <E2E_ARTIFACTS_DIR>/junit, and the
+//                 suite's merged reports to <E2E_ARTIFACTS_DIR>/suite.
 //
 // A thin caller of the shipped `mauto run` verb (#283): every scenario is one
 // `mauto run <file> --run-id <id> --junit <path>`, classified off the run data
@@ -30,6 +31,15 @@
 // this leg selected — CI runs both. The remaining logic (classification,
 // golden comparison, envelope handling) lives in ./lib (CommonJS, unit-tested
 // under tests/unit/e2e-harness).
+//
+// Then the same scenarios once more as one `mauto suite <files> --junit
+// <path> --html <path>` (#465), on every leg: its exit code, entries and
+// totals are checked against the install's own rules (exitCodeFor,
+// suiteExitKind, scenarioOutcome), each scenario must end as its standalone
+// run did, and the merged reports must hold exactly the scenarios that ran
+// (./lib/suite.js). Any problem, or a suite that throws, fails the job. An
+// engine timeout reruns the whole suite once under E2E_RETRIES=1, reported
+// FLAKY when the rerun is clean.
 
 import fs from 'node:fs';
 import os from 'node:os';
@@ -43,6 +53,7 @@ const { goldenProblems } = require('./lib/golden.js');
 const { classify, isJobFailure, outcomeMessage, reportedPlatform, failedAssertionIds } = require('./lib/known-failures.js');
 const { e2eEngine, assertSessionEngine } = require('./lib/engine.js');
 const { e2eRetries, runWithRetry, isFlaky, flakyMessage, flakyAnnotation } = require('./lib/retry.js');
+const { suiteProblems, readReport } = require('./lib/suite.js');
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SCENARIOS_DIR = path.join(HERE, '..', 'scenarios');
@@ -88,6 +99,13 @@ const { makeRunId } = require(path.join(pkgDir, 'src/run/run-id.js'));
 // Which assertions did not pass is the install's own verdict, read the way
 // its run summary reads it — never a second copy of the status rule.
 const { isPassedAssertion } = require(path.join(pkgDir, 'src/result/outcome.js'));
+// The same for `mauto suite` (#465): what each scenario came to and the exit
+// code the suite must end with are the install's rules, never a copy.
+if (!fs.existsSync(path.join(pkgDir, 'src/run/suite/summary.js'))) {
+  die(`${pkgDir} has no src/run/suite/summary.js; it predates mauto suite (#438).`);
+}
+const { exitCodeFor } = require(path.join(pkgDir, 'src/output/envelope.js'));
+const { suiteExitKind, scenarioOutcome } = require(path.join(pkgDir, 'src/run/suite/summary.js'));
 log(`mauto under test: ${fs.realpathSync(bin)} (package ${pkgDir})`);
 
 // --- The engine, validated against the install under test's config schema ---
@@ -140,6 +158,10 @@ const mauto = createMauto({ bin, cwd: projectDir, log });
 const junitDir = process.env.E2E_ARTIFACTS_DIR
   ? path.join(process.env.E2E_ARTIFACTS_DIR, 'junit')
   : path.join(projectDir, 'junit');
+// The suite's merged reports (#465); `mauto suite` does not create it either.
+const suiteDir = process.env.E2E_ARTIFACTS_DIR
+  ? path.join(process.env.E2E_ARTIFACTS_DIR, 'suite')
+  : path.join(projectDir, 'suite');
 
 function copyArtifacts() {
   const dest = process.env.E2E_ARTIFACTS_DIR;
@@ -165,14 +187,70 @@ function reportedPlatforms(summary) {
 
 // summary.json in the artifacts names the engine and the platform(s) the runs
 // reported, so a downloaded artifact says which matrix leg produced it.
-function writeSummary(summary) {
+function writeSummary(summary, suite) {
   const dest = process.env.E2E_ARTIFACTS_DIR;
   if (!dest) return;
   fs.mkdirSync(dest, { recursive: true });
   const scenarios = summary.map(({ id, outcome, flaky, retried, firstError, platform, failedStep, failedAssertions, details, golden, junit }) => ({
     id, outcome, flaky, retried, first_error: firstError, platform, failedStep, failedAssertions, details, golden, junit,
   }));
-  fs.writeFileSync(path.join(dest, 'summary.json'), `${JSON.stringify({ engine, platforms: reportedPlatforms(summary), scenarios }, null, 2)}\n`);
+  fs.writeFileSync(
+    path.join(dest, 'summary.json'),
+    `${JSON.stringify({ engine, platforms: reportedPlatforms(summary), scenarios, suite }, null, 2)}\n`
+  );
+}
+
+// One `mauto suite` over the scenarios the loop ran (#465), checked by
+// lib/suite.js against the install's own rules and against `standalone`
+// (scenario id -> its standalone run's data.status, null for a harness error).
+// A suite that fails `test_failed` (exit 6) or `incomplete` (exit 7) answered;
+// anything else throws, and only an engine timeout is retried. Never throws:
+// a harness error is one of the returned problems.
+async function runSuite(ids, files, standalone) {
+  const suite = {
+    exit_code: null, status: null, totals: null, flaky: false, retried: false, first_error: null, problems: [],
+    junit: path.join(suiteDir, 'suite.xml'), html: path.join(suiteDir, 'suite.html'),
+  };
+  log(`=== mauto suite (${ids.join(', ')}) ===`);
+  try {
+    fs.mkdirSync(suiteDir, { recursive: true });
+    const result = await runWithRetry({
+      retries,
+      attempt: (n) => {
+        log(`suite attempt ${n}`);
+        return mauto.run(['suite', ...files, '--junit', suite.junit, '--html', suite.html], {
+          acceptKinds: ['test_failed', 'incomplete'],
+          withExit: true,
+        });
+      },
+      beforeRetry: () => mauto.run(['session', 'end']),
+      log,
+    });
+    const { data, code } = result.data;
+    suite.first_error = result.firstError;
+    suite.retried = Boolean(result.firstError);
+    suite.exit_code = code;
+    suite.status = data && data.status;
+    suite.totals = data && data.totals;
+    if (data && data.junit_path) suite.junit = data.junit_path;
+    if (data && data.html_path) suite.html = data.html_path;
+    suite.problems = suiteProblems({
+      data, code, requested: ids, standalone,
+      junitXml: readReport(projectDir, data && data.junit_path),
+      html: readReport(projectDir, data && data.html_path),
+      exitCodeFor, suiteExitKind, scenarioOutcome,
+    });
+  } catch (err) {
+    if (err && err.firstError) {
+      suite.first_error = err.firstError;
+      suite.retried = true;
+    }
+    suite.problems = [`harness error: ${err.message}`];
+  }
+  // As for a scenario: clean on the retry after an engine timeout is FLAKY.
+  suite.flaky = isFlaky(suite.problems.length ? 'fail' : 'pass', suite.first_error);
+  log(`suite: exit ${suite.exit_code}, ${suite.status}, ${suite.problems.length} problem(s)`);
+  return suite;
 }
 
 // Run ids are second-resolution; two scenarios started within one second
@@ -222,7 +300,7 @@ async function main() {
       summary.push({
         id, outcome: 'fail', message: `${id}: FAIL`, flaky: false, retried: false, firstError: null,
         platform: null, failedStep: null, failedAssertions: [],
-        details: [`no scenario with id "${id}" in ${SCENARIOS_DIR}`], golden: [], junit: null,
+        details: [`no scenario with id "${id}" in ${SCENARIOS_DIR}`], golden: [], junit: null, runStatus: null,
       });
       continue;
     }
@@ -236,6 +314,9 @@ async function main() {
     let junit = null;
     let platform = null;
     let firstError = null;
+    // The standalone run's data.status, which the suite must agree with; null
+    // when the run hit a harness error.
+    let runStatus = null;
     try {
       fs.mkdirSync(junitDir, { recursive: true });
       // A failed run (test_failed, exit 6) and an incomplete one (exit 7: a
@@ -265,6 +346,7 @@ async function main() {
       });
       const { data } = result;
       firstError = result.firstError;
+      runStatus = data.status;
       junit = data.junit_path;
       log(`junit: ${junit}`);
       // The platform that selects the known failures is the one this run
@@ -325,9 +407,17 @@ async function main() {
     if (flaky) message = flakyMessage(message, id);
     summary.push({
       id, outcome, message, flaky, retried: Boolean(firstError), firstError,
-      platform, failedStep, failedAssertions, details, golden, junit,
+      platform, failedStep, failedAssertions, details, golden, junit, runStatus,
     });
   }
+
+  // Every requested scenario that exists, once, in requested order.
+  const suiteIds = [...new Set(requested)].filter((id) => scenarios.has(id));
+  const suite = await runSuite(
+    suiteIds,
+    suiteIds.map((id) => scenarioPaths.get(id)),
+    new Map(summary.map((s) => [s.id, s.runStatus]))
+  );
 
   // The live daemon must have run the requested engine, not just resolved it.
   let engineProblem = null;
@@ -338,7 +428,7 @@ async function main() {
   }
 
   console.log(`\n[e2e] ===== summary (engine: ${engine}, platform: ${reportedPlatforms(summary).join(', ') || 'none reported'}) =====`);
-  writeSummary(summary);
+  writeSummary(summary, suite);
   for (const { message, details, golden } of summary) {
     console.log(`[e2e] ${message}`);
     for (const d of details) console.log(`[e2e]     ${d}`);
@@ -350,10 +440,19 @@ async function main() {
   if (process.env.GITHUB_ACTIONS === 'true') {
     for (const s of flaky) console.log(flakyAnnotation(s.id, s.firstError));
   }
+  const suiteWord = suite.problems.length ? 'FAIL' : `PASS${suite.flaky ? ' FLAKY (passed on retry after an engine timeout)' : ''}`;
+  console.log(`[e2e] mauto suite: ${suiteWord} (exit ${suite.exit_code}, ${suite.status || 'no answer'})`);
+  if (suite.totals) console.log(`[e2e]     totals: ${JSON.stringify(suite.totals)}`);
+  console.log(`[e2e]     junit: ${suite.junit}`);
+  console.log(`[e2e]     html: ${suite.html}`);
+  for (const p of suite.problems) console.log(`[e2e]     ${p}`);
+  if (suite.first_error) console.log(`[e2e]     retried: the first attempt failed: ${suite.first_error}`);
+  if (suite.flaky && process.env.GITHUB_ACTIONS === 'true') console.log(flakyAnnotation('mauto suite', suite.first_error));
   if (engineProblem) console.log(`[e2e] engine check FAILED: ${engineProblem}`);
   const failed = summary.filter((s) => isJobFailure(s.outcome) || s.golden.length > 0);
-  if (failed.length) console.log(`[e2e] job FAILED: ${failed.map((s) => s.id).join(', ')}`);
-  return failed.length || engineProblem ? 1 : 0;
+  const failedNames = [...failed.map((s) => s.id), ...(suite.problems.length ? ['mauto suite'] : [])];
+  if (failedNames.length) console.log(`[e2e] job FAILED: ${failedNames.join(', ')}`);
+  return failedNames.length || engineProblem ? 1 : 0;
 }
 
 let exitCode = 1;
