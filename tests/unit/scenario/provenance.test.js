@@ -116,6 +116,16 @@ describe('loadScenario: sha256 covers every reached subscenario (#451)', () => {
     expect(load(file).sha256).toBe(before);
   });
 
+  test('a subscenario reached only through a nested call (#450) is listed, and editing it changes the hash', () => {
+    writeSub(sub('otp', 'Verify'));
+    writeSub({ ...sub('login'), steps: [...sub('login').steps, call('verify', 'otp')] });
+    const file = scenarioFile([call('sign_in', 'login')]);
+    const before = load(file);
+    expect(subscenariosUsed(before.scenario).map((s) => s.subscenario_id)).toEqual(['login', 'otp']);
+    writeSub(sub('otp', 'Confirm'));
+    expect(load(file).sha256).not.toBe(before.sha256);
+  });
+
   test('the same files hash the same on every load', () => {
     writeSub(sub('login'));
     writeSub(sub('cart', 'Cart'));
