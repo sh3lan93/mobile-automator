@@ -92,6 +92,8 @@ describe('expandCalls', () => {
       subscenario_id: 'login', sha256: 'a'.repeat(64),
       // #448: the input declarations a call binds, and each readable name's type.
       inputs: LOGIN.inputs,
+      // #449: the output declarations a call's `outputs` maps.
+      outputs: LOGIN.outputs,
       types: { email: 'string', token: 'string', display_name: 'string' },
     });
     // The readable names, in declaration order, are the keys of `types`.
@@ -461,5 +463,90 @@ describe('typed inputs through `with` (#448)', () => {
       { id: 'typed', action: 'type', target: '${nope}', value: '${gone}', description: 'x' },
     ]));
     expect(r.warnings).toEqual([]);
+  });
+});
+
+// Typed outputs (#449, PRD #443 slice S5): a call's `outputs` maps the
+// subscenario's declared outputs to the caller's variables, checked before
+// any device work through the same binding mauto run returns them with.
+describe('typed outputs through `outputs` (#449)', () => {
+  const validators = createValidators();
+  let root;
+  let subs;
+  beforeEach(() => {
+    root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-outputs-')));
+    subs = path.join(root, '.mobile-automator', 'subscenarios');
+    fs.mkdirSync(subs, { recursive: true });
+  });
+  afterEach(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  const SUB = {
+    $schema_version: '2.2',
+    subscenario_id: 'login',
+    outputs: { display_name: { type: 'string' }, cart_count: { type: 'integer' } },
+    steps: [
+      { id: 'read_name', action: 'capture_value', target: 'Name', capture_to: 'display_name', description: 'Read' },
+      { id: 'read_count', action: 'capture_value', target: 'Cart', capture_to: 'cart_count', description: 'Read' },
+    ],
+  };
+  const VARS = {
+    user_name: { type: 'string', description: 'n' },
+    items: { type: 'number', description: 'c' },
+    flag: { type: 'boolean', description: 'b' },
+  };
+  const doc = (steps, variables = VARS) => ({
+    $schema_version: '2.2', scenario_id: 'checkout', name: 'Checkout', description: 'd', platform: 'android',
+    app_package: 'com.example.app', metadata: { app_version: '1', environment: 'ci' }, variables, steps, assertions: [],
+  });
+  const signIn = (extra = {}) => ({ id: 'sign_in', action: 'run_scenario', subscenario: 'login', description: 'Sign in', ...extra });
+  const load = (scenarioDoc, sub = SUB) => {
+    fs.writeFileSync(path.join(subs, `${sub.subscenario_id}.json`), JSON.stringify(sub));
+    const file = path.join(root, 'checkout.json');
+    fs.writeFileSync(file, JSON.stringify(scenarioDoc));
+    return loadScenario(validators, file, { projectRoot: root });
+  };
+
+  test('outputs mapped to declared caller variables of a fitting type load clean', () => {
+    const r = load(doc([signIn({ outputs: { display_name: 'user_name', cart_count: 'items' } })]));
+    expect(r.warnings).toEqual([]);
+    expect(r.scenario.steps[0].expansion.outputs).toEqual(SUB.outputs);
+  });
+
+  test('a call with no `outputs`, of a subscenario with none, carries an empty block', () => {
+    const { outputs, ...rest } = SUB;
+    const sub = { ...rest, variables: { display_name: { type: 'string', description: 'x' }, cart_count: { type: 'integer', description: 'x' } } };
+    expect(load(doc([signIn()]), sub).scenario.steps[0].expansion.outputs).toEqual({});
+  });
+
+  test('an output mapped to a variable the caller does not declare: undeclared_capture_variable at outputs.<output>', () => {
+    const r = load(doc([signIn({ outputs: { display_name: 'nope' } })]));
+    expect(r.warnings).toEqual([{
+      code: 'undeclared_capture_variable', action: 'run_scenario', path: 'steps[0]', step_id: 'sign_in',
+      message: '"outputs.display_name" names variable "nope", which the root "variables" block does not declare',
+    }]);
+  });
+
+  test('an output whose type does not fit the caller variable: output_type_mismatch', () => {
+    const r = load(doc([signIn({ outputs: { display_name: 'flag' } })]));
+    expect(r.warnings).toEqual([{
+      code: 'output_type_mismatch', action: 'run_scenario', path: 'steps[0]', step_id: 'sign_in',
+      message: 'call "sign_in" returns output "display_name" of subscenario "login", declared string, '
+        + 'into variable "flag", declared boolean',
+    }]);
+  });
+
+  test('a mapping naming an output the subscenario does not declare: unknown_output', () => {
+    const r = load(doc([signIn({ outputs: { dispaly_name: 'user_name' } })]));
+    expect(r.warnings).toEqual([{
+      code: 'unknown_output', action: 'run_scenario', path: 'steps[0]', step_id: 'sign_in',
+      message: 'call "sign_in" maps "dispaly_name" in "outputs", which subscenario "login" does not declare as an output',
+    }]);
+  });
+
+  test('an `outputs` value is a variable name: anything else fails the schema', () => {
+    for (const bad of [3, 'User Name', '${user_name}']) {
+      const r = load(doc([signIn({ outputs: { display_name: bad } })]));
+      expect(r.failure.envelope.error.message).toBe('scenario failed schema validation');
+    }
   });
 });
