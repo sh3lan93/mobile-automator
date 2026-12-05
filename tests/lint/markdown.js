@@ -90,4 +90,14 @@ function requireSection(text, heading, file) {
   return body;
 }
 
-module.exports = { fencedBlocks, headings, section, requireSection };
+/**
+ * The first cell of every table row whose first cell is one code span
+ * (`` | `browse_popular.json` | … ``), in order, duplicates kept. Shared by the
+ * guards that keep a README's Scenarios table one-to-one with a scenarios
+ * directory (showcase-walkthrough, case-study-scenarios).
+ */
+function codeKeyedRows(text) {
+  return [...text.matchAll(/^\| `([^`]+)` \|/gm)].map((m) => m[1]);
+}
+
+module.exports = { fencedBlocks, headings, section, requireSection, codeKeyedRows };

@@ -26,6 +26,8 @@ Complete reference for all schemas, assertion types, and automation tools used b
 
 **Drive and extend mobile-automator:**
 - [CLI Verbs](cli-verbs.md) — Every `mauto` verb and its JSON envelope
+- [Stability Promise](stability.md) — What 1.0 freezes, what counts as breaking, and the deprecation path
+- [iOS Support and Verification](ios-verification.md) — What is verified on iOS simulators, what is not, and the pre-1.0 manual checklist
 - [Memory](../concepts/memory.md) — Cross-session learning (run-history, app-knowledge, preferences)
 
 ### For Schema Developers
@@ -71,7 +73,7 @@ The default schema for test scenarios. Defines structure for steps, assertions, 
   "description": "Verify the user can log in and reach the dashboard",
   "platform": "android",
   "app_package": "com.example.app",
-  "metadata": { "app_version": "1.0.0", "environment": "staging" },
+  "metadata": { "app_version": "2.4.1", "environment": "staging" },
   "steps": [
     { "id": "tap_login", "action": "tap", "description": "Tap the login button", "target": "Login button" }
   ],
@@ -159,6 +161,22 @@ The full `mauto` verb surface — device actions, authoring, workspace, reasonin
 How mobile-automator learns across sessions: the auto-harvested `run-history` plus agent-authored `app-knowledge` and `preferences`, stored under `.mobile-automator/memory/`.
 
 **[Memory Concept →](../concepts/memory.md)**
+
+---
+
+### Stability Promise
+
+What 1.0 freezes under semantic versioning (the command line, the envelope, error kinds and exit codes, the scenario and result schemas, the workspace layout and `config.json` keys), the one rule that decides whether a change is breaking, and the deprecation path.
+
+**[Stability Promise →](stability.md)**
+
+---
+
+### iOS Support and Verification
+
+Which CI workflows drive an iOS simulator and which `mauto` they run, the iOS paths only recorded fixtures cover, and the manual pre-1.0 checklist. Real iOS devices are not verified.
+
+**[iOS Support and Verification →](ios-verification.md)**
 
 ---
 

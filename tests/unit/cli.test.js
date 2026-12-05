@@ -27,6 +27,7 @@ const {
   handleSetup,
   handleConfigGet,
   handleConfigSet,
+  handleConfigUnset,
   handleGuide,
   handleSchema,
   handleBootstrap,
@@ -50,6 +51,7 @@ const { makeFakeField } = require('../helpers/fake-field');
 const sessionPaths = require('../../src/device/session-paths');
 const { createCliAjv } = require('../../src/schemas/cli-ajv');
 const { DEFAULT_LONG_PRESS_MS } = require('../../src/device/bridge');
+const { UIAUTOMATION_HELD_HINT } = require('../../src/device/engine-hints');
 
 const RESULT_SCHEMA_PATH = path.resolve(
   __dirname,
@@ -109,6 +111,28 @@ describe('cli handlers', () => {
       expect(envelope.ok).toBe(true);
       expect(envelope.data).toHaveLength(1);
       expect(JSON.stringify(envelope)).not.toMatch(/resource_id/);
+    });
+
+    test('the success result carries the elements --human renderer; JSON output is unchanged (#425)', async () => {
+      const { renderElementsHuman } = require('../../src/output/elements-human');
+      const { ok, render } = require('../../src/output/envelope');
+      const elements = [
+        { text: 'A', accessibility_label: 'L', bounds: [0, 0, 2, 2], center: [1, 1], type: 'B' },
+      ];
+      const result = await handleElements({ deviceBridge: { listElements: async () => elements } });
+      expect(result.renderHuman).toBe(renderElementsHuman);
+      expect(render(result.envelope)).toBe(render(ok(elements)));
+    });
+
+    test('a failure result carries no elements --human renderer (#425)', async () => {
+      const result = await handleElements({
+        deviceBridge: {
+          listElements: async () => {
+            throw new Error('no device connected');
+          },
+        },
+      });
+      expect(result.renderHuman).toBeUndefined();
     });
 
     test('returns a device-fail envelope when the bridge throws', async () => {
@@ -751,9 +775,61 @@ describe('cli handlers', () => {
       expect(exitKind).toBe('ok');
       expect(envelope.data).toEqual({
         pressed: 'press_back',
-        resolved: { platform: 'android', mechanism: 'button:BACK' },
+        resolved: { platform: 'android', mechanism: 'button:BACK', verified: false },
       });
       expect(calls).toEqual([['pressButton', 'BACK']]);
+    });
+
+    // #439: on iOS dismiss_keyboard presses ENTER and says whether it could
+    // check that the keyboard left. `key` is a listed keyboard key.
+    describe('dismiss_keyboard on iOS', () => {
+      const key = { type: 'Key', text: 'delete', center: [370, 725] };
+      const button = { type: 'Button', text: 'Search', center: [200, 580] };
+      function iosBridge(screens) {
+        const calls = [];
+        let reads = 0;
+        return {
+          calls,
+          getPlatform: async () => 'ios',
+          listElements: async () => { reads += 1; return screens[Math.min(reads, screens.length) - 1]; },
+          pressButton: async (b) => { calls.push(['pressButton', b]); },
+          tap: async (at) => { calls.push(['tap', at]); },
+          swipe: async (a) => { calls.push(['swipe', a]); },
+        };
+      }
+
+      test('keys listed, then gone: resolved.verified is true', async () => {
+        const bridge = iosBridge([[button, key], [button]]);
+        const { envelope, exitKind } = await handlePress({ deviceBridge: bridge }, 'dismiss_keyboard');
+        expect(exitKind).toBe('ok');
+        expect(envelope.data).toEqual({
+          pressed: 'dismiss_keyboard',
+          resolved: { platform: 'ios', mechanism: 'button:ENTER', verified: true },
+        });
+        expect(bridge.calls).toEqual([['pressButton', 'ENTER']]);
+      });
+
+      test('no keys listed: resolved.verified is false', async () => {
+        const bridge = iosBridge([[button]]);
+        const { envelope, exitKind } = await handlePress({ deviceBridge: bridge }, 'dismiss_keyboard');
+        expect(exitKind).toBe('ok');
+        expect(envelope.data.resolved).toEqual({ platform: 'ios', mechanism: 'button:ENTER', verified: false });
+        expect(bridge.calls).toEqual([['pressButton', 'ENTER']]);
+      });
+
+      test('keys still listed: a device failure with the hint', async () => {
+        const bridge = iosBridge([[button, key]]);
+        // The wait runs on the handler's clock, not the real one.
+        let t = 0;
+        const clock = { now: () => t, sleep: async (ms) => { t += ms; } };
+        const { envelope, exitKind } = await handlePress({ deviceBridge: bridge, clock }, 'dismiss_keyboard');
+        expect(t).toBe(3000);
+        expect(exitKind).toBe('device');
+        expect(envelope.ok).toBe(false);
+        expect(envelope.error.kind).toBe('device');
+        expect(envelope.error.message).toMatch(/keyboard is still on screen/);
+        expect(envelope.hint).toMatch(/new line/);
+      });
     });
 
     test('an unresolvable semantic action hard-fails (ok:false), never forwards', async () => {
@@ -775,7 +851,7 @@ describe('cli handlers', () => {
       expect(envelope.ok).toBe(true);
       expect(envelope.data).toEqual({
         pressed: 'clear_text',
-        resolved: { platform: 'ios', mechanism: 'type:backspace' },
+        resolved: { platform: 'ios', mechanism: 'type:backspace', verified: true },
       });
       expect(field.state.text).toBe('');
     });
@@ -1262,7 +1338,7 @@ describe('cli handlers', () => {
     const resultFile = (deps, runId) =>
       path.join(deps.projectRoot, '.mobile-automator', 'results', `${runId}.json`);
 
-    test.each(['FAILED', 'bogus'])('--status %j -> invalid_input, exit 3, no file', (status) => {
+    test.each(['FAILED', 'bogus', 'constructor', '__proto__', 'toString'])('--status %j -> invalid_input, exit 3, no file', (status) => {
       const deps = tmpDeps();
       const runId = 'run_20261027_100006';
       const a = handleResultAddStep(deps, { runId, scenarioId: 's', stepId: 'launch', status });
@@ -1474,6 +1550,15 @@ describe('cli handlers', () => {
       expect(r.envelope.error.message).toMatch(/--pass must be true \| false \| pending/);
     });
 
+    // #342: an Object.prototype key is not a verdict.
+    test.each(['constructor', '__proto__', 'toString'])('rejects --pass %j with invalid_input', (pass) => {
+      const r = handleResultAddAssertion(tmpDeps(), {
+        runId: 'run_20260804_161500', stepId: 'verify', type: 'element_exists', pass,
+      });
+      expect(r.exitKind).toBe('invalid_input');
+      expect(r.envelope.error.message).toMatch(/--pass must be true \| false \| pending/);
+    });
+
     test('rejects an unknown assertion type with invalid_input', () => {
       const r = handleResultAddAssertion(tmpDeps(), {
         runId: 'run_20260804_162000', stepId: 'verify', type: 'element_glows', pass: 'true',
@@ -1566,6 +1651,18 @@ describe('cli handlers', () => {
       const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-setup-'));
       const { exitKind } = handleSetup({ projectRoot, workspace: noWorkspace(projectRoot) }, { mode: 'windows' });
       expect(exitKind).toBe('invalid_input');
+    });
+
+    // #342: a prototype key is an unknown mode, and the stored one survives.
+    test.each(['constructor', '__proto__', 'toString'])('rejects --mode %j and keeps the stored mode', (mode) => {
+      const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-setup-proto-'));
+      handleSetup({ projectRoot, workspace: noWorkspace(projectRoot) }, { mode: 'agnostic' });
+      const workspace = { kind: 'found', root: projectRoot };
+      const { exitKind, envelope } = handleSetup({ projectRoot, workspace }, { mode });
+      expect(exitKind).toBe('invalid_input');
+      expect(envelope.error.kind).toBe('invalid_input');
+      const cfg = JSON.parse(fs.readFileSync(path.join(projectRoot, '.mobile-automator', 'config.json'), 'utf8'));
+      expect(cfg.mode).toBe('platform-agnostic');
     });
 
     test('a fresh setup reports no upgrades', () => {
@@ -1668,6 +1765,32 @@ describe('cli handlers', () => {
         } finally {
           jest.useRealTimers();
         }
+      });
+
+      // `config set telemetry <json>` replaces the object holding the opt-in,
+      // so it goes through the same owner: invalidation, and the hint when the
+      // new object opts in.
+      test('the parent `telemetry` invalidates the cached decision and hints when it opts in', () => {
+        const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-cfg-tel-'));
+        fs.mkdirSync(path.join(projectRoot, '.mobile-automator'), { recursive: true });
+        fs.writeFileSync(
+          path.join(projectRoot, '.mobile-automator', 'config.json'),
+          JSON.stringify({ telemetry: { enabled: true } }, null, 2)
+        );
+        const env = userConfigEnv({ MAUTO_TELEMETRY_TOKEN: 'phc_real' });
+        grantLocalConsent(projectRoot, env);
+        jest.useFakeTimers();
+        try {
+          expect(telemetry.decideForProject(projectRoot, env)).toEqual({ enabled: true, reason: 'enabled' });
+          const off = handleConfigSet({ projectRoot, env }, 'telemetry', '{"enabled":false}');
+          expect(off.envelope.data).toEqual({ key: 'telemetry', value: { enabled: false } });
+          expect(off.envelope.hint).toBeUndefined();
+          expect(telemetry.decideForProject(projectRoot, env)).toEqual({ enabled: false, reason: 'not_configured' });
+        } finally {
+          jest.useRealTimers();
+        }
+        const on = handleConfigSet({ projectRoot, env }, 'telemetry', '{"enabled":true}');
+        expect(on.envelope.hint).toMatch(/mauto telemetry enable/);
       });
 
       test('other keys carry no hint', () => {
@@ -1799,6 +1922,73 @@ describe('cli handlers', () => {
       expect(r.exitKind).toBe('ok');
     });
 
+    // #342: a dotted path never walks into a prototype.
+    describe('prototype segments (#342)', () => {
+      const PROTO_HINT = '`__proto__`, `constructor` and `prototype` are not config keys';
+      const seeded = () => {
+        const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-cfg-proto-'));
+        fs.mkdirSync(path.join(projectRoot, '.mobile-automator'), { recursive: true });
+        const configPath = path.join(projectRoot, '.mobile-automator', 'config.json');
+        const before = JSON.stringify({ project_name: 'Demo', mode: 'platform-aware' });
+        fs.writeFileSync(configPath, before);
+        return { projectRoot, configPath, before };
+      };
+
+      test('set __proto__.mode is invalid_input and does not pollute Object.prototype', () => {
+        const { projectRoot, configPath, before } = seeded();
+        const r = handleConfigSet({ projectRoot }, '__proto__.mode', 'platform-agnostic');
+        try {
+          expect(r.exitKind).toBe('invalid_input');
+          expect(r.envelope.ok).toBe(false);
+          expect(r.envelope.error.kind).toBe('invalid_input');
+          expect(r.envelope.hint).toBe(PROTO_HINT);
+          expect({}.mode).toBeUndefined();
+          expect(fs.readFileSync(configPath, 'utf8')).toBe(before);
+        } finally {
+          delete Object.prototype.mode;
+        }
+      });
+
+      test('set constructor.prototype.x is invalid_input and leaves the file unchanged', () => {
+        const { projectRoot, configPath, before } = seeded();
+        const r = handleConfigSet({ projectRoot }, 'constructor.prototype.x', '1');
+        try {
+          expect(r.exitKind).toBe('invalid_input');
+          expect(r.envelope.hint).toBe(PROTO_HINT);
+          expect({}.x).toBeUndefined();
+          expect(fs.readFileSync(configPath, 'utf8')).toBe(before);
+        } finally {
+          delete Object.prototype.x;
+        }
+      });
+
+      test('get __proto__ is invalid_input', () => {
+        const { projectRoot } = seeded();
+        const r = handleConfigGet({ projectRoot }, '__proto__');
+        expect(r.exitKind).toBe('invalid_input');
+        expect(r.envelope.error.kind).toBe('invalid_input');
+        expect(r.envelope.hint).toBe(PROTO_HINT);
+        expect(r.envelope.error.message).toBe(
+          'invalid config key "__proto__": "__proto__" is not allowed as a key segment'
+        );
+      });
+
+      // An inherited Object.prototype member is not a config key: it reads
+      // exactly like a key that was never set.
+      test.each(['toString', 'hasOwnProperty', 'app.toString', 'app.android_package.length'])(
+        'get %s reads like a never-set key',
+        (key) => {
+          const { projectRoot } = seeded();
+          handleConfigSet({ projectRoot }, 'app.android_package', 'com.example');
+          const missing = handleConfigGet({ projectRoot }, 'never_set');
+          const r = handleConfigGet({ projectRoot }, key);
+          expect(r.exitKind).toBe(missing.exitKind);
+          expect(r.envelope.data.value).toBeUndefined();
+          expect(JSON.stringify(r.envelope)).toBe(JSON.stringify(missing.envelope).replace('"never_set"', JSON.stringify(key)));
+        }
+      );
+    });
+
     // #251: device ids differ between engines (AVD name vs adb serial), so a
     // switch invalidates a persisted `mauto devices use` selection.
     describe('engine switch (#251)', () => {
@@ -1837,6 +2027,8 @@ describe('cli handlers', () => {
         expect(hint).toContain('`mauto devices`');
         expect(hint).toContain('`mauto devices use');
         expect(hint).toMatch(/next device verb/);
+        expect(hint).toContain(UIAUTOMATION_HELD_HINT);
+        expect(hint).toContain("reading 'node'");
         expect(hint).toContain('adb shell pkill -f com.mobilenext.mobilecli.DeviceServer');
         expect(hint).toContain('mobilecli#470');
         expect(hint).not.toContain('MOBILEMCP_LEGACY_ROBOT');
@@ -1898,6 +2090,177 @@ describe('cli handlers', () => {
     });
   });
 
+  // #426: `mauto config unset <key>`.
+  describe('handleConfigUnset', () => {
+    const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-cfg-unset-'));
+    const cfgFile = (root) => path.join(root, '.mobile-automator', 'config.json');
+    const seed = (config) => {
+      const projectRoot = tmp();
+      fs.mkdirSync(path.join(projectRoot, '.mobile-automator'), { recursive: true });
+      fs.writeFileSync(cfgFile(projectRoot), JSON.stringify(config));
+      return projectRoot;
+    };
+    const read = (root) => JSON.parse(fs.readFileSync(cfgFile(root), 'utf8'));
+    function fakeStore(initial) {
+      let device = initial;
+      const calls = { clear: 0 };
+      return {
+        calls,
+        read: () => device,
+        write: (_root, id) => (device = String(id)),
+        clear: () => {
+          calls.clear += 1;
+          device = null;
+        },
+      };
+    }
+
+    test('removes a declared key with no default and keeps the rest', () => {
+      const projectRoot = seed({ mode: 'platform-aware', project_name: 'Demo' });
+      const r = handleConfigUnset({ projectRoot }, 'project_name');
+      expect(r.exitKind).toBe('ok');
+      expect(r.envelope.ok).toBe(true);
+      expect(r.envelope.data).toEqual({ key: 'project_name', removed: true, declared: true, default: null });
+      expect(r.envelope.hint).toBeUndefined();
+      expect(read(projectRoot)).toEqual({ mode: 'platform-aware' });
+    });
+
+    test('removes a nested key and names its default in the hint', () => {
+      const projectRoot = seed({ run: { poll_ms: 500, default_timeout_ms: 9000 } });
+      const r = handleConfigUnset({ projectRoot }, 'run.poll_ms');
+      expect(r.envelope.data).toEqual({ key: 'run.poll_ms', removed: true, declared: true, default: 1500 });
+      expect(r.envelope.hint).toBe('`run.poll_ms` now reads as its default, 1500.');
+      expect(read(projectRoot)).toEqual({ run: { default_timeout_ms: 9000 } });
+    });
+
+    test('an absent key is ok with removed:false and leaves the file untouched', () => {
+      const before = '{"mode":"platform-agnostic"}';
+      const projectRoot = seed({});
+      fs.writeFileSync(cfgFile(projectRoot), before);
+      const r = handleConfigUnset({ projectRoot }, 'run.poll_ms');
+      expect(r.exitKind).toBe('ok');
+      expect(r.envelope.data).toEqual({ key: 'run.poll_ms', removed: false, declared: true, default: 1500 });
+      expect(r.envelope.hint).toBeUndefined();
+      expect(fs.readFileSync(cfgFile(projectRoot), 'utf8')).toBe(before);
+    });
+
+    test('an undeclared key is removed with declared:false', () => {
+      const projectRoot = seed({ team_convention: 'Pixel 7', mode: 'platform-aware' });
+      const r = handleConfigUnset({ projectRoot }, 'team_convention');
+      expect(r.envelope.data).toEqual({ key: 'team_convention', removed: true, declared: false, default: null });
+      expect(read(projectRoot)).toEqual({ mode: 'platform-aware' });
+    });
+
+    test('mode: the hint names the platform-aware fallback, and the mode reads as it', () => {
+      const projectRoot = seed({ mode: 'platform-agnostic' });
+      const r = handleConfigUnset({ projectRoot }, 'mode');
+      expect(r.envelope.data).toEqual({ key: 'mode', removed: true, declared: true, default: 'platform-aware' });
+      expect(r.envelope.hint).toBe('`mode` now reads as its default, platform-aware.');
+      expect(require('../../src/config/manager').resolveMode(read(projectRoot))).toBe('platform-aware');
+    });
+
+    // Unsetting the engine is switching to the default one: the same path as
+    // `config set engine`, so the same device-selection clearing and hints.
+    describe('engine', () => {
+      test('from legacy: clears the stored device selection and reports previous', () => {
+        const projectRoot = seed({ engine: 'legacy' });
+        const store = fakeStore('emulator-5554');
+        const r = handleConfigUnset({ projectRoot, env: {}, store }, 'engine');
+        expect(r.exitKind).toBe('ok');
+        expect(r.envelope.data).toEqual({
+          key: 'engine',
+          removed: true,
+          declared: true,
+          default: 'mobilecli',
+          previous: 'legacy',
+          device_selection_cleared: true,
+        });
+        expect(store.calls.clear).toBe(1);
+        expect(read(projectRoot)).toEqual({});
+        const { hint } = r.envelope;
+        expect(hint).toContain('`engine` now reads as its default, mobilecli.');
+        expect(hint).toContain('Engine switched from legacy to mobilecli');
+        expect(hint).toContain('`mauto devices use');
+        // Same text `config set engine mobilecli` gives for the same switch.
+        const twin = seed({ engine: 'legacy' });
+        const set = handleConfigSet({ projectRoot: twin, env: {}, store: fakeStore('emulator-5554') }, 'engine', 'mobilecli');
+        expect(hint).toContain(set.envelope.hint);
+      });
+
+      test('already the default: removed, but no switch and no clearing', () => {
+        const projectRoot = seed({ engine: 'mobilecli' });
+        const store = fakeStore('Pixel_9_Pro');
+        const r = handleConfigUnset({ projectRoot, env: {}, store }, 'engine');
+        expect(r.envelope.data).toEqual({ key: 'engine', removed: true, declared: true, default: 'mobilecli' });
+        expect(r.envelope.hint).toBe('`engine` now reads as its default, mobilecli.');
+        expect(store.calls.clear).toBe(0);
+        expect(store.read()).toBe('Pixel_9_Pro');
+      });
+
+      test('absent: removed:false, no clearing, file untouched', () => {
+        const before = '{"mode":"platform-aware"}';
+        const projectRoot = seed({});
+        fs.writeFileSync(cfgFile(projectRoot), before);
+        const store = fakeStore('Pixel_9_Pro');
+        const r = handleConfigUnset({ projectRoot, env: {}, store }, 'engine');
+        expect(r.envelope.data).toEqual({ key: 'engine', removed: false, declared: true, default: 'mobilecli' });
+        expect(r.envelope.hint).toBeUndefined();
+        expect(store.calls.clear).toBe(0);
+        expect(fs.readFileSync(cfgFile(projectRoot), 'utf8')).toBe(before);
+      });
+    });
+
+    test('telemetry.enabled: the cached decision reflects the removal at once', () => {
+      const telemetry = require('../../src/observe/telemetry');
+      telemetry._resetMemo();
+      const projectRoot = seed({ telemetry: { enabled: true } });
+      const env = userConfigEnv({ MAUTO_TELEMETRY_TOKEN: 'phc_real' });
+      grantLocalConsent(projectRoot, env);
+      jest.useFakeTimers();
+      try {
+        expect(telemetry.decideForProject(projectRoot, env)).toEqual({ enabled: true, reason: 'enabled' });
+        const r = handleConfigUnset({ projectRoot, env }, 'telemetry.enabled');
+        expect(r.envelope.data).toEqual({ key: 'telemetry.enabled', removed: true, declared: true, default: null });
+        expect(telemetry.decideForProject(projectRoot, env)).toEqual({ enabled: false, reason: 'not_configured' });
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    // Removing the parent object removes the opt-in with it, so it must drop
+    // the cached decision exactly like unsetting telemetry.enabled does.
+    test('telemetry (the parent of the opt-in): the cached decision reflects the removal at once', () => {
+      const telemetry = require('../../src/observe/telemetry');
+      telemetry._resetMemo();
+      const projectRoot = seed({ telemetry: { enabled: true }, mode: 'platform-aware' });
+      const env = userConfigEnv({ MAUTO_TELEMETRY_TOKEN: 'phc_real' });
+      grantLocalConsent(projectRoot, env);
+      jest.useFakeTimers();
+      try {
+        expect(telemetry.decideForProject(projectRoot, env)).toEqual({ enabled: true, reason: 'enabled' });
+        const r = handleConfigUnset({ projectRoot, env }, 'telemetry');
+        expect(r.envelope.data).toEqual({ key: 'telemetry', removed: true, declared: true, default: null });
+        expect(telemetry.decideForProject(projectRoot, env)).toEqual({ enabled: false, reason: 'not_configured' });
+      } finally {
+        jest.useRealTimers();
+      }
+      expect(read(projectRoot)).toEqual({ mode: 'platform-aware' });
+    });
+
+    test.each(['__proto__', '__proto__.mode', 'constructor.prototype.x'])(
+      '%s is invalid_input and leaves the file unchanged',
+      (key) => {
+        const projectRoot = seed({ mode: 'platform-aware' });
+        const before = fs.readFileSync(cfgFile(projectRoot), 'utf8');
+        const r = handleConfigUnset({ projectRoot }, key);
+        expect(r.exitKind).toBe('invalid_input');
+        expect(r.envelope.error.kind).toBe('invalid_input');
+        expect(r.envelope.hint).toBe('`__proto__`, `constructor` and `prototype` are not config keys');
+        expect(fs.readFileSync(cfgFile(projectRoot), 'utf8')).toBe(before);
+      }
+    );
+  });
+
   describe('handleGuide (raw content / fail on unknown)', () => {
     test('returns raw markdown for a known topic resolving mode from config', () => {
       const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-guide-'));
@@ -1916,9 +2279,9 @@ describe('cli handlers', () => {
       expect(typeof r.raw).toBe('string');
     });
 
-    test('unknown topic -> fail envelope + invalid_input exit 3', () => {
+    test.each(['bogus', 'constructor', '__proto__', 'toString'])('unknown topic %j -> fail envelope + invalid_input exit 3', (topic) => {
       const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-guide-'));
-      const r = handleGuide({ projectRoot }, 'bogus');
+      const r = handleGuide({ projectRoot }, topic);
       expect(r.exitKind).toBe('invalid_input');
       expect(r.envelope.error.kind).toBe('invalid_input');
       expect(r.raw).toBeUndefined();
@@ -2093,9 +2456,9 @@ describe('cli handlers', () => {
       expect(envelope.data.agent).toBe('cursor');
     });
 
-    test('unknown agent -> invalid_input', () => {
+    test.each(['bogus', 'constructor', '__proto__', 'toString'])('unknown agent %j -> invalid_input', (agent) => {
       const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-init-h-'));
-      const { envelope, exitKind } = handleInit({ projectRoot }, 'bogus');
+      const { envelope, exitKind } = handleInit({ projectRoot }, agent);
       expect(exitKind).toBe('invalid_input');
       expect(envelope.ok).toBe(false);
       expect(envelope.error.kind).toBe('invalid_input');
@@ -2222,8 +2585,10 @@ describe('cli handlers', () => {
       );
       expect(exitKind).toBe('device');
       expect(envelope.ok).toBe(false);
-      expect(envelope.error.message).toContain('auto');
+      expect(envelope.error.message).toBe('a device session is already running and is not pinned to a device, so it cannot be started pinned to B');
       expect(envelope.hint).toContain('session end');
+      expect(envelope.hint).toContain('--device B');
+      expect(envelope.data).toEqual({ started: false, already_running: true, pinned: null, requested: 'B' });
     });
 
     test('reuses a live daemon when no device is requested, whatever its pin', async () => {
@@ -2241,6 +2606,7 @@ describe('cli handlers', () => {
   });
 
   describe('handleSessionStatus', () => {
+    const { resolveTimeoutScale } = require('../../src/device/timeout-scale');
     const defaultEngine = () => ({ engine: 'mobilecli', source: 'default' });
 
     test('reports running:true with in_flight and device from the client', async () => {
@@ -2255,6 +2621,7 @@ describe('cli handlers', () => {
         log_path: sessionPaths.logFilePath('/x'), session_id: null,
         engine: 'mobilecli', engine_source: null,
         resolved_engine: 'mobilecli', resolved_engine_source: 'default',
+        timeout_scale: 1, resolved_timeout_scale: resolveTimeoutScale(),
       });
     });
 
@@ -2271,6 +2638,7 @@ describe('cli handlers', () => {
         log_path: sessionPaths.logFilePath('/x'), session_id: null,
         engine: null, engine_source: null,
         resolved_engine: 'mobilecli', resolved_engine_source: 'default',
+        timeout_scale: null, resolved_timeout_scale: resolveTimeoutScale(),
       });
     });
 
@@ -2557,6 +2925,8 @@ describe('cli handlers', () => {
       });
       expect(envelope.data.cleared).toBeNull();
       expect(envelope.data.daemon_still_pinned).toBeNull();
+      // #396: an unpinned session serves any device a verb names.
+      expect(envelope.hint).toBe('the running device session is not pinned to a device — a verb can name one with `--device <id>`');
     });
 
     test('omits daemon_still_pinned when no daemon is running', async () => {
@@ -3369,6 +3739,7 @@ describe('cli handlers', () => {
           // Not supplied: passed through as absent, and the store skips them.
           reference_screenshot: undefined,
           actual_screenshot: undefined,
+          diff_screenshot: undefined,
           similarity_score: null,
         },
       ]);
@@ -3387,6 +3758,7 @@ describe('cli handlers', () => {
           '--message', 'differs',
           '--reference-screenshot', 'ref/home.png',
           '--actual-screenshot', 'shots/actual.png',
+          '--diff-screenshot', 'shots/diff.png',
           '--similarity-score', '0.75',
         ],
         { resultStoreFactory: () => store }
@@ -3397,6 +3769,7 @@ describe('cli handlers', () => {
           status: 'failed',
           reference_screenshot: 'ref/home.png',
           actual_screenshot: 'shots/actual.png',
+          diff_screenshot: 'shots/diff.png',
           similarity_score: 0.75,
         }),
       ]);

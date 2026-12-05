@@ -14,6 +14,17 @@ mauto config set <key> <value>
 
 For list-valued keys (e.g. `protected_directories`), pass a comma-separated value. Run `mauto schema config` to see the declared type of any key. When a value is uncertain, confirm it with the user before persisting. When you truly cannot infer a value, ask the user directly and persist their answer.
 
+## Prebuilt app only (no source)
+
+If the project has only a built app artifact (an `.apk`, `.app` or `.ipa`) and no source, the file-reading steps below have nothing to read. Learn the app from the device instead:
+
+1. Ask the user for the app identifier and persist it as section 3 describes: `android_package` for an Android build, `ios_bundle_id` for an iOS one.
+2. Install and launch the app: `mauto install <path>`, then `mauto launch <appId>`.
+3. Move through its main screens and read each with `mauto elements` to infer the business domain, the business-critical paths and the loading indicators. Confirm each with the user before persisting it.
+4. There is no source to protect, so persist an empty list: `mauto config set protected_directories "[]"`.
+
+Ask the user for anything nothing on the device proves (the platform, build system, build command, architecture), and leave a value unset when neither the app nor the user can supply it.
+
 ## 1. Detect the platform
 
 Inspect the project files to determine the mobile platform. First honor any `.gitignore` patterns, then run these checks in order and stop at the first match:
@@ -82,7 +93,7 @@ Leave `engine` at its default unless the element list is wrong. With a device co
 mauto config set engine legacy
 ```
 
-Follow the `hint` the command prints, then run `mauto elements` again. If nothing improved, switch back with `mauto config set engine mobilecli` and tell the user what is still wrong. Flutter on Android is the confirmed case; the framework alone is not a reason to switch. The legacy engine hides inactive-tab content on every Android version tested, but recovers text-field labels only on recent ones (verified on Android 16 / API 36; not on API 33); if the tab content is fixed but a label stays missing on an older Android version, keep `legacy` and tell the user the label gap is the Android version. Switching either way clears any pinned device, because the engines name Android devices differently; re-select it with `mauto devices` and `mauto devices use <id>`.
+Follow the `hint` the command prints, then run `mauto elements` again. If nothing improved, switch back with `mauto config set engine mobilecli` and tell the user what is still wrong. Flutter on Android is the confirmed case; the framework alone is not a reason to switch. The legacy engine hides inactive-tab content on every Android version tested, but recovers text-field labels only from Android 16 / API 36 (not on API 35 or older; measured on API 33, 34 and 35); if the tab content is fixed but a label stays missing on an older Android version, keep `legacy` and tell the user the label gap is the Android version. Switching either way clears any pinned device, because the engines name Android devices differently; re-select it with `mauto devices` and `mauto devices use <id>`.
 
 ## 6. Confirm the config
 

@@ -22,13 +22,19 @@
 // list carries no platform-agnostic signal that a dialog is up. Three types
 // were promoted from Tier 2 by #276, each decided over what the element list
 // does carry, and each narrower than a screenshot judgment would be:
-//   element_fully_visible   — the bounds lie inside the screen (not clipped by
-//                             its edges; overlap by another element is NOT
-//                             detected);
+//   element_fully_visible   — the first on-screen match's bounds lie inside
+//                             the screen (not clipped by its edges; overlap by
+//                             another element is NOT detected);
 //   screen_title            — an element whose text/label equals the title
 //                             starts in the top quarter of the screen;
 //   permission_dialog_shown — a system allow button and a deny button are both
 //                             on screen (+ the permission named, if given).
+//
+// `element_visible` reads the screen size too (#421): the default engine keeps
+// off-screen elements in the list (a closed panel parked right of the screen),
+// so an element is visible only when its bounds intersect the screen rect
+// (`onScreen`; partly clipped counts). `element_exists` stays a plain list
+// check, and `element_fully_visible` asks for the whole element inside.
 
 const { ALLOW_LABELS, DENY_LABELS, findByLabels } = require('../dialog/permission-labels');
 
@@ -56,7 +62,11 @@ const MECHANICAL_TYPES = new Set([
 // The mechanical types that need `ctx.screenSize` ({width, height}, in the
 // element bounds' coordinate space). Callers fetch the screen size only for
 // these, so every other assertion costs no extra device call.
-const SCREEN_SIZE_TYPES = new Set(['element_fully_visible', 'screen_title']);
+const SCREEN_SIZE_TYPES = new Set(['element_visible', 'element_fully_visible', 'screen_title']);
+
+// The mechanical types that compare against `ctx.previous`, the screen before the
+// step they follow. `mauto run` reads that screen only for these.
+const PREVIOUS_SCREEN_TYPES = new Set(['text_changed']);
 
 // A title sits in the top quarter of the screen.
 const TITLE_BAND = 0.25;
@@ -163,6 +173,44 @@ function validScreenSize(s) {
 
 const sizeOf = (s) => `${s.width}x${s.height}`;
 
+// The element's bounds as four finite numbers, or null.
+function finiteBounds(e) {
+  const b = e && e.bounds;
+  return Array.isArray(b) && b.length === 4 && b.every(Number.isFinite) ? b : null;
+}
+
+// Whether the element's bounds intersect the screen rect [0,0,width,height]
+// (#421). Partly clipped counts; touching an edge from outside does not. An
+// element without finite bounds counts as on screen: nothing proves it off.
+function onScreen(e, screenSize) {
+  const b = finiteBounds(e);
+  if (!b) return true;
+  const [x1, y1, x2, y2] = b;
+  return x1 < screenSize.width && x2 > 0 && y1 < screenSize.height && y2 > 0;
+}
+
+// THE one place on-screen matches are computed (#421): the elements matching
+// `target` (and, given one, whose text matches `pattern`), split by onScreen,
+// in list order. The element_visible assertion, `mauto run`'s element_visible
+// condition (src/run/condition.js) and its target resolution
+// (src/run/resolve.js) all call it, so they cannot disagree about what is on
+// screen. No target and no pattern: every element matches.
+function onScreenMatches(elements, screenSize, { target, pattern } = {}) {
+  const re = typeof pattern === 'string' && pattern !== '' ? new RegExp(pattern) : null;
+  const shown = [];
+  const offScreen = [];
+  for (const e of Array.isArray(elements) ? elements : []) {
+    if (!matches(e, target) || (re && !re.test(textOf(e)))) continue;
+    (onScreen(e, screenSize) ? shown : offScreen).push(e);
+  }
+  return { shown, offScreen };
+}
+
+// How a message says that off-screen matches were left out ('' for none).
+function offScreenNote(ignored) {
+  return ignored > 0 ? ` (${ignored} off-screen match${ignored === 1 ? '' : 'es'} ignored)` : '';
+}
+
 // Evaluate a single assertion.
 //   assertion: { type, target?, expected?, operator?, count?, pattern?, variable_name?, permission_name? }
 //   ctx:       { elements, variables = {}, previous = null, screenSize = null }
@@ -203,11 +251,13 @@ function evaluate(assertion = {}, ctx = {}) {
     }
     case 'element_visible': {
       const wantVisible = boolFromFlag(assertion.expected, true);
-      const found = Boolean(findFirst(elements, target));
+      const { shown, offScreen } = onScreenMatches(elements, screenSize, { target });
+      const found = shown.length > 0;
+      const note = offScreenNote(offScreen.length);
       pass = found === wantVisible;
       message = pass
-        ? `Element '${target}' visibility=${found} matches expected=${wantVisible}.`
-        : `Element '${target}' visibility=${found} but expected=${wantVisible}.`;
+        ? `Element '${target}' visibility=${found} matches expected=${wantVisible}${note}.`
+        : `Element '${target}' visibility=${found} but expected=${wantVisible}${note}.`;
       break;
     }
     case 'element_text': {
@@ -327,17 +377,23 @@ function evaluate(assertion = {}, ctx = {}) {
       break;
     }
     case 'element_fully_visible': {
-      const found = findFirst(elements, target);
+      // The first ON-SCREEN match is checked (#421): an off-screen copy the
+      // engine lists first must not decide it. Every off-screen match is
+      // ignored and the message says how many.
+      const { shown, offScreen } = onScreenMatches(elements, screenSize, { target });
+      const note = offScreenNote(offScreen.length);
+      const found = shown[0];
       if (!found) {
-        return result(type, true, false, `No element matching '${target}' found on screen.`);
+        return result(type, true, false, offScreen.length > 0
+          ? `No element matching '${target}' on the ${sizeOf(screenSize)} screen${note}.`
+          : `No element matching '${target}' found on screen.`);
       }
-      const [x1, y1, x2, y2] = found.bounds;
-      const inside = [x1, y1, x2, y2].every(Number.isFinite) &&
-        x1 >= 0 && y1 >= 0 && x2 <= screenSize.width && y2 <= screenSize.height;
-      pass = inside;
+      const b = finiteBounds(found);
+      pass = Boolean(b) &&
+        b[0] >= 0 && b[1] >= 0 && b[2] <= screenSize.width && b[3] <= screenSize.height;
       message = pass
         ? `Element '${target}' at [${found.bounds}] lies inside the ${sizeOf(screenSize)} screen.`
-        : `Element '${target}' at [${found.bounds}] is clipped by the edges of the ${sizeOf(screenSize)} screen.`;
+        : `Element '${target}' at [${found.bounds}] is clipped by the edges of the ${sizeOf(screenSize)} screen${note}.`;
       break;
     }
     case 'screen_title': {
@@ -383,9 +439,16 @@ function evaluate(assertion = {}, ctx = {}) {
   return result(type, true, pass, message);
 }
 
-// `matches`/`findFirst` are exported for `mauto run`'s target resolver
-// (src/run/resolve.js), which resolves tap targets with THIS matcher so a run
-// and `mauto assert` can never disagree about what a target string means
-// (#94). The real-device E2E harness had its own copy of that resolver until
-// replay R7 (#283); it now calls `mauto run`.
-module.exports = { MECHANICAL_TYPES, REFERENCE_SCREENSHOT_TYPES, SCREEN_SIZE_TYPES, evaluate, matches, findFirst, textOf, compare };
+// `onScreenMatches` and `offScreenNote` are exported for `mauto run`'s
+// target resolver (src/run/resolve.js) and its element_visible condition
+// (src/run/condition.js): a run resolves targets with THIS matcher (#94), over
+// the elements `element_visible` would call visible (#421), and says what it
+// left out in the same words, so a run and `mauto assert` can never disagree
+// about what a target string means. The real-device E2E harness had its own
+// copy of that resolver until replay R7 (#283); it now calls `mauto run`.
+// `matches`, `findFirst` and `textOf` serve the run's other readers
+// (loading indicators, reference-screenshot masks, capture_value).
+module.exports = {
+  MECHANICAL_TYPES, REFERENCE_SCREENSHOT_TYPES, SCREEN_SIZE_TYPES, PREVIOUS_SCREEN_TYPES,
+  evaluate, matches, findFirst, onScreenMatches, offScreenNote, textOf, compare,
+};

@@ -1,6 +1,7 @@
 'use strict';
 
 const { HEADERS } = require('./paths');
+const { ownValue } = require('../util/own-key');
 
 // Pure model for the agent-authored memory files (app-knowledge.md,
 // preferences.md): a flat list of `- [YYYY-MM-DD][asserted] <text>` bullets
@@ -38,7 +39,7 @@ function parseEntries(md) {
 
 function renderEntries(kind, entries) {
   const out = [
-    HEADERS[kind] || `# ${kind}`,
+    ownValue(HEADERS, kind) || `# ${kind}`,
     "<!-- Managed by `mauto memory`. Edit an entry's text or delete whole bullets freely;",
     '     other lines are not preserved on the next write. [asserted] = agent-claimed; verify. -->',
     '',

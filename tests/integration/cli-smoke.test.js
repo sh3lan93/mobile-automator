@@ -297,7 +297,7 @@ describe('cli smoke (integration)', () => {
       expect(r.stderr).toBe('');
       const env = JSON.parse(r.stdout);
       expect(env.ok).toBe(true);
-      expect(env.data).toMatchObject({ format: 'junit', path: null, suites: 1, tests: 4, failures: 3 });
+      expect(env.data).toMatchObject({ format: 'junit', path: null, suites: 1, tests: 6, failures: 3 });
       const [suite] = findAll(parseXml(env.data.xml), 'testsuite');
       expect(suite.attrs.name).toBe(FAILED_RESULT.scenario_id);
     });
@@ -313,6 +313,33 @@ describe('cli smoke (integration)', () => {
       expect(env.data.xml).toBeUndefined();
       expect(fs.realpathSync(env.data.path)).toBe(fs.realpathSync(path.join(workspace, 'reports', 'junit.xml')));
       expect(parseXml(fs.readFileSync(env.data.path, 'utf8')).name).toBe('testsuites');
+    });
+
+    // #437: the same results as a self-contained HTML document.
+    test('--format html returns the document in data.html, same counts, exit 0', () => {
+      writeWorkspaceResult();
+      const r = runCli(['result', 'export', '--run-id', FAILED_RESULT.run_id, '--format', 'html'], { cwd: workspace });
+      expect(r.status).toBe(0);
+      expect(r.stderr).toBe('');
+      const env = JSON.parse(r.stdout);
+      expect(env.data).toMatchObject({ format: 'html', path: null, suites: 1, tests: 6, failures: 3 });
+      expect(env.data.xml).toBeUndefined();
+      expect(env.data.html).toMatch(/^<!doctype html>\n/);
+      expect(env.data.html).toContain('Content-Security-Policy');
+      expect(env.data.html).toContain(FAILED_RESULT.scenario_id);
+    });
+
+    test('--format html --out writes the document', () => {
+      writeWorkspaceResult();
+      const r = runCli(
+        ['result', 'export', '--run-id', FAILED_RESULT.run_id, '--format', 'html', '--out', 'reports/report.html'],
+        { cwd: workspace }
+      );
+      expect(r.status).toBe(0);
+      const env = JSON.parse(r.stdout);
+      expect(env.data.html).toBeUndefined();
+      expect(fs.realpathSync(env.data.path)).toBe(fs.realpathSync(path.join(workspace, 'reports', 'report.html')));
+      expect(fs.readFileSync(env.data.path, 'utf8')).toMatch(/^<!doctype html>[\s\S]*<\/html>\n$/);
     });
 
     // A file that is not an object finalize wrote for this run id is refused
@@ -441,6 +468,32 @@ describe('cli smoke (integration)', () => {
       expect(r.status).toBe(0);
       expect(r.stdout).toMatch(/^\s+run\b/m);
       expect(r.stdout).toMatch(/^\s+validate\b/m);
+    });
+  });
+  // `mauto suite` (#438): its refusals happen before anything connects too.
+  // A whole suite on a fake bridge is tests/unit/cli/suite-verb.test.js.
+  describe('suite', () => {
+    test('refuses a directory holding a schema-invalid scenario with invalid_input (exit 3), running nothing', () => {
+      const configDir = path.join(workspace, '.mobile-automator');
+      fs.mkdirSync(configDir, { recursive: true });
+      fs.copyFileSync(CONFIG_FIXTURE, path.join(configDir, 'config.json'));
+      const flows = path.join(workspace, 'flows');
+      fs.mkdirSync(flows);
+      fs.copyFileSync(VALID_SCENARIO, path.join(flows, 'a.json'));
+      fs.writeFileSync(path.join(flows, 'b.json'), JSON.stringify({ $schema_version: '2.1', scenario_id: 'smoke_invalid' }));
+
+      const r = runCli(['suite', flows], { cwd: workspace });
+      expect(r.status).toBe(3);
+      const env = JSON.parse(r.stdout);
+      expect(env.error.kind).toBe('invalid_input');
+      expect(env.error.message).toBe('scenario failed schema validation');
+      expect(fs.existsSync(path.join(configDir, 'results'))).toBe(false);
+    });
+
+    test('is listed in --help', () => {
+      const r = runCli(['--help']);
+      expect(r.status).toBe(0);
+      expect(r.stdout).toMatch(/^\s+suite\b/m);
     });
   });
 });

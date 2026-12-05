@@ -18,6 +18,7 @@ const { captureValue } = require('./capture');
 const { SEMANTIC_HANDLERS } = require('./semantic');
 const { NEEDS_AGENT_HANDLERS } = require('../needs-agent');
 const { waitForElement, waitForElementGone, waitForLoadingComplete } = require('./wait');
+const { ownValue } = require('../../util/own-key');
 
 const ACTION_HANDLERS = Object.freeze({
   launch_app: launchApp,
@@ -42,7 +43,7 @@ function unsupported(step) {
 }
 
 function handlerFor(action) {
-  return Object.prototype.hasOwnProperty.call(ACTION_HANDLERS, action) ? ACTION_HANDLERS[action] : unsupported;
+  return ownValue(ACTION_HANDLERS, action, unsupported);
 }
 
 module.exports = { ACTION_HANDLERS, handlerFor };

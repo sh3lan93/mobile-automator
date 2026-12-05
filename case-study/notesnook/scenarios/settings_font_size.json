@@ -1,0 +1,191 @@
+{
+  "$schema_version": "2.1",
+  "scenario_id": "settings_font_size",
+  "name": "Change the editor default font size",
+  "description": "Opens Settings > Editor, raises the default font size from 16 to 17, checks it, and lowers it back to 16 so later runs start from the default.",
+  "platform": "cross-platform",
+  "app_package": "com.streetwriters.notesnook",
+  "mode": "platform-agnostic",
+  "metadata": {
+    "app_version": "3.4.18",
+    "environment": "production"
+  },
+  "tags": [
+    "notesnook",
+    "settings"
+  ],
+  "steps": [
+    {
+      "id": "launch",
+      "action": "launch_app",
+      "description": "Launch Notesnook from a stopped state",
+      "cold": true
+    },
+    {
+      "id": "wait_first_screen",
+      "action": "wait_for_element",
+      "description": "Wait for either the welcome screen (fresh install) or the notes home (already set up)",
+      "target_pattern": "^(Get started|Search in Notes)$",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 30000
+      }
+    },
+    {
+      "id": "start_onboarding",
+      "action": "tap",
+      "description": "On a fresh install, start onboarding; skipped when the app is already set up",
+      "target": "Get started",
+      "condition": {
+        "type": "element_visible",
+        "element_description": "Get started"
+      },
+      "sub_steps": [
+        {
+          "id": "wait_use_offline",
+          "action": "wait_for_element",
+          "description": "Wait for the account screen",
+          "target": "Use offline",
+          "wait_config": {
+            "type": "element_visible",
+            "timeout_ms": 15000
+          }
+        },
+        {
+          "id": "tap_use_offline",
+          "action": "tap",
+          "description": "Choose to use the app without an account",
+          "target": "Use offline"
+        },
+        {
+          "id": "wait_offline_warning",
+          "action": "wait_for_element",
+          "description": "Wait for the offline-mode warning dialog",
+          "target": "I understand",
+          "wait_config": {
+            "type": "element_visible",
+            "timeout_ms": 15000
+          }
+        },
+        {
+          "id": "accept_offline",
+          "action": "tap",
+          "description": "Accept the offline-mode warning",
+          "target": "I understand"
+        }
+      ]
+    },
+    {
+      "id": "wait_home",
+      "action": "wait_for_element",
+      "description": "Wait for the notes home",
+      "target": "Search in Notes",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 20000
+      }
+    },
+    {
+      "id": "open_menu",
+      "action": "tap",
+      "description": "Open the side menu",
+      "target": "󰍜"
+    },
+    {
+      "id": "open_settings",
+      "action": "tap",
+      "description": "Open Settings (the gear in the side menu header)",
+      "target": "󰢻"
+    },
+    {
+      "id": "wait_gear_menu",
+      "action": "wait_for_element",
+      "description": "Wait for the gear menu",
+      "target_pattern": "^Settings$",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 15000
+      }
+    },
+    {
+      "id": "tap_settings",
+      "action": "tap",
+      "description": "Choose Settings",
+      "target_pattern": "^Settings$"
+    },
+    {
+      "id": "wait_settings",
+      "action": "wait_for_element",
+      "description": "Wait for the settings list",
+      "target": "CUSTOMIZATION",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 15000
+      }
+    },
+    {
+      "id": "open_editor_settings",
+      "action": "tap",
+      "description": "Open the Editor settings",
+      "target_pattern": "^Editor$"
+    },
+    {
+      "id": "wait_font_size",
+      "action": "wait_for_element",
+      "description": "Wait for the default font size setting at 16",
+      "target_pattern": "^16$",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 15000
+      }
+    },
+    {
+      "id": "increase",
+      "action": "tap",
+      "description": "Raise the default font size (the plus next to it)",
+      "target": "󰐕"
+    },
+    {
+      "id": "wait_17",
+      "action": "wait_for_element",
+      "description": "Wait for the font size to read 17",
+      "target_pattern": "^17$",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 15000
+      }
+    },
+    {
+      "id": "decrease",
+      "action": "tap",
+      "description": "Lower it back (the minus next to it)",
+      "target": "󰍴"
+    },
+    {
+      "id": "wait_16",
+      "action": "wait_for_element",
+      "description": "Wait for the font size to read 16 again",
+      "target_pattern": "^16$",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 15000
+      }
+    }
+  ],
+  "assertions": [
+    {
+      "id": "size_17",
+      "after_step": "wait_17",
+      "type": "pattern_match",
+      "description": "The default font size field reads 17",
+      "pattern": "^17$"
+    },
+    {
+      "id": "setting_row",
+      "after_step": "wait_17",
+      "type": "element_exists",
+      "description": "The default font size setting is shown",
+      "element_description": "Default font size"
+    }
+  ]
+}

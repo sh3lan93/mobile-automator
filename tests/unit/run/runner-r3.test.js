@@ -31,7 +31,7 @@ async function exec(sc, bridge, extra = {}) {
   });
   const file = JSON.parse(fs.readFileSync(store.file, 'utf8'));
   const finalized = store.finalize();
-  return { ...outcome, file, finalized };
+  return { ...outcome, failures: outcome.failures.map((f) => f.message), file, finalized };
 }
 
 const scenarioOf = (steps, extra = {}) => ({
@@ -71,6 +71,30 @@ describe('preconditions', () => {
   test('no preconditions block is fine', async () => {
     const r = await exec(scenarioOf([{ id: 'h', action: 'dismiss_keyboard', description: 'd' }]), makeFakeBridge());
     expect(r.file.steps_executed.map((s) => s.step_id)).toEqual(['h']);
+  });
+});
+
+describe('dismiss_keyboard on iOS (#439)', () => {
+  const steps = [
+    { id: 'hide', action: 'dismiss_keyboard', description: 'd' },
+    { id: 'after', action: 'press_back', description: 'd' },
+  ];
+
+  test('a listed keyboard that stays up fails the step and stops the run', async () => {
+    const b = makeFakeBridge({ platform: 'ios', elements: [[el('delete', { type: 'Key' })]] });
+    const r = await exec(scenarioOf(steps), b);
+    expect(r.failedStep).toBe('hide');
+    expect(r.failures.join('\n')).toMatch(/keyboard is still on screen/);
+    expect(r.file.steps_executed.map((s) => [s.step_id, s.status])).toEqual([['hide', 'failed']]);
+    expect(r.finalized.status).toBe('failed');
+    expect(b.of('swipe')).toEqual([]);
+  });
+
+  test('a listed keyboard that leaves passes the step', async () => {
+    const b = makeFakeBridge({ platform: 'ios', elements: [[el('delete', { type: 'Key' })], []] });
+    const r = await exec(scenarioOf(steps), b);
+    expect(r.failures).toEqual([]);
+    expect(r.file.steps_executed.map((s) => [s.step_id, s.status])).toEqual([['hide', 'passed'], ['after', 'passed']]);
   });
 });
 

@@ -195,7 +195,18 @@ Use the most specific type that matches the user's intent. Tier 1 checks read st
 
 #### Auto-Assertion Rule
 
-After executing any **major state-changing action** (`tap` on a primary button, `type` on a form submit, `press_back`), automatically observe the resulting screen and generate a `visual_state: "loaded"` or `element_exists` assertion for the new screen — even if the user didn't explicitly ask. Mark these assertions with `[auto-generated]` in their `description` field so the user can review or remove them.
+After executing any **major state-changing action** (`tap` on a primary button, `type` on a form submit, `press_back`), automatically observe the resulting screen and add a mechanical assertion for the new screen, one that `mauto assert` decides from the element list: `element_exists`, `element_not_exists`, `element_text`, `pattern_match` and the like. Do this even if the user didn't explicitly ask. Mark these assertions with `[auto-generated]` in their `description` field so the user can review or remove them.
+
+Never auto-add `visual_state`. Use it only when the user asks for it, and tell them it is not mechanical: `mauto run` cannot decide it, so the run ends `incomplete` (exit 7) with the assertion left for an agent to judge.
+
+### Scenarios that replay unattended
+
+`mauto run` replays a scenario with no agent watching. Record with that in mind.
+
+- **Fresh and used installs.** Scenarios in a suite run one after another on one install, so first-launch screens (onboarding, what's-new, a permission prompt) appear only for the first scenario. After launch, wait for an element of either screen with an anchored `target_pattern` (e.g. `^(Get started|Search)$`). Then record the one-time screens under a step whose `condition` is `{"type": "element_visible", "element_description": "<first-run element>"}` (`element_description` is matched like a `target`, below): the step's own action is the first one-time action, and the rest go in its `sub_steps`. When the element is not on screen, the step and its `sub_steps` are skipped. Use `app_state: "fresh_install"` only when the scenario needs a clean app.
+- **Clean up.** Remove the data the scenario creates and undo the settings it changes, so the next scenario starts from the same state. Make setup tolerant of leftovers from a failed run: guard the create step with a condition, such as `element_visible` on the item with `"value": false`, so it runs only when the item is not there yet.
+- **Wait before `type`.** A `type` step types into whatever has focus when it runs. After a tap that opens a screen or dialog, the first characters can be lost before the field takes focus, so record a `wait_for_element` on an element of that screen before the `type`.
+- **Target matching.** A step's `target` matches any element whose text or accessibility label contains it, case-insensitive, and the first on-screen match in list order wins: `Pin` matches `Unpin`, `Add` matches `Add tag`. When one label is part of another on the same screen, use an anchored `target_pattern` such as `^Pin$` instead. A `target_pattern` is a case-sensitive regular expression tested against the element's text (its accessibility label when it has no text); with both set, an element must match both.
 
 ### 6. Save Scenario
 
@@ -226,7 +237,7 @@ After all steps are executed and recorded:
 ### DON'T
 
 - Add extra steps the user didn't ask for.
-- Modify app source code in {{protected_directories}}.
+- Modify app source code, including the protected directories set as `protected_directories` in `.mobile-automator/config.json`.
 - Hardcode coordinates.
 - Skip screenshots.
 - Embed any per-platform resolution in the scenario JSON — the scenario must be portable.

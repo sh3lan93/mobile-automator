@@ -17,6 +17,9 @@
 const ALWAYS = '\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f-\\u009f';
 const MULTI_LINE = new RegExp(`[${ALWAYS}]|\\r(?!\\n)`, 'g');
 const ONE_LINE = new RegExp(`[${ALWAYS}\\n\\r]`, 'g');
+// Every control character in the set, tab, LF and CR included: for a string
+// that must hold none at all (a crash id, #371) rather than be printed safely.
+const ANY = new RegExp(`[${ALWAYS}\\t\\n\\r]`);
 
 function escapeChar(c) {
   const code = c.charCodeAt(0);
@@ -29,4 +32,8 @@ function neutraliseControls(s, { escapeNewlines = false } = {}) {
   return s.replace(escapeNewlines ? ONE_LINE : MULTI_LINE, escapeChar);
 }
 
-module.exports = { neutraliseControls };
+function hasControlChars(s) {
+  return ANY.test(s);
+}
+
+module.exports = { neutraliseControls, hasControlChars };

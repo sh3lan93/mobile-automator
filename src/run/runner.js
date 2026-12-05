@@ -34,7 +34,10 @@ async function runScenario({
   scenario, bridge, store, evaluator, catalog, projectRoot, runId, clock,
   trace = NO_TRACE, settings, updateReferences = false,
 }) {
+  // Every failure this run records, in order: the line that says so, and the
+  // error behind it when there was one. An assertion that decided `failed` has none.
   const failures = [];
+  const recordFailure = (message, error = null) => failures.push({ message, error });
   // `variables` is the run's captured values, which the assertions' evaluator
   // reads (value_matches_variable); `settings` the run's timings and limits.
   const variables = {};
@@ -44,7 +47,7 @@ async function runScenario({
   // What the run remembers of the steps already done (statuses, snapshots).
   const state = createRunState(assertions);
   const ctx = {
-    scenario, bridge, store, evaluator, catalog, projectRoot, runId, clock, trace, failures, settings, variables, pollUntil, state,
+    scenario, bridge, store, evaluator, catalog, projectRoot, runId, clock, trace, recordFailure, settings, variables, pollUntil, state,
     // `mauto run --update-references` (#281): every screenshot_match records
     // its capture as the baseline instead of comparing against one.
     updateReferences,
@@ -52,7 +55,7 @@ async function runScenario({
   // The assertions that follow a step, once it (and its sub_steps) is done.
   const afterStep = async (stepId) => {
     for (const assertion of assertions.filter((a) => a.after_step === stepId)) {
-      await runAssertion(assertion, ctx, state.snapshotOf(stepId));
+      await runAssertion(assertion, ctx);
     }
   };
   // The first step that failed, if any.
@@ -80,7 +83,7 @@ async function runScenario({
       // finalizes incomplete.
       if (outcome.kind === 'needs_agent') break;
       if (outcome.kind === 'failed') {
-        failures.push(`step ${step.id} (${step.action}): ${record.error_message}`);
+        recordFailure(`step ${step.id} (${step.action}): ${record.error_message}`, outcome.error);
         failedStep = step.id;
         // Later steps would run against a screen nobody predicted; their
         // failures would only bury this one.

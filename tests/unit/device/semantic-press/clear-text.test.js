@@ -28,26 +28,26 @@ describe.each(['android', 'ios'])('clear_text on %s', (platform) => {
 
   test('an empty field needs no input', async () => {
     const field = make({ text: '' });
-    await expect(clear(field)).resolves.toEqual({ mechanism: 'already_empty' });
+    await expect(clear(field)).resolves.toEqual({ mechanism: 'already_empty', verified: true });
     expect(field.inputs).toEqual([]);
   });
 
   test('caret at the end: one pass, two reads', async () => {
     const field = make({ text: 'zzqq' });
-    await expect(clear(field)).resolves.toEqual({ mechanism });
+    await expect(clear(field)).resolves.toEqual({ mechanism, verified: true });
     expect(field.state).toMatchObject({ text: '', reads: 2 });
   });
 
   test.each([0, 1, 3])('caret at %i of 4: the rest is cleared too', async (caret) => {
     const field = make({ text: 'abcd', caret });
-    await expect(clear(field)).resolves.toEqual({ mechanism });
+    await expect(clear(field)).resolves.toEqual({ mechanism, verified: true });
     expect(field.state.text).toBe('');
   });
 
   test.each([1, 3, 7])('emoji text with the caret at %i', async (codePoints) => {
     const text = 'a\u{1F44D}b\u{1F44D}c\u{1F600}d';
     const field = make({ text, caret: [...text].slice(0, codePoints).join('').length });
-    await expect(clear(field)).resolves.toEqual({ mechanism });
+    await expect(clear(field)).resolves.toEqual({ mechanism, verified: true });
     expect(field.state.text).toBe('');
   });
 
@@ -55,7 +55,7 @@ describe.each(['android', 'ios'])('clear_text on %s', (platform) => {
   // characters failed on iOS after 11 s).
   test.each([[250, 250], [250, 120], [250, 0]])('%i characters, caret at %i: cleared in bounded calls', async (length, caret) => {
     const field = make({ text: 'a'.repeat(length), caret });
-    await expect(clear(field)).resolves.toEqual({ mechanism });
+    await expect(clear(field)).resolves.toEqual({ mechanism, verified: true });
     expect(field.state.text).toBe('');
     for (const [m, keys] of field.inputs) if (m === 'type') expect(keys.length).toBeLessThanOrEqual(100);
   });
@@ -117,7 +117,7 @@ describe.each(['android', 'ios'])('clear_text on %s', (platform) => {
   test.each([[[16, 134, 386, 199]], [[16, 170, 386, 198]], [[16, 134, 300, 198]]])(
     'a field that changes size to %p is still the same field', async (boundsAfter) => {
       const field = make({ text: 'abcd', caret: 2, boundsAfter });
-      await expect(clear(field)).resolves.toEqual({ mechanism });
+      await expect(clear(field)).resolves.toEqual({ mechanism, verified: true });
       expect(field.state.text).toBe('');
     }
   );
@@ -202,7 +202,7 @@ describe('ios inputs', () => {
     expect(err.message).toMatch(/512/);
     expect(err.hint).toMatch(/shorter|app/);
     expect(field.inputs).toEqual([]);
-    await expect(clear(make({ text: 'a'.repeat(511) }))).resolves.toEqual({ mechanism: 'type:backspace' });
+    await expect(clear(make({ text: 'a'.repeat(511) }))).resolves.toEqual({ mechanism: 'type:backspace', verified: true });
   });
 
   test('one type call of that many backspaces', async () => {
@@ -235,7 +235,7 @@ describe('ios inputs', () => {
     field.tap = async (at) => { await tap(at); emptied = true; };
     const read = field.getFocusedField;
     field.getFocusedField = async () => ({ ...(await read()), ...(emptied ? { value: '' } : {}) });
-    await expect(clear(field)).resolves.toEqual({ mechanism: 'type:backspace' });
+    await expect(clear(field)).resolves.toEqual({ mechanism: 'type:backspace', verified: true });
     expect(field.inputs.map(([m]) => m)).toEqual(['type', 'tap']);
   });
 });

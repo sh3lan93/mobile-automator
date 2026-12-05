@@ -2,9 +2,8 @@
 
 // Read side of .mobile-automator/.session/session.json — the ONLY one. The
 // session id it carries is minted, and its shape defined, in session-id.js.
-// resolve-connection.js's readHandleDevice() is a projection onto the `device`
-// field and delegates here; it used to parse the file itself, which meant two
-// readers of one artifact.
+// resolve-connection.js's handleDeviceFacts() is a projection of what this reads;
+// it used to parse the file itself, which meant two readers of one artifact.
 //
 // The handle is where session_id lives because it is a file that is ALREADY
 // there, already written at exactly the right moment (once the daemon is
@@ -23,6 +22,7 @@ const realFs = require('fs');
 
 const { handlePath } = require('./session-paths');
 const { SESSION_ID_PATTERN } = require('./session-id');
+const { MAX_TIMEOUT_SCALE, handleTimeoutScale, resolveTimeoutScale } = require('./timeout-scale');
 const { readWorkspaceJsonOrNull } = require('../workspace/safe-fs');
 
 function readHandle(projectRoot, { fs = realFs } = {}) {
@@ -36,4 +36,33 @@ function readSessionId(projectRoot, { fs = realFs } = {}) {
   return typeof id === 'string' && SESSION_ID_PATTERN.test(id) ? id : null;
 }
 
-module.exports = { readHandle, readSessionId };
+// Does the daemon that wrote this handle drive the device a call names (#396)?
+// An older one overrides it with its own, and so would drive the wrong device:
+// anything but an explicit true is one of those. The only decoder.
+function handleServesNamedDevice(handle) {
+  return Boolean(handle && handle.per_call_device === true);
+}
+
+// The scale to wait on this workspace's daemon with (#387): the larger of ours
+// and the one it started with. A daemon at scale 3 bounds a call at three times
+// its base; a verb whose environment says 1 would give up first, report a
+// failure, and invite the retry that runs the action twice (#149).
+//
+// Read it while the daemon is up: it writes the handle in the same turn it
+// starts listening, before it can answer anyone, and removes it in stop().
+//
+// Unlike readHandle this never throws. A refused path leaves the daemon's scale
+// unknown, and the safe answer then is the longest wait: `session end` needs
+// nothing else from the handle, and must neither fail on one it used not to
+// read nor decide early that a daemon is stuck.
+function sessionTimeoutScale(projectRoot, { own = resolveTimeoutScale(), fs = realFs } = {}) {
+  let running;
+  try {
+    running = handleTimeoutScale(readHandle(projectRoot, { fs }));
+  } catch (_) {
+    running = MAX_TIMEOUT_SCALE;
+  }
+  return Math.max(own, running);
+}
+
+module.exports = { readHandle, readSessionId, handleServesNamedDevice, sessionTimeoutScale };

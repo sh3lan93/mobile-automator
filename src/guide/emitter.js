@@ -20,6 +20,7 @@ const path = require('path');
 const { interpolate } = require('./placeholders');
 const { EXIT } = require('../output/envelope');
 const { SEMANTIC_ACTIONS } = require('../device/semantic-press');
+const { ownValue } = require('../util/own-key');
 
 // Topics with REAL ported prose live as markdown content files (carrying
 // `{{placeholder}}` tokens lifted from the Gemini SKILLs). They are emitted by
@@ -43,7 +44,7 @@ const TOPICS = {
 };
 
 function emitGuide(topic, { mode = 'platform-aware', projectRoot } = {}) {
-  const summary = TOPICS[topic];
+  const summary = ownValue(TOPICS, topic);
   if (!summary) {
     throw new Error(`unknown guide topic: ${topic}`);
   }
@@ -86,7 +87,7 @@ const SCHEMA_FILES = {
 };
 
 function emitSchema(name) {
-  const file = SCHEMA_FILES[name];
+  const file = ownValue(SCHEMA_FILES, name);
   if (!file) {
     throw new Error(`unknown schema name: ${name}`);
   }
@@ -111,7 +112,7 @@ function emitBootstrap() {
     ['screenshot', 'save a screenshot to a path'],
     ['assert', 'evaluate an assertion against the current screen'],
     ['validate', 'validate a scenario file against the scenario schema'],
-    ['run', `replay a scenario unattended and finalize its result (exit ${EXIT.OK} passed, ${EXIT.TEST_FAILED} test_failed, ${EXIT.INCOMPLETE} incomplete)`],
+    ['run', `replay a scenario unattended and finalize its result (exit ${EXIT.OK} passed, ${EXIT.TEST_FAILED} test_failed, ${EXIT.INCOMPLETE} incomplete, ${EXIT.DEVICE} no verdict: an engine timeout or a device failure)`],
     ['result', 'record step results and finalize a run'],
     ['setup', 'scaffold the workspace and write a config'],
     ['config', 'get/set values in the workspace config'],

@@ -38,6 +38,7 @@ const EVENT_NAMES = Object.freeze([
   'crash.probe_unscoped',
   'crash.probe_failed',
   'crash.probe_unverifiable',
+  'crash.probe_unavailable',
   'crash.probe_timeout',
   'daemon.start',
   'daemon.stop',
@@ -94,6 +95,8 @@ const VERB_NAMES = Object.freeze([
   'telemetry',
   // The unattended replay runner (#278).
   'run',
+  // Several scenarios in one invocation (#438).
+  'suite',
 ]);
 
 // Why the daemon stopped. 'crash' is documented but not yet produced.

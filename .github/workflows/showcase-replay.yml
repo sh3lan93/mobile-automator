@@ -261,6 +261,8 @@ jobs:
           # The secret REPLAY_PROBE reads, scoped to this step: swap in your
           # probe's secret, or drop it with the probe.
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          # A hosted macOS runner can be slow to answer: wait up to 3x longer (#387).
+          MAUTO_TIMEOUT_SCALE: '3'
         # The id comes from `mauto devices` (ci/device-id.sh), as on Android,
         # so the replay targets the device mauto reports.
         # $SCENARIOS is unquoted on purpose: the shell expands the glob.

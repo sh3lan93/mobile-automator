@@ -4,7 +4,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const { openDaemonLog, IGNORED, MAX_LOG_BYTES } = require('../../../src/device/session-log');
+const { openDaemonLog, logBanner, IGNORED, MAX_LOG_BYTES } = require('../../../src/device/session-log');
 const {
   sessionDir,
   logFilePath,
@@ -78,11 +78,17 @@ describe('session-log', () => {
     expect(handle.stdio).toEqual(['ignore', 7, 7]);
   });
 
+  // #385: what a one-shot hands its engine as fd 2.
+  test('stderr is the log fd', () => {
+    expect(openDaemonLog('/proj', { fs: makeFakeFs() }).stderr).toBe(7);
+  });
+
   test('the degraded handle is today’s stdio: ignore, not null', () => {
     const fakeFs = makeFakeFs({ openSync() { throw Object.assign(new Error('EROFS'), { code: 'EROFS' }); } });
     const handle = openDaemonLog('/proj', { fs: fakeFs });
     expect(handle).toBe(IGNORED);
     expect(handle.stdio).toBe('ignore');
+    expect(handle.stderr).toBe('ignore');
     // Callers must never have to null-check, so the no-op members have to exist.
     expect(() => { handle.write('x'); handle.close(); }).not.toThrow();
   });
@@ -147,6 +153,20 @@ describe('session-log', () => {
     openDaemonLog(root, { maxBytes: 64 }).close();
 
     expect(fs.readFileSync(`${logPath}.1`, 'utf8')).toBe('y'.repeat(64));
+  });
+
+  // #385: a one-shot passes Infinity. Rotating under a live daemon would leave
+  // its output in daemon.log.1, because it still holds the old file open.
+  test('maxBytes Infinity never rotates, however large the log', () => {
+    const root = newRoot();
+    fs.mkdirSync(sessionDir(root), { recursive: true });
+    const logPath = logFilePath(root);
+    fs.writeFileSync(logPath, 'x'.repeat(MAX_LOG_BYTES + 1));
+
+    openDaemonLog(root, { maxBytes: Infinity }).close();
+
+    expect(fs.existsSync(`${logPath}.1`)).toBe(false);
+    expect(fs.statSync(logPath).size).toBe(MAX_LOG_BYTES + 1);
   });
 
   test('a missing log file is not an error — no rotation, still opens', () => {
@@ -259,7 +279,9 @@ describe('session-log', () => {
     fs.mkdirSync(sessionDir(root), { recursive: true });
     fs.symlinkSync(target, logFilePath(root));
 
-    expect(openDaemonLog(root)).toBe(IGNORED);
+    const handle = openDaemonLog(root, { maxBytes: Infinity });
+    expect(handle).toBe(IGNORED);
+    expect(handle.stderr).toBe('ignore');
     expect(fs.readFileSync(target, 'utf8')).toBe('precious');
     expect(fs.readdirSync(outside)).toEqual(['target.txt']);
   });
@@ -303,5 +325,13 @@ describe('session-log', () => {
     handle.close();
     expect(fs.lstatSync(logFilePath(root)).isFile()).toBe(true);
     expect(fs.readFileSync(logFilePath(root), 'utf8')).toBe('still logged\n');
+  });
+
+  // --- the banner both writers of this log use (#385) -----------------------
+
+  test('logBanner names the writer, the time and this process', () => {
+    const now = new Date('2026-11-30T10:00:00.000Z');
+    expect(logBanner('one-shot', now)).toBe(`\n=== mauto one-shot 2026-11-30T10:00:00.000Z pid=${process.pid} ===\n`);
+    expect(logBanner('daemon', now)).toBe(`\n=== mauto daemon 2026-11-30T10:00:00.000Z pid=${process.pid} ===\n`);
   });
 });

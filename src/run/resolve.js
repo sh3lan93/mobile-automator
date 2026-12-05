@@ -7,20 +7,30 @@
 //
 // A scenario target is an on-screen string ("More", "Sample Shop"), never an
 // OS element id: that is a locked invariant of agnostic mode, and the old
-// harness broke it. The string is resolved with the CLI's OWN matcher —
-// `findFirst`/`matches` from src/assertion/evaluator.js, INJECTED by the
-// caller — so a run and `mauto assert` cannot disagree about what a target
-// means. There is deliberately no fallback matcher in this file.
+// harness broke it. The string is resolved by the CLI's OWN evaluator
+// (src/assertion/evaluator.js), INJECTED by the caller: its `onScreenMatches`
+// applies the evaluator's `matches` to the target (and `target_pattern`) and
+// keeps only the elements whose bounds intersect the screen, the rule of the
+// `element_visible` assertion (#421) — the default engine lists off-screen
+// elements too, such as a search screen's results parked right of the screen
+// ahead of the visible copy. A miss says what it left out with the injected
+// `offScreenNote`. So a run and `mauto assert` cannot disagree about what a
+// target means or whether it is on screen. There is deliberately no fallback
+// matcher or on-screen rule in this file, and the screen size is required: a
+// resolver that could run without it would silently tap off-screen copies
+// again.
 
 // How many perceivable strings a miss lists. Enough to see what screen the
 // device is on; not a full dump.
 const MAX_SEEN = 20;
 
 class TargetNotFoundError extends Error {
-  // `described` is what was looked for, already rendered by describeTarget.
-  constructor(described, seen) {
+  // `described` is what was looked for, already rendered by describeTarget;
+  // `note` the evaluator's offScreenNote for the matches left out as
+  // off-screen ('' for none).
+  constructor(described, seen, note = '') {
     const listed = seen.length ? seen.map((s) => JSON.stringify(s)).join(', ') : '<nothing perceivable>';
-    super(`no element matches target ${described}; on screen: ${listed}`);
+    super(`no element matches target ${described}${note}; on screen: ${listed}`);
     this.name = 'TargetNotFoundError';
     this.target = described;
     this.seen = seen;
@@ -58,12 +68,14 @@ function describeTarget(target, pattern) {
 /**
  * @param {object[]} elements  the `data` of `mauto elements`
  * @param {string} target      on-screen string from the scenario (may be absent when a pattern is given)
- * @param {{matches: Function, textOf?: Function}} matcher  the CLI's evaluator
- * @param {{pattern?: string}} [options]  `pattern`: a regex the element's text must match, for a
- *   label that cannot be a static string; with a target, the target narrows first and the pattern filters
+ * @param {{onScreenMatches: Function, offScreenNote: Function}} matcher  the CLI's evaluator
+ * @param {{pattern?: string, screenSize: {width: number, height: number}}} options  `pattern`: a regex
+ *   the element's text must match, for a label that cannot be a static string; with a target, the target
+ *   narrows first and the pattern filters. `screenSize` (required): only elements on that screen are
+ *   candidates, as `onScreenMatches` decides (#421)
  * @returns {{element: object, center: number[], matches: object[]}}
  */
-function resolveTarget(elements, target, { matches, textOf }, { pattern } = {}) {
+function resolveTarget(elements, target, { onScreenMatches, offScreenNote }, { pattern, screenSize } = {}) {
   const hasTarget = typeof target === 'string' && target.trim() !== '';
   const hasPattern = typeof pattern === 'string' && pattern !== '';
   // The CLI matcher treats an empty target as "matches everything", which is
@@ -71,17 +83,23 @@ function resolveTarget(elements, target, { matches, textOf }, { pattern } = {}) 
   if (!hasTarget && !hasPattern) {
     throw new Error('step has no target to resolve');
   }
-  const list = Array.isArray(elements) ? elements : [];
-  // One pipeline: the target narrows, then the pattern filters; the first
-  // survivor is the element and every survivor a candidate.
-  let candidates = hasTarget ? list.filter((e) => matches(e, target)) : list;
-  if (hasPattern) {
-    const re = new RegExp(pattern);
-    candidates = candidates.filter((e) => re.test(textOf(e)));
+  if (!screenSize || typeof screenSize !== 'object') {
+    throw new Error('resolveTarget needs the screenSize to tell on-screen elements from off-screen ones');
   }
+  if (typeof onScreenMatches !== 'function' || typeof offScreenNote !== 'function') {
+    throw new Error('resolveTarget needs the evaluator\'s onScreenMatches and offScreenNote');
+  }
+  // One pipeline: the target narrows, then the pattern filters, over the
+  // on-screen elements only; the first survivor is the element and every
+  // survivor a candidate.
+  const { shown: candidates, offScreen } = onScreenMatches(elements, screenSize, {
+    target: hasTarget ? target : undefined,
+    pattern: hasPattern ? pattern : undefined,
+  });
   const element = candidates[0];
   if (!element) {
-    throw new TargetNotFoundError(describeTarget(target, pattern), perceivable(list));
+    const onScreenNow = onScreenMatches(elements, screenSize).shown;
+    throw new TargetNotFoundError(describeTarget(target, pattern), perceivable(onScreenNow), offScreenNote(offScreen.length));
   }
   return {
     element,

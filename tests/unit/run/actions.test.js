@@ -9,7 +9,7 @@ const catalog = require('../../../src/device/action-catalog');
 const { FatalStepError } = require('../../../src/run/fatal');
 const { ACTION_HANDLERS, handlerFor } = require('../../../src/run/actions');
 const { launchApp } = require('../../../src/run/actions/launch');
-const { tap, type, longPress, doubleTap, swipe, pressButton, openUrl } = require('../../../src/run/actions/gestures');
+const { resolveOnScreen, tap, type, longPress, doubleTap, swipe, pressButton, openUrl } = require('../../../src/run/actions/gestures');
 const { waitForElement, waitForElementGone, waitForLoadingComplete } = require('../../../src/run/actions/wait');
 const { scrollToElement } = require('../../../src/run/actions/scroll');
 const { captureValue } = require('../../../src/run/actions/capture');
@@ -137,6 +137,54 @@ describe('tap', () => {
   });
 });
 
+// #421: a run taps only what element_visible would call visible.
+describe('on-screen targets', () => {
+  const SIZE = { width: 1280, height: 2856 };
+  const offCopy = el('Notes', { bounds: [1328, 561, 2513, 621], center: [1920, 591] });
+  const onCopy = el('Notes', { bounds: [40, 561, 1240, 621], center: [640, 591] });
+
+  test('resolveOnScreen reads the screen size and passes it to the resolver', async () => {
+    const b = makeFakeBridge({ elements: [[offCopy, onCopy]], screenSize: SIZE });
+    const r = await resolveOnScreen('Notes', ctxFor(b));
+    expect(b.of('getScreenSize')).toHaveLength(1);
+    expect(r.element).toBe(onCopy);
+  });
+
+  test('tap skips an off-screen copy listed first and taps the on-screen one', async () => {
+    const b = makeFakeBridge({ elements: [[offCopy, onCopy]], screenSize: SIZE });
+    await tap({ id: 't', action: 'tap', target: 'Notes' }, ctxFor(b));
+    expect(b.of('tap')[0].args).toEqual([{ x: 640, y: 591 }]);
+  });
+
+  test('a tap whose only match is off-screen is a TargetNotFoundError', async () => {
+    const b = makeFakeBridge({ elements: [[offCopy]], screenSize: SIZE });
+    const err = await tap({ id: 't', action: 'tap', target: 'Notes' }, ctxFor(b)).catch((e) => e);
+    expect(err.name).toBe('TargetNotFoundError');
+    expect(err.message).toContain('1 off-screen match ignored');
+  });
+
+  test('wait_for_element_gone passes once only an off-screen copy remains', async () => {
+    const b = makeFakeBridge({ elements: [[onCopy], [offCopy]], screenSize: SIZE });
+    const clock = makeFakeClock();
+    await waitForElementGone({ id: 'g', action: 'wait_for_element_gone', target: 'Notes' }, ctxFor(b, { clock }));
+    expect(b.of('listElements')).toHaveLength(2);
+  });
+
+  test('wait_for_element keeps polling while the only match is off-screen', async () => {
+    const b = makeFakeBridge({ elements: [[offCopy], [onCopy]], screenSize: SIZE });
+    const clock = makeFakeClock();
+    await waitForElement({ id: 'w', action: 'wait_for_element', target: 'Notes' }, ctxFor(b, { clock }));
+    expect(b.of('listElements')).toHaveLength(2);
+  });
+
+  test('a device error reading the screen size propagates', async () => {
+    const b = makeFakeBridge({ elements: [[onCopy]], methods: { getScreenSize: () => { throw new Error('no size'); } } });
+    const err = await tap({ id: 't', action: 'tap', target: 'Notes' }, ctxFor(b)).catch((e) => e);
+    expect(err.message).toBe('no size');
+    expect(b.of('tap')).toHaveLength(0);
+  });
+});
+
 describe('an invalid target_pattern', () => {
   test('is a real FatalStepError, not retryable', async () => {
     const b = makeFakeBridge({ elements: [[el('Home')]] });
@@ -190,6 +238,38 @@ describe('semantic actions', () => {
     const b = makeFakeBridge({ platform: 'ios' });
     await ACTION_HANDLERS.press_back({ id: 's', action: 'press_back' }, ctxFor(b));
     expect(b.methods()).toEqual(['getPlatform', 'getScreenSize', 'swipe']);
+  });
+
+  // #439: a listed keyboard is `Key` elements; ENTER is pressed and the screen
+  // read again on the run's clock.
+  describe('dismiss_keyboard on iOS', () => {
+    const key = el('delete', { type: 'Key' });
+    const step = { id: 's', action: 'dismiss_keyboard' };
+
+    test('presses ENTER and passes once the listed keys are gone', async () => {
+      const b = makeFakeBridge({ platform: 'ios', elements: [[el('Search', { type: 'Button' }), key], [el('Search')]] });
+      await ACTION_HANDLERS.dismiss_keyboard(step, ctxFor(b));
+      expect(b.methods()).toEqual(['getPlatform', 'listElements', 'pressButton', 'listElements']);
+      expect(b.of('pressButton')[0].args).toEqual(['ENTER']);
+    });
+
+    // The wait is the step's own budget, as for every waiting handler, not
+    // the one-shot verb's 3 s.
+    test('fails the step when the listed keys stay, after waiting the step budget', async () => {
+      const b = makeFakeBridge({ platform: 'ios', elements: [[key]] });
+      const clock = makeFakeClock();
+      const timed = { ...step, wait_config: { timeout_ms: 1500 } };
+      await expect(ACTION_HANDLERS.dismiss_keyboard(timed, ctxFor(b, { clock })))
+        .rejects.toThrow(/keyboard is still on screen/);
+      expect(clock.now()).toBe(1500);
+      expect(b.of('pressButton')).toHaveLength(1);
+    });
+
+    test('with no keys listed it presses ENTER and reads the screen once', async () => {
+      const b = makeFakeBridge({ platform: 'ios', elements: [[el('Search')]] });
+      await ACTION_HANDLERS.dismiss_keyboard(step, ctxFor(b));
+      expect(b.methods()).toEqual(['getPlatform', 'listElements', 'pressButton']);
+    });
   });
 
   test.each(['android', 'ios'])('clear_text on %s empties the focused field', async (platform) => {

@@ -34,7 +34,7 @@ async function exec(steps, { assertions = [], variables, bridge, clock = makeFak
   const file = JSON.parse(fs.readFileSync(store.file, 'utf8'));
   const finalized = store.finalize();
   const byId = Object.fromEntries(file.steps_executed.map((s) => [s.step_id, s]));
-  return { ...r, b, file, finalized, byId, clock };
+  return { ...r, failures: r.failures.map((f) => f.message), b, file, finalized, byId, clock };
 }
 
 describe('condition', () => {

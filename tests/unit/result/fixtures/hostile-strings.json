@@ -14,11 +14,66 @@
   "passed_assertions": 0,
   "failed_assertions": 1,
   "duration_seconds": 1,
-  "steps_executed": [],
-  "assertion_results": [
-    { "assertion_id": "assert_<b>", "status": "failed", "expected": "<x> & \"y\"", "actual": "bell\u0007 and tab\there", "message": "Expected 'a' < 'b' && \"c\" > d\u0001" }
+  "steps_executed": [
+    {
+      "step_id": "tap_<x>",
+      "status": "failed",
+      "screenshot": "shots/a&b <1>.png",
+      "error_message": "boom",
+      "retried": false,
+      "retry_count": 0,
+      "step_duration_ms": 5,
+      "observations": "saw <b> & \u0002more"
+    }
   ],
-  "observations": [],
+  "assertion_results": [
+    {
+      "assertion_id": "assert_<b>",
+      "status": "failed",
+      "expected": "<x> & \"y\"",
+      "actual": "bell\u0007 and tab\there",
+      "message": "Expected 'a' < 'b' && \"c\" > d\u0001",
+      "type": "screenshot_match",
+      "step_id": "tap_<x>",
+      "reference_screenshot": "refs/\"ref\" & <r>.png",
+      "actual_screenshot": "shots/act\u0003ual<&>.png",
+      "diff_screenshot": "shots/d\u0004iff \"<&>\".png",
+      "similarity_score": 0.5
+    }
+  ],
+  "observations": [
+    {
+      "type": "state_context",
+      "step_id": "tap_<x>",
+      "message": "note <i>&</i> \u0001here ]]>"
+    },
+    {
+      "type": "regression",
+      "step_id": null,
+      "message": "suite <level> & \u0004note"
+    }
+  ],
   "captured_variables": {},
-  "summary": "failed"
+  "summary": "failed",
+  "crashes": [
+    {
+      "crash_id": "c<1>",
+      "process": "com.a&b",
+      "timestamp": null,
+      "detected_at": "2026-10-27T10:03:01.000Z",
+      "step_id": "tap_<x>",
+      "excerpt": "Fatal <signal> & \u0000\bnull ]]> \ud800 lone",
+      "report_path": "crashes/<c&1>.txt"
+    }
+  ],
+  "executor": {
+    "kind": "agent",
+    "mauto_version": "0.41.0",
+    "engine": null,
+    "platform": null,
+    "device_id": null,
+    "scenario_path": "scenarios/a&b \"<s>\".json",
+    "scenario_sha256": null,
+    "mode": null
+  }
 }

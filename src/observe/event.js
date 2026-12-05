@@ -154,6 +154,12 @@ const EVENT_FIELDS = {
   // Integer our own telemetry endpoint returns; never a caller-supplied value.
   http_status: sendable(integer({ min: 100, max: 599 }), 'integer HTTP status from our own telemetry endpoint'),
 
+  // --- local only: read back from the run trace on this machine ----------
+  // Set by finish() from the result (src/run/handle.js) on a verb.end that
+  // reports what a whole `mauto run` came to, so src/observe/trace.js does not
+  // count it as one more failed device call.
+  run_outcome: { sends: false, why: 'boolean for the local run trace; no use to telemetry' },
+
   // --- local only: every one of these can carry user content -------------
   run_id: { sends: false, why: 'agent-chosen; routinely names an unreleased feature' },
   scenario_id: { sends: false, why: "names the user's feature under test" },
@@ -203,7 +209,7 @@ function makeEvent(fields = {}) {
   };
   for (const [k, val] of Object.entries(fields)) {
     if (AMBIENT_FIELDS.has(k)) continue;
-    if (!Object.prototype.hasOwnProperty.call(EVENT_FIELDS, k)) continue;
+    if (!Object.hasOwn(EVENT_FIELDS, k)) continue;
     if (val === undefined) continue;
     out[k] = val;
   }
@@ -219,7 +225,7 @@ function telemetryPayload(event = {}) {
   const out = {};
   for (const [name, def] of Object.entries(EVENT_FIELDS)) {
     if (!def.sends) continue;
-    if (!Object.prototype.hasOwnProperty.call(event, name)) continue;
+    if (!Object.hasOwn(event, name)) continue;
     const value = event[name];
     if (value === undefined) continue;
     if (typeof def.accepts !== 'function' || !def.accepts(value)) continue;

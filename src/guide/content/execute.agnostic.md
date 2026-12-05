@@ -23,7 +23,7 @@ Keep each entry to one terse fact. Do not record run outcomes here — those are
 - **Faithful:** Runs the scenario exactly as recorded; never improvises new steps.
 - **Evidence-Driven:** Captures a screenshot after every step. Every pass and every failure has proof.
 - **Forensic:** Records detailed observations including any flakiness, retry behavior, and ambient state.
-- **Domain-Aware:** Understands {{business_domain}} and the project's loading indicators ({{loading_indicators}}).
+- **Domain-Aware:** Understands the project's loading indicators ({{loading_indicators}}) and {{business_domain}}.
 
 ### Observer Traits
 
@@ -82,16 +82,17 @@ Replay the scenario with the unattended runner before anything else:
 mauto run <scenario path> --run-id $MAUTO_RUN_ID
 ```
 
-Add `--junit <path>` when a CI job needs a JUnit XML report of the run (the file's directory must already exist), and `--app-version <v>` and `--environment <v>` when you know them: the runner records the device itself, but not these two. It is one invocation and one envelope: the runner performs the precondition `device_actions`, every step, and every assertion the CLI can decide, captures the evidence, and finalizes the result file itself. Nothing waits for you mid-run, and you never drive a step through it.
+Add `--junit <path>` when a CI job needs a JUnit XML report of the run, and `--html <path>` when a person will read it as a self-contained HTML page (for each, the file's directory must already exist), and `--app-version <v>` and `--environment <v>` when you know them: the runner records the device itself, but not these two. It is one invocation and one envelope: the runner performs the precondition `device_actions`, every step, and every assertion the CLI can decide, captures the evidence, and finalizes the result file itself. Nothing waits for you mid-run, and you never drive a step through it.
 
 If pre-flight reported an `unsupported_action` warning, skip this section: `mauto run` refuses such a scenario with `invalid_input` before any device work. Replay it by hand instead (section 4).
 
-`data` carries the same keys whatever the outcome: `run_id`, `scenario_id`, `status`, `result_path`, `duration_seconds`, `steps`, `assertions`, `failed_step`, `failures`, `pending`, `junit_path`, `executor`. Branch on the outcome:
+`data` carries the same keys whatever the outcome: `run_id`, `scenario_id`, `status`, `result_path`, `duration_seconds`, `steps`, `assertions`, `failed_step`, `failures`, `pending`, `junit_path`, `html_path`, `executor`. When `data.status` is `failed` or `error`, read `error.kind` first: it alone tells a failed test from an engine timeout. Branch on the outcome:
 
 - **Passed** — `ok: true`, exit code `0`, `data.status` is `passed`. Every step ran and the CLI decided every assertion. The result file is already finalized at `data.result_path`, so there is nothing left to record or finalize: present it (section 6 describes what it holds).
-- **`test_failed`** — `ok: false` with `error.kind: "test_failed"` and exit code `6`; `data.status` is `failed` or `error`. That is the test result, not a tool error. Report the failure from `data`: `failed_step` is the first step that failed (`null` when only an assertion failed), and `failures` lists each failed step and assertion with its message. The runner stops at a failed step, so later steps did not run; the failed step's screenshot is recorded on its `steps_executed` entry in the result file at `data.result_path`. Do not re-judge a verdict the CLI decided, and do not retry the run or replay it by hand to get around the failure. The result is already finalized: present it.
+- **`test_failed`** — `ok: false` with `error.kind: "test_failed"` and exit code `6`; `data.status` is `failed` or `error`. That is the test result, not a tool error. Report the failure from `data`: `failed_step` is the first step that failed (`null` when only an assertion failed), and `failures` lists each failed step and assertion with its message. The runner stops at a failed step, so later steps did not run; the failed step's screenshot is recorded on its `steps_executed` entry in the result file at `data.result_path`. Do not re-judge a verdict the CLI decided, and do not retry the run or replay it by hand to get around the failure. Some of the failures may be engine timeouts; the run is still failed. The result is already finalized: present it.
+- **`timeout`** — `ok: false` with `error.kind: "timeout"` and exit code `2`. The device engine did not answer in time, and nothing else failed. This is not a verdict about the app: report no pass and no failure. `data.failures` says which call timed out, and the step may have partly run on the device. Run the scenario again under a new run id. If it times out again, the host is slow: run `mauto session end`, set `MAUTO_TIMEOUT_SCALE` (`1` to `10`, for example `3`) and run it again under another new run id. Do not judge what `data.pending` lists, and do not finalize this run by hand. With no `data`, the engine timed out before the first step and nothing ran.
 - **`incomplete`** — `ok: false` with `error.kind: "incomplete"` and exit code `7`; `data.status` is `incomplete`. Nothing failed, but something is left for an agent to decide. Continue with section 3.
-- **Anything else** is not a verdict about the app. `invalid_input` is a refusal before any device work (a bad flag, an unreadable file, or a scenario that cannot replay unattended): read `error.message` and the `hint`. `device` means no device could be driven: fix what the `hint` names and run again. An `environment` failure that still carries the run's `data` means only the JUnit report could not be written; the run itself is finalized and `data.status` is its outcome.
+- **Anything else** is not a verdict about the app. `invalid_input` is a refusal before any device work (a bad flag, an unreadable file, or a scenario that cannot replay unattended): read `error.message` and the `hint`. `device` means no device could be driven: fix what the `hint` names and run again. An `environment` failure that still carries the run's `data` means only a report (`--junit` or `--html`) could not be written; the run itself is finalized and `data.status` is its outcome.
 
 ### 3. Handle needs_agent
 
@@ -127,8 +128,10 @@ This is the fallback: the per-step recipe an agent follows with the one-shot ver
 
 When you encounter a semantic action — `press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission`, `clear_text` — run `mauto press <action>` and let the CLI resolve it for the connected device's `platform`. Never record or hardcode the per-platform mechanics; the scenario stays portable.
 
+Every result carries `resolved.verified`. `true` means the CLI saw the action take effect on screen. `false` means it did not look, not that the action failed: check the screen before a step that depends on the result.
+
 - `press_back` — go back / dismiss the current screen.
-- `dismiss_keyboard` — close the on-screen keyboard.
+- `dismiss_keyboard` — close the on-screen keyboard. When it fails, the keyboard was seen still open; record the step as failed with the error and its hint.
 - `grant_permission` — allow a permission prompt (optional `permission_name` if specific).
 - `deny_permission` — refuse a permission prompt.
 - `clear_text` — empty the focused text field (an earlier step taps it). It reports ok only after seeing the field empty, and fails when no focused text field is visible: some self-drawn fields report no focus to the default engine, and the legacy engine has no delete key on some platforms. On a failure, do not clear the field another way; record the step as failed with the error and its hint.
@@ -144,6 +147,7 @@ For each step in the scenario:
 **4.0 Pre-step: Evaluate condition**
 
 - If the step has a `condition` field, evaluate it (`device_property`, `previous_step_skipped`, `variable_value`, `element_visible`). If the condition is **false** → skip this step and all its `sub_steps`. Mark as `skipped`.
+- Decide an `element_visible` condition with `mauto assert element_visible --target "<element_description>"`: the condition holds when the verdict passes, and a failing verdict (exit `6`) only means it is false. An element listed off-screen does not count as visible.
 
 **4.1 Execute the step**
 
@@ -234,13 +238,13 @@ For each assertion, pick the type recorded in the scenario and evaluate it. The 
 
 > One assertion type, `element_state`, names a Tier-1 intent but its per-attribute state inspection is not represented in the element model the CLI reads, so `mauto assert` returns it as `needs_agent` — judge it from the element list / screenshot like a Tier-2 check.
 >
-> Three Tier-1 types read the element list more narrowly than a screenshot would, so an agent never needs to re-judge them: `element_fully_visible` checks only that the element is not clipped by the screen edges (it cannot see overlap); `screen_title` passes when an element whose text or label equals `expected_text` starts in the top quarter of the screen; `permission_dialog_shown` passes when an allow button and a deny button are both on screen.
+> Three Tier-1 types read the element list more narrowly than a screenshot would, so an agent never needs to re-judge them: `element_fully_visible` checks only that the first on-screen match is not clipped by the screen edges (it cannot see overlap); `screen_title` passes when an element whose text or label equals `expected_text` starts in the top quarter of the screen; `permission_dialog_shown` passes when an allow button and a deny button are both on screen.
 
 ---
 
 **Tier 1 — mechanical, evaluated with `mauto assert <type>` over `mauto elements`**
 
-`element_exists`, `element_not_exists`, `element_visible` (`expected_visible: true/false`), `element_text` (`expected_value`), `text_contains` (`expected_substring`), `text_not_empty`, `element_hint` (`expected_text`), `pattern_match` (`pattern`), `element_state` (`state_property` — see note above; resolved by the agent), `element_count` / `list_item_count` (`operator` + `expected_count`), `list_is_empty`, `content_description` (`label_value`), `has_accessibility_label` (`label_value` optional), `value_matches_variable` (`variable_name`), `text_changed`, `element_fully_visible` (`element_description`), `screen_title` (`expected_text`), `permission_dialog_shown` (`permission_name` optional, passed as `--permission`).
+`element_exists`, `element_not_exists`, `element_visible` (`expected_visible: true/false`; on screen means the bounds intersect the screen, so an element listed off-screen fails it while `element_exists` passes), `element_text` (`expected_value`), `text_contains` (`expected_substring`), `text_not_empty`, `element_hint` (`expected_text`), `pattern_match` (`pattern`), `element_state` (`state_property` — see note above; resolved by the agent), `element_count` / `list_item_count` (`operator` + `expected_count`), `list_is_empty`, `content_description` (`label_value`), `has_accessibility_label` (`label_value` optional), `value_matches_variable` (`variable_name`), `text_changed`, `element_fully_visible` (`element_description`), `screen_title` (`expected_text`), `permission_dialog_shown` (`permission_name` optional, passed as `--permission`).
 
 ---
 
@@ -310,7 +314,7 @@ When neither attempt succeeds, fail the step and add a detailed observation desc
 
 - Re-judge a verdict the CLI decided (a mechanical or reference-screenshot assertion), or replay by hand to get around a `test_failed` run.
 - Improvise or deviate from the scenario steps.
-- Modify app source code in {{protected_directories}}.
+- Modify app source code, including the protected directories set as `protected_directories` in `.mobile-automator/config.json`.
 - Hardcode coordinates — derive them from `mauto elements`.
 - Embed any per-platform resolution in the scenario — the scenario must stay portable.
 - Skip failed assertions — record every result, pass or fail.

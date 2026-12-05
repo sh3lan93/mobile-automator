@@ -50,8 +50,8 @@ describe('guide/emitter', () => {
       }
     });
 
-    it('throws on an unknown topic', () => {
-      expect(() => emitGuide('nope', { mode: 'platform-aware' })).toThrow();
+    it.each(['nope', 'constructor', '__proto__', 'toString'])('throws on an unknown topic %j', (topic) => {
+      expect(() => emitGuide(topic, { mode: 'platform-aware' })).toThrow(/unknown guide topic/);
     });
   });
 
@@ -66,8 +66,8 @@ describe('guide/emitter', () => {
       expect(() => JSON.parse(s)).not.toThrow();
     });
 
-    it('throws on an unknown schema name', () => {
-      expect(() => emitSchema('bogus')).toThrow();
+    it.each(['bogus', 'constructor', '__proto__', 'toString'])('throws on an unknown schema name %j', (name) => {
+      expect(() => emitSchema(name)).toThrow(/unknown schema name/);
     });
   });
 
@@ -85,10 +85,10 @@ describe('guide/emitter', () => {
 
     // `mauto run` is where execution starts (#284); a verb missing from the
     // map is undiscoverable by an agent that reads only the bootstrap.
-    it('lists the unattended runner with its three outcome exit codes', () => {
+    it('lists the unattended runner with its four outcome exit codes', () => {
       const line = emitBootstrap().split('\n').find((l) => l.startsWith('- `mauto run` — '));
       expect(line).toBeDefined();
-      expect(line).toContain(`exit ${EXIT.OK} passed, ${EXIT.TEST_FAILED} test_failed, ${EXIT.INCOMPLETE} incomplete`);
+      expect(line).toContain(`exit ${EXIT.OK} passed, ${EXIT.TEST_FAILED} test_failed, ${EXIT.INCOMPLETE} incomplete, ${EXIT.DEVICE} no verdict: an engine timeout or a device failure)`);
     });
 
     it('states the invariants', () => {

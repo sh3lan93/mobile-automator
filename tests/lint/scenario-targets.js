@@ -1,10 +1,11 @@
 'use strict';
 
 // Shared by the guards that check scenario files for platform-agnostic
-// selectors: tests/lint/e2e-agnostic.test.js (Sample Shop) and
-// tests/lint/showcase-scenarios.test.js (the showcase app). One copy, so the
-// two guards cannot drift on what counts as an OS element id or which
-// scenario fields name an element.
+// selectors: tests/lint/e2e-agnostic.test.js (Sample Shop),
+// tests/lint/showcase-scenarios.test.js (the showcase app) and
+// tests/lint/case-study-scenarios.test.js (the Notesnook case study). One
+// copy, so the guards cannot drift on what counts as an OS element id, which
+// scenario fields name an element, or which assertions `mauto run` can judge.
 //
 // Pure data and functions only, no jest globals, the same way docs-corpus.js
 // and workflow-guard.js are.
@@ -13,6 +14,7 @@
 // explaining "match on the id when the label is missing" is the first draft of
 // the regression.
 const { flattenSteps } = require('../../src/scenario/steps');
+const { MECHANICAL_TYPES } = require('../../src/assertion/evaluator');
 
 const OS_ID_TOKEN = /identifier|resource[-_]id/i;
 
@@ -60,4 +62,42 @@ function valuesOf(scenario, stepFields, assertionFields) {
   return out;
 }
 
-module.exports = { OS_ID_TOKEN, STEP_FIELDS, ASSERTION_FIELDS, targetValues, patternValues };
+/**
+ * Every line of a file's text that names an OS element id, as
+ * `<file>:<line>: <trimmed text>`. Comments included: the whole text is read.
+ *
+ * @param {string} file  the name to report the line under
+ * @param {string} raw   the file's text
+ * @returns {string[]}
+ */
+function osIdLines(file, raw) {
+  return raw
+    .split('\n')
+    .map((line, i) => [line, i + 1])
+    .filter(([line]) => OS_ID_TOKEN.test(line))
+    .map(([line, n]) => `${file}:${n}: ${line.trim()}`);
+}
+
+/**
+ * Every assertion `mauto run` cannot judge by itself (a type outside
+ * `MECHANICAL_TYPES`, src/assertion/evaluator.js), as `<id>: <type>`. One
+ * such assertion ends the replay `incomplete`.
+ *
+ * @param {object} scenario
+ * @returns {string[]}
+ */
+function nonMechanicalAssertions(scenario) {
+  return (scenario.assertions || [])
+    .filter((a) => !MECHANICAL_TYPES.has(a.type))
+    .map((a) => `${a.id}: ${a.type}`);
+}
+
+module.exports = {
+  OS_ID_TOKEN,
+  STEP_FIELDS,
+  ASSERTION_FIELDS,
+  targetValues,
+  patternValues,
+  osIdLines,
+  nonMechanicalAssertions,
+};

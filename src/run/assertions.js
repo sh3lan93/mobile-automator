@@ -19,7 +19,7 @@ const { isTypedRefusal } = require('../output/typed-refusal');
 async function referenceVerdict(resolved, ctx) {
   const { projectRoot, scenario, runId, settings } = ctx;
   const input = toEvaluatorInput(resolved);
-  const { verdict } = await decideReferenceScreenshot({
+  const verdict = await decideReferenceScreenshot({
     bridge: ctx.bridge,
     clock: ctx.clock,
     settings,
@@ -34,10 +34,11 @@ async function referenceVerdict(resolved, ctx) {
 }
 
 // The evaluator's answer for every other type, as the verdict to record, over
-// what observe() reads off the device; a device that cannot report it errors
-// the assertion (a failure, see runAssertion).
-async function evaluatorVerdict(resolved, ctx, previous) {
-  const { bridge, evaluator, variables = {} } = ctx;
+// what observe() reads off the device and the screen the run kept for it; one
+// the device could not report errors the assertion (a failure, see runAssertion).
+async function evaluatorVerdict(resolved, ctx) {
+  const { bridge, evaluator, state, variables = {} } = ctx;
+  const previous = state.previousFor(resolved);
   const { elements, screenSize } = await observe(bridge, resolved.type);
   const answer = evaluator.evaluate(toEvaluatorInput(resolved), { elements, variables, previous, screenSize });
   const expected = expectedOf(resolved);
@@ -60,10 +61,10 @@ async function evaluatorVerdict(resolved, ctx, previous) {
 
 // The record body for one (substituted) assertion: `expected` plus the
 // verdict and its provenance. The one place a type picks its decision.
-function verdictFor(resolved, ctx, previous) {
+function verdictFor(resolved, ctx) {
   return REFERENCE_SCREENSHOT_TYPES.has(resolved.type)
     ? referenceVerdict(resolved, ctx)
-    : evaluatorVerdict(resolved, ctx, previous);
+    : evaluatorVerdict(resolved, ctx);
 }
 
 // Decide one scenario assertion against the current screen and record the
@@ -78,16 +79,18 @@ function verdictFor(resolved, ctx, previous) {
 // - an evaluator error is a failed assertion, and so is a `${name}` that
 //   names a variable nothing captured.
 // `${name}` references in the assertion's string fields are replaced by the
-// run's captured values first. `previous` is the screen before the step the
-// assertion follows (what text_changed compares against), when one was taken.
-// Pushes a failure line only for a decided failure.
-async function runAssertion(assertion, ctx, previous = null) {
-  const { store, failures, variables = {} } = ctx;
+// run's captured values first.
+// Only a `failed` record is a failure of the run. One that errored carries its
+// error there: the record reads like any failed assertion, and that error is
+// what keeps an engine call timeout from being read as a verdict (#387).
+async function runAssertion(assertion, ctx) {
+  const { store, variables = {} } = ctx;
   let resolved = assertion;
   let body;
+  let error = null;
   try {
     resolved = substituteAssertion(assertion, variables);
-    body = await verdictFor(resolved, ctx, previous);
+    body = await verdictFor(resolved, ctx);
   } catch (err) {
     // A refused path (a committed link to a baseline, #363) is the checkout's
     // fault, not the screen's: it ends the run environment, as every other
@@ -95,12 +98,13 @@ async function runAssertion(assertion, ctx, previous = null) {
     if (isTypedRefusal(err)) throw err;
     // An evaluator error is a failed assertion, attributed to no one. (A
     // screenshot_match has no expected field, so expectedOf is null for it.)
+    error = err;
     body = { expected: expectedOf(resolved), status: 'failed', message: `assertion errored: ${err.message}` };
   }
 
   const record = { step_id: assertion.after_step, assertion_id: assertion.id, type: assertion.type, ...body };
   store.addAssertion(record);
-  if (record.status === 'failed') failures.push(`assertion ${assertion.id} (${assertion.type}): ${record.message}`);
+  if (record.status === 'failed') ctx.recordFailure(`assertion ${assertion.id} (${assertion.type}): ${record.message}`, error);
   return record.status === 'passed';
 }
 

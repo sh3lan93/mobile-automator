@@ -14,12 +14,19 @@ const sessionClient = require('./session-client');
 const paths = require('./session-paths');
 const processIdentity = require('./process-identity');
 const processReaper = require('./process-reaper');
+const { sessionTimeoutScale } = require('./session-handle');
+const { MIN_TIMEOUT_SCALE } = require('./timeout-scale');
+
+// What the budget leaves for closing the engine, after the drain. Not scaled
+// (#387): the close ladder is the SDK's and fixed.
+const END_TEARDOWN_MS = 10000;
 
 // How long `session end` waits for an acknowledged daemon to exit before it
 // treats it as stuck: stop() drains in-flight calls (bounded by the daemon call
 // timeout) and then closes the engine (the SDK's ~4s ladder). Derived, not
 // restated; pinned by tests/unit/device/timeout-invariant.test.js.
-const END_BUDGET_MS = sessionDaemon.DAEMON_CALL_TIMEOUT_MS + 10000;
+const endBudgetMs = (scale) => sessionDaemon.daemonCallTimeoutMs(scale) + END_TEARDOWN_MS;
+const END_BUDGET_MS = endBudgetMs(MIN_TIMEOUT_SCALE);
 
 // Stop the daemon and report only what is true (#156). The daemon acks the
 // shutdown frame BEFORE its teardown runs, so an ack is a promise, not a fact:
@@ -51,7 +58,10 @@ async function endSession(
     // workspace's daemon through a copied or recycled pidfile.
     identify = (pid) => processIdentity.pidIdentity(pid, { projectRoot }),
     readPid = () => processIdentity.readPidFile(paths.pidFilePath(projectRoot)),
-    budgetMs = END_BUDGET_MS,
+    // Like the pid, read BEFORE asking (a default is evaluated on entry): stop()
+    // removes the handle. It covers the daemon's scale as well as ours (#387).
+    timeoutScale = sessionTimeoutScale(projectRoot),
+    budgetMs = endBudgetMs(timeoutScale),
   } = {}
 ) {
   // Read BEFORE asking: a daemon that exits cleanly removes its pidfile, and we
@@ -106,4 +116,4 @@ async function endSession(
 // classification (#251's restart path, resolve-connection.js, reads it).
 const ENDED_OUTCOMES = new Set(['stopped', 'forced', 'already_stopped']);
 
-module.exports = { endSession, END_BUDGET_MS, ENDED_OUTCOMES };
+module.exports = { endSession, endBudgetMs, END_BUDGET_MS, ENDED_OUTCOMES };

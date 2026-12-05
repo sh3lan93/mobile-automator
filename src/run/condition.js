@@ -11,9 +11,11 @@
 //   platform()         -> 'android' | 'ios'
 //   orientation()      -> 'portrait' | 'landscape'
 //   elements()         -> the current agnostic element list
+//   screenSize()       -> {width, height}: element_visible counts only the
+//                         elements whose bounds intersect it (#421)
 //   variables          -> the run's captured values
 //   statusOf(stepId)   -> the recorded status of a step already done, or undefined
-//   evaluator          -> { findFirst, compare }
+//   evaluator          -> { onScreenMatches, compare }
 // Each probe is called only by the condition type that needs it.
 
 const { FatalStepError } = require('./fatal');
@@ -41,7 +43,7 @@ function comparable(actual, expected) {
 
 async function evaluateCondition(condition, env) {
   const operator = condition.operator || '==';
-  const { compare, findFirst } = env.evaluator;
+  const { compare, onScreenMatches } = env.evaluator;
 
   switch (condition.type) {
     case 'device_property': {
@@ -59,7 +61,7 @@ async function evaluateCondition(condition, env) {
       return env.statusOf(required(condition, 'step_id')) === 'skipped';
     case 'variable_value': {
       const name = required(condition, 'variable_name');
-      if (!Object.prototype.hasOwnProperty.call(env.variables, name)) {
+      if (!Object.hasOwn(env.variables, name)) {
         throw new FatalStepError(`variable_value condition reads variable "${name}", which no earlier step captured`);
       }
       const [actual, expected] = comparable(env.variables[name], condition.value);
@@ -67,7 +69,11 @@ async function evaluateCondition(condition, env) {
     }
     case 'element_visible': {
       const target = required(condition, 'element_description');
-      const visible = findFirst(await env.elements(), target) !== null;
+      const elements = await env.elements();
+      const screenSize = await env.screenSize();
+      // The element_visible assertion's own rule: an element the engine lists
+      // off-screen is not visible.
+      const visible = onScreenMatches(elements, screenSize, { target }).shown.length > 0;
       // `value` is whether the element is expected visible (default true).
       const expected = condition.value === undefined ? true : String(condition.value).toLowerCase() !== 'false';
       return compare(visible, operator, expected);

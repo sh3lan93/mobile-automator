@@ -7,6 +7,556 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.0]
+
+### 🔄 Changed
+
+- **`mauto run`'s counts now agree with the JUnit and HTML reports**
+  ([#470](https://github.com/sh3lan93/mobile-automator/issues/470)). The
+  envelope's `data.steps` and `data.assertions` read each entry the way the
+  reports do, so every step and assertion object is classified the same way
+  in both. An entry that is not an object is the one difference: the
+  envelope counts it (see below), the reports drop it.
+  - `data.assertions` gains a `skipped` key: it is now
+    `{total, passed, failed, skipped, needs_agent}` (an additive change to
+    `mauto run`'s `data`). `--human` prints it on the assertions line.
+  - A step or an assertion whose status mauto does not recognise counts as
+    skipped, as in the reports; it counted as `error` (a step) or `failed`
+    (an assertion) before. Such a status only occurs in a hand-edited or
+    older result file.
+  - A step recorded `failed` or `error` that also carries `needs_agent: true`
+    counts as `failed` / `error`, as in the reports, not as `needs_agent`.
+  - An entry that is not an object (`null`, a string) still counts in
+    `total` and fails closed: `error` for a step, `failed` for an assertion.
+
+## [1.0.0]
+
+### 🎉 Stable release
+
+- **mobile-automator 1.0**
+  ([#267](https://github.com/sh3lan93/mobile-automator/issues/267)). The 1.0
+  readiness gate is closed: the stability promise is written down
+  ([#372](https://github.com/sh3lan93/mobile-automator/issues/372)), the
+  default engine is decided
+  ([#373](https://github.com/sh3lan93/mobile-automator/issues/373)), iOS is
+  verified by a weekly simulator leg and a manual checklist
+  ([#404](https://github.com/sh3lan93/mobile-automator/issues/404)), tracked
+  upstream issues are watched
+  ([#405](https://github.com/sh3lan93/mobile-automator/issues/405)), and a
+  real-app case study is published
+  ([#374](https://github.com/sh3lan93/mobile-automator/issues/374)).
+  - From this release `mauto` follows semantic versioning over the surfaces
+    listed in [`docs/reference/stability.md`](docs/reference/stability.md):
+    the verb set and envelope, error kinds and exit codes, scenario schema
+    2.0/2.1, the result schema, `config.json` keys and the workspace layout.
+    Within 1.x they only grow; a removal or narrowing is a major release.
+  - This is the first GitHub Release not marked a prerelease, and it is
+    marked Latest.
+  - No code change: the CLI is the same as 0.48.0.
+
+## [0.48.0]
+
+### ✨ Added
+
+- **A `screenshot_match` result records its diff image**
+  ([#458](https://github.com/sh3lan93/mobile-automator/issues/458)). The
+  comparison wrote a diff image beside the actual screenshot, but the result
+  file named only the reference and the actual, so a reader had to guess the
+  diff's path from a naming rule.
+  - `assertion_results[]` gains an optional `diff_screenshot` (an additive
+    result-schema change). `mauto run` writes it whenever the comparison wrote
+    a diff image; it is absent otherwise.
+  - `mauto result add-assertion --diff-screenshot <path>` records it, and the
+    hint of `mauto assert screenshot_match` adds that flag to the command it
+    prints when a diff image exists.
+  - The JUnit report attaches a failed assertion's diff image after the
+    actual and the reference, and the HTML report shows it beside them.
+    Result files written earlier carry no `diff_screenshot`, so their reports
+    are unchanged.
+
+## [0.47.1]
+
+### 🐛 Fixed
+
+- **An assertion with an unrecognised status is now `<skipped>` in JUnit**
+  ([#464](https://github.com/sh3lan93/mobile-automator/issues/464)). It
+  rendered as a passing test case; it now carries a `<skipped>` whose message
+  names the status, and both the JUnit and the HTML report count it skipped,
+  as they already did for a step. Such a status only occurs in a hand-edited
+  or older result file. The `skipped` count of a report, and of
+  `result export`'s `data`, is therefore higher for those files.
+
+## [0.47.0]
+
+### ✨ Added
+
+- **`mauto suite <path...>` runs several scenarios in one invocation**
+  ([#438](https://github.com/sh3lan93/mobile-automator/issues/438)), one
+  after another on one device, with one merged report per format.
+  - Each path is a scenario file or a directory; a directory contributes its
+    top-level `*.json` files, sorted by name. A file named twice runs once.
+    `--include-tags` and `--exclude-tags` filter by the scenarios' tags, and
+    exclude wins. Every scenario is loaded strict before any device work; one
+    refusal, or an empty selection, refuses the whole suite
+    (`invalid_input`, exit `3`).
+  - Each scenario is a plain `mauto run` under its own run id, minted when it
+    starts and moved forward a second when that id is taken. There is no
+    `--run-id`, and nothing resets the app between scenarios (`launch_app` is
+    already a cold start).
+  - It goes on after a failed scenario unless `--fail-fast` is given, and
+    stops after a scenario with no verdict (an engine timeout); the
+    scenarios it never started are `not_run`.
+  - It exits `6` if any scenario failed, else `2` if any timed out, else `7`
+    if any is incomplete, else `0`. `data` is frozen as
+    `{status, duration_seconds, totals, scenarios, junit_path, html_path}`
+    and guarded by tests, as `mauto run`'s is.
+  - `--junit` and `--html` write one report covering every scenario that
+    ran, the same one `mauto result export` renders for those runs.
+    `--human` prints a one-line summary and a row per scenario.
+
+## [0.46.0]
+
+### ✨ Added
+
+- **A self-contained HTML report of a run**
+  ([#437](https://github.com/sh3lan93/mobile-automator/issues/437)), for a
+  person to open from a CI artifact. `mauto run --html <path>` writes it for
+  the run, beside or instead of `--junit`, and
+  `mauto result export --format html` renders it for one or more finalized
+  runs (in `data.html` when `--out` is omitted). Per run it shows the header
+  (scenario, run id, status, duration, tags, metadata, executor), every step
+  with its screenshot, every assertion (for a `screenshot_match`, the
+  reference and actual screenshots and the score), and the crashes and
+  observations; several runs get a summary table on top.
+  - Screenshots are embedded as PNG data, read through the same checks as
+    every other project file: an image that is missing, not a PNG or refused
+    shows as unavailable with its reason, and the report still renders.
+  - A `needs_agent` step or assertion shows as pending, never passed or
+    failed, and a red run never renders green. The counts match the JUnit
+    report's.
+  - The page has no script and no external URL, and its
+    Content-Security-Policy allows neither.
+  - No diff image yet: the result file records no path for it
+    ([#458](https://github.com/sh3lan93/mobile-automator/issues/458)).
+- **`mauto run`'s `data` has `html_path`**
+  ([#437](https://github.com/sh3lan93/mobile-automator/issues/437)), right
+  after `junit_path`: the HTML report's path, `null` when `--html` is not
+  given or the report could not be written. An `--html` path is refused
+  before the run as a `--junit` one is (`invalid_input`, exit `3`), and a
+  failed write ends the run `environment` (exit `5`) with its `data`.
+
+### 🔄 Changed
+
+- **`mauto run` renders a report before it tries to write it**
+  ([#437](https://github.com/sh3lan93/mobile-automator/issues/437)). Only the
+  write is caught as an `environment` failure now, so a bug in a report
+  renderer surfaces as one instead of reading as an unwritable report path.
+
+## [0.45.0]
+
+### ✨ Added
+
+- **The JUnit report carries what the result file records**
+  ([#436](https://github.com/sh3lan93/mobile-automator/issues/436)). In
+  `mauto run --junit` and `mauto result export --format junit`:
+  - a step test case has `time` (from `step_duration_ms`), and every test
+    case and the suite have `file` (from `executor.scenario_path`);
+  - step test cases carry `retried` and `retry_count` as `<properties>`, and
+    assertion test cases carry `step_id`, `type` and `similarity_score`;
+  - a failed or errored step's screenshot, and a failed assertion's actual
+    and reference screenshots, are attached as `[[ATTACHMENT|path]]` lines in
+    the test case's `<system-out>`;
+  - crashes and observations are text in the `<system-out>` of the step they
+    name, or of the suite when they name no recorded step;
+  - the scenario's tags are a suite `<property name="tags">`.
+- **Result files record the scenario's `tags`**
+  ([#436](https://github.com/sh3lan93/mobile-automator/issues/436)): an
+  optional `tags` array, written by `mauto run` and by
+  `mauto result finalize --scenario`. The first tags recorded for a run are
+  kept. A run with no scenario, or a scenario with no tags, has no `tags` key.
+
+### 🔄 Changed
+
+- **Every step is now a JUnit test case**
+  ([#436](https://github.com/sh3lan93/mobile-automator/issues/436)). A passed
+  step is a plain `step: <step_id>` test case, and a skipped step, or one
+  with an unrecognised status, is `<skipped>`. Before, only failed, errored
+  and `needs_agent` steps were rendered. The `tests` and `skipped` counts of
+  a report, and of `result export`'s `data`, are therefore higher for the
+  same run; `failures` is unchanged.
+
+## [0.44.2]
+
+### 🐛 Fixed
+
+- **`dismiss_keyboard` on iOS reported success with the keyboard still up**
+  ([#439](https://github.com/sh3lan93/mobile-automator/issues/439)).
+  It now presses ENTER, and the result's mechanism is `button:ENTER`. It used
+  to tap any element labelled like a return key, which could be a control of
+  the app (the "Search" button in Settings), and otherwise swiped down, which
+  closes nothing; neither is done any more. When the keyboard's keys are in
+  the element list before the press (a native app), the list is read again:
+  keys that remain fail the verb after 3 seconds, and the `mauto run` step
+  after its own wait budget, with a `device` error (exit 2). This happens in
+  a multi-line field, where ENTER is a new line.
+- **Every semantic `mauto press` now reports `resolved.verified`**
+  ([#439](https://github.com/sh3lan93/mobile-automator/issues/439)), which
+  says whether the CLI saw the action take effect on screen. It is `true` for
+  `clear_text`, and for iOS `dismiss_keyboard` when the listed keys were seen
+  to leave. It is `false`, meaning "not checked", for iOS `dismiss_keyboard`
+  when no keys were listed (a Flutter app, or no keyboard up) and for
+  `press_back`, `grant_permission`, `deny_permission` and Android
+  `dismiss_keyboard`, whose behaviour is unchanged. The field is additive.
+
+## [0.44.1]
+
+### 🐛 Fixed
+
+- **Generate and setup guide fixes from the Notesnook case study**
+  ([#424](https://github.com/sh3lan93/mobile-automator/issues/424)).
+  A config value that already ends a sentence no longer renders a doubled
+  period (`editor..`), and a list key set to an empty list (such as
+  `protected_directories: []`) renders `none` instead of "not configured";
+  the generate guide's DON'T line no longer drops that slot mid-sentence.
+  The Auto-Assertion Rule now auto-adds only mechanical assertions
+  (`element_exists`, `pattern_match`, …): `visual_state` is added only on
+  request, because `mauto run` cannot decide it and ends `incomplete`
+  (exit 7). A new "Scenarios that replay unattended" section covers
+  first-launch screens via `condition` + `sub_steps`, cleanup, waiting before
+  `type` after a navigating tap, and substring / first-match targets. The
+  setup guide gains a "Prebuilt app only (no source)" path.
+
+## [0.44.0]
+
+### ✨ Added
+
+- **`mauto config unset <key>`**
+  ([#426](https://github.com/sh3lan93/mobile-automator/issues/426)). Removes
+  a dotted-path key from `.mobile-automator/config.json`, so it reads as its
+  schema default again; until now the only way back was editing the file by
+  hand. `data` is `{key, removed, declared, default}`: an absent key is still
+  `ok` with `removed: false` and the file untouched, `declared` says whether
+  the config schema knows the key, and `default` is its schema default (or
+  `null`), which the hint names. `config unset engine` is a switch to the
+  default engine and shares `config set engine`'s path: when the engine
+  changes it clears the pinned device and gives the same hints.
+  `config unset telemetry.enabled` (or its parent, `telemetry`) changes only
+  the project config, like `config set`, and records or withdraws no consent;
+  `config set telemetry <json>` now goes through the same path as
+  `config set telemetry.enabled`. The config schema now
+  declares `mode`'s default (`platform-aware`), the one source for what a
+  workspace without a mode reads as.
+
+## [0.43.10]
+
+### 🐛 Fixed
+
+- **`mauto elements --human` lists the elements instead of a count**
+  ([#425](https://github.com/sh3lan93/mobile-automator/issues/425);
+  refs [#374](https://github.com/sh3lan93/mobile-automator/issues/374)). The
+  generic `--human` render collapses any array to a count, so the verb whose
+  whole job is showing what is on screen printed only `ok: 31 item(s)`. It now
+  prints one line per element: index, type (`-` when unknown), quoted text,
+  `label="…"`, bounds and center, omitting text and label when the element has
+  none. Device strings are quoted with escapes, so a newline in a label cannot
+  split an element across lines, and control characters (C1 included) are
+  neutralised as in every other human-facing output
+  ([#349](https://github.com/sh3lan93/mobile-automator/issues/349)). The JSON
+  envelope is unchanged, and a failing `elements` keeps the generic render.
+
+## [0.43.9]
+
+### 🐛 Fixed
+
+- **The legacy engine no longer warns `crash.probe_failed` on every failing
+  verb** ([#423](https://github.com/sh3lan93/mobile-automator/issues/423);
+  refs [#374](https://github.com/sh3lan93/mobile-automator/issues/374)). With
+  `engine: legacy` on an Android emulator, the engine's crash tools are looked
+  up by the adb serial (`emulator-5554`), which the crash-report helper does
+  not know (it names the emulator by AVD name), so each failed verb printed
+  `[warn] crash.probe_failed … device not found: emulator-5554` to stderr and
+  buried the real failure. That answer now means "crash reports unavailable":
+  the failure probe records it at info as `crash.probe_unavailable` and leaves
+  `crashes` absent ("could not check"), and `mauto crash list` / `crash get`
+  fail `device` with a hint to switch to `engine: mobilecli` (and unset
+  `MOBILEMCP_LEGACY_ROBOT`) for crash reports. Only a bridge known to run the
+  legacy engine reads it that way: on mobilecli the same answer means the
+  device went away, and it still warns like every other crash-probe failure.
+  The iOS-simulator empty-list guard is unchanged.
+
+## [0.43.8]
+
+### 🐛 Fixed
+
+- **`elements` failing with "reading 'node'" now says how to release the
+  device** ([#422](https://github.com/sh3lan93/mobile-automator/issues/422)).
+  After a session on the default engine, switching an Android workspace to
+  the legacy engine made `mauto elements` fail with `Cannot read properties
+  of undefined (reading 'node')` and the generic "Ensure a device or simulator
+  is connected" hint. The cause is a leftover mobilecli DeviceServer holding
+  Android's UiAutomation (upstream
+  [mobilecli#470](https://github.com/mobile-next/mobilecli/issues/470)). The
+  error hint now names the release: stop the host daemon with
+  `pkill -f 'mobilecli.* daemon'`, or run
+  `adb shell pkill -f com.mobilenext.mobilecli.DeviceServer`, or wait 30
+  minutes. `mauto config set engine legacy` gives the same text, which now
+  also names the host-daemon release.
+
+## [0.43.7]
+
+### 🐛 Fixed
+
+- **`element_visible` and `mauto run` targets now ignore elements listed
+  off-screen** ([#421](https://github.com/sh3lan93/mobile-automator/issues/421);
+  refs [#374](https://github.com/sh3lan93/mobile-automator/issues/374)). The
+  default engine keeps elements outside the screen in the element list: in
+  Notesnook the closed editor sits at `[1328,561,2513,621]` on a 1280x2856
+  screen. `element_visible --target "Start writing your note"` passed for it,
+  and on a search screen a run `tap` resolved to an off-screen copy listed
+  before the visible one and tapped at x≈1920. An element is now visible when
+  its bounds intersect the screen (a partly clipped element still counts; one
+  without usable bounds counts as visible). This rule applies to the
+  `element_visible` assertion, the `element_visible` step condition, and the
+  targets `mauto run` resolves for `tap`, `long_press`, `double_tap`,
+  `wait_for_element`, `wait_for_element_gone`, `scroll_to_element` and
+  `capture_value`. A target whose only matches are off-screen is not found,
+  and the message says how many off-screen matches were ignored.
+  `element_fully_visible` now checks the first on-screen match, so an
+  off-screen copy listed first no longer fails it; when every match is
+  off-screen it fails with `No element matching '…' on the WxH screen`,
+  saying how many off-screen matches it ignored. These checks
+  now read the screen size and fail, like `element_fully_visible`, when the
+  device cannot report it. `element_exists`, `element_not_exists`,
+  `element_count` and the text assertions are unchanged.
+
+## [0.43.6]
+
+### 🔧 Changed
+
+- **The device engine is now `@mobilenext/mobile-mcp@1.0.21`** (was 1.0.15),
+  which brings mobilecli 1.0.25 (was 1.0.21)
+  ([#419](https://github.com/sh3lan93/mobile-automator/issues/419)). The
+  engine contract test passes unchanged: every primitive `mauto` calls is still
+  registered and accepts the same arguments. What changes on a device:
+  - On Android, `elements` leaves out some System UI elements (mobilecli#556).
+    The navigation bar's buttons (`Back`, `Home`, `Recents`) are still listed
+    on an emulator with three-button navigation.
+  - Flutter element lists leave out offstage subtrees (mobilecli#580). In one
+    check on an API 36 emulator, the default engine's list for the sample
+    app's More tab no longer included the hidden Home tab's content; this is
+    not yet verified across apps or tabs, so the docs still describe the
+    hidden-tab leak in
+    [#251](https://github.com/sh3lan93/mobile-automator/issues/251) until
+    [#418](https://github.com/sh3lan93/mobile-automator/issues/418)
+    re-measures it. Flutter TextField labels are still missing on the default
+    engine until a released mobilecli includes the mobilecli#534 fix, so
+    `engine: legacy` and the `golden_search_empty` known failure stay.
+  - Double tap sends one native double tap instead of two taps.
+  - Android screen size and orientation follow the display's rotation, and on
+    iOS the screen size, screenshots and element tree follow the foreground
+    app's orientation.
+
+  The iOS-simulator crash-list guard (mobilecli#539) and the Android
+  DeviceServer release hint (mobilecli#470) stay: both upstream behaviours are
+  unchanged in mobilecli 1.0.25.
+
+---
+
+## [0.43.5]
+
+### ✨ Added
+
+- **The 1.0 stability promise**
+  ([#372](https://github.com/sh3lan93/mobile-automator/issues/372)).
+  [`docs/reference/stability.md`](https://sh3lan93.github.io/mobile-automator/reference/stability/)
+  lists what 1.0 freezes under semver (the command line with each option's
+  value arity, the envelope, the `error.kind` set and its exit codes, scenario
+  schema 2.0/2.1, the result schema, the workspace layout and `config.json`
+  keys), the one rule that makes a change breaking, the deprecation path, and
+  what is not covered. Each frozen surface now has a guard that fails the build
+  when a change removes, renames or narrows something: new 1.0 baselines for the
+  scenario, result and config schemas behind one shared additive walker, and
+  new guards for the CLI surface, the workspace layout and the error-kind map.
+
+### 🐛 Fixed
+
+- **A release candidate would have been marked Latest on GitHub**
+  ([#372](https://github.com/sh3lan93/mobile-automator/issues/372)). The
+  Release's prerelease check matched only `beta`, `alpha` and `0.`, so
+  `1.0.0-rc.1` would have shown as Latest, and Latest was otherwise picked by
+  date. Any `-` suffix or a 0.x version is now a prerelease, and a release is
+  Latest only when it is the highest release tag, so a 1.0.x fix cut after
+  1.1.0 does not take Latest.
+
+### 📝 Docs
+
+- **The default engine stays `mobilecli` for 1.0, and the docs give the
+  measured `legacy` floor**
+  ([#373](https://github.com/sh3lan93/mobile-automator/issues/373)). Nothing
+  changes in behaviour. On Android emulators with the sample app, `engine:
+  legacy` recovers Flutter text-field labels from Android 16 / API 36 only; on
+  API 33, 34 and 35 the labels are missing on both engines. It hides hidden-tab
+  content on all four. The README, setup guide, FAQ, troubleshooting entry,
+  `mauto guide setup` and the `engine` key's description in the config schema
+  now say so, and the README has a short known-limits note. The default stays
+  affected until the pinned mobilecli fixes
+  [mobilecli#534](https://github.com/mobile-next/mobilecli/issues/534).
+- **Every E2E known failure names its exit condition.** Entries in
+  `sample-app/scenarios/golden/known-failures.json` carry an `exit`, and a lint
+  guard requires it; `golden_search_empty` goes when the pinned mobilecli fixes
+  mobilecli#534.
+
+## [0.43.4]
+
+### 🐛 Fixed
+
+- **Prototype keys are no longer valid input**
+  ([#342](https://github.com/sh3lan93/mobile-automator/issues/342)). Verbs looked
+  user input up in plain objects, so `constructor`, `toString` and `__proto__`
+  found inherited members: `mauto setup --mode constructor` deleted the stored
+  mode, `mauto guide constructor` printed a junk guide with exit 0, `mauto init
+  --agent constructor` reported success, and `mauto result add-step --status
+  constructor` failed `internal`. Each now fails `invalid_input`. `mauto config
+  set __proto__.mode …` also polluted `Object.prototype` and then failed
+  `internal`; `config get` and `config set` now refuse a `__proto__`,
+  `constructor` or `prototype` key segment as `invalid_input` before anything is
+  read or written, and `config get toString` (or any other inherited name)
+  reads like a key that was never set instead of returning ok with an inherited
+  member. A lint guard keeps new lookups and dotted-path walks on the shared
+  own-key helpers.
+
+## [0.43.3]
+
+### 🔒 Security
+
+- **`mauto crash get` refuses an id that is not a single report name**
+  ([#371](https://github.com/sh3lan93/mobile-automator/issues/371)). The id went to
+  the engine unchecked, and on an iOS simulator the engine reads the report by that
+  name from `~/Library/Logs/DiagnosticReports`. An id with a path separator, `.` or
+  `..`, a control character, a leading dash, or more than 255 UTF-8 bytes now fails
+  `invalid_input` (exit 3) before any device call or `--out` write, with a hint to
+  pass the id as `mauto crash list` reports it. For a valid id, the message kind
+  and exit code are unchanged.
+
+## [0.43.2]
+
+### 🐛 Fixed
+
+- **The joined-flag hint tells a literal after `--` by its position**
+  ([#401](https://github.com/sh3lan93/mobile-automator/issues/401)). It searched
+  for the same text before `--`, so `mauto tap --device "--at 1,2" -- "--at 1,2"`
+  wrongly said the literal was a joined flag. It now gets only the usage line. And
+  `mauto tap --device -- "--at 1,2"`, where `--` is the value of `--device`, now
+  gets the sentence it missed. The message, kind and exit code are unchanged.
+
+## [0.43.1]
+
+### 🐛 Fixed
+
+- **The joined-flag hint also finds a joined flag that follows another unknown
+  flag** ([#400](https://github.com/sh3lan93/mobile-automator/issues/400)).
+  `mauto tap --bogus "--at 1,2"` got only the usage line, because the hint looked
+  at the first leftover flag alone. It now names the first one that is a registered
+  flag. The message, kind and exit code are unchanged.
+
+## [0.43.0]
+
+### 🔧 Changed
+
+- **An unpinned session serves a verb that names a device**
+  ([#396](https://github.com/sh3lan93/mobile-automator/issues/396)). `mauto devices`
+  starts a session with no device pin, and every later verb that named a device,
+  with `--device` or through `devices use`, ignored it and started its own engine.
+  Such a verb now uses the session: each call carries the device, and the session
+  stays unpinned. What that changes for those verbs:
+  - One device call is bounded at 25 s instead of 60 s (both scale with
+    `MAUTO_TIMEOUT_SCALE`).
+  - The engine's environment is the session's, so `MOBILEMCP_*` changes need
+    `mauto session end`.
+  - Verbs driving two devices at once share one engine, whose calls wait for each
+    other. For independent engines, use a workspace per device.
+  - A session on a stale `engine` is restarted, still unpinned, instead of bypassed.
+
+  Not changed: a session pinned to one device never serves another,
+  `session start --device` against a running unpinned session still fails, a verb
+  that names no device behaves as before, and a session started by an older mauto
+  keeps the one-shot until it ends.
+- `devices clear` and `session start --device` no longer call an unpinned session
+  "pinned to auto". Only the text changed.
+
+### 🐛 Fixed
+
+- **Two verbs starting at once could drive one device**
+  ([#396](https://github.com/sh3lan93/mobile-automator/issues/396)). When another
+  verb's session, on another device, came up first, the second verb used it and drove
+  that device. It now checks the pin again once connected and runs one-shot on its
+  own device, and a pinned session refuses a call that names another device.
+
+## [0.42.0]
+
+### 🔧 Changed
+
+- **A `mauto run` the device engine timed out on exits 2 (`timeout`), not 6
+  (`test_failed`)** ([#387](https://github.com/sh3lan93/mobile-automator/issues/387)).
+  A timeout is not a verdict about the app. It applies only when every failure in
+  the result is an engine call timeout; with any other failure the run stays
+  `test_failed`. The envelope keeps the same `data`, the result file is finalized
+  and the JUnit report is written. A step that timed out is now recorded `error`;
+  a timed-out assertion is still recorded `failed`, so read `error.kind`, not
+  `data.status`. A timeout while reading the device before the first step, which
+  was `internal` (exit 1), is `timeout` (exit 2) too: nothing ran, so it is an
+  ordinary device failure with the crash check and the failure screenshot, and
+  without the run's `data`. **This changes exit codes
+  CI may key on:**
+  - CI that fails on any non-zero exit: no change.
+  - CI that treats 6 as "the app is broken" and other codes as infrastructure: an
+    engine timeout moves from 6 to 2.
+  - CI that retries or alerts only on 6: it misses engine timeouts until it also
+    handles 2.
+  - Code that expects no `data` on exit 2: a run that timed out has `data`. A
+    failure to connect still has none.
+  - Result files: no schema change. The timed-out step, and the run, read `error`
+    instead of `failed`.
+  - JUnit: still one `<failure>` for the step; its type is `step_error`.
+  - `result finalize` on such a run: still exit 6.
+  - One-shot verbs (`mauto tap`, …) on a one-shot connection: still exit 2;
+    `error.kind` is `timeout` instead of `device`.
+  - Copies of `showcase-app/ci/replay.sh`: such a scenario is classed
+    `mauto_error` instead of `failed`, and is still re-run once.
+
+  Not changed: `optional` and `on_failure: skip` still skip, `retry_policy` still
+  retries, and a wait step that lapses or an engine that dies during a call is
+  still exit 6.
+
+### ✨ Added
+
+- **`MAUTO_TIMEOUT_SCALE` makes `mauto` wait longer on a slow host**
+  ([#387](https://github.com/sh3lan93/mobile-automator/issues/387)). A number from
+  1 to 10 that multiplies how long `mauto` waits for the device engine to start
+  and to answer. Absent or invalid means 1. A running session keeps the scale it
+  started with until `mauto session end`; `session status` reports `timeout_scale`
+  and `resolved_timeout_scale`. The showcase replay workflow sets it to 3 for iOS.
+
+### 🐛 Fixed
+
+- **A device call that times out reads the same on every connection**
+  ([#387](https://github.com/sh3lan93/mobile-automator/issues/387)). On a one-shot
+  connection it was a plain `device` error; it is now `error.kind: "timeout"` with
+  the "may have partially executed" hint, as through the session daemon. A timeout
+  while connecting names `MAUTO_TIMEOUT_SCALE` in its hint.
+
+## [0.41.2]
+
+### 🐛 Fixed
+
+- **The device engine's log no longer appears on a verb's stderr**
+  ([#385](https://github.com/sh3lan93/mobile-automator/issues/385)). A verb that
+  connected one-shot, for example because `--device` was not the one the running
+  session is pinned to, printed the engine's log lines on its own stderr. They
+  now go to `.mobile-automator/.session/daemon.log` under a
+  `=== mauto one-shot … ===` banner. Without a workspace they are discarded. When
+  the engine fails to connect, the hint names that log.
+
 ## [0.41.1]
 
 ### 🐛 Fixed

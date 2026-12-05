@@ -1,0 +1,2 @@
+Command failed: node_modules/@mobilenext/mobilecli-darwin-arm64/mobilecli-darwin-arm64 device crashes list --device emulator-5554
+error finding device: device not found: emulator-5554

@@ -30,6 +30,37 @@ function loadWorkflow(rel) {
   return yaml.load(fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8'));
 }
 
+const WORKFLOW_DIR = '.github/workflows';
+
+/**
+ * Every workflow file of the repo, parsed, as `{ file, wf }` with `file`
+ * repo-root-relative. The one enumeration: a guard that reads "all workflows"
+ * calls this rather than listing the directory itself.
+ *
+ * @returns {{file: string, wf: object}[]}
+ */
+function allWorkflows() {
+  return fs
+    .readdirSync(path.join(REPO_ROOT, WORKFLOW_DIR))
+    .filter((f) => f.endsWith('.yml') || f.endsWith('.yaml'))
+    .sort()
+    .map((f) => ({ file: `${WORKFLOW_DIR}/${f}`, wf: loadWorkflow(`${WORKFLOW_DIR}/${f}`) }));
+}
+
+/**
+ * The steps of a parsed workflow, over all its jobs, that use `action` at any
+ * ref (`uses: <action>@<ref>`).
+ *
+ * @param {object} workflow
+ * @param {string} action e.g. `subosito/flutter-action`
+ * @returns {object[]}
+ */
+function stepsUsing(workflow, action) {
+  return Object.values((workflow && workflow.jobs) || {})
+    .flatMap((job) => (job && job.steps) || [])
+    .filter((step) => step && typeof step.uses === 'string' && step.uses.startsWith(`${action}@`));
+}
+
 /**
  * A list of steps' `run` commands in job order, `''` for steps that have none
  * (`uses:` steps), so indexOf/findIndex reasoning works on a flat array.
@@ -87,17 +118,65 @@ function findStep(steps, run) {
 }
 
 /**
- * The job that owns a step running exactly this command. A job-level
+ * The job that owns a step running exactly this command, with its key under
+ * `jobs:` (a check name and a neutraliser report need the id). A job-level
  * `continue-on-error` or `if:` neutralises every step in it without touching
  * the step itself, so both levels must be checked against the same target.
  *
  * @param {object} jobs
  * @param {string} run
+ * @returns {{ id: string, job: object }}
+ */
+function findJobEntryWithRun(jobs, run) {
+  const entry = Object.entries(jobs || {}).find(([, j]) => (j.steps || []).some((s) => s && s.run === run));
+  if (!entry) throw new Error(`no job with a step running "${run}" found`);
+  return { id: entry[0], job: entry[1] };
+}
+
+/**
+ * The job that owns a step running exactly this command (findJobEntryWithRun
+ * without the id).
+ *
+ * @param {object} jobs
+ * @param {string} run
  */
 function findJobWithRun(jobs, run) {
-  const job = Object.values(jobs || {}).find((j) => (j.steps || []).some((s) => s.run === run));
-  if (!job) throw new Error(`no job with a step running "${run}" found`);
-  return job;
+  return findJobEntryWithRun(jobs, run).job;
+}
+
+/**
+ * Ways a job that is not a required check can read green without its work
+ * running: an `if:` other than `always()` on the job or any step (`false`,
+ * `${{ false }}`, `0`, ...), or a `continue-on-error` on the job or any step.
+ * required-checks.test.js has its own, stricter rule (an allowlisted job `if:`,
+ * no step `if:` at all), because a required job is judged differently.
+ *
+ * @param {string} id   the job's key under `jobs:`
+ * @param {object} job
+ * @returns {string[]}
+ */
+function neutraliserProblems(id, job) {
+  const problems = [];
+  if ('if' in job && !isAlways(job.if)) problems.push(`job ${id}: if: ${JSON.stringify(job.if)}`);
+  if ('continue-on-error' in job) problems.push(`job ${id}: continue-on-error`);
+  (job.steps || []).filter(Boolean).forEach((s, i) => {
+    if ('if' in s && !isAlways(s.if)) problems.push(`step ${s.name || i}: if: ${JSON.stringify(s.if)}`);
+    if ('continue-on-error' in s) problems.push(`step ${s.name || i}: continue-on-error`);
+  });
+  return problems;
+}
+
+/**
+ * The job's check names (matrix-expanded) that are in this required list — for
+ * a workflow that must never be a required check.
+ *
+ * @param {object} job
+ * @param {string} id
+ * @param {string[]} checks
+ * @returns {string[]}
+ */
+function requiredNames(job, id, checks) {
+  return expandJobNames(job, id).filter((n) => checks.includes(n));
 }
 
 /**
@@ -190,11 +269,16 @@ function expandJobNames(job, id) {
 
 module.exports = {
   loadWorkflow,
+  allWorkflows,
+  stepsUsing,
   runs,
   executedScripts,
   isAlways,
   findStep,
   findJobWithRun,
+  findJobEntryWithRun,
+  neutraliserProblems,
+  requiredNames,
   findProducer,
   asList,
   expandJobNames,

@@ -1,6 +1,8 @@
 'use strict';
 
 const { ALLOW_LABELS, DENY_LABELS, findByLabels } = require('../../dialog/permission-labels');
+const { poll } = require('../../util/poll');
+const { realClock } = require('../../util/clock');
 
 // Raised when a semantic action cannot be performed on the current screen/
 // platform. `.kind`/`.hint` let the CLI map it onto the `device` envelope.
@@ -13,8 +15,20 @@ class SemanticResolutionError extends Error {
   }
 }
 
-// iOS return/confirm keys that dismiss the keyboard when tapped.
-const IOS_RETURN_KEYS = ['return', 'done', 'go', 'search', 'send', 'next'];
+// The type the engine gives a key of the iOS keyboard. A native app's keyboard
+// is listed this way; a Flutter app's is not listed at all.
+const IOS_KEYBOARD_KEY = 'Key';
+
+// How long a one-shot `mauto press` waits to see its effect, and the gap
+// between two looks. `mauto run` waits on the step's own budget instead.
+const ONE_SHOT_WAIT_MS = 3000;
+const ONE_SHOT_LOOK_MS = 500;
+
+// A `wait(probe)`: look until the probe returns `{ done: true }` or the time is
+// up, and return the last outcome. This is the one-shot verb's.
+function oneShotWait(clock = realClock) {
+  return (probe) => poll(ONE_SHOT_WAIT_MS, probe, clock, ONE_SHOT_LOOK_MS);
+}
 
 // The most characters deleted between two looks at the field. It keeps one iOS
 // call well inside the engine's time limit (190 took 8 s, 800 failed), and
@@ -44,8 +58,12 @@ class SemanticResolver {
   // How much of a field's text the engine reports.
   readableLength = Infinity;
 
-  constructor(bridge) {
+  // Every action returns `{ mechanism, verified }`: `verified` is true only
+  // when the action saw its effect on screen, and false when it did not look.
+  // `wait` is how an action that looks waits for that effect (see oneShotWait).
+  constructor(bridge, wait = oneShotWait()) {
     this.bridge = bridge;
+    this.wait = wait;
   }
 
   async _tapByLabels(labels, intent) {
@@ -57,7 +75,7 @@ class SemanticResolver {
       );
     }
     await this.bridge.tap({ x: el.element.center[0], y: el.element.center[1] });
-    return { mechanism: `tap:${el.label}` };
+    return { mechanism: `tap:${el.label}`, verified: false };
   }
 
   // Read the focused field again and require it to be `field`. Fields have no
@@ -97,7 +115,7 @@ class SemanticResolver {
           'Android, so clear_text cannot clear one there.'
       );
     }
-    if (before.value === '') return { mechanism: 'already_empty' };
+    if (before.value === '') return { mechanism: 'already_empty', verified: true };
     if (before.value.length >= this.readableLength) {
       throw new SemanticResolutionError(
         `clear_text: the field holds ${this.readableLength} characters or more, which cannot be read in full.`,
@@ -112,7 +130,7 @@ class SemanticResolver {
     }
     field = await this._deletePass(field);
     if (field.value !== '') throw notSeenEmpty('it still holds text');
-    return { mechanism: this.deleteMechanism };
+    return { mechanism: this.deleteMechanism, verified: true };
   }
 }
 
@@ -132,14 +150,14 @@ class AndroidResolver extends SemanticResolver {
 
   async pressBack() {
     await this.bridge.pressButton('BACK');
-    return { mechanism: 'button:BACK' };
+    return { mechanism: 'button:BACK', verified: false };
   }
 
   // BACK also hides the IME on Android. Caveat: with no keyboard open this pops
   // the screen — accepted; mobile-mcp exposes no reliable IME-visible signal.
   async dismissKeyboard() {
     await this.bridge.pressButton('BACK');
-    return { mechanism: 'button:BACK' };
+    return { mechanism: 'button:BACK', verified: false };
   }
 
   async grantPermission() {
@@ -188,18 +206,30 @@ class IOSResolver extends SemanticResolver {
       y: Math.round(height / 2),
       distance: Math.round(width * 0.6),
     });
-    return { mechanism: 'edge_swipe' };
+    return { mechanism: 'edge_swipe', verified: false };
   }
 
-  // Primary: tap a return/Done key. Fallback: swipe down to dismiss.
+  async _keyboardListed() {
+    return (await this.bridge.listElements()).some((el) => el.type === IOS_KEYBOARD_KEY);
+  }
+
+  // Press ENTER, which closes the keyboard of a single-line field (#439). No
+  // key or app control is tapped: a label such as "Search" also names buttons
+  // of the app. Success is checked only when the keyboard was listed before,
+  // because a keyboard that is never listed cannot be seen to leave.
   async dismissKeyboard() {
-    const el = findByLabels(await this.bridge.listElements(), IOS_RETURN_KEYS);
-    if (el) {
-      await this.bridge.tap({ x: el.element.center[0], y: el.element.center[1] });
-      return { mechanism: `tap:${el.label}` };
+    const listed = await this._keyboardListed();
+    await this.bridge.pressButton('ENTER');
+    if (!listed) return { mechanism: 'button:ENTER', verified: false };
+
+    const { done } = await this.wait(async () => ({ done: !(await this._keyboardListed()) }));
+    if (!done) {
+      throw new SemanticResolutionError(
+        'dismiss_keyboard: the keyboard is still on screen after ENTER was pressed.',
+        'A multi-line field takes ENTER as a new line. Tap a control of the app that closes the keyboard instead.'
+      );
     }
-    await this.bridge.swipe({ direction: 'down' });
-    return { mechanism: 'swipe:down' };
+    return { mechanism: 'button:ENTER', verified: true };
   }
 
   async grantPermission() {
@@ -211,4 +241,4 @@ class IOSResolver extends SemanticResolver {
   }
 }
 
-module.exports = { SemanticResolver, AndroidResolver, IOSResolver, SemanticResolutionError };
+module.exports = { SemanticResolver, AndroidResolver, IOSResolver, SemanticResolutionError, oneShotWait };

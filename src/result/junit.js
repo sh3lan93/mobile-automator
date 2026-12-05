@@ -9,40 +9,74 @@
 // missing metadata/container is empty, and non-object entries are dropped.
 // Pure: no fs, no clock, no input mutation, so the same results always render
 // to the same bytes. It is consumed by `mauto result export`.
+// What failed, what is pending, which step a crash or observation belongs to
+// and when the run status itself becomes a case is report-context.js's
+// classification, shared with the HTML report (#437); this file maps it to
+// JUnit elements.
 //
-// Mapping, one result at a time:
-//   result                 -> <testsuite name=scenario_id, else run_id>
+// Mapping, one result at a time (#274, #436):
+//   result                 -> <testsuite name=scenario_id, else run_id>, time
+//                             from duration_seconds
+//   run id, status, metadata, tags -> suite <properties> (tags joined by ",")
 //   assertion_results[]    -> <testcase name=assertion_id>; failed -> <failure>,
-//                             needs_agent -> <skipped>
-//   failed / error step    -> <testcase name="step: <id>"> with <failure>
-//   needs_agent step       -> <testcase name="step: <id>"> with <skipped>
-//   run id, status, metadata -> <properties>
+//                             needs_agent -> <skipped>, a status none the
+//                             schema knows -> <skipped>. Properties: step_id,
+//                             type, similarity_score
+//   steps_executed[]       -> <testcase name="step: <id>">, every step:
+//                             passed -> empty, failed / error -> <failure>,
+//                             needs_agent -> <skipped>, skipped -> <skipped>.
+//                             time from step_duration_ms. Properties: retried,
+//                             retry_count
+//   executor.scenario_path -> `file` on the suite and on every testcase
+//   evidence               -> one `[[ATTACHMENT|<path>]]` line each in the
+//                             testcase's <system-out>: a failed or errored
+//                             step's screenshot, a failed assertion's
+//                             actual_screenshot, reference_screenshot and
+//                             diff_screenshot.
+//                             Paths are emitted as recorded, cleaned like any string
+//   crashes[], observations[], a step's own `observations` string
+//                          -> text lines in the <system-out> of the step
+//                             testcase whose step_id they name (the first one,
+//                             for a step recorded twice); the rest in the
+//                             suite's <system-out>
 //
-// Only failed, errored or pending steps get a testcase. Pending (#275) is
-// rendered skipped, not failed: CI gates on `incomplete`'s exit code 7, and
-// the report shows what still needs an agent. A step's `error` status is
-// reported as a <failure> of type step_error rather than a JUnit <error>, so
-// the counts are {tests, failures, skipped} and `errors` is always 0.
+// Every top-level step is a testcase (#436); `sub_steps_executed` are not. A
+// step or an assertion whose status is none the schema knows is <skipped> with
+// a message naming it, since only `passed` may read green (#464). Pending (#275) is rendered
+// skipped, not failed: CI gates on `incomplete`'s exit code 7, and the report
+// shows what still needs an agent. A step's `error` status is reported as a
+// <failure> of type step_error rather than a JUnit <error>, so the counts are
+// {tests, failures, skipped} and `errors` is always 0. An assertion has no
+// duration, so no `time`. Children follow the JUnit XSD order: a testcase is
+// properties, failure | skipped, system-out; a suite is properties, testcases,
+// system-out. A value that is not a string, number or boolean is left out
+// rather than stringified.
+//
+// tests/lint/report-coverage.test.js fails when the result schema gains a field
+// that is neither rendered here nor listed there as deliberately left out.
 
-const { METADATA_FIELDS } = require('./metadata');
-const { isErroredStep, isFailingAssertion, isFailingStep, isPendingAssertion, isPendingStep } = require('./outcome');
-const { asArray } = require('../util/as-array');
+const {
+  ASSERTION_IMAGE_FIELDS, METADATA_KEYS, STEP_IMAGE_FIELDS, classifyRun, imagesOf, present, printable, printablePairs,
+  seconds, stepTime, stripUnsafeChars, tagsOf,
+} = require('./report-context');
 const { isPlainObject } = require('../util/is-plain-object');
 
-// Characters XML 1.0 forbids anywhere in a document: C0 controls other than
-// tab/LF/CR, lone surrogates, U+FFFE and U+FFFF. A crash excerpt or an OCR'd
-// label can carry any of them, and one is enough to make the whole report
-// unparseable, so they are dropped rather than escaped (escaping does not make
-// them legal).
-// eslint-disable-next-line no-control-regex
-const ILLEGAL_XML_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F￾￿]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
+// A character XML 1.0 forbids anywhere in a document (one is enough to make
+// the whole report unparseable) is dropped by stripUnsafeChars, before
+// escaping: escaping does not make it legal.
 
-const METADATA_KEYS = [...METADATA_FIELDS, 'timestamp'];
+// The line CI reporters (GitLab, Jenkins' junit-attachments, Allure) read to
+// attach a file to a testcase is `[[ATTACHMENT|<path>]]`. It is a directive:
+// the reporter uploads the file it names from the CI host. So only the
+// renderer writes one (attachmentLines, below), and no recorded string can:
+// clean() is the one door every string takes into the document, and it breaks
+// the directive's opening. It does so AFTER dropping the illegal characters,
+// since dropping one from `[\u0000[ATTACHMENT|` would put an opening together.
+const ATTACHMENT_OPENING = /\[\[(?=ATTACHMENT\|)/gi;
 
 function clean(value) {
-  return String(value).replace(ILLEGAL_XML_CHARS, '');
+  return stripUnsafeChars(value).replace(ATTACHMENT_OPENING, '[ [');
 }
-
 function escapeText(value) {
   return clean(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
@@ -65,19 +99,46 @@ function attrs(pairs) {
     .join('');
 }
 
-const present = (v) => v !== undefined && v !== null && v !== '';
+// A <system-out> line is either text or an `{ attachment }` built here from a
+// recorded screenshot path; systemOutLines writes the directive around it. A
+// path that could end the directive early or start a second line (`]]`, CR,
+// LF) is not attached at all. That is judged on the path as it will be
+// printed (cleaned): dropping the illegal character from `]\u0000]` makes a
+// `]]`.
+const attachable = (p) => p !== '' && !/\]\]|[\r\n]/.test(p);
+const attachmentLines = (paths) =>
+  paths.filter((p) => typeof p === 'string').map(clean).filter(attachable).map((p) => ({ attachment: p }));
+// The image paths an entry names under `fields` (report-context.js's tables).
+const imageFiles = (entry, fields) => imagesOf(entry, fields).map(({ file }) => file);
+const systemOutLine = (line) => (isPlainObject(line) ? `[[ATTACHMENT|${escapeText(line.attachment)}]]` : escapeText(line));
 
-// A container as an array of its object entries; anything else is empty.
-const objectsOf = (value) => asArray(value).filter(isPlainObject);
-
-// Seconds as a plain decimal, rounded to the millisecond so summed floats do
-// not render as 50.50000000001.
-function seconds(value) {
-  const n = Number(value);
-  return String(Number.isFinite(n) && n > 0 ? Math.round(n * 1000) / 1000 : 0);
+// "label (key: value, ...)", with only the details that can be printed.
+function labelled(label, details) {
+  const shown = printablePairs(details).map(([k, v]) => `${k}: ${v}`);
+  return shown.length ? `${label} (${shown.join(', ')})` : label;
 }
 
-function properties(result, metadata) {
+function crashLines(crash) {
+  const head = labelled('crash', [
+    ['id', crash.crash_id],
+    ['process', crash.process],
+    ['step', crash.step_id],
+    ['timestamp', crash.timestamp],
+    ['detected_at', crash.detected_at],
+    ['report', crash.report_path],
+  ]);
+  return printable(crash.excerpt) ? [head, String(crash.excerpt)] : [head];
+}
+
+function observationLines(observation) {
+  const head = labelled('observation', [['type', observation.type], ['step', observation.step_id]]);
+  return [printable(observation.message) ? `${head}: ${observation.message}` : head];
+}
+
+// A crash or typed observation (as classifyRun hands them over) as text.
+const noteLines = ({ kind, entry }) => (kind === 'crash' ? crashLines(entry) : observationLines(entry));
+
+function suiteProperties(result, metadata) {
   const props = [
     ['run_id', result.run_id],
     ['status', result.status],
@@ -85,117 +146,132 @@ function properties(result, metadata) {
   for (const key of METADATA_KEYS) {
     if (present(metadata[key])) props.push([`metadata.${key}`, metadata[key]]);
   }
+  const tags = tagsOf(result);
+  if (tags.length) props.push(['tags', tags.join(',')]);
   return props.filter(([, v]) => present(v));
 }
 
-function assertionCase(assertion) {
-  const testcase = { name: assertion.assertion_id };
-  if (isFailingAssertion(assertion)) {
-    const body = [];
-    if (present(assertion.expected)) body.push(`expected: ${assertion.expected}`);
-    if (present(assertion.actual)) body.push(`actual: ${assertion.actual}`);
-    testcase.failure = {
-      type: assertion.type ? `${assertion.type}_failed` : 'assertion_failed',
-      message: assertion.message || `${assertion.assertion_id} failed`,
-      body: body.join('\n'),
-    };
-  } else if (isPendingAssertion(assertion)) {
-    const type = assertion.type ? ` (${assertion.type})` : '';
-    testcase.skipped = { message: `${assertion.assertion_id} needs agent judgment${type}` };
-  }
-  return testcase;
+// A testcase, before rendering: { name, time, properties, failure | skipped,
+// pending, systemOut }. `pending` marks a <skipped> that is waiting for an
+// agent, as opposed to a step that did not run. The outcome (report-context's
+// classification) decides which child it gets: verdict `failure` a
+// <failure>, verdict `skipped` a <skipped>, none an empty testcase.
+function outcomeChild({ kind, verdict, message }, failure) {
+  if (verdict === 'failure') return { failure: { message, ...failure } };
+  if (verdict === 'skipped') return { skipped: { message }, ...(kind === 'pending' ? { pending: true } : {}) };
+  return {};
 }
 
-function stepCase(step) {
-  const name = `step: ${step.step_id}`;
-  if (isFailingStep(step)) {
-    const body = [];
-    if (present(step.error_message)) body.push(step.error_message);
-    if (present(step.screenshot)) body.push(`screenshot: ${step.screenshot}`);
-    return {
-      name,
-      failure: {
-        type: isErroredStep(step) ? 'step_error' : 'step_failed',
-        message: step.error_message || `step ${step.step_id} ${step.status}`,
-        body: body.join('\n'),
-      },
-    };
+function assertionCase({ assertion, outcome }) {
+  const type = printable(assertion.type) ? assertion.type : null;
+  const body = [];
+  if (present(assertion.expected)) body.push(`expected: ${assertion.expected}`);
+  if (present(assertion.actual)) body.push(`actual: ${assertion.actual}`);
+  const child = outcomeChild(outcome, { type: type ? `${type}_failed` : 'assertion_failed', body: body.join('\n') });
+  return {
+    name: assertion.assertion_id,
+    properties: printablePairs([
+      ['step_id', assertion.step_id],
+      ['type', assertion.type],
+      ['similarity_score', assertion.similarity_score],
+    ]),
+    ...child,
+    systemOut: child.failure ? attachmentLines(imageFiles(assertion, ASSERTION_IMAGE_FIELDS)) : [],
+  };
+}
+
+function stepCase({ step, outcome, notes }) {
+  const body = [];
+  if (present(step.error_message)) body.push(step.error_message);
+  if (printable(step.screenshot)) body.push(`screenshot: ${step.screenshot}`);
+  const child = outcomeChild(outcome, { type: outcome.kind === 'error' ? 'step_error' : 'step_failed', body: body.join('\n') });
+  return {
+    name: `step: ${step.step_id}`,
+    time: stepTime(step),
+    properties: printablePairs([
+      ['retried', step.retried],
+      ['retry_count', step.retry_count],
+    ]),
+    ...child,
+    systemOut: [
+      ...(child.failure ? attachmentLines(imageFiles(step, STEP_IMAGE_FIELDS)) : []),
+      ...(printable(step.observations) ? [`observation: ${step.observations}`] : []),
+      ...notes.flatMap(noteLines),
+    ],
+  };
+}
+
+// The run-status fallback (report-context's runStatusFallback) as a testcase.
+const fallbackCase = (fallback) => ({
+  name: 'run status',
+  ...outcomeChild(fallback, { type: 'run_status', body: fallback.detail }),
+});
+
+// The elements shared by a testcase and a suite, in the XSD's order.
+function propertiesLines(props, indent) {
+  if (!props.length) return [];
+  return [
+    `${indent}<properties>`,
+    ...props.map(([name, value]) => `${indent}  <property${attrs([['name', name], ['value', value]])}/>`),
+    `${indent}</properties>`,
+  ];
+}
+
+function systemOutLines(lines, indent) {
+  return lines.length ? [`${indent}<system-out>${lines.map(systemOutLine).join('\n')}</system-out>`] : [];
+}
+
+function caseLines(testcase, { classname, file }) {
+  const open = `    <testcase${attrs([
+    ['name', testcase.name],
+    ['classname', classname],
+    ['file', file],
+    ['time', testcase.time],
+  ])}`;
+  const children = [...propertiesLines(testcase.properties || [], '      ')];
+  if (testcase.failure) {
+    const { type, message, body } = testcase.failure;
+    children.push(`      <failure${attrs([['message', message], ['type', type]])}>${escapeText(body)}</failure>`);
+  } else if (testcase.skipped) {
+    children.push(`      <skipped${attrs([['message', testcase.skipped.message]])}/>`);
   }
-  if (isPendingStep(step)) return { name, skipped: { message: `step ${step.step_id} needs agent judgment` } };
-  return null;
+  children.push(...systemOutLines(testcase.systemOut || [], '      '));
+  return children.length ? [`${open}>`, ...children, '    </testcase>'] : [`${open}/>`];
 }
 
 function suiteFor(result) {
-  const scenario = result.scenario_id ?? result.run_id;
+  const run = classifyRun(result);
+  const scenario = run.name;
   const metadata = isPlainObject(result.metadata) ? result.metadata : {};
+  const executor = isPlainObject(result.executor) ? result.executor : {};
+  const file = printable(executor.scenario_path) && typeof executor.scenario_path === 'string' ? executor.scenario_path : null;
   const cases = [
-    ...objectsOf(result.assertion_results).map(assertionCase),
-    ...objectsOf(result.steps_executed).map(stepCase).filter(Boolean),
+    ...run.assertions.map(assertionCase),
+    ...run.steps.map(stepCase),
+    ...(run.fallback ? [fallbackCase(run.fallback)] : []),
   ];
 
-  // A red result must never render as a green report. When the run says
-  // anything but passed yet recorded nothing that fails (e.g. an agent
-  // finalized with --status failed after an abort, or a pre-0.38.0 "FAILED"),
-  // the status itself becomes the failure. `incomplete` is not red: its
-  // pending cases are already skipped, and only when none was recorded does
-  // the status itself become a skipped case, so it never reads green either.
-  if (result.status === 'incomplete') {
-    if (!cases.some((c) => c.failure || c.skipped)) {
-      cases.push({
-        name: 'run status',
-        skipped: { message: 'result status is incomplete but no pending step or assertion was recorded' },
-      });
-    }
-  } else if (result.status !== 'passed' && !cases.some((c) => c.failure)) {
-    cases.push({
-      name: 'run status',
-      failure: {
-        type: 'run_status',
-        message: `result status is ${result.status} but no failed step or assertion was recorded`,
-        body: result.summary,
-      },
-    });
-  }
+  // classifyRun counted the same outcomes these cases are built from.
+  const { tests, failures, skipped } = run.counts;
 
-  const failures = cases.filter((c) => c.failure).length;
-  const skipped = cases.filter((c) => c.skipped).length;
-
-  const lines = [];
-  lines.push(
+  const lines = [
     `  <testsuite${attrs([
       ['name', scenario],
-      ['tests', cases.length],
+      ['tests', tests],
       ['failures', failures],
       ['skipped', skipped],
       ['errors', 0],
       ['time', seconds(result.duration_seconds)],
       ['timestamp', present(metadata.timestamp) ? metadata.timestamp : null],
-    ])}>`
-  );
-  const props = properties(result, metadata);
-  if (props.length) {
-    lines.push('    <properties>');
-    for (const [name, value] of props) lines.push(`      <property${attrs([['name', name], ['value', value]])}/>`);
-    lines.push('    </properties>');
-  }
-  for (const c of cases) {
-    const open = `    <testcase${attrs([['name', c.name], ['classname', scenario]])}`;
-    if (c.failure) {
-      const { type, message, body } = c.failure;
-      lines.push(`${open}>`);
-      lines.push(`      <failure${attrs([['message', message], ['type', type]])}>${escapeText(body)}</failure>`);
-      lines.push('    </testcase>');
-    } else if (c.skipped) {
-      lines.push(`${open}>`);
-      lines.push(`      <skipped${attrs([['message', c.skipped.message]])}/>`);
-      lines.push('    </testcase>');
-    } else {
-      lines.push(`${open}/>`);
-    }
-  }
-  lines.push('  </testsuite>');
+      ['file', file],
+    ])}>`,
+    ...propertiesLines(suiteProperties(result, metadata), '    '),
+    ...cases.flatMap((c) => caseLines(c, { classname: scenario, file })),
+    ...systemOutLines(run.rest.flatMap(noteLines), '    '),
+    '  </testsuite>',
+  ];
 
-  return { lines, tests: cases.length, failures, skipped, time: Number(seconds(result.duration_seconds)) };
+  return { lines, tests, failures, skipped, time: Number(seconds(result.duration_seconds)) };
 }
 
 // toJUnit(results) -> { xml, suites, tests, failures, skipped }

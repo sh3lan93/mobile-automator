@@ -4,6 +4,8 @@
 // (resource_id / identifier) so downstream consumers can only target elements
 // by visible/semantic attributes (text, accessibility_label, geometry).
 
+const { ownValue } = require('../util/own-key');
+
 function resolveBounds(raw) {
   if (Array.isArray(raw.bounds) && raw.bounds.length === 4) {
     const b = raw.bounds.map(Number);
@@ -56,7 +58,7 @@ function decodeEntities(value) {
   if (typeof value !== 'string' || !value.includes('&')) return value;
   return value.replace(ENTITY_RE, (whole, dec, hex, name) => {
     if (name !== undefined) {
-      return Object.prototype.hasOwnProperty.call(NAMED_ENTITIES, name) ? NAMED_ENTITIES[name] : whole;
+      return ownValue(NAMED_ENTITIES, name, whole);
     }
     const code = dec !== undefined ? parseInt(dec, 10) : parseInt(hex, 16);
     if (!Number.isInteger(code) || code < 0 || code > 0x10ffff || isControlCode(code)) return whole;

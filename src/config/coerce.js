@@ -12,6 +12,7 @@
 // silently producing a string.
 
 const { declaredTypesAt, LIST_KEY_PATHS } = require('./schema');
+const { getPath, setPath } = require('./dotted-path');
 
 function splitList(raw) {
   return String(raw)
@@ -60,24 +61,6 @@ function coerceValue(dottedKey, rawValue) {
   return parsed.ok ? parsed.value : rawValue;
 }
 
-function getPath(obj, parts) {
-  let cur = obj;
-  for (const part of parts) {
-    if (cur == null || typeof cur !== 'object') return undefined;
-    cur = cur[part];
-  }
-  return cur;
-}
-
-function setPath(obj, parts, value) {
-  let cur = obj;
-  for (let i = 0; i < parts.length - 1; i++) {
-    if (cur[parts[i]] == null || typeof cur[parts[i]] !== 'object') return;
-    cur = cur[parts[i]];
-  }
-  cur[parts[parts.length - 1]] = value;
-}
-
 // Heals every declared list path that holds a string. Values that are already
 // arrays — or are neither string nor array — are left exactly as found; this
 // repairs the known drift, it does not guess at anything else.
@@ -85,10 +68,9 @@ function normalizeConfig(cfg) {
   if (cfg == null || typeof cfg !== 'object') return cfg;
   const out = JSON.parse(JSON.stringify(cfg));
   for (const listPath of LIST_KEY_PATHS) {
-    const parts = listPath.split('.');
-    const current = getPath(out, parts);
+    const current = getPath(out, listPath);
     if (typeof current === 'string') {
-      setPath(out, parts, splitList(current));
+      setPath(out, listPath, splitList(current));
     }
   }
   return out;

@@ -2,6 +2,7 @@
 
 const { FatalStepError } = require('../fatal');
 const { NeedsAgentError, NEEDS_AGENT_HANDLERS } = require('../needs-agent');
+const { ownValue } = require('../../util/own-key');
 
 // Precondition `device_actions` (scenario.preconditions): run before step 1,
 // each as a synthetic step `precondition_<n>`. Same handler contract as the
@@ -37,8 +38,11 @@ const PRECONDITION_HANDLERS = Object.freeze({
 });
 
 function preconditionHandlerFor(action) {
-  if (Object.prototype.hasOwnProperty.call(PRECONDITION_HANDLERS, action)) return PRECONDITION_HANDLERS[action];
-  return (step) => Promise.reject(new FatalStepError(`precondition action "${step.action}" is not supported by mauto run yet`));
+  return ownValue(
+    PRECONDITION_HANDLERS,
+    action,
+    (step) => Promise.reject(new FatalStepError(`precondition action "${step.action}" is not supported by mauto run yet`))
+  );
 }
 
 module.exports = { PRECONDITION_HANDLERS, preconditionHandlerFor };

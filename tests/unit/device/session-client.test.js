@@ -6,7 +6,15 @@ const os = require('os');
 const path = require('path');
 
 const { startDaemon } = require('../../../src/device/session-daemon');
-const { tryConnect, isAlive, requestShutdown, getSessionStatus } = require('../../../src/device/session-client');
+const {
+  tryConnect,
+  isAlive,
+  requestShutdown,
+  getSessionStatus,
+  requestTimeoutMs,
+  DEFAULT_TIMEOUT_MS,
+} = require('../../../src/device/session-client');
+const { timeoutError } = require('../../../src/device/device-call');
 const paths = require('../../../src/device/session-paths');
 const { ensureSessionDirs } = require('../../../src/device/session-dir');
 const { FrameParser, sessionProof } = require('../../../src/device/session-protocol');
@@ -53,6 +61,80 @@ describe('session-client', () => {
     expect(res).toEqual({ tool: 'mobile_type_keys', args: { text: 'hi' } });
     await conn.close();
     await daemon.stop();
+  });
+
+  // #387: how long a verb waits for a call's reply. The daemon's own bound must
+  // expire first, so a daemon at a larger scale than the verb's sets the wait.
+  describe('the call timeout', () => {
+    // The delays the client hands setTimeout during `fn`, with any at or over
+    // the call bound firing at once.
+    async function delaysDuring(fn) {
+      const real = global.setTimeout;
+      const delays = [];
+      const spy = jest.spyOn(global, 'setTimeout').mockImplementation((cb, ms, ...rest) => {
+        delays.push(ms);
+        return real(cb, ms >= DEFAULT_TIMEOUT_MS ? 0 : ms, ...rest);
+      });
+      try {
+        await fn();
+      } finally {
+        spy.mockRestore();
+      }
+      return delays.filter((ms) => ms >= DEFAULT_TIMEOUT_MS);
+    }
+
+    async function timedOutCall({ daemonScale, ownScale }) {
+      const root = tmpRoot();
+      let release;
+      const released = new Promise((r) => { release = r; });
+      const daemon = await startDaemon({ socketDeps: socketDeps(),
+        projectRoot: root,
+        idleMs: 0,
+        timeoutScale: daemonScale,
+        createCall: async () => ({ call: () => released, close: async () => {} }),
+        scheduleTimeout: () => new Promise(() => {}),
+      });
+      const conn = await tryConnect(root, socketDeps(), { ownScale });
+      let err = null;
+      const delays = await delaysDuring(async () => {
+        await conn.call('mobile_press_button', {}).catch((e) => { err = e; });
+      });
+      release({});
+      await conn.close();
+      await daemon.stop();
+      return { delays, err };
+    }
+
+    test.each([
+      [{ daemonScale: 1, ownScale: 1 }, requestTimeoutMs(1)],
+      [{ daemonScale: 3, ownScale: 1 }, requestTimeoutMs(3)],
+      [{ daemonScale: 1, ownScale: 3 }, requestTimeoutMs(3)],
+    ])('%p', async (scales, expected) => {
+      const { delays } = await timedOutCall(scales);
+      expect(delays).toEqual([expected]);
+    });
+
+    test('our own scale comes from the environment by default', async () => {
+      const saved = process.env.MAUTO_TIMEOUT_SCALE;
+      process.env.MAUTO_TIMEOUT_SCALE = '4';
+      try {
+        const { delays } = await timedOutCall({ daemonScale: 1, ownScale: undefined });
+        expect(delays).toEqual([requestTimeoutMs(4)]);
+      } finally {
+        if (saved === undefined) delete process.env.MAUTO_TIMEOUT_SCALE;
+        else process.env.MAUTO_TIMEOUT_SCALE = saved;
+      }
+    });
+
+    // The same event as the daemon's own timeout: the call may have run.
+    test('giving up on a call is the typed timeout error', async () => {
+      const { err } = await timedOutCall({ daemonScale: 1, ownScale: 1 });
+      expect(err).toMatchObject({
+        message: 'session daemon request timed out',
+        kind: 'timeout',
+        hint: timeoutError('x').hint,
+      });
+    });
   });
 
   test('isAlive is true against a live daemon', async () => {

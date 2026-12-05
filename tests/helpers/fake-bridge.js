@@ -10,6 +10,9 @@
 //   1-based call count. Default: an empty screen.
 // - `platform`: what getPlatform() and getDeviceInfo() answer ('android' by
 //   default), which is what pressSemantic uses to pick a resolver.
+// - `screenSize`: what getScreenSize() answers. Default 1280x2856, the
+//   screen the sample-app probe fixtures were captured on, so their
+//   elements are on screen for a run's target resolution (#421).
 // - `methods`: per-method overrides `(args, n) => value`; a throw becomes a
 //   rejection, which is how a test scripts a flaky or broken device.
 //
@@ -54,7 +57,7 @@ function el(text, extra = {}) {
 const STUB_PNG = Buffer.from('89504e470d0a1a0a', 'hex');
 
 function makeFakeBridge({
-  elements = [[]], platform = 'android', screenSize = { width: 1080, height: 2400 }, screenshots = null, methods = {},
+  elements = [[]], platform = 'android', screenSize = { width: 1280, height: 2856 }, screenshots = null, methods = {},
 } = {}) {
   const calls = [];
   const counts = {};

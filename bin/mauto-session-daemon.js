@@ -12,6 +12,7 @@ const fs = require('fs');
 
 const { startDaemon } = require('../src/device/session-daemon');
 const paths = require('../src/device/session-paths');
+const { logBanner } = require('../src/device/session-log');
 const { readPidFile } = require('../src/device/process-identity');
 const { sessionEngineFromEnv } = require('../src/device/engine');
 const { boundRecorder } = require('../src/observe/recorder');
@@ -61,9 +62,7 @@ async function main() {
   // parent because only this process knows its own pid, and because a parent
   // banner races the child's own first output (#163). Under the degraded
   // `stdio: 'ignore'` handle this lands in /dev/null, which is correct.
-  process.stderr.write(
-    `\n=== mauto daemon ${new Date().toISOString()} pid=${process.pid} ===\n`
-  );
+  process.stderr.write(logBanner('daemon'));
 
   const projectRoot = process.env.MAUTO_SESSION_PROJECT_ROOT;
   if (!projectRoot) {

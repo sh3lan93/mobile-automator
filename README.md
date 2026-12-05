@@ -27,6 +27,8 @@ npm i -g mobile-automator      # exposes `mauto` globally
 
 > **Supported hosts:** macOS and Linux. Windows is not supported natively (npm refuses the install) — run `mauto` inside WSL2. See [TROUBLESHOOTING.md](TROUBLESHOOTING.md#-mauto-refuses-to-run-on-windows).
 
+> **Known limits:** on the default engine, Flutter apps on Android lose their text-field labels in `mauto elements`, and content from a hidden tab is listed as if it were on screen ([#251](https://github.com/sh3lan93/mobile-automator/issues/251), upstream [mobilecli#534](https://github.com/mobile-next/mobilecli/issues/534)). On an iOS simulator the labels are missing too when the app is built with a recent Flutter (measured on Flutter 3.47.7, [#440](https://github.com/sh3lan93/mobile-automator/issues/440), the same upstream issue); the legacy engine does not drive simulators. On Android, `mauto config set engine legacy` fixes the hidden-tab content, and the labels on recent Android versions; for which versions, see [TROUBLESHOOTING.md](TROUBLESHOOTING.md#-text-field-labels-are-missing-or-elements-lists-a-hidden-tabs-content).
+
 <details>
 <summary>Or run it without installing / build from source</summary>
 
@@ -87,7 +89,7 @@ That's it. Scenarios land in `.mobile-automator/scenarios/`, results in `.mobile
 
 - **The agent (brain)** resolves targets ("the Login button"), judges visual assertions, and assembles scenarios. It reads workflow guidance on demand with `mauto guide <topic>`.
 - **`mauto` (hands)** performs deterministic, scriptable actions and mechanical assertions, driving the device via mobile-mcp. Every verb emits a uniform JSON envelope (`{ok, data, error, hint}`); add `--human` for readable output.
-- **Unattended replay** needs no agent: `mauto run <scenario>` replays a saved scenario in one command and exits `0` (passed), `6` (test failed) or `7` (incomplete: something still needs an agent's judgment); `--junit <path>` writes a JUnit report for CI. See the [CI recipe](https://sh3lan93.github.io/mobile-automator/faq/#how-do-i-integrate-with-cicd).
+- **Unattended replay** needs no agent: `mauto run <scenario>` replays a saved scenario in one command and exits `0` (passed), `6` (test failed) or `7` (incomplete: something still needs an agent's judgment); `--junit <path>` writes a JUnit report for CI, and `--html <path>` a self-contained HTML report, screenshots included, to open from the build's artifacts. `mauto suite <dir>` runs every scenario in a directory the same way, optionally filtered by tags, with one merged report. See the [CI recipe](https://sh3lan93.github.io/mobile-automator/faq/#how-do-i-integrate-with-cicd).
 
 Targets are always **visible text + semantic role + coordinates** — never brittle resource-ids — which is what makes scenarios portable across Android and iOS.
 
@@ -122,6 +124,8 @@ Chosen at `mauto setup` (stored in `.mobile-automator/config.json`):
 
 In agnostic mode, OS-shaped gestures become semantic actions — `press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission`, `clear_text` — resolved to the right native primitive at runtime, so one scenario covers both platforms.
 
+On iOS, CI verifies simulators weekly (not as a required check) and real devices are unverified; iOS needs a macOS host with Xcode. Details: [iOS Support and Verification](https://sh3lan93.github.io/mobile-automator/reference/ios-verification/).
+
 ---
 
 ### Telemetry
@@ -154,8 +158,9 @@ Most low-level verbs are called **by the agent**, not by you. The ones you'll ru
 | `mauto memory add <text> --kind <app-knowledge\|preferences>` | Record a durable agent-learned app fact or user preference (`[asserted]`, de-duped) |
 | `mauto memory forget --kind <k> --match <substr>` | Remove agent-authored memory entries matching a substring (the correction path) |
 | `mauto validate <file> [--strict]` | Validate a scenario JSON against the schema; warns on actions that cannot replay and on broken step/variable references (`--strict` fails) |
-| `mauto run <scenario> [--junit <path>] [--update-references] [--app-version <v>] [--environment <v>]` | Replay a scenario unattended and finalize its result; exits `0` passed, `6` test failed, `7` incomplete |
-| `mauto config get\|set <key> [value]` | Read / update workspace config |
+| `mauto run <scenario> [--junit <path>] [--html <path>] [--update-references] [--app-version <v>] [--environment <v>]` | Replay a scenario unattended and finalize its result; exits `0` passed, `6` test failed, `7` incomplete, `2` when the device engine timed out (no verdict) |
+| `mauto suite <path...> [--include-tags <a,b>] [--exclude-tags <a,b>] [--fail-fast] [--junit <path>] [--html <path>]` | Replay several scenarios (files, or the `*.json` in directories) in one invocation with one merged report; exits `6` if any failed, else `2` if any timed out, else `7` if any is incomplete, else `0` |
+| `mauto config get\|set\|unset <key> [value]` | Read / update / remove workspace config |
 | **Agent-driven verbs** | `elements`, `tap`, `type`, `swipe`, `press`, `screenshot`, `assert`, `result`, `schema` |
 
 Run `mauto <command> --help` for full flags.
@@ -175,6 +180,12 @@ After `mauto setup`:
 ```
 
 Scenario, result, and config schemas: `mauto schema scenario` / `mauto schema result` / `mauto schema config`.
+
+---
+
+## 🔒 Stability
+
+From 1.0, `mauto` follows semantic versioning. The commands and options, the JSON envelope, error kinds and exit codes, the scenario and result schemas, the workspace layout and `config.json` keys only grow within a major version; removing anything goes through a deprecation first. Guide prose, `--human` output and generated host files are not covered. Details, and the test behind each promise: [Stability Promise](https://sh3lan93.github.io/mobile-automator/reference/stability/).
 
 ---
 

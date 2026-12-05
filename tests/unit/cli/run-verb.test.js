@@ -12,7 +12,13 @@ const path = require('path');
 const { buildProgram, handleRun } = require('../../../src/cli');
 const { exitCodeFor, render } = require('../../../src/output/envelope');
 const { runTracePath } = require('../../../src/observe/paths');
-const { readTrace } = require('../../../src/observe/trace');
+const { readTrace, deriveRun } = require('../../../src/observe/trace');
+const { callTimeoutError } = require('../../../src/device/device-call');
+const { RUN_DATA_KEYS } = require('../../../src/run/summary');
+const { REPORTS } = require('../../../src/result/reports');
+const { reportValues } = require('../../../src/run/report-options');
+const { prepareRun } = require('../../../src/run/prepare');
+const { ScenarioValidator } = require('../../../src/scenario/validator');
 const { makeFakeBridge, makeFakeClock, homeElements } = require('../../helpers/fake-bridge');
 
 const RUN_ID = 'run_20261111_093000';
@@ -66,6 +72,15 @@ function writeScenario(sc, name = 'demo.json') {
   fs.writeFileSync(file, typeof sc === 'string' ? sc : JSON.stringify(sc));
   return file;
 }
+
+// A live session's handle, which is what gives the crash probe a watermark.
+function writeSessionHandle() {
+  const session = path.join(root, '.mobile-automator', '.session');
+  fs.mkdirSync(session);
+  fs.writeFileSync(path.join(session, 'session.json'), JSON.stringify({ started_at: new Date(0).toISOString() }));
+}
+
+const lookupTimeout = () => { throw callTimeoutError('mobile_list_available_devices', 60000); };
 
 async function runCli(args, { bridge = makeFakeBridge({ elements: [homeElements()] }) } = {}) {
   const emitted = [];
@@ -134,6 +149,13 @@ describe('mauto run — refusals before any device work', () => {
     const { r, factory } = await runCli([writeScenario(scenario()), '--run-id', RUN_ID, '--junit', path.join(root, 'nope', 'r.xml')]);
     expect(r.exitKind).toBe('invalid_input');
     expect(r.envelope.error.message).toBe(`--junit directory does not exist: ${path.join(root, 'nope')}`);
+    expect(factory).not.toHaveBeenCalled();
+  });
+
+  test('--html into a missing directory is invalid_input before any device work (#437)', async () => {
+    const { r, factory } = await runCli([writeScenario(scenario()), '--run-id', RUN_ID, '--html', path.join(root, 'nope', 'r.html')]);
+    expect(r.exitKind).toBe('invalid_input');
+    expect(r.envelope.error.message).toBe(`--html directory does not exist: ${path.join(root, 'nope')}`);
     expect(factory).not.toHaveBeenCalled();
   });
 
@@ -320,6 +342,81 @@ describe('mauto run — a run', () => {
     expect(shots).toEqual(['step_tap_x_failure.png']);
   });
 
+  test('an engine timeout is exit 2 with the frozen data, no crash check and only the runner\'s screenshot (#387)', async () => {
+    const bridge = makeFakeBridge({
+      elements: [homeElements()],
+      methods: { tap: () => { throw callTimeoutError('mobile_click_on_screen_at_coordinates', 60000); }, listCrashes: () => [] },
+    });
+    // With a session handle the probe has something to attribute against, so
+    // only its being a run's outcome keeps it out of `data`.
+    writeSessionHandle();
+    const { r } = await runCli([writeScenario(scenario()), '--run-id', RUN_ID], { bridge });
+    expect(r.exitKind).toBe('timeout');
+    expect(exitCodeFor(r.exitKind)).toBe(2);
+    expect(Object.keys(r.envelope.data)).toEqual([...RUN_DATA_KEYS]);
+    expect(bridge.of('listCrashes')).toEqual([]);
+    expect(bridge.of('screenshot').map((c) => path.basename(c.args[0]))).toEqual(['step_tap_more_failure.png']);
+  });
+
+  test.each([
+    ['timed out', 'timeout', 2, () => callTimeoutError('mobile_list_available_devices', 60000)],
+    ['failed any other way', 'internal', 1, () => new Error('no devices')],
+  ])('a device lookup that %s ends the verb %s before anything is recorded (#387)', async (_name, kind, code, error) => {
+    const bridge = makeFakeBridge({ methods: { getDeviceInfo: () => { throw error(); } } });
+    const stderr = jest.spyOn(process.stderr, 'write').mockImplementation(() => true);
+    const { r } = await runCli([writeScenario(scenario()), '--run-id', RUN_ID], { bridge });
+    stderr.mockRestore();
+    expect(r.exitKind).toBe(kind);
+    expect(exitCodeFor(r.exitKind)).toBe(code);
+    expect(r.envelope.error.kind).toBe(kind);
+    expect(bridge.of('listElements')).toEqual([]);
+    expect(fs.existsSync(path.join(root, '.mobile-automator', 'results'))).toBe(false);
+  });
+
+  // Nothing ran, so it is one device call that failed, as a failed tap is.
+  test('a device lookup that timed out is probed and photographed like any device failure (#387)', async () => {
+    const crash = { id: 'c1', process: 'com.example.app', timestamp: '2026-11-11T09:00:00.000Z' };
+    const bridge = makeFakeBridge({ methods: { getDeviceInfo: lookupTimeout, listCrashes: () => [crash] } });
+    writeSessionHandle();
+    const { r } = await runCli([writeScenario(scenario()), '--run-id', RUN_ID], { bridge });
+    expect(r.exitKind).toBe('timeout');
+    expect(r.envelope.data).toEqual({ crashes: [crash], unattributed: 0 });
+    expect(r.envelope.hint).toMatch(/^The app under test crashed/);
+    expect(bridge.of('screenshot').map((c) => path.relative(root, c.args[0]))).toEqual([
+      expect.stringMatching(new RegExp(`screenshots/${RUN_ID}/run-.*\\.png$`)),
+    ]);
+  });
+
+  // Through the real emit path, so finish() writes the verb.end.
+  test.each([
+    ['a passing run', {}, 0, { ok: true, run_outcome: true }, 0],
+    ['a run the engine timed out on', { tap: lookupTimeout }, 2, { ok: false, error_kind: 'timeout', run_outcome: true }, 0],
+    ['a device lookup that timed out', { getDeviceInfo: lookupTimeout }, 2, { ok: false, error_kind: 'timeout' }, 1],
+  ])('%s: its verb.end says whether it is a run outcome (#387)', async (_name, methods, exit, fields, deviceFailures) => {
+    const spies = [
+      jest.spyOn(process.stdout, 'write').mockImplementation(() => true),
+      jest.spyOn(process, 'exit').mockImplementation(() => {}),
+    ];
+    let exits;
+    try {
+      await buildProgram({
+        projectRoot: root,
+        deviceBridgeFactory: async () => ({ bridge: makeFakeBridge({ elements: [homeElements()], methods }), close: async () => {} }),
+        clock: makeFakeClock(),
+        platform: 'darwin',
+      }).parseAsync(['node', 'mauto', 'run', writeScenario(scenario()), '--run-id', RUN_ID]);
+      exits = spies[1].mock.calls;
+    } finally {
+      spies.forEach((s) => s.mockRestore());
+    }
+    expect(exits).toEqual([[exit]]);
+    const trace = readTrace(runTracePath(root, RUN_ID), { projectRoot: root });
+    const ends = trace.events.filter((e) => e.event === 'verb.end');
+    expect(ends).toEqual([expect.objectContaining({ verb: 'run', ...fields })]);
+    expect('run_outcome' in ends[0]).toBe('run_outcome' in fields);
+    expect(deriveRun(trace).device_failures).toBe(deviceFailures);
+  });
+
   test('records the runner as the executor: the --device id, the platform, and the scenario\'s path and sha256 (#275)', async () => {
     const file = writeScenario(scenario());
     const { r, factory } = await runCli([file, '--run-id', RUN_ID, '--device', 'emulator-5554']);
@@ -357,6 +454,55 @@ describe('mauto run — a run', () => {
     expect(r.envelope.data.junit_path).toBe(out);
     const file = JSON.parse(fs.readFileSync(path.join(root, r.envelope.data.result_path), 'utf8'));
     expect(fs.readFileSync(out, 'utf8')).toBe(require('../../../src/result/junit').toJUnit([file]).xml);
+  });
+
+  test('--junit and --html together write both reports result export renders, and name them (#437)', async () => {
+    const xmlOut = path.join(root, 'report.xml');
+    const htmlOut = path.join(root, 'report.html');
+    const { r } = await runCli([writeScenario(scenario()), '--run-id', RUN_ID, '--junit', xmlOut, '--html', htmlOut]);
+    expect(r.exitKind).toBe('ok');
+    expect(r.envelope.data).toMatchObject({ junit_path: xmlOut, html_path: htmlOut });
+    const file = JSON.parse(fs.readFileSync(path.join(root, r.envelope.data.result_path), 'utf8'));
+    expect(fs.readFileSync(xmlOut, 'utf8')).toBe(require('../../../src/result/junit').toJUnit([file]).xml);
+    const { loadReportImages } = require('../../../src/result/report-images');
+    expect(fs.readFileSync(htmlOut, 'utf8'))
+      .toBe(require('../../../src/result/html').toHtml([file], { images: loadReportImages(root, [file]) }).html);
+  });
+
+  // The report options come from the registry (src/run/report-options.js):
+  // every entry is a `mauto run` flag taking a path, and its value reaches
+  // prepareRun, comes out under the entry's option and is written and named
+  // under its data key, alone.
+  describe.each(REPORTS.map((r) => [r.flag, r]))('the registry drives %s (#437)', (flag, report) => {
+    test('mauto run has the flag, taking a path, with the entry\'s help text', () => {
+      const run = buildProgram({ projectRoot: root, emit: () => {} }).commands.find((c) => c.name() === 'run');
+      const option = run.options.find((o) => o.long === flag);
+      expect(option).toBeDefined();
+      expect(option.flags).toBe(`${flag} <path>`);
+      expect(option.required).toBe(true);
+      expect(option.description).toBe(report.description);
+    });
+
+    test('its value reaches prepareRun and the report is written under its data key', async () => {
+      const out = path.join(root, `report.${report.format}`);
+      const { r } = await runCli([writeScenario(scenario()), '--run-id', RUN_ID, flag, out]);
+      expect(r.exitKind).toBe('ok');
+      for (const other of REPORTS) expect(r.envelope.data[other.dataKey]).toBe(other === report ? out : null);
+      expect(fs.existsSync(out)).toBe(true);
+    });
+
+    test('reportValues hands prepareRun the parsed value, which comes out under the entry\'s option', () => {
+      const run = buildProgram({ projectRoot: root, emit: () => {} }).commands.find((c) => c.name() === 'run');
+      run.action(() => {});
+      run.parse(['scenario.json', flag, 'r.out'], { from: 'user' });
+      const reports = reportValues(run.opts());
+      expect(reports).toEqual(Object.fromEntries(REPORTS.map((o) => [o.format, o === report ? 'r.out' : undefined])));
+      const prepared = prepareRun({
+        validator: new ScenarioValidator(), projectRoot: root, file: writeScenario(scenario()), runId: RUN_ID,
+        reports, cwd: root, env: {},
+      });
+      expect(prepared[report.option]).toBe(path.join(root, 'r.out'));
+    });
   });
 
   test('--app-version and --environment reach the result beside the device fields (#389)', async () => {
@@ -404,11 +550,11 @@ describe('mauto run --human (#282)', () => {
   // What `emit(r, human)` receives, rendered the way the CLI's emitters
   // render it: a handler's own renderHuman under --human, else the generic
   // render. Exit codes come from the exit kind, as finish() maps them.
-  async function printed(args) {
+  async function printed(args, methods = {}) {
     const emitted = [];
     await buildProgram({
       projectRoot: root,
-      deviceBridgeFactory: async () => ({ bridge: makeFakeBridge({ elements: [homeElements()] }), close: async () => {} }),
+      deviceBridgeFactory: async () => ({ bridge: makeFakeBridge({ elements: [homeElements()], methods }), close: async () => {} }),
       emit: (r, human) => emitted.push({ r, human }),
       clock: makeFakeClock(),
       platform: 'darwin',
@@ -432,6 +578,22 @@ describe('mauto run --human (#282)', () => {
     expect(envelope.ok).toBe(true);
     expect(envelope).not.toHaveProperty('renderHuman');
     expect(Object.keys(envelope.data)).toContain('steps');
+  });
+
+  test('a device lookup the engine timed out on, with no run data, takes the generic render (#387)', async () => {
+    const { text, exits } = await printed(['--human', 'run', writeScenario(scenario()), '--run-id', RUN_ID], {
+      getDeviceInfo: lookupTimeout,
+    });
+    expect(exits).toEqual([2]);
+    expect(text).toMatch(/^error \[timeout\]: mobile_list_available_devices: .*\nhint: /);
+  });
+
+  test('so does one the crash probe added to', async () => {
+    writeSessionHandle();
+    const { text } = await printed(['--human', 'run', writeScenario(scenario()), '--run-id', RUN_ID], {
+      getDeviceInfo: lookupTimeout, listCrashes: () => [{ id: 'c1', timestamp: '2026-11-11T09:00:00.000Z' }],
+    });
+    expect(text).toMatch(/^error \[timeout\]: mobile_list_available_devices: .*\nhint: The app under test crashed .*\n$/);
   });
 
   test('a refusal falls back to the generic render', async () => {

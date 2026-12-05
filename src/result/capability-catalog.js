@@ -112,6 +112,16 @@ const RESULT_CAPABILITIES = {
     writeCheck: 'substring',
     schemaPointer: '/properties/assertion_results/items/properties/actual_screenshot',
   },
+  // #458: the diff image the comparison wrote, so a reader need not derive it
+  // from a naming rule.
+  assertion_diff_screenshot: {
+    verb: 'add-assertion',
+    flags: ['--diff-screenshot'],
+    store: 'addAssertion',
+    writes: 'entry.diff_screenshot = String(diff_screenshot)',
+    writeCheck: 'substring',
+    schemaPointer: '/properties/assertion_results/items/properties/diff_screenshot',
+  },
   assertion_similarity_score: {
     verb: 'add-assertion',
     flags: ['--similarity-score'],
@@ -166,6 +176,17 @@ const RESULT_CAPABILITIES = {
     writes: 'executor',
     writeCheck: 'behavioral',
     schemaPointer: '/properties/executor',
+  },
+  // The scenario's tags (#436), so a report can map the run to an external
+  // case id. No flag of their own: they are read from the scenario --scenario
+  // names (`mauto run` passes its in-memory scenario's).
+  scenario_tags: {
+    verb: 'finalize',
+    flags: ['--scenario'],
+    store: 'finalize',
+    writes: 'result.tags = this._tags',
+    writeCheck: 'substring',
+    schemaPointer: '/properties/tags',
   },
   crash_record: {
     verb: 'add-crash',

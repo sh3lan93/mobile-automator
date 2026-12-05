@@ -104,7 +104,7 @@ Test Scenario
 
 ## Steps Array
 
-The `steps` field is an **ordered array** of step objects. Each object requires `id`, `action`, and `description`. The `target` field is a *semantic* description of the element (never a `resource-id` or OS-specific locator) — the agent resolves it to a tappable element at replay time.
+The `steps` field is an **ordered array** of step objects. Each object requires `id`, `action`, and `description`. The `target` field is a *semantic* description of the element (never a `resource-id` or OS-specific locator) — the agent resolves it to a tappable element at replay time. `mauto run` resolves it to the first element whose text or accessibility label contains it and whose bounds intersect the screen: an element the engine lists off-screen is never a candidate.
 
 ### Step ID Format
 
@@ -513,7 +513,7 @@ A nested sub-flow (array of step objects) to execute when this step's `condition
 | `condition` | Evaluated before the step. False records the step `skipped` with `condition_evaluated: false` (true, or `null` when there is no condition) and skips its `sub_steps` too. |
 | `device_property` | `platform` and `orientation` are decided by the runner. Any other property (`api_level`, ...) is `needs_agent`: the run ends `incomplete` and an agent decides. |
 | `variable_value` | Reads a captured variable. A numeric `value` compares numerically. A variable nothing captured fails the step. |
-| `element_visible` | True when the element is on screen. `"value": false` means expected absent. |
+| `element_visible` | True when a matching element's bounds intersect the screen, the rule of the [`element_visible` assertion](assertions.md#element_visible); an element listed off-screen does not count. `"value": false` means expected absent. |
 | `previous_step_skipped` | True when the named step (or sub-step) was recorded `skipped`. |
 | `optional`, `on_failure: "skip"` | A step that fails is recorded `skipped` and the run goes on. An error in the scenario itself (an invalid `target_pattern`, an uncaptured `${name}`) still fails. |
 | `on_failure: "retry"` | Retries per `retry_policy`; with none, two attempts one second apart. A `retry_policy` on its own also retries. |

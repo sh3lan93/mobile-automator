@@ -24,7 +24,7 @@
 #          next, and a non-zero probe makes it an outage of an external
 #          service instead
 #   7      needs_agent: a step or assertion needs an agent
-#   other  mauto_error: mauto, the engine or the device
+#   other  mauto_error: mauto, the engine (2 when it timed out) or the device
 # A scenario that failed both attempts names both exit codes.
 #
 # Output: a Markdown table appended to $GITHUB_STEP_SUMMARY (stdout when it is

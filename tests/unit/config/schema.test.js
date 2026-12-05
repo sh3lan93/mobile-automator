@@ -8,6 +8,7 @@ const {
   declaredTypesAt,
   LIST_KEY_PATHS,
   validateAt,
+  defaultAt,
 } = require('../../../src/config/schema');
 
 describe('config/schema', () => {
@@ -78,6 +79,25 @@ describe('config/schema', () => {
 
     it('returns null for an undeclared path', () => {
       expect(subschemaAt('nope')).toBeNull();
+    });
+  });
+
+  // #426: what an unset key reads as.
+  describe('defaultAt', () => {
+    const raw = () => JSON.parse(fs.readFileSync(CONFIG_SCHEMA_PATH, 'utf8'));
+
+    it('returns the declared default of a top-level or nested key', () => {
+      expect(defaultAt('mode')).toBe(raw().properties.mode.default);
+      expect(defaultAt('mode')).toBe('platform-aware');
+      expect(defaultAt('engine')).toBe('mobilecli');
+      expect(defaultAt('run.poll_ms')).toBe(raw().properties.run.properties.poll_ms.default);
+    });
+
+    it('returns null for a declared key with no default, and for an undeclared key', () => {
+      expect(defaultAt('project_name')).toBeNull();
+      expect(defaultAt('telemetry.enabled')).toBeNull();
+      expect(defaultAt('nope')).toBeNull();
+      expect(defaultAt('run.nope')).toBeNull();
     });
   });
 

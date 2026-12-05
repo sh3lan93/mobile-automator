@@ -4,7 +4,12 @@
 // signals. Moved here from connection.test.js when endSession moved to
 // session-end.js; the cases are unchanged.
 
-const { endSession, ENDED_OUTCOMES } = require('../../../src/device/session-end');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+
+const { endSession, endBudgetMs, ENDED_OUTCOMES } = require('../../../src/device/session-end');
+const paths = require('../../../src/device/session-paths');
 
 describe('session-end', () => {
   describe('endSession (#156)', () => {
@@ -149,6 +154,29 @@ describe('session-end', () => {
       const d = deps({ pid: process.pid, diesWithin: false, identity: 'ours' });
       expect(await endSession('/x', d.opts)).toEqual({ ...ok, pid: process.pid });
       expect(d.log.find((e) => e[0] === 'wait' || e[0] === 'terminate')).toBeUndefined();
+    });
+
+    // #387: a daemon at a larger scale may drain for longer than this verb's own
+    // bound. Its stop() removes the handle, so the scale is read before asking.
+    test('the budget follows the scale in the handle, read before the shutdown', async () => {
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-end-'));
+      fs.mkdirSync(paths.sessionDir(root), { recursive: true });
+      fs.writeFileSync(paths.handlePath(root), JSON.stringify({ pid: 4000, timeout_scale: 3 }));
+      const d = deps();
+      delete d.opts.budgetMs;
+      d.opts.client.requestShutdown = async () => {
+        fs.unlinkSync(paths.handlePath(root));
+        return true;
+      };
+      await endSession(root, d.opts);
+      expect(d.log).toContainEqual(['wait', 4000, endBudgetMs(3)]);
+    });
+
+    test('the budget follows our own scale when there is no handle', async () => {
+      const d = deps();
+      delete d.opts.budgetMs;
+      await endSession('/nonexistent-mauto-root', { ...d.opts, timeoutScale: 2 });
+      expect(d.log).toContainEqual(['wait', 4000, endBudgetMs(2)]);
     });
 
     test('defaults: a workspace with no pidfile behaves as before', async () => {

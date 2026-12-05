@@ -42,8 +42,8 @@
   project (#347). This covers the host files `mauto init` installs (`.claude/`, `.cursor/`,
   `.gemini/`, `.github/`, `.agents/`, `.mcp.json`), a reference screenshot outside the
   workspace, and a report or screenshot path you name inside the project
-  (`result export --out`, `run --junit`, `crash get --out`, `mauto screenshot <path>`,
-  #362). Every directory below the project root is checked, as well as the file itself.
+  (`result export --out`, `run --junit`, `run --html`, `crash get --out`,
+  `mauto screenshot <path>`, #362). Every directory below the project root is checked, as well as the file itself.
   A path outside the project (for example `/tmp/r.xml`) is not checked.
 - A project directory owned by root or writable by everyone (for example a `build/`
   a Docker container created) is refused too: `chown` it, `chmod o-w` it, write the
@@ -61,7 +61,7 @@
   `chown -R "$(id -u)" .mobile-automator`. In a CI container that runs as root over a
   checkout owned by another uid, set `MAUTO_TRUST_WORKSPACE_OWNER=1` instead. It skips
   the owner check only, never the symlink checks, and only inside the checkout: a file
-  outside the project (an `--out` or `--junit` target, a `MAUTO_LOG_DIR` outside the
+  outside the project (an `--out`, `--junit` or `--html` target, a `MAUTO_LOG_DIR` outside the
   workspace, the telemetry consent file) must still be yours.
   For the session socket directory (the per-user `mauto-<uid>` directory in the temp
   directory), remove it, and mauto recreates it 0700. Its owner or root may have to
@@ -166,7 +166,7 @@ Then re-run `mauto devices` to confirm it now appears.
 ### ❌ "mobilecli is not available or not working properly"
 
 Every device verb fails with this message. The device engine (mobile-mcp
-1.0.15) drives devices through `mobilecli`, a native binary installed as a
+1.0.21) drives devices through `mobilecli`, a native binary installed as a
 per-platform optional dependency (`@mobilenext/mobilecli-<os>-<arch>`). If
 that package is missing — an install with `--omit=optional`, or some pnpm
 layouts — the engine has nothing to run.
@@ -187,14 +187,19 @@ were on screen. Fields cannot be targeted by their label, and a target such as
 `Home` can match a tile on a hidden tab before the visible one. Other apps
 that draw their own UI can show the same symptoms, but do not always. The
 legacy engine hides offstage tab content on every Android version tested, and
-recovers the labels on recent Android versions (verified on Android 16 / API
-36). On older ones (not on API 33, for example) its uiautomator dump carries
-no field label either, so labels stay missing on both engines, though legacy
-still fixes the hidden-tab content
-([#251](https://github.com/sh3lan93/mobile-automator/issues/251), upstream
-[mobilecli#534](https://github.com/mobile-next/mobilecli/issues/534)). When
-`mauto elements` shows these symptoms, switch the workspace to it — see the
-next entry.
+recovers the labels from Android 16 / API 36. On API 35 or older (measured on
+API 33, 34 and 35) its uiautomator dump carries no field label either, so
+labels stay missing on both engines, though legacy still fixes the hidden-tab
+content ([#251](https://github.com/sh3lan93/mobile-automator/issues/251),
+upstream [mobilecli#534](https://github.com/mobile-next/mobilecli/issues/534)).
+When `mauto elements` shows these symptoms, switch the workspace to it — see
+the next entry. On an iOS simulator the labels can be missing too: it depends
+on the version of Flutter the app was built with (listed on
+Flutter 3.35.6, missing on Flutter 3.47.7, [#440](https://github.com/sh3lan93/mobile-automator/issues/440),
+the same upstream [mobilecli#534](https://github.com/mobile-next/mobilecli/issues/534#issuecomment-7422819546)), and
+the legacy engine does not drive simulators, so target the field by
+coordinates there. The gap on the default engine closes when the mobilecli that
+mauto pins fixes mobilecli#534.
 
 ### ❌ Swipes, element lists or gestures behave differently after upgrading to 0.27
 
@@ -225,9 +230,13 @@ run `mauto session end` before the next verb.
 
 Switching robots changes Android emulator ids (AVD name vs adb serial — see
 the next entry), which is why `config set engine` clears a device pinned with
-`mauto devices use`. In legacy mode `mauto crash list` fails with `device not
-found: emulator-5554` and the failure probe gathers no crash evidence: crash
-reports still go through `mobilecli`, which does not know the adb-serial id.
+`mauto devices use`. On an Android emulator in legacy mode, crash reports are
+unavailable: they still go through `mobilecli`, which does not know the
+adb-serial id. `mauto crash list` and `crash get` fail `device` (exit 2) with
+`The device engine's crash tools cannot find device "emulator-5554"` and a hint
+to switch engines, and a failed device verb carries no `crashes` key ("could not
+check"). The failure probe logs this once per verb at info
+(`crash.probe_unavailable` in the event log), not as a warning on stderr.
 
 iOS simulators use `mobilecli` either way. If the legacy robot behaves
 correctly and the default does not, please report the difference — with the
@@ -262,7 +271,7 @@ agent: …`. Install it manually once per simulator (mauto's error hint prints
 this command with your simulator's id filled in):
 
 ```bash
-npx -y mobilecli@1.0.21 agent install --device <udid>   # udid from `mauto devices`
+npx -y mobilecli@1.0.25 agent install --device <udid>   # udid from `mauto devices`
 ```
 
 ### ❌ `uiautomator dump` is killed, Appium dies, or `elements` fails with "reading 'node'"
@@ -290,6 +299,11 @@ adb -s <serial> shell pkill -f com.mobilenext.mobilecli.DeviceServer   # or on t
 
 Or wait 30 minutes.
 
+Since 0.43.8 a verb that fails with `Cannot read properties of undefined
+(reading 'node')` carries this remedy in its error hint
+([#422](https://github.com/sh3lan93/mobile-automator/issues/422)), in place of
+the generic "Ensure a device or simulator is connected".
+
 ### ❌ `mauto open-url myapp://…` fails with "Only http:// and https:// URLs are allowed"
 
 The device engine only accepts non-web URLs when `MOBILEMCP_ALLOW_UNSAFE_URLS=1`.
@@ -313,7 +327,8 @@ registered that scheme — check the app's intent-filter (Android) or URL types
 ### ❌ "failed to start the device session daemon"
 
 Device verbs share one background daemon per workspace. When it cannot start,
-the verb waits out a 15s readiness window and then falls back to a one-shot
+the verb waits out a 15s readiness window (longer under
+[`MAUTO_TIMEOUT_SCALE`](docs/reference/cli-verbs.md#slow-hosts)) and then falls back to a one-shot
 connection — so the failure is often silent. The daemon writes everything it
 knows, including uncaught exceptions with stack traces and mobile-mcp's own
 output, to a log inside the workspace:
@@ -323,19 +338,28 @@ mauto session status                          # reports log_path and session_id
 tail -50 .mobile-automator/.session/daemon.log # raw daemon + mobile-mcp output
 ```
 
-The log is appended across spawns and rotates to `daemon.log.1` once it passes
-1 MiB, so a crash loop cannot fill the disk.
+The log is appended across spawns. When a daemon starts and the log has reached
+1 MiB, it rotates to `daemon.log.1`, so a crash loop cannot fill the disk.
+
+The log also holds the engine output of one-shot connections, such as a verb
+whose `--device` is not the one the running session is pinned to, or one that
+names a device while an unpinned session from before mauto 0.43.0 is still
+running (`mauto session end` replaces it). Each writer
+starts with a banner: `=== mauto daemon <time> pid=<pid> ===` for a daemon and
+`=== mauto one-shot <time> pid=<pid> ===` for a one-shot verb. A one-shot never
+rotates the log, because a running daemon may still be writing to it. Without a
+workspace there is no log, and a one-shot's engine output is discarded.
 
 **There are two log artifacts, and they answer different questions.**
 `.session/daemon.log` is raw process output — the daemon's own stderr plus the
-mobile-mcp engine's own stderr (its tool invocations and device tooling) — meant for a human to read top to
-bottom. `.logs/daemon.ndjson` is one JSON object per line, carrying per-call
+mobile-mcp engine's own stderr (its tool invocations and device tooling), from
+the daemon and from one-shot verbs — meant for a human to read top to bottom. `.logs/daemon.ndjson` is one JSON object per line, carrying per-call
 latencies, timeout counts, mobile-mcp error kinds, and the daemon's lifecycle
 events (`daemon.start`, `daemon.lock_conflict`, `daemon.connect_failure`,
 `daemon.listen_failure`, `daemon.engine_exit`, `daemon.stop`, `daemon.crash`). It answers "how long
 do taps take on this device", "how often does mobile-mcp time out" and "did the
-daemon die and respawn mid-run" — none of which the raw log can. Both are
-bounded at 1 MiB with a single `.1` generation.
+daemon die and respawn mid-run" — none of which the raw log can. Both
+rotate at 1 MiB with a single `.1` generation.
 
 ```bash
 # What did the daemon do, most recent last?
@@ -397,7 +421,8 @@ starts a fresh session. The cause is in the engine's own output in
 
 ### ❌ `session end` reported `forced: true`, or failed with a `pid`
 
-The daemon acknowledged the shutdown but was still alive 35 seconds later —
+The daemon acknowledged the shutdown but was still alive 35 seconds later
+(longer when the daemon runs with a timeout scale) —
 usually a device call that never returned, or an engine that would not exit.
 `forced: true` means mauto terminated it. A failure with `pid` means it could
 not be stopped (or could not be confirmed as this workspace's daemon, so it was
@@ -437,6 +462,44 @@ running — the engine is terminated before the error is reported. The
 structured record is `daemon.connect_failure` with
 `error_code: "ENGINE_CONNECT_TIMEOUT"`. Check `daemon.log` for the engine's
 own output.
+
+If the host is only slow (a hosted iOS CI runner, for example), wait longer:
+
+```bash
+mauto session end
+MAUTO_TIMEOUT_SCALE=3 mauto devices
+```
+
+The bound scales, so with `3` the message reads 30000ms. The scale is a number
+from 1 to 10; [the reference](docs/reference/cli-verbs.md#slow-hosts) lists every
+wait it stretches.
+
+### ❌ "the mobile-mcp call did not respond within …ms" (`error.kind: "timeout"`, exit 2)
+
+The engine was running but did not answer one device call in time: 25000ms
+through the session daemon, 60000ms on a one-shot connection, each times
+`MAUTO_TIMEOUT_SCALE`. `session daemon request timed out` is the same thing seen
+from the verb. The call is not cancelled, so the action may still happen: look
+at the screen before repeating it.
+
+- **A one-shot verb:** check the screen, then run it again.
+- **`mauto run`:** the run ends `error.kind: "timeout"`, exit 2, when nothing else
+  failed. That is not a verdict about the app, although `data.status` reads
+  `error` or `failed`. Run the scenario again under a new run id: under the old
+  one the earlier timeout stays recorded, and the run ends `test_failed`. If the
+  run also has a failure that is not a timeout, it stays `test_failed`, exit 6.
+- **It keeps happening:** the host is slow. Set the scale where `mauto` runs, and
+  end the session first, because a running daemon keeps the scale it started
+  with:
+
+  ```bash
+  mauto session end
+  export MAUTO_TIMEOUT_SCALE=3        # 1 to 10; anything else means 1
+  mauto session status                # timeout_scale, resolved_timeout_scale
+  ```
+
+A wait step that lapses (`timed out after N ms: …`) is not this: the engine
+answered, and the element was not there.
 
 ### ❌ "engine returned zero elements after a successful launch"
 
