@@ -415,7 +415,7 @@ Deterministic pixel comparison of the current screen against a reference screens
 - `mauto assert` captures a *stable* screenshot (it waits until two consecutive frames are identical) and compares it pixel by pixel with the reference screenshot.
 - `similarity = 1 − differing pixels / compared pixels`. Masked pixels are not compared. The assertion passes when `similarity >= tolerance`.
 - `tolerance` ranges from `0.0` (anything passes) to `1.0` (every compared pixel identical); default `0.9`.
-- On any pixel mismatch a diff image is written next to the captured screenshot, so you can see which pixels differed.
+- On any pixel mismatch a diff image is written next to the captured screenshot, so you can see which pixels differed. Its path is recorded in the result as the assertion's `diff_screenshot`, and the JUnit and HTML reports show it after the actual and reference screenshots.
 
 **Masks:** `masks` is optional. Each entry is either `{ "element_description": "…" }`, resolved to that element's bounds in the current element list, or a rectangle `{ "x", "y", "width", "height" }` in the element-list coordinate space (the same space `mauto elements` reports bounds in). Use masks for clocks, timestamps, ads, animated content, or anything else that legitimately changes between runs.
 

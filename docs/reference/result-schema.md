@@ -160,6 +160,7 @@ Each assertion result object captures whether an assertion passed or failed:
 | `message` | string | Yes | Human-readable result description |
 | `reference_screenshot` | string \| null | No | Path to the reference screenshot (the baseline) a `screenshot_match` assertion compared against, from `--reference-screenshot` |
 | `actual_screenshot` | string \| null | No | Path to the stable screenshot captured for a `screenshot_match` assertion, from `--actual-screenshot` |
+| `diff_screenshot` | string \| null | No | Path to the diff image a `screenshot_match` comparison wrote, from `--diff-screenshot`. Absent when no diff image was written (no pixel differed, no reference, a size mismatch) and in result files written before it existed |
 | `similarity_score` | number \| null | No | `screenshot_match` similarity, `1 − differing pixels / compared pixels` (0.0 to 1.0, where 1.0 is identical). Written by the pixel comparator, never estimated by an agent: `mauto assert screenshot_match` reports it and its hint passes it as `--similarity-score` |
 
 ### observations[] Array Items
