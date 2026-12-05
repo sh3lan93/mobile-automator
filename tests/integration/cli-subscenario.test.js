@@ -209,3 +209,71 @@ describe('a scenario calling a subscenario (#446)', () => {
     expect(env.data.cause.data.errors.length).toBeGreaterThan(0);
   });
 });
+
+// `mauto subscenario list` (#453): read-only, one envelope, exit 0 even when
+// an entry is invalid; no workspace fails environment like every workspace verb.
+describe('mauto subscenario list', () => {
+  const workspace = () => {
+    fs.mkdirSync(path.join(dir, '.mobile-automator', 'subscenarios'), { recursive: true });
+    fs.writeFileSync(path.join(dir, '.mobile-automator', 'config.json'), '{}');
+    return path.join(dir, '.mobile-automator', 'subscenarios');
+  };
+
+  test('lists a valid and an invalid subscenario, exit 0', () => {
+    const subs = workspace();
+    fs.writeFileSync(path.join(subs, 'login.json'), JSON.stringify(SUB));
+    fs.writeFileSync(path.join(subs, 'broken.json'), '{ nope');
+    const r = runCli(['subscenario', 'list'], dir);
+    expect(r.status).toBe(0);
+    expect(JSON.parse(r.stdout)).toEqual({
+      ok: true,
+      data: {
+        subscenarios: [
+          {
+            id: 'broken',
+            file: path.join(subs, 'broken.json'),
+            valid: false,
+            error: { message: expect.stringMatching(/^file is not valid JSON/), hint: 'Fix the JSON syntax and try again.' },
+          },
+          {
+            id: 'login',
+            file: path.join(subs, 'login.json'),
+            valid: true,
+            inputs: { email: { type: 'string' } },
+            outputs: { display_name: { type: 'string' } },
+          },
+        ],
+      },
+      schema_version: SCHEMA_VERSION,
+    });
+  });
+
+  test('no subscenarios/ directory -> an empty list', () => {
+    fs.rmSync(workspace(), { recursive: true });
+    const r = runCli(['subscenario', 'list'], dir);
+    expect(r.status).toBe(0);
+    expect(JSON.parse(r.stdout).data).toEqual({ subscenarios: [] });
+  });
+
+  test('no workspace -> environment (exit 5)', () => {
+    const r = runCli(['subscenario', 'list'], dir);
+    expect(r.status).toBe(5);
+    expect(JSON.parse(r.stdout).error.kind).toBe('environment');
+  });
+
+  test('a linked subscenarios/ directory -> environment (exit 5)', () => {
+    const subs = workspace();
+    fs.rmSync(subs, { recursive: true });
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-subcli-out-'));
+    try {
+      fs.symlinkSync(outside, subs);
+      const r = runCli(['subscenario', 'list'], dir);
+      expect(r.status).toBe(5);
+      const env = JSON.parse(r.stdout);
+      expect(env.error.kind).toBe('environment');
+      expect(r.stdout).not.toContain(outside);
+    } finally {
+      fs.rmSync(outside, { recursive: true, force: true });
+    }
+  });
+});
