@@ -151,6 +151,9 @@ describe('findSubscenarioWarnings', () => {
       expect(only(doc, 'capture_into_input')).toEqual([
         expect.objectContaining({ path: 'steps[3]', step_id: 'overwrite', action: 'capture_value' }),
       ]);
+      expect(only(doc, 'capture_into_input')[0].message).toBe(
+        '"capture_to" names input "email", the caller\'s value; capture into a name declared in "variables" or "outputs"'
+      );
       expect(codesOf(doc)).not.toContain('undeclared_capture_variable');
     });
 
@@ -158,6 +161,57 @@ describe('findSubscenarioWarnings', () => {
       const doc = subscenario({ inputs: { display_name: { type: 'string' } } });
       expect(codesOf(doc)).toEqual(['name_clash']);
     });
+  });
+});
+
+// Nesting (#450): the checks run over the EXPANDED subscenario, so a call
+// it makes carries the called subscenario's steps under `<call id>.` ids.
+// Only the subscenario's own steps capture into its names; a nested call
+// writes them through its `outputs` mapping.
+describe('a subscenario that calls another (#450)', () => {
+  const OTP_OUTPUTS = { verified_name: { type: 'string' } };
+  // An expanded call, as expand.js builds it, to a subscenario whose one
+  // step captures `inner` (one of its outputs by default).
+  const nestedCall = (outputs, inner = 'verified_name') => step('verify', {
+    action: 'run_scenario', subscenario: 'otp', outputs, target: undefined,
+    expansion: {
+      subscenario_id: 'otp', sha256: 'a'.repeat(64), inputs: {}, outputs: OTP_OUTPUTS,
+      types: { verified_name: 'string', [inner]: 'string' },
+    },
+    sub_steps: [step('verify.read', { action: 'capture_value', capture_to: inner })],
+  });
+
+  test('an output only a nested call returns, through its `outputs`, is captured', () => {
+    const doc = subscenario({ steps: [step('enter_email'), nestedCall({ verified_name: 'display_name' })], assertions: [] });
+    expect(findSubscenarioWarnings(doc)).toEqual([]);
+  });
+
+  test('an inner step capturing a name the outer subscenario declares is not an outer capture', () => {
+    const doc = subscenario({
+      variables: {},
+      steps: [step('enter_email'), nestedCall({}, 'display_name')],
+      assertions: [],
+    });
+    expect(codesOf(doc)).toEqual(['uncaptured_output']);
+  });
+
+  test('an inner step capturing a name equal to an outer input is not flagged on the outer', () => {
+    const doc = subscenario({
+      variables: {},
+      outputs: {},
+      steps: [step('enter_email'), nestedCall({}, 'email')],
+      assertions: [],
+    });
+    expect(findSubscenarioWarnings(doc)).toEqual([]);
+  });
+
+  test('a nested call mapping an output into an input is capture_into_input, naming the mapping', () => {
+    const doc = subscenario({ steps: [...subscenario().steps, nestedCall({ verified_name: 'email' })], assertions: [] });
+    expect(only(doc, 'capture_into_input')).toEqual([{
+      code: 'capture_into_input', action: 'run_scenario', path: 'steps[3]', step_id: 'verify',
+      message: '"outputs.verified_name" names input "email", the caller\'s value; '
+        + 'capture into a name declared in "variables" or "outputs"',
+    }]);
   });
 });
 
