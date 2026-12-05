@@ -120,4 +120,84 @@ if ! printf '%s' "$RUN_OUT" | node -e "
   run_fail "did not print an ok:false invalid_input envelope"
 fi
 
+# 8. Subscenarios ship in the tarball (#455).
+#
+#    In the workspace step 7 set up, one subscenario (`subscenarios/login.json`,
+#    with an input and an output) and one schema-2.2 scenario that calls it with
+#    run_scenario. `subscenario list` must list it valid, and `validate --strict
+#    --expanded` must answer ok with the call expanded into its inner steps,
+#    ids prefixed by the call's. Both read the packed subscenario schema, store
+#    and loader; neither needs a device. Telemetry is disabled for both calls.
+SUB_STDERR="$TMP_DIR/subscenario.stderr"
+SUB_STATUS=0
+SUB_OUT=""
+SUB_VERB=""
+sub_fail() {
+  echo "FAIL: 'mauto $SUB_VERB' $1" >&2
+  echo "  exit: $SUB_STATUS" >&2
+  echo "  stdout: $SUB_OUT" >&2
+  echo "  stderr:" >&2
+  sed 's/^/    /' "$SUB_STDERR" >&2
+  exit 1
+}
+mkdir -p "$RUN_DIR/.mobile-automator/subscenarios"
+cat >"$RUN_DIR/.mobile-automator/subscenarios/login.json" <<'JSON'
+{
+  "$schema_version": "2.2",
+  "subscenario_id": "login",
+  "inputs": { "email": { "type": "string" } },
+  "outputs": { "display_name": { "type": "string" } },
+  "steps": [
+    { "id": "type_email", "action": "type", "target": "Email field", "value": "${email}", "description": "Type the email" },
+    { "id": "read_name", "action": "capture_value", "target": "Name", "capture_to": "display_name", "description": "Read the name" }
+  ]
+}
+JSON
+cat >"$RUN_DIR/calls_login.json" <<'JSON'
+{
+  "$schema_version": "2.2",
+  "scenario_id": "calls_login",
+  "name": "Calls login",
+  "description": "A scenario that calls the login subscenario.",
+  "platform": "android",
+  "app_package": "com.example.app",
+  "metadata": { "app_version": "1.0.0", "environment": "staging" },
+  "variables": { "user_name": { "type": "string", "description": "The signed-in name" } },
+  "steps": [
+    { "id": "launch", "action": "launch_app", "description": "Launch the app" },
+    { "id": "sign_in", "action": "run_scenario", "subscenario": "login", "with": { "email": "qa@example.com" }, "outputs": { "display_name": "user_name" }, "description": "Sign in" }
+  ],
+  "assertions": []
+}
+JSON
+SUB_VERB="subscenario list"
+SUB_OUT="$(cd "$RUN_DIR" && MAUTO_TELEMETRY=0 MOBILEMCP_DISABLE_TELEMETRY=1 "$MAUTO" subscenario list 2>"$SUB_STDERR")" || SUB_STATUS=$?
+if [ "$SUB_STATUS" -ne 0 ]; then
+  sub_fail "exited non-zero"
+fi
+if ! printf '%s' "$SUB_OUT" | node -e "
+  const env = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+  const subs = env.ok === true && env.data && env.data.subscenarios;
+  const ok = Array.isArray(subs) && subs.length === 1 && subs[0].id === 'login' && subs[0].valid === true
+    && subs[0].inputs.email && subs[0].inputs.email.type === 'string'
+    && subs[0].outputs.display_name && subs[0].outputs.display_name.type === 'string';
+  process.exit(ok ? 0 : 1);
+" >/dev/null 2>&1; then
+  sub_fail "did not list the login subscenario as valid with its input and output"
+fi
+SUB_VERB="validate --strict --expanded"
+SUB_OUT="$(cd "$RUN_DIR" && MAUTO_TELEMETRY=0 MOBILEMCP_DISABLE_TELEMETRY=1 "$MAUTO" validate calls_login.json --strict --expanded 2>"$SUB_STDERR")" || SUB_STATUS=$?
+if [ "$SUB_STATUS" -ne 0 ]; then
+  sub_fail "exited non-zero"
+fi
+if ! printf '%s' "$SUB_OUT" | node -e "
+  const env = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+  const steps = env.ok === true && env.data && env.data.valid === true && env.data.scenario && env.data.scenario.steps;
+  const call = Array.isArray(steps) && steps.find((s) => s.id === 'sign_in');
+  const inner = call && Array.isArray(call.sub_steps) ? call.sub_steps.map((s) => s.id).join(',') : '';
+  process.exit(inner === 'sign_in.type_email,sign_in.read_name' ? 0 : 1);
+" >/dev/null 2>&1; then
+  sub_fail "did not answer ok with the call expanded into sign_in.type_email, sign_in.read_name"
+fi
+
 echo "pack-smoke OK: packed mauto $("$MAUTO" --version) installed and CLI verified"
