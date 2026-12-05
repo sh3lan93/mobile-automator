@@ -64,13 +64,15 @@ const objectsOf = (value) => asArray(value).filter(isPlainObject);
 
 // The screenshots a report shows, as [field, caption] in display order: the
 // one list of which result fields name an image. loadReportImages
-// (src/result/report-images.js) loads exactly these and the HTML renderer
-// (src/result/html.js) shows exactly these, so an image field cannot be shown
-// without being loaded, or loaded without being shown.
+// (src/result/report-images.js) loads exactly these, the HTML renderer
+// (src/result/html.js) shows exactly these, and the JUnit renderer
+// (src/result/junit.js) attaches exactly these, in this order, so an image
+// field cannot be shown without being loaded, or reach one report and not the
+// other.
 const STEP_IMAGE_FIELDS = Object.freeze([['screenshot', 'screenshot']]);
 const ASSERTION_IMAGE_FIELDS = Object.freeze([
-  ['reference_screenshot', 'reference'],
   ['actual_screenshot', 'actual'],
+  ['reference_screenshot', 'reference'],
 ]);
 
 // The images `entry` (a step or an assertion object) names under `fields`:

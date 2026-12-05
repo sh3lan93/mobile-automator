@@ -93,7 +93,8 @@ test('non-string and empty values, and malformed entries, are ignored', () => {
 });
 
 // One list of image fields (#437): report-context.js's STEP_IMAGE_FIELDS and
-// ASSERTION_IMAGE_FIELDS are what loadReportImages loads and toHtml shows.
+// ASSERTION_IMAGE_FIELDS are what loadReportImages loads, toHtml shows and
+// toJUnit attaches.
 // The schema's screenshot fields are read, not restated, so a new one fails
 // here until it is listed; and a fixture naming a distinct PNG under every
 // field must render with every image embedded, so the loader and the renderer
@@ -101,6 +102,7 @@ test('non-string and empty values, and malformed entries, are ignored', () => {
 describe('the image fields are one list, loaded and shown alike', () => {
   const schema = require('../../../src/schemas/result_schema.json');
   const { toHtml } = require('../../../src/result/html');
+  const { toJUnit } = require('../../../src/result/junit');
   const { STEP_IMAGE_FIELDS, ASSERTION_IMAGE_FIELDS } = require('../../../src/result/report-context');
 
   const screenshotFields = (node) => Object.keys(node.properties).filter((k) => /screenshot/.test(k)).sort();
@@ -131,5 +133,15 @@ describe('the image fields are one list, loaded and shown alike', () => {
     expect(html).not.toMatch(/image unavailable/);
     expect(html.split(dataUriOf(png)).length - 1).toBe(files.length);
     for (const file of files) expect(html).toMatch(new RegExp(`<figcaption>[a-z]+: ${file}</figcaption>`));
+  });
+
+  test('every screenshot field of a failed step and a failed assertion is a JUnit attachment', () => {
+    const step = { step_id: 's1', status: 'failed', error_message: 'boom' };
+    for (const field of screenshotFields(schema.properties.steps_executed.items)) step[field] = `step_${field}.png`;
+    const assertion = { assertion_id: 'a1', status: 'failed', type: 'screenshot_match' };
+    for (const field of screenshotFields(schema.properties.assertion_results.items)) assertion[field] = `assertion_${field}.png`;
+    const { xml } = toJUnit([{ run_id: 'run_20260101_000001', status: 'failed', steps_executed: [step], assertion_results: [assertion] }]);
+    const files = [...Object.values(step), ...Object.values(assertion)].filter((v) => /\.png$/.test(v));
+    for (const file of files) expect(xml).toContain(`[[ATTACHMENT|${file}]]`);
   });
 });

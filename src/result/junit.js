@@ -54,7 +54,8 @@
 // that is neither rendered here nor listed there as deliberately left out.
 
 const {
-  METADATA_KEYS, classifyRun, present, printable, printablePairs, seconds, stepTime, stripUnsafeChars, tagsOf,
+  ASSERTION_IMAGE_FIELDS, METADATA_KEYS, STEP_IMAGE_FIELDS, classifyRun, imagesOf, present, printable, printablePairs,
+  seconds, stepTime, stripUnsafeChars, tagsOf,
 } = require('./report-context');
 const { isPlainObject } = require('../util/is-plain-object');
 
@@ -105,6 +106,8 @@ function attrs(pairs) {
 const attachable = (p) => p !== '' && !/\]\]|[\r\n]/.test(p);
 const attachmentLines = (paths) =>
   paths.filter((p) => typeof p === 'string').map(clean).filter(attachable).map((p) => ({ attachment: p }));
+// The image paths an entry names under `fields` (report-context.js's tables).
+const imageFiles = (entry, fields) => imagesOf(entry, fields).map(({ file }) => file);
 const systemOutLine = (line) => (isPlainObject(line) ? `[[ATTACHMENT|${escapeText(line.attachment)}]]` : escapeText(line));
 
 // "label (key: value, ...)", with only the details that can be printed.
@@ -171,7 +174,7 @@ function assertionCase({ assertion, outcome }) {
       ['similarity_score', assertion.similarity_score],
     ]),
     ...child,
-    systemOut: child.failure ? attachmentLines([assertion.actual_screenshot, assertion.reference_screenshot]) : [],
+    systemOut: child.failure ? attachmentLines(imageFiles(assertion, ASSERTION_IMAGE_FIELDS)) : [],
   };
 }
 
@@ -189,7 +192,7 @@ function stepCase({ step, outcome, notes }) {
     ]),
     ...child,
     systemOut: [
-      ...(child.failure ? attachmentLines([step.screenshot]) : []),
+      ...(child.failure ? attachmentLines(imageFiles(step, STEP_IMAGE_FIELDS)) : []),
       ...(printable(step.observations) ? [`observation: ${step.observations}`] : []),
       ...notes.flatMap(noteLines),
     ],
