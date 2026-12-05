@@ -37,7 +37,7 @@
 ### Task 0: Gate (owner, no code)
 
 - [x] Command clash with `RevylAI/greenlight` resolved 2026-12-05: the brand stays Greenlight, every technical name is `glight` (see the spec's Intent).
-- [ ] Choose the repository or org name and the docs domain. Record both in the PRD; Task 8 uses them as `<REPO_SLUG>` and `<DOCS_URL>`.
+- [x] Repository name chosen 2026-12-05: `<REPO_SLUG>` is `sh3lan93/glight` and `<DOCS_URL>` is `https://sh3lan93.github.io/glight/` (a custom `glight.dev` domain is optional and would replace it).
 - [ ] Trademark search by a lawyer.
 - [ ] Publish a placeholder `glight@0.0.0` by hand to claim the npm name; configure trusted publishing for it.
 - [x] PRD #483 and slices #484–#492 filed 2026-12-05 (Task N is slice S N); milestone row and branch prefix `greenlight/<issue>-<slug>` added to `CLAUDE.md`.

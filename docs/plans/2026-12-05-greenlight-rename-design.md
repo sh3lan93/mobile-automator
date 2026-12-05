@@ -64,8 +64,8 @@ The owner wants one name everywhere, so this is a full rename (command, environm
 | Daemon identity check | `/mauto-session-daemon/` (`src/device/process-identity.js`) | matches `glight-session-daemon` |
 | Anonymous telemetry id | `mauto-anonymous` (`src/observe/transport.js`) | `glight-anonymous` |
 | MCP server and prompt names | mobile-automator / mauto | glight |
-| Docs site | `site_name: mobile-automator`, `sh3lan93.github.io/mobile-automator/` | Greenlight; URL depends on the repository decision below |
-| Repository | `sh3lan93/mobile-automator` | open, see below |
+| Docs site | `site_name: mobile-automator`, `sh3lan93.github.io/mobile-automator/` | Greenlight, `sh3lan93.github.io/glight/` |
+| Repository | `sh3lan93/mobile-automator` | `sh3lan93/glight` |
 
 Design calls (the author's, not the owner's):
 
@@ -101,7 +101,7 @@ It refuses when `.glight/` already exists beside the old folder. It is one-shot 
 ## Open items the owner must close before work starts
 
 1. **Brand overlap.** The command clash is resolved by `glight`, but the product still shares the name Greenlight with Revyl's mobile-developer tool. The owner accepted this on 2026-12-05. One smaller overlap: `aroffringa/glight` (62 stars) is stage-lighting control software for Linux, a different audience.
-2. **Handles and domains.** Checked 2026-12-05: `glight` is unclaimed on npm, PyPI, crates.io and Homebrew; `glight.dev`, `glight.sh` and `glight.com` have no DNS records (not confirmed with a registrar); `glight.io` and `glight.app` are registered; the GitHub handle `glight` is taken. A repository or org name and a domain have to be chosen; they fix the docs URL and every link in the docs.
+2. **Handles and domains.** Checked 2026-12-05: `glight` is unclaimed on npm, PyPI, crates.io and Homebrew; `glight.dev`, `glight.sh` and `glight.com` have no DNS records (not confirmed with a registrar); `glight.io` and `glight.app` are registered; the GitHub handle `glight` is taken. Decided by the owner 2026-12-05: the repository is renamed to `sh3lan93/glight`, so the docs move to `https://sh3lan93.github.io/glight/`. Registering `glight.dev` as a custom docs domain is optional and still open.
 3. **Trademark.** No search has been run for Greenlight. It is a widely used name, including in software for the same audience; a lawyer's search is needed.
 4. **First publish.** Claim the npm name by hand, then configure trusted publishing for it.
 
