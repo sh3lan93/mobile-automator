@@ -12,7 +12,7 @@
 //     `previous_step_skipped` condition's `step_id`);
 //   - `expansion: { subscenario_id, sha256, variables }`: which file, its
 //     hash, and the names a step or assertion inside the call may read (S's
-//     declared names, subscenario-checks' declaredNames).
+//     declared names, src/scenario/variables.js declaredNames).
 // S's assertions are appended to the root `assertions`, `id` and
 // `after_step` prefixed. `.` cannot appear in an authored id, so an expanded
 // id never collides with an authored one, and an id's scope (the call it is
@@ -23,7 +23,7 @@
 
 const { fail } = require('../output/envelope');
 const { flattenSteps } = require('./steps');
-const { declaredNames } = require('./subscenario-checks');
+const { declaredNames } = require('./variables');
 const { invalidInput } = require('./invalid-input');
 const { SCOPE_SEPARATOR } = require('./references');
 

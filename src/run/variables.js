@@ -9,8 +9,9 @@
 // being left in the text, so a scenario can never pass by typing a template.
 
 const { ownValue } = require('../util/own-key');
-
-const REFERENCE = /\$\{([a-z][a-z0-9_]*)\}/g;
+// The syntax and which fields read it are the scenario layer's, so validate
+// checks exactly what is substituted here (#448).
+const { VARIABLE_REFERENCE, stepReferenceFields, assertionReferenceFields } = require('../scenario/variables');
 
 // A reference to a variable nothing has captured. Fatal: retrying cannot
 // capture it, so the step fails at once.
@@ -24,34 +25,25 @@ class UndefinedVariableError extends Error {
 }
 
 function substitute(text, variables = {}) {
-  return text.replace(REFERENCE, (_match, name) => {
+  return text.replace(VARIABLE_REFERENCE, (_match, name) => {
     const value = ownValue(variables, name);
     if (value === undefined || value === null) throw new UndefinedVariableError(name);
     return String(value);
   });
 }
 
-// A copy of `object` with every string-valued own property outside `skip`
-// substituted. Non-strings (numbers, booleans, nested objects) pass through.
-function substituteFields(object, variables, skip = []) {
+// A copy of `object` with each of its fields in `keys` (string-valued, by
+// the scenario layer's definition) substituted.
+function substituteFields(object, variables, keys) {
   const out = { ...object };
-  for (const [key, value] of Object.entries(out)) {
-    if (typeof value === 'string' && !skip.includes(key)) out[key] = substitute(value, variables);
-  }
+  for (const key of keys) out[key] = substitute(out[key], variables);
   return out;
 }
 
 // A step's fields that read variables: what it types and what it targets.
-function substituteStep(step, variables) {
-  const out = { ...step };
-  for (const key of ['value', 'target']) {
-    if (typeof out[key] === 'string') out[key] = substitute(out[key], variables);
-  }
-  return out;
-}
+const substituteStep = (step, variables) => substituteFields(step, variables, stepReferenceFields(step));
 
 // An assertion's string fields, except the ones that name rather than say.
-const ASSERTION_NAMING_FIELDS = Object.freeze(['id', 'type', 'after_step', 'description', 'variable_name']);
-const substituteAssertion = (assertion, variables) => substituteFields(assertion, variables, ASSERTION_NAMING_FIELDS);
+const substituteAssertion = (assertion, variables) => substituteFields(assertion, variables, assertionReferenceFields(assertion));
 
 module.exports = { substitute, substituteStep, substituteAssertion, UndefinedVariableError };
