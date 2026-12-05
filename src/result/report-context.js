@@ -26,8 +26,9 @@
 // A subscenario call (#447, #454) is one step record whose
 // `sub_steps_executed` hold the subscenario's steps under their expanded ids,
 // `<call id>.<inner id>` (src/scenario/expand.js). No result field says a
-// step is a call: an entry is one when an entry under it has an id inside
-// its own (isCallEntry). An authored id cannot contain the separator, so an
+// step is a call: an entry is one when an entry under it is in its scope
+// (isCallEntry, through references.js's scopeOf: an id's scope is everything
+// before its last `.`). An authored id cannot contain the separator, so an
 // inline `sub_steps` parent is never a call, and a result without a call
 // classifies exactly as before. A call can be the top-level step itself or
 // any entry in its inline `sub_steps_executed`, at any depth. A step's
@@ -60,7 +61,7 @@ const {
   isErroredStep, isFailingAssertion, isFailingStep, isPassedAssertion, isPassedStep, isPendingAssertion, isPendingStep,
   isSkippedStep,
 } = require('./outcome');
-const { SCOPE_SEPARATOR } = require('../scenario/references');
+const { scopeOf } = require('../scenario/references');
 const { asArray } = require('../util/as-array');
 const { isPlainObject } = require('../util/is-plain-object');
 
@@ -109,10 +110,11 @@ const imagesOf = (entry, fields) => fields.map(([field, caption]) => ({ file: en
 
 // Whether `entry` (a step record or one of its entries) is a subscenario
 // call: an entry under it has an id inside its own (see the header).
+// The root scope is '', so an id that is not a non-empty string is never a
+// call (it would claim every root-scope entry).
 function isCallEntry(entry) {
-  if (typeof entry.step_id !== 'string') return false;
-  const within = `${entry.step_id}${SCOPE_SEPARATOR}`;
-  return objectsOf(entry.sub_steps_executed).some((e) => typeof e.step_id === 'string' && e.step_id.startsWith(within));
+  if (typeof entry.step_id !== 'string' || entry.step_id === '') return false;
+  return objectsOf(entry.sub_steps_executed).some((e) => scopeOf(e.step_id) === entry.step_id);
 }
 
 // `entries` as a tree: [{ entry, inner }], each entry's own entries under it.

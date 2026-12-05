@@ -169,6 +169,9 @@ describe('isCallEntry and callsIn (#454)', () => {
     ['no entries', entry('sign_in')],
     ['malformed entries', { ...entry('sign_in'), sub_steps_executed: 'x' }],
     ['a non-string step id', { ...entry('sign_in'), step_id: 3, sub_steps_executed: [entry('3.x')] }],
+    // The root scope is '', so an empty id must not claim root-scope entries.
+    ['an empty step id', { ...entry(''), sub_steps_executed: [entry('x')] }],
+    ['a missing step id', { status: 'passed', sub_steps_executed: [entry('x')] }],
   ])('%s: not a call', (_label, step) => {
     expect(isCallEntry(step)).toBe(false);
   });
