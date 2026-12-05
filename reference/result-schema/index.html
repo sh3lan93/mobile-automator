@@ -95,7 +95,7 @@
   
   
 
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"mobile-automator","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Intelligent mobile QA automation for any AI coding agent via the mauto CLI - auto-generate test scenarios and execute them with AI-powered assertions on real devices and emulators","url":"https://sh3lan93.github.io/mobile-automator/","softwareVersion":"1.2.0-rc.5","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/mobile-automator","installUrl":"https://www.npmjs.com/package/mobile-automator","image":"https://sh3lan93.github.io/mobile-automator/assets/og-card.png","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/mobile-automator"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"mobile-automator","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Intelligent mobile QA automation for any AI coding agent via the mauto CLI - auto-generate test scenarios and execute them with AI-powered assertions on real devices and emulators","url":"https://sh3lan93.github.io/mobile-automator/","softwareVersion":"1.2.0-rc.6","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/mobile-automator","installUrl":"https://www.npmjs.com/package/mobile-automator","image":"https://sh3lan93.github.io/mobile-automator/assets/og-card.png","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/mobile-automator"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Test Result Schema","description":"Test result schema reference - execution reports with step outcomes, assertion results, captured variables, and observation categories.","url":"https://sh3lan93.github.io/mobile-automator/reference/result-schema/","mainEntityOfPage":"https://sh3lan93.github.io/mobile-automator/reference/result-schema/","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"publisher":{"@type":"Organization","name":"mobile-automator","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/mobile-automator/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-05"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/mobile-automator/"},{"@type":"ListItem","position":2,"name":"Reference","item":"https://sh3lan93.github.io/mobile-automator/reference/"},{"@type":"ListItem","position":3,"name":"Test Result Schema","item":"https://sh3lan93.github.io/mobile-automator/reference/result-schema/"}]}</script>
 </head>
@@ -2628,7 +2628,13 @@
 <td><code>scenario_sha256</code></td>
 <td>string | null</td>
 <td>No</td>
-<td>Hex SHA-256 of that file's bytes</td>
+<td>Hex SHA-256 of that file's bytes. When the scenario calls subscenarios, a hash that also covers every subscenario it reaches, so editing one of them changes it</td>
+</tr>
+<tr>
+<td><code>subscenarios</code></td>
+<td>array</td>
+<td>No</td>
+<td>Each subscenario the scenario reaches, once, in the order it is first called: <code>{ "subscenario_id": "login", "sha256": "…" }</code>, <code>sha256</code> being the subscenario's own hash as loaded. Absent when the scenario calls none</td>
 </tr>
 <tr>
 <td><code>mode</code></td>
@@ -2638,7 +2644,7 @@
 </tr>
 </tbody>
 </table>
-<p><code>result finalize --scenario &lt;path&gt;</code> checks the result against that file before writing anything: the recorded <code>scenario_id</code> (when there is one) must match, and every recorded step id (including nested <code>sub_steps</code>) and assertion id must exist in the scenario. If the run already recorded a <code>scenario_sha256</code>, the file must hash to the same value. Any mismatch fails with <code>invalid_input</code> and leaves the result file unchanged. The reverse is checked too: a run whose recorded entries would derive <code>passed</code> but that has no record of a step or assertion the scenario declares finalizes <code>incomplete</code> (exit <code>7</code>), listing what is missing in <code>data.unrecorded</code> and in the hint: <code>steps</code> holds the step ids, <code>assertions</code> one <code>{assertion_id, step_id, type}</code> object per assertion, <code>step_id</code> being the step it follows. A step is covered by its own record, its parent's or one of its sub-steps'; a step that did not apply is recorded <code>skipped</code>. An explicit <code>--status passed</code> over such a run is refused with <code>invalid_input</code>. A <code>failed</code> or <code>error</code> run is unaffected: the steps after a failure legitimately never ran.</p>
+<p><code>result finalize --scenario &lt;path&gt;</code> checks the result against that file before writing anything: the recorded <code>scenario_id</code> (when there is one) must match, and every recorded step id (including nested <code>sub_steps</code>) and assertion id must exist in the scenario. If the run already recorded a <code>scenario_sha256</code>, the file (with every subscenario it reaches) must hash to the same value; when it does not, the message and <code>data.changed</code> name what changed: each subscenario whose hash <code>changed</code>, that was <code>added</code> or <code>removed</code> since the run (compared with the recorded <code>subscenarios</code>), or, when none did, the scenario file itself (<code>data.changed.scenario_file: true</code>). When a subscenario differs, <code>scenario_file</code> is <code>null</code>: the combined hash cannot tell whether the file changed as well. Any mismatch fails with <code>invalid_input</code> and leaves the result file unchanged. The reverse is checked too: a run whose recorded entries would derive <code>passed</code> but that has no record of a step or assertion the scenario declares finalizes <code>incomplete</code> (exit <code>7</code>), listing what is missing in <code>data.unrecorded</code> and in the hint: <code>steps</code> holds the step ids, <code>assertions</code> one <code>{assertion_id, step_id, type}</code> object per assertion, <code>step_id</code> being the step it follows. A step is covered by its own record, its parent's or one of its sub-steps'; a step that did not apply is recorded <code>skipped</code>. An explicit <code>--status passed</code> over such a run is refused with <code>invalid_input</code>. A <code>failed</code> or <code>error</code> run is unaffected: the steps after a failure legitimately never ran.</p>
 <h3 id="metadata-object">metadata Object<a class="headerlink" href="#metadata-object" title="Permanent link">&para;</a></h3>
 <p>Contains contextual information about the execution environment:</p>
 <table>
@@ -3298,7 +3304,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 5, 2026 19:34:35 UTC">December 5, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 5, 2026 19:44:48 UTC">December 5, 2026</span>
   </span>
 
     
