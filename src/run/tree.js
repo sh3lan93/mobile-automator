@@ -50,15 +50,15 @@ function childScope(step, ctx, { skipping = false } = {}) {
   if (!expansion) return ctx;
   const typeOf = (name) => ownValue(ctx.declaredVariables, name);
   const { values } = bindInputs(expansion.inputs, step.with, typeOf);
-  const variables = {};
-  for (const [name, value] of Object.entries(values)) {
+  // Built with fromEntries, so an input named like `__proto__` stays a name.
+  const variables = Object.fromEntries(Object.entries(values).flatMap(([name, value]) => {
     try {
-      const bound = typeof value === 'string' ? substitute(value, ctx.variables) : value;
-      Object.defineProperty(variables, name, { value: bound, enumerable: true, writable: true, configurable: true });
+      return [[name, typeof value === 'string' ? substitute(value, ctx.variables) : value]];
     } catch (err) {
       if (!(skipping && err instanceof UndefinedVariableError)) throw err;
+      return [];
     }
-  }
+  }));
   return { ...ctx, variables, declaredVariables: expansion.types || {}, scope: scopedName(ctx.scope, step.id) };
 }
 

@@ -37,6 +37,13 @@ describe('values', () => {
     expect(bind({ email: '${user_email}', ratio: 1 }).values.email).toBe('${user_email}');
   });
 
+  test('an input named __proto__ is bound as an own key, not as the prototype', () => {
+    const decls = JSON.parse('{"__proto__": {"type": "string"}, "constructor": {"type": "string", "default": "d"}}');
+    const r = bindInputs(decls, JSON.parse('{"__proto__": "x"}'), typeOf);
+    expect(Object.getPrototypeOf(r.values)).toBe(Object.prototype);
+    expect(Object.entries(r.values)).toEqual([['__proto__', 'x'], ['constructor', 'd']]);
+  });
+
   test('no declarations and nothing given binds nothing', () => {
     expect(bindInputs(undefined, undefined, typeOf)).toEqual({ values: {}, problems: [] });
   });

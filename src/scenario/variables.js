@@ -61,7 +61,7 @@ function blockTypes(block) {
 function declaredNames(sub) {
   const firstBlock = new Map(); // name -> the first block declaring it
   const byBlock = {};
-  const types = {};
+  const typeEntries = []; // [name, type] pairs, made an object with fromEntries
   const clashes = [];
   for (const block of BLOCKS) {
     const blockTypesOf = blockTypes(sub && sub[block]);
@@ -71,10 +71,12 @@ function declaredNames(sub) {
         clashes.push({ name, first: firstBlock.get(name), second: block });
       } else {
         firstBlock.set(name, block);
-        Object.defineProperty(types, name, { value: blockTypesOf[name], enumerable: true, writable: true, configurable: true });
+        typeEntries.push([name, blockTypesOf[name]]);
       }
     }
   }
+  // fromEntries, like blockTypes, so a name like `__proto__` stays a name.
+  const types = Object.fromEntries(typeEntries);
   return { byBlock, readable: [...firstBlock.keys()], types, clashes };
 }
 

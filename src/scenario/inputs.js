@@ -58,18 +58,17 @@ function valueProblems(input, value, expected, typeOf) {
 function bindInputs(declarations, given, typeOf) {
   const decls = isPlainObject(declarations) ? declarations : {};
   const args = isPlainObject(given) ? given : {};
-  const values = {};
+  const bound = []; // [name, value] pairs, made an object with fromEntries
   const missing = [];
   const checked = [];
-  const set = (name, value) => Object.defineProperty(values, name, { value, enumerable: true, writable: true, configurable: true });
 
   for (const name of Object.keys(decls)) {
     const decl = isPlainObject(decls[name]) ? decls[name] : {};
     if (Object.hasOwn(args, name)) {
-      set(name, args[name]);
+      bound.push([name, args[name]]);
       checked.push(...valueProblems(name, args[name], decl.type, typeOf));
     } else if (Object.hasOwn(decl, 'default')) {
-      set(name, decl.default);
+      bound.push([name, decl.default]);
     } else {
       missing.push({ code: 'missing_input', input: name });
     }
@@ -77,7 +76,9 @@ function bindInputs(declarations, given, typeOf) {
   const unknown = Object.keys(args).filter((name) => !Object.hasOwn(decls, name))
     .map((name) => ({ code: 'unknown_input', input: name }));
   const problems = [...missing, ...unknown, ...checked];
-  return { values, problems };
+  // fromEntries defines own properties, so an input named like `__proto__`
+  // stays a name instead of setting the object's prototype.
+  return { values: Object.fromEntries(bound), problems };
 }
 
 module.exports = { bindInputs };
