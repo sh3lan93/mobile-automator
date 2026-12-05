@@ -41,6 +41,18 @@ if printf '%s' "$GUIDE" | grep -q '{{'; then
   exit 1
 fi
 
+# One failure report for every verb check below: the verb, what went wrong,
+# then its exit status, stdout and stderr, and exit 1.
+# Usage: verb_fail <verb> <status> <stdout> <stderr-file> <message>
+verb_fail() {
+  echo "FAIL: 'mauto $1' $5" >&2
+  echo "  exit: $2" >&2
+  echo "  stdout: $3" >&2
+  echo "  stderr:" >&2
+  sed 's/^/    /' "$4" >&2
+  exit 1
+}
+
 # 6. `mauto devices` starts the real engine and answers ok:true with a list.
 #
 #    Every check above runs without mobile-mcp; this is the only step that
@@ -61,25 +73,17 @@ mkdir "$DEVICES_DIR"
 DEVICES_STDERR="$TMP_DIR/devices.stderr"
 DEVICES_STATUS=0
 DEVICES_OUT="$(cd "$DEVICES_DIR" && MOBILEMCP_DISABLE_TELEMETRY=1 "$MAUTO" devices 2>"$DEVICES_STDERR")" || DEVICES_STATUS=$?
-devices_fail() {
-  echo "FAIL: 'mauto devices' $1" >&2
-  echo "  exit: $DEVICES_STATUS" >&2
-  echo "  stdout: $DEVICES_OUT" >&2
-  echo "  stderr:" >&2
-  sed 's/^/    /' "$DEVICES_STDERR" >&2
-  exit 1
-}
 if [ "$DEVICES_STATUS" -ne 0 ]; then
-  devices_fail "exited non-zero"
+  verb_fail devices "$DEVICES_STATUS" "$DEVICES_OUT" "$DEVICES_STDERR" "exited non-zero"
 fi
 if ! printf '%s' "$DEVICES_OUT" | node -e "
   const env = JSON.parse(require('fs').readFileSync(0, 'utf8'));
   process.exit(env.ok === true && Array.isArray(env.data) ? 0 : 1);
 " >/dev/null 2>&1; then
-  devices_fail "did not print an ok:true envelope with a device array"
+  verb_fail devices "$DEVICES_STATUS" "$DEVICES_OUT" "$DEVICES_STDERR" "did not print an ok:true envelope with a device array"
 fi
 if [ -n "$(ls -A "$DEVICES_DIR")" ]; then
-  devices_fail "wrote into its working directory: $(ls -A "$DEVICES_DIR" | tr '\n' ' ')"
+  verb_fail devices "$DEVICES_STATUS" "$DEVICES_OUT" "$DEVICES_STDERR" "wrote into its working directory: $(ls -A "$DEVICES_DIR" | tr '\n' ' ')"
 fi
 
 # 7. The `mauto run` verb ships in the tarball (replay R6, #282).
@@ -96,28 +100,20 @@ mkdir "$RUN_DIR"
 RUN_STDERR="$TMP_DIR/run.stderr"
 RUN_STATUS=0
 RUN_OUT=""
-run_fail() {
-  echo "FAIL: 'mauto run' $1" >&2
-  echo "  exit: $RUN_STATUS" >&2
-  echo "  stdout: $RUN_OUT" >&2
-  echo "  stderr:" >&2
-  sed 's/^/    /' "$RUN_STDERR" >&2
-  exit 1
-}
 RUN_OUT="$(cd "$RUN_DIR" && MAUTO_TELEMETRY=0 MOBILEMCP_DISABLE_TELEMETRY=1 "$MAUTO" setup 2>"$RUN_STDERR")" || RUN_STATUS=$?
 if [ "$RUN_STATUS" -ne 0 ]; then
-  run_fail "could not run: 'mauto setup' exited non-zero"
+  verb_fail run "$RUN_STATUS" "$RUN_OUT" "$RUN_STDERR" "could not run: 'mauto setup' exited non-zero"
 fi
 printf '%s\n' '{"$schema_version": "2.1", "scenario_id": "pack_smoke"}' >"$RUN_DIR/invalid.json"
 RUN_OUT="$(cd "$RUN_DIR" && MAUTO_TELEMETRY=0 MOBILEMCP_DISABLE_TELEMETRY=1 "$MAUTO" run invalid.json 2>"$RUN_STDERR")" || RUN_STATUS=$?
 if [ "$RUN_STATUS" -ne 3 ]; then
-  run_fail "on a schema-invalid scenario did not exit 3"
+  verb_fail run "$RUN_STATUS" "$RUN_OUT" "$RUN_STDERR" "on a schema-invalid scenario did not exit 3"
 fi
 if ! printf '%s' "$RUN_OUT" | node -e "
   const env = JSON.parse(require('fs').readFileSync(0, 'utf8'));
   process.exit(env.ok === false && env.error && env.error.kind === 'invalid_input' ? 0 : 1);
 " >/dev/null 2>&1; then
-  run_fail "did not print an ok:false invalid_input envelope"
+  verb_fail run "$RUN_STATUS" "$RUN_OUT" "$RUN_STDERR" "did not print an ok:false invalid_input envelope"
 fi
 
 # 8. Subscenarios ship in the tarball (#455).
@@ -132,14 +128,6 @@ SUB_STDERR="$TMP_DIR/subscenario.stderr"
 SUB_STATUS=0
 SUB_OUT=""
 SUB_VERB=""
-sub_fail() {
-  echo "FAIL: 'mauto $SUB_VERB' $1" >&2
-  echo "  exit: $SUB_STATUS" >&2
-  echo "  stdout: $SUB_OUT" >&2
-  echo "  stderr:" >&2
-  sed 's/^/    /' "$SUB_STDERR" >&2
-  exit 1
-}
 mkdir -p "$RUN_DIR/.mobile-automator/subscenarios"
 cat >"$RUN_DIR/.mobile-automator/subscenarios/login.json" <<'JSON'
 {
@@ -173,7 +161,7 @@ JSON
 SUB_VERB="subscenario list"
 SUB_OUT="$(cd "$RUN_DIR" && MAUTO_TELEMETRY=0 MOBILEMCP_DISABLE_TELEMETRY=1 "$MAUTO" subscenario list 2>"$SUB_STDERR")" || SUB_STATUS=$?
 if [ "$SUB_STATUS" -ne 0 ]; then
-  sub_fail "exited non-zero"
+  verb_fail "$SUB_VERB" "$SUB_STATUS" "$SUB_OUT" "$SUB_STDERR" "exited non-zero"
 fi
 if ! printf '%s' "$SUB_OUT" | node -e "
   const env = JSON.parse(require('fs').readFileSync(0, 'utf8'));
@@ -183,12 +171,12 @@ if ! printf '%s' "$SUB_OUT" | node -e "
     && subs[0].outputs.display_name && subs[0].outputs.display_name.type === 'string';
   process.exit(ok ? 0 : 1);
 " >/dev/null 2>&1; then
-  sub_fail "did not list the login subscenario as valid with its input and output"
+  verb_fail "$SUB_VERB" "$SUB_STATUS" "$SUB_OUT" "$SUB_STDERR" "did not list the login subscenario as valid with its input and output"
 fi
 SUB_VERB="validate --strict --expanded"
 SUB_OUT="$(cd "$RUN_DIR" && MAUTO_TELEMETRY=0 MOBILEMCP_DISABLE_TELEMETRY=1 "$MAUTO" validate calls_login.json --strict --expanded 2>"$SUB_STDERR")" || SUB_STATUS=$?
 if [ "$SUB_STATUS" -ne 0 ]; then
-  sub_fail "exited non-zero"
+  verb_fail "$SUB_VERB" "$SUB_STATUS" "$SUB_OUT" "$SUB_STDERR" "exited non-zero"
 fi
 if ! printf '%s' "$SUB_OUT" | node -e "
   const env = JSON.parse(require('fs').readFileSync(0, 'utf8'));
@@ -197,7 +185,7 @@ if ! printf '%s' "$SUB_OUT" | node -e "
   const inner = call && Array.isArray(call.sub_steps) ? call.sub_steps.map((s) => s.id).join(',') : '';
   process.exit(inner === 'sign_in.type_email,sign_in.read_name' ? 0 : 1);
 " >/dev/null 2>&1; then
-  sub_fail "did not answer ok with the call expanded into sign_in.type_email, sign_in.read_name"
+  verb_fail "$SUB_VERB" "$SUB_STATUS" "$SUB_OUT" "$SUB_STDERR" "did not answer ok with the call expanded into sign_in.type_email, sign_in.read_name"
 fi
 
 echo "pack-smoke OK: packed mauto $("$MAUTO" --version) installed and CLI verified"
