@@ -31,19 +31,21 @@ const RUN_DATA_KEYS = Object.freeze([
 // assertion, so a CI job never sees a green number the run did not earn.
 // A kind missing from its table throws: a kind the classifier gains must be
 // placed here deliberately, never silently miscounted.
+// Each table also lays out its counts: `total`, then its distinct buckets in
+// entry order, so the frozen key order is set here and nowhere else.
 const STEP_BUCKETS = Object.freeze({
   passed: 'passed',
   failed: 'failed',
   error: 'error',
   skipped: 'skipped',
-  pending: 'needs_agent',
   unrecognised: 'skipped',
+  pending: 'needs_agent',
 });
 const ASSERTION_BUCKETS = Object.freeze({
   passed: 'passed',
   failed: 'failed',
-  pending: 'needs_agent',
   unrecognised: 'skipped',
+  pending: 'needs_agent',
 });
 
 function bucketOf(table, kind, what) {
@@ -54,7 +56,9 @@ function bucketOf(table, kind, what) {
 }
 
 // A partition of `entries`: one bucket each, so the buckets sum to the total.
-function partition(entries, { counts, table, outcome, malformed, what }) {
+function partition(entries, { table, outcome, malformed, what }) {
+  const counts = { total: entries.length };
+  for (const bucket of Object.values(table)) counts[bucket] = 0;
   for (const entry of entries) {
     const bucket = isPlainObject(entry) ? bucketOf(table, outcome(entry).kind, what) : malformed;
     counts[bucket] += 1;
@@ -63,7 +67,6 @@ function partition(entries, { counts, table, outcome, malformed, what }) {
 }
 
 const stepCounts = (steps) => partition(steps, {
-  counts: { total: steps.length, passed: 0, failed: 0, error: 0, skipped: 0, needs_agent: 0 },
   table: STEP_BUCKETS,
   outcome: stepOutcome,
   malformed: 'error',
@@ -71,7 +74,6 @@ const stepCounts = (steps) => partition(steps, {
 });
 
 const assertionCounts = (assertions) => partition(assertions, {
-  counts: { total: assertions.length, passed: 0, failed: 0, skipped: 0, needs_agent: 0 },
   table: ASSERTION_BUCKETS,
   outcome: assertionOutcome,
   malformed: 'failed',

@@ -96,6 +96,7 @@ test('withReportPaths keeps RUN_DATA_KEYS order and nulls a report not written',
 test('steps partition steps_executed; a needs_agent step counts only under needs_agent', () => {
   const { steps } = build();
   expect(steps).toEqual({ total: 6, passed: 2, failed: 1, error: 1, skipped: 1, needs_agent: 1 });
+  expect(Object.keys(steps)).toEqual(['total', 'passed', 'failed', 'error', 'skipped', 'needs_agent']);
   expect(steps.passed + steps.failed + steps.error + steps.skipped + steps.needs_agent).toBe(steps.total);
 });
 
