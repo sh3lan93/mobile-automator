@@ -17,12 +17,18 @@
 // `mauto assert` and the `result finalize` of a failed run answer `ok:false`
 // with `error.kind: 'test_failed'`, exit 6, and the verdict / full result in
 // `data` — so CI can tell "the app is broken" from "the tool is broken". For
-// those calls the test outcome IS the answer, not a tool error, so an accepted
-// kind returns `envelope.data`. `mauto run` (#278) uses the same shape for a
-// failed run (`test_failed`, exit 6) and for an `incomplete` one (exit 7: a
-// step or assertion needed an agent), both with the run summary in `data`. It must still look like the contract says: a
-// non-zero exit and a `data` key. An accepted kind that exited 0, or that
+// those calls the test outcome IS the answer, not a tool error. `mauto run`
+// (#278) uses the same shape for a failed run (`test_failed`, exit 6) and for
+// an `incomplete` one (exit 7: a step or assertion needed an agent), both with
+// the run summary in `data`. An accepted kind must still look like the
+// contract says: a non-zero exit and a `data` key. One that exited 0, or that
 // carries no data, throws — the same spirit as "reported ok but exited N".
+//
+// A call with acceptKinds always answers `{ data, code, kind }`, for the ok
+// envelope and an accepted kind alike: `code` is the process exit code and
+// `kind` the accepted `error.kind` (null for ok), so the caller can check them
+// against the install's own exit and outcome rules (#465). A call without
+// acceptKinds answers `envelope.data` alone. Every throw is the same for both.
 
 const { execFile } = require('child_process');
 
@@ -119,7 +125,9 @@ function createMauto({ bin, cwd, env = {}, log = () => {}, exec = defaultExec } 
       );
     }
     const kind = envelope.error && typeof envelope.error === 'object' ? envelope.error.kind : undefined;
-    const acceptKinds = Array.isArray(opts.acceptKinds) ? opts.acceptKinds : [];
+    const acceptsKinds = Array.isArray(opts.acceptKinds);
+    const acceptKinds = acceptsKinds ? opts.acceptKinds : [];
+    const answer = (data, acceptedKind = null) => (acceptsKinds ? { data, code, kind: acceptedKind } : data);
     if (!envelope.ok && kind && acceptKinds.includes(kind)) {
       if (code === 0) {
         throw new MautoError(withStderr(`mauto ${verb} reported ${kind} but exited 0`), context);
@@ -127,7 +135,7 @@ function createMauto({ bin, cwd, env = {}, log = () => {}, exec = defaultExec } 
       if (!Object.prototype.hasOwnProperty.call(envelope, 'data')) {
         throw new MautoError(withStderr(`mauto ${verb} reported ${kind} (exit ${code}) with no data`), context);
       }
-      return envelope.data;
+      return answer(envelope.data, kind);
     }
     if (!envelope.ok) {
       const hint = envelope.hint ? `\n  hint: ${envelope.hint}` : '';
@@ -136,7 +144,7 @@ function createMauto({ bin, cwd, env = {}, log = () => {}, exec = defaultExec } 
     if (code !== 0) {
       throw new MautoError(withStderr(`mauto ${verb} reported ok but exited ${code}`), context);
     }
-    return envelope.data;
+    return answer(envelope.data);
   }
 
   return { run };

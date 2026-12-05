@@ -89,16 +89,18 @@ describe('createMauto().run', () => {
 
   // #273: a failed `mauto assert` and the finalize of a failed run exit 6 with
   // `test_failed` and the verdict / result in data. That is the answer the
-  // caller asked for, so a caller that opts in gets the data back.
+  // caller asked for, so a caller that opts in gets `{ data, code, kind }`
+  // back: the data, the exit code and the accepted kind (null for ok).
   describe('acceptKinds', () => {
     const failedVerdict = { type: 'element_text', mechanical: true, pass: false, needs_agent: false, message: 'text is X' };
     const testFailed = (extra = {}) =>
       envelope({ ok: false, error: { kind: 'test_failed', message: 'assertion failed: text is X' }, hint: 'h', ...extra });
 
-    test('an accepted kind with a non-zero exit and data returns the data', async () => {
+    test('an accepted kind with a non-zero exit and data returns { data, code, kind }', async () => {
       const { exec } = fakeExec({ stdout: testFailed({ data: failedVerdict }), stderr: '', code: 6 });
       const mauto = createMauto({ bin: 'mauto', cwd: '/p', exec });
-      await expect(mauto.run(['assert', 'element_text'], { acceptKinds: ['test_failed'] })).resolves.toEqual(failedVerdict);
+      await expect(mauto.run(['assert', 'element_text'], { acceptKinds: ['test_failed'] }))
+        .resolves.toEqual({ data: failedVerdict, code: 6, kind: 'test_failed' });
     });
 
     test('a kind not in acceptKinds still throws', async () => {
@@ -136,14 +138,15 @@ describe('createMauto().run', () => {
     const runKinds = ['test_failed', 'incomplete'];
     const runSummary = { run_id: 'run_20261115_120000', status: 'incomplete', result_path: '.mobile-automator/results/r.json' };
 
-    test('an accepted incomplete (exit 7) with data returns the data', async () => {
+    test('an accepted incomplete (exit 7) with data returns it with kind incomplete', async () => {
       const { exec } = fakeExec({
         stdout: envelope({ ok: false, error: { kind: 'incomplete', message: 'needs an agent' }, data: runSummary }),
         stderr: '',
         code: 7,
       });
       const mauto = createMauto({ bin: 'mauto', cwd: '/p', exec });
-      await expect(mauto.run(['run', 's.json'], { acceptKinds: runKinds })).resolves.toEqual(runSummary);
+      await expect(mauto.run(['run', 's.json'], { acceptKinds: runKinds }))
+        .resolves.toEqual({ data: runSummary, code: 7, kind: 'incomplete' });
     });
 
     test('an accepted incomplete that exited 0 throws', async () => {
@@ -169,6 +172,17 @@ describe('createMauto().run', () => {
       const err = await mauto.run(['run', 's.json'], { acceptKinds: runKinds }).catch((e) => e);
       expect(err).toBeInstanceOf(MautoError);
       expect(err.message).toContain('cannot write junit');
+    });
+
+    // `mauto suite` (#465): the harness checks the exit code against the
+    // install's own exit rule, so an ok answer to a call with acceptKinds has
+    // the same shape as an accepted kind.
+    test('an ok answer to a call with acceptKinds returns { data, code, kind } with kind null', async () => {
+      const suiteData = { status: 'passed', scenarios: [] };
+      const { exec } = fakeExec({ stdout: envelope({ ok: true, data: suiteData }), stderr: '', code: 0 });
+      const mauto = createMauto({ bin: 'mauto', cwd: '/p', exec });
+      await expect(mauto.run(['suite', 'a.json'], { acceptKinds: runKinds }))
+        .resolves.toEqual({ data: suiteData, code: 0, kind: null });
     });
 
     test('without acceptKinds a test_failed envelope throws as before', async () => {
