@@ -486,6 +486,58 @@ describe('nested calls (#450)', () => {
     expect(own.failure.envelope.error.message.endsWith('makes a cycle: a -> b -> c -> b')).toBe(true);
   });
 
+  // Inputs and outputs pass level by level (#448, #449): a nested call reads
+  // and writes the names of the subscenario that makes it.
+  test('a nested call\'s `with` reads the outer subscenario\'s input; the root\'s variable is undeclared there', () => {
+    sub(OTP);
+    sub(NESTING_LOGIN);
+    expect(load([call('sign_in', 'login', WITH)]).warnings).toEqual([]);
+
+    sub({ ...LOGIN, steps: [...LOGIN.steps, call('verify', 'otp', { with: { code: '${user_code}' } })] });
+    const rootDoc = { ...doc([call('sign_in', 'login', WITH)]), variables: { user_code: { type: 'string', description: 'c' } } };
+    fs.writeFileSync(path.join(root, 'checkout.json'), JSON.stringify(rootDoc));
+    const r = loadScenario(validators, path.join(root, 'checkout.json'), { projectRoot: root });
+    expect(r.failure.envelope.error.message).toMatch(/^call "sign_in" .*: subscenario has blocking findings; see data.warnings$/);
+    expect(r.failure.envelope.data.cause.data.warnings).toEqual([{
+      code: 'undeclared_capture_variable', action: 'run_scenario', path: 'steps[3]', step_id: 'verify',
+      message: '"with.code" names variable "user_code", which the root "variables" block does not declare',
+    }]);
+  });
+
+  test('a nested call\'s output into an outer variable of another type is output_type_mismatch', () => {
+    sub(OTP);
+    sub({
+      ...LOGIN,
+      variables: { ...LOGIN.variables, attempts: { type: 'integer', description: 'n' } },
+      steps: [...LOGIN.steps, call('verify', 'otp', { with: { code: '${email}' }, outputs: { verified_name: 'attempts' } })],
+    });
+    const own = alone('login');
+    expect(own.failure.envelope.data.warnings).toEqual([{
+      code: 'output_type_mismatch', action: 'run_scenario', path: 'steps[3]', step_id: 'verify',
+      message: 'call "verify" returns output "verified_name" of subscenario "otp", declared string, '
+        + 'into variable "attempts", declared integer',
+    }]);
+    expect(load([call('sign_in', 'login', WITH)]).failure.envelope.data.cause.data.warnings)
+      .toEqual(own.failure.envelope.data.warnings);
+  });
+
+  test('an outer output only a nested call returns is captured; the caller maps it on', () => {
+    sub(OTP);
+    sub({
+      ...LOGIN,
+      variables: {},
+      steps: [LOGIN.steps[0], call('verify', 'otp', { with: { code: '${email}' }, outputs: { verified_name: 'display_name' } })],
+      assertions: [],
+    });
+    expect(alone('login').warnings).toEqual([]);
+    const rootDoc = {
+      ...doc([call('sign_in', 'login', { ...WITH, outputs: { display_name: 'shown_name' } })]),
+      variables: { shown_name: { type: 'string', description: 'n' } },
+    };
+    fs.writeFileSync(path.join(root, 'checkout.json'), JSON.stringify(rootDoc));
+    expect(loadScenario(validators, path.join(root, 'checkout.json'), { projectRoot: root }).warnings).toEqual([]);
+  });
+
   const chainOf = (n) => Array.from({ length: n }, (_, i) => link(`s${i + 1}`, i + 1 < n ? `s${i + 2}` : undefined));
 
   test(`a chain of ${MAX_DEPTH} subscenarios is accepted, through a scenario and on its own`, () => {
