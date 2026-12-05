@@ -388,7 +388,7 @@ describe('the frozen data shape (#282)', () => {
     expect(Object.keys(r.envelope.data)).toEqual(KEYS);
     expect(r.envelope.data).not.toHaveProperty('measurements');
     expect(r.envelope.data.steps).toEqual({ total: 1, passed: 1, failed: 0, error: 0, skipped: 0, needs_agent: 0 });
-    expect(r.envelope.data.assertions).toEqual({ total: 1, passed: 1, failed: 0, needs_agent: 0 });
+    expect(r.envelope.data.assertions).toEqual({ total: 1, passed: 1, failed: 0, skipped: 0, needs_agent: 0 });
     expect(r.envelope.data.junit_path).toBeNull();
     expect(r.envelope.data.html_path).toBeNull();
     expect(r.envelope.data.duration_seconds).toBe(resultFile().duration_seconds);

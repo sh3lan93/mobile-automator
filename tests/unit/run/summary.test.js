@@ -101,8 +101,9 @@ test('steps partition steps_executed; a needs_agent step counts only under needs
 
 test('assertions partition assertion_results', () => {
   const { assertions } = build();
-  expect(assertions).toEqual({ total: 3, passed: 1, failed: 1, needs_agent: 1 });
-  expect(assertions.passed + assertions.failed + assertions.needs_agent).toBe(assertions.total);
+  expect(assertions).toEqual({ total: 3, passed: 1, failed: 1, skipped: 0, needs_agent: 1 });
+  expect(Object.keys(assertions)).toEqual(['total', 'passed', 'failed', 'skipped', 'needs_agent']);
+  expect(assertions.passed + assertions.failed + assertions.skipped + assertions.needs_agent).toBe(assertions.total);
 });
 
 test('an empty run counts zero everywhere, and defaults the absent fields', () => {
@@ -111,28 +112,29 @@ test('an empty run counts zero everywhere, and defaults the absent fields', () =
     failures: undefined,
   });
   expect(d.steps).toEqual({ total: 0, passed: 0, failed: 0, error: 0, skipped: 0, needs_agent: 0 });
-  expect(d.assertions).toEqual({ total: 0, passed: 0, failed: 0, needs_agent: 0 });
+  expect(d.assertions).toEqual({ total: 0, passed: 0, failed: 0, skipped: 0, needs_agent: 0 });
   expect(d.duration_seconds).toBe(0);
   expect(d.failed_step).toBeNull();
   expect(d.failures).toEqual([]);
 });
 
-// Fail closed: a CI job reads these counts, so a status this code does not
-// recognise must never be counted as passed.
-test('an unrecognised step status counts as error, and the partition still sums', () => {
+// Only `passed` reads green. A status mauto does not recognise counts skipped,
+// as in the JUnit and HTML reports (#470); a malformed non-object entry, which
+// the reports cannot read, fails closed: error for a step, failed for an
+// assertion.
+test('an unrecognised or missing step status counts as skipped, as in the reports (#470)', () => {
   const { steps } = build(result({
     steps_executed: [
       { step_id: 's1', status: 'passed' },
       { step_id: 's2', status: 'weird' },
       { step_id: 's3' },
-      null,
     ],
   }));
-  expect(steps).toEqual({ total: 4, passed: 1, failed: 0, error: 3, skipped: 0, needs_agent: 0 });
+  expect(steps).toEqual({ total: 3, passed: 1, failed: 0, error: 0, skipped: 2, needs_agent: 0 });
   expect(steps.passed + steps.failed + steps.error + steps.skipped + steps.needs_agent).toBe(steps.total);
 });
 
-test('an unrecognised assertion status counts as failed, and the partition still sums', () => {
+test('an unrecognised or missing assertion status counts as skipped, as in the reports (#470)', () => {
   const { assertions } = build(result({
     assertion_results: [
       { assertion_id: 'a1', status: 'passed' },
@@ -140,6 +142,41 @@ test('an unrecognised assertion status counts as failed, and the partition still
       { assertion_id: 'a3' },
     ],
   }));
-  expect(assertions).toEqual({ total: 3, passed: 1, failed: 2, needs_agent: 0 });
-  expect(assertions.passed + assertions.failed + assertions.needs_agent).toBe(assertions.total);
+  expect(assertions).toEqual({ total: 3, passed: 1, failed: 0, skipped: 2, needs_agent: 0 });
+  expect(assertions.passed + assertions.failed + assertions.skipped + assertions.needs_agent).toBe(assertions.total);
+});
+
+test('a failed step flagged needs_agent counts as failed, as in the reports (#470)', () => {
+  const { steps } = build(result({ steps_executed: [{ step_id: 's1', status: 'failed', needs_agent: true }] }));
+  expect(steps).toEqual({ total: 1, passed: 0, failed: 1, error: 0, skipped: 0, needs_agent: 0 });
+});
+
+test('a non-object step entry stays in the total and fails closed as error', () => {
+  const { steps } = build(result({ steps_executed: [{ step_id: 's1', status: 'passed' }, null, 'x', 7, ['passed']] }));
+  expect(steps).toEqual({ total: 5, passed: 1, failed: 0, error: 4, skipped: 0, needs_agent: 0 });
+});
+
+test('a non-object assertion entry stays in the total and fails closed as failed', () => {
+  const { assertions } = build(result({ assertion_results: [{ assertion_id: 'a1', status: 'passed' }, null, 'x'] }));
+  expect(assertions).toEqual({ total: 3, passed: 1, failed: 2, skipped: 0, needs_agent: 0 });
+});
+
+// A kind the classifier gains must be placed in a count table on purpose: an
+// unmapped kind throws rather than falling into some bucket.
+test.each([
+  ['steps_executed', 'stepOutcome', /no step count for outcome kind "novel"/],
+  ['assertion_results', 'assertionOutcome', /no assertion count for outcome kind "novel"/],
+])('an outcome kind missing from the %s table throws', (field, fn, message) => {
+  jest.isolateModules(() => {
+    jest.doMock('../../../src/result/report-context', () => ({
+      ...jest.requireActual('../../../src/result/report-context'),
+      [fn]: () => ({ kind: 'novel', verdict: null, message: null }),
+    }));
+    const { runData: isolated } = require('../../../src/run/summary');
+    expect(() => isolated(result({ [field]: [{ step_id: 's1', assertion_id: 'a1', status: 'passed' }] }), {
+      projectRoot: ROOT,
+      resultFile: path.join(ROOT, 'r.json'),
+    })).toThrow(message);
+  });
+  jest.dontMock('../../../src/result/report-context');
 });

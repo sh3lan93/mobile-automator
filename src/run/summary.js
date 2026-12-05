@@ -10,11 +10,10 @@
 
 const path = require('path');
 
-const {
-  isPassedStep, isSkippedStep, isFailedStep, isPendingStep, isPassedAssertion, isPendingAssertion,
-} = require('../result/outcome');
+const { assertionOutcome, stepOutcome } = require('../result/report-context');
 const { pendingAssertions } = require('../result/pending-hint');
 const { asArray } = require('../util/as-array');
+const { isPlainObject } = require('../util/is-plain-object');
 const { REPORTS } = require('../result/reports');
 
 const RUN_DATA_KEYS = Object.freeze([
@@ -22,34 +21,62 @@ const RUN_DATA_KEYS = Object.freeze([
   'failed_step', 'failures', 'pending', 'junit_path', 'html_path', 'executor',
 ]);
 
-// A partition of steps_executed: one entry per step, each in one bucket. A
-// needs_agent step (status `skipped` + needs_agent) counts only as needs_agent.
-// Fail closed: only an explicit `passed` counts as passed, and a status this
-// code does not recognise (or a malformed entry) counts as error — a CI job
-// reading these counts must never see a green number the run did not earn.
-function stepCounts(steps) {
-  const counts = { total: steps.length, passed: 0, failed: 0, error: 0, skipped: 0, needs_agent: 0 };
-  for (const step of steps) {
-    if (isPendingStep(step)) counts.needs_agent += 1;
-    else if (isPassedStep(step)) counts.passed += 1;
-    else if (isFailedStep(step)) counts.failed += 1;
-    else if (isSkippedStep(step)) counts.skipped += 1;
-    else counts.error += 1; // isErroredStep, or unrecognised
+// The counts read each entry the way the JUnit and HTML reports do: through
+// report-context.js's stepOutcome / assertionOutcome, whose `kind` maps to a
+// bucket here (#470). Only `passed` reads green; a status mauto does not
+// recognise counts skipped, as in the reports; a step that is failing and
+// also flagged needs_agent counts failed, as in the reports. A malformed
+// non-object entry (null, a string), which the reports drop since they cannot
+// read it, stays in the total and fails closed: error for a step, failed for an
+// assertion, so a CI job never sees a green number the run did not earn.
+// A kind missing from its table throws: a kind the classifier gains must be
+// placed here deliberately, never silently miscounted.
+const STEP_BUCKETS = Object.freeze({
+  passed: 'passed',
+  failed: 'failed',
+  error: 'error',
+  skipped: 'skipped',
+  pending: 'needs_agent',
+  unrecognised: 'skipped',
+});
+const ASSERTION_BUCKETS = Object.freeze({
+  passed: 'passed',
+  failed: 'failed',
+  pending: 'needs_agent',
+  unrecognised: 'skipped',
+});
+
+function bucketOf(table, kind, what) {
+  if (!Object.hasOwn(table, kind)) {
+    throw new Error(`run summary: no ${what} count for outcome kind ${JSON.stringify(kind)}`);
+  }
+  return table[kind];
+}
+
+// A partition of `entries`: one bucket each, so the buckets sum to the total.
+function partition(entries, { counts, table, outcome, malformed, what }) {
+  for (const entry of entries) {
+    const bucket = isPlainObject(entry) ? bucketOf(table, outcome(entry).kind, what) : malformed;
+    counts[bucket] += 1;
   }
   return counts;
 }
 
-// The same partition of assertion_results, failing closed the same way: an
-// unrecognised status counts as failed, never passed.
-function assertionCounts(assertions) {
-  const counts = { total: assertions.length, passed: 0, failed: 0, needs_agent: 0 };
-  for (const assertion of assertions) {
-    if (isPendingAssertion(assertion)) counts.needs_agent += 1;
-    else if (isPassedAssertion(assertion)) counts.passed += 1;
-    else counts.failed += 1; // isFailingAssertion, or unrecognised
-  }
-  return counts;
-}
+const stepCounts = (steps) => partition(steps, {
+  counts: { total: steps.length, passed: 0, failed: 0, error: 0, skipped: 0, needs_agent: 0 },
+  table: STEP_BUCKETS,
+  outcome: stepOutcome,
+  malformed: 'error',
+  what: 'step',
+});
+
+const assertionCounts = (assertions) => partition(assertions, {
+  counts: { total: assertions.length, passed: 0, failed: 0, skipped: 0, needs_agent: 0 },
+  table: ASSERTION_BUCKETS,
+  outcome: assertionOutcome,
+  malformed: 'failed',
+  what: 'assertion',
+});
 
 // Each report's data key: its path under its `option` in `paths`, else null.
 const reportFields = (paths) => Object.fromEntries(REPORTS.map(({ option, dataKey }) => [dataKey, paths[option] ?? null]));
