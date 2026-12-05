@@ -110,19 +110,27 @@ const runName = (result) => result.scenario_id ?? result.run_id;
 const FAILURE = 'failure';
 const SKIPPED = 'skipped';
 
+// Every `kind` stepOutcome / assertionOutcome can return, and nothing else:
+// the outcomes below name a kind only through these, so a new kind is added
+// here first, where a reader of the kinds (src/run/summary.js's count
+// tables) is checked against it.
+const kindsOf = (...kinds) => Object.freeze(Object.fromEntries(kinds.map((kind) => [kind, kind])));
+const STEP_KINDS = kindsOf('passed', 'failed', 'error', 'skipped', 'pending', 'unrecognised');
+const ASSERTION_KINDS = kindsOf('passed', 'failed', 'pending', 'unrecognised');
+
 function stepOutcome(step) {
   if (isFailingStep(step)) {
     return {
-      kind: isErroredStep(step) ? 'error' : 'failed',
+      kind: isErroredStep(step) ? STEP_KINDS.error : STEP_KINDS.failed,
       verdict: FAILURE,
       message: step.error_message || `step ${step.step_id} ${step.status}`,
     };
   }
-  if (isPendingStep(step)) return { kind: 'pending', verdict: SKIPPED, message: `step ${step.step_id} needs agent judgment` };
-  if (isSkippedStep(step)) return { kind: 'skipped', verdict: SKIPPED, message: `step ${step.step_id} was skipped` };
-  if (isPassedStep(step)) return { kind: 'passed', verdict: null, message: null };
+  if (isPendingStep(step)) return { kind: STEP_KINDS.pending, verdict: SKIPPED, message: `step ${step.step_id} needs agent judgment` };
+  if (isSkippedStep(step)) return { kind: STEP_KINDS.skipped, verdict: SKIPPED, message: `step ${step.step_id} was skipped` };
+  if (isPassedStep(step)) return { kind: STEP_KINDS.passed, verdict: null, message: null };
   return {
-    kind: 'unrecognised',
+    kind: STEP_KINDS.unrecognised,
     verdict: SKIPPED,
     message: `step ${step.step_id} has an unrecognised status (${String(step.status)})`,
   };
@@ -131,18 +139,18 @@ function stepOutcome(step) {
 function assertionOutcome(assertion) {
   const type = printable(assertion.type) ? assertion.type : null;
   if (isFailingAssertion(assertion)) {
-    return { kind: 'failed', verdict: FAILURE, message: assertion.message || `${assertion.assertion_id} failed` };
+    return { kind: ASSERTION_KINDS.failed, verdict: FAILURE, message: assertion.message || `${assertion.assertion_id} failed` };
   }
   if (isPendingAssertion(assertion)) {
     return {
-      kind: 'pending',
+      kind: ASSERTION_KINDS.pending,
       verdict: SKIPPED,
       message: `${assertion.assertion_id} needs agent judgment${type ? ` (${type})` : ''}`,
     };
   }
-  if (isPassedAssertion(assertion)) return { kind: 'passed', verdict: null, message: null };
+  if (isPassedAssertion(assertion)) return { kind: ASSERTION_KINDS.passed, verdict: null, message: null };
   return {
-    kind: 'unrecognised',
+    kind: ASSERTION_KINDS.unrecognised,
     verdict: SKIPPED,
     message: `${assertion.assertion_id} has an unrecognised status (${String(assertion.status)})`,
   };
@@ -239,6 +247,8 @@ module.exports = {
   stripUnsafeChars,
   tagsOf,
   runName,
+  STEP_KINDS,
+  ASSERTION_KINDS,
   stepOutcome,
   assertionOutcome,
   runStatusFallback,

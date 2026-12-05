@@ -31,7 +31,7 @@ function renderRunHuman(envelope) {
   lines.push(
     `steps: ${s.total} total, ${s.passed} passed, ${s.failed} failed, ${s.error} error, ${s.skipped} skipped, ${s.needs_agent} needs agent`
   );
-  lines.push(`assertions: ${a.total} total, ${a.passed} passed, ${a.failed} failed, ${a.needs_agent} needs agent`);
+  lines.push(`assertions: ${a.total} total, ${a.passed} passed, ${a.failed} failed, ${a.skipped} skipped, ${a.needs_agent} needs agent`);
   if (d.failed_step) lines.push(`${noVerdict ? 'stopped at step' : 'failed step'}: ${d.failed_step}`);
   if (d.failures.length) lines.push(noVerdict ? 'engine timeouts:' : 'failures:', ...d.failures.map((f) => `  - ${f}`));
   if (d.pending.length) lines.push('pending:', ...d.pending.map(pendingLine));

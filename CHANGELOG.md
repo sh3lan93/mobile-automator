@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.0]
+
+### 🔄 Changed
+
+- **`mauto run`'s counts now agree with the JUnit and HTML reports**
+  ([#470](https://github.com/sh3lan93/mobile-automator/issues/470)). The
+  envelope's `data.steps` and `data.assertions` read each entry the way the
+  reports do, so every step and assertion object is classified the same way
+  in both. An entry that is not an object is the one difference: the
+  envelope counts it (see below), the reports drop it.
+  - `data.assertions` gains a `skipped` key: it is now
+    `{total, passed, failed, skipped, needs_agent}` (an additive change to
+    `mauto run`'s `data`). `--human` prints it on the assertions line.
+  - A step or an assertion whose status mauto does not recognise counts as
+    skipped, as in the reports; it counted as `error` (a step) or `failed`
+    (an assertion) before. Such a status only occurs in a hand-edited or
+    older result file.
+  - A step recorded `failed` or `error` that also carries `needs_agent: true`
+    counts as `failed` / `error`, as in the reports, not as `needs_agent`.
+  - An entry that is not an object (`null`, a string) still counts in
+    `total` and fails closed: `error` for a step, `failed` for an assertion.
+
 ## [1.0.0]
 
 ### 🎉 Stable release

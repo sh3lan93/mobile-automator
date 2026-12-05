@@ -77,7 +77,7 @@ Removing something frozen goes through a deprecation first:
 ## Releases
 
 - Before 1.0, every GitHub Release is a prerelease.
-- From 1.0, a release with a `-` suffix (`1.1.0-rc.1`) is a prerelease. A release is marked **Latest** only when it has no suffix and is the highest release tag, so a 1.0.x fix cut after 1.1.0 does not take Latest.
+- From 1.0, a release with a `-` suffix (`1.1.0-rc.1`) is a prerelease. A release is marked **Latest** only when it has no suffix and is the highest release tag, so a 1.0.x fix cut after a 1.1 release does not take Latest.
 - npm's `latest` tag only ever gets a version with no suffix. Prereleases are tagged in git and are not published to npm.
 
 ## How this is enforced
