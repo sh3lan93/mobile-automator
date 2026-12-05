@@ -13,6 +13,7 @@ const { typedFail } = require('./output/typed-fail');
 const { isTypedRefusal } = require('./output/typed-refusal');
 const { ScenarioValidator, createSubscenarioValidator } = require('./scenario/validator');
 const { loadValidatable } = require('./scenario/load');
+const { listSubscenarios } = require('./scenario/subscenario-list');
 const { evaluate, MECHANICAL_TYPES, REFERENCE_SCREENSHOT_TYPES } = require('./assertion/evaluator');
 const { observe } = require('./assertion/observe');
 const { fromCliFlags } = require('./assertion/fields');
@@ -320,6 +321,17 @@ function handleValidate({ validators, projectRoot }, file, opts = {}) {
   const data = loaded.kind === 'subscenario' ? { valid: true, kind: 'subscenario' } : { valid: true };
   if (loaded.warnings.length > 0) data.warnings = loaded.warnings;
   return { envelope: ok(data, loaded.hint), exitKind: 'ok' };
+}
+
+// `mauto subscenario list` (#453): the workspace's subscenarios, read-only
+// (src/scenario/subscenario-list.js). A file that cannot be called is listed
+// as invalid, not failed: the verb exits 0 whatever the entries say, and
+// fails only when `subscenarios/` itself is refused (a linked directory,
+// environment).
+function handleSubscenarioList({ validators, projectRoot }) {
+  const listed = listSubscenarios(validators.subscenario, projectRoot);
+  if (listed.failure) return listed.failure;
+  return { envelope: ok({ subscenarios: listed.subscenarios }), exitKind: 'ok' };
 }
 
 // The unsupported-host gate (#165), shared by every site that reaches the
@@ -2385,6 +2397,17 @@ function buildProgram(deps = {}) {
       const r = handleValidate({ validators, projectRoot: foundRoot }, file, { strict: Boolean(opts && opts.strict) });
       emit(r, humanFlag());
     }));
+
+  const subscenario = program
+    .command('subscenario')
+    .description('Subscenarios: the reusable blocks a scenario can call');
+
+  subscenario
+    .command('list')
+    .description("List the workspace's subscenarios with their inputs and outputs")
+    .action(withEnvelope(requireWorkspace(() => {
+      emit(handleSubscenarioList({ validators, projectRoot }), humanFlag());
+    })));
 
   // --- Action verbs (one-shot; CLI owns the mechanical work) ---------------
 

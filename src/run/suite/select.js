@@ -20,6 +20,7 @@ const { fail } = require('../../output/envelope');
 const { splitList } = require('../../config/coerce');
 const { asArray } = require('../../util/as-array');
 const { prepareScenario } = require('../prepare');
+const { jsonFileNames } = require('../../util/json-file-names');
 
 function isDirectory(p) {
   try {
@@ -33,12 +34,7 @@ function isDirectory(p) {
 // The scenario files a path names: itself, or a directory's top-level *.json.
 function filesOf(p) {
   if (!isDirectory(p)) return [p];
-  return fs
-    .readdirSync(p, { withFileTypes: true })
-    .filter((entry) => !entry.isDirectory() && entry.name.endsWith('.json'))
-    .map((entry) => entry.name)
-    .sort()
-    .map((name) => path.join(p, name));
+  return jsonFileNames(p).map((name) => path.join(p, name));
 }
 
 const hasAny = (scenario, tags) => asArray(scenario.tags).some((tag) => tags.includes(tag));
