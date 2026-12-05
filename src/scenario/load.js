@@ -75,6 +75,9 @@ function checkSubscenarioFileName(subscenario, file) {
 //   blockingMessage  the failure's message when they do
 //   extraCheck       (doc, file) -> null or a failure; runs after the schema,
 //                    before the findings
+//   chainOf          (doc, opts) -> the subscenario ids enclosing `doc`'s
+//                    calls (expand.js, #450): the load's `opts.chain` plus
+//                    the doc's own id for a subscenario, [] for a scenario
 const KINDS = {
   // Schema-valid is not the same as replayable: findings are surfaced by
   // default so existing scenarios keep validating; `--strict` fails only on
@@ -86,6 +89,7 @@ const KINDS = {
     failsOnBlocking: (opts) => Boolean(opts.strict),
     blockingMessage: 'scenario cannot replay unattended; see data.warnings',
     extraCheck: () => null,
+    chainOf: () => [],
   },
   // A subscenario (#445) must be named `<subscenario_id>.json`, and every
   // blocking finding fails: it has no advisory mode to fall back on, since a
@@ -97,6 +101,7 @@ const KINDS = {
     failsOnBlocking: () => true,
     blockingMessage: 'subscenario has blocking findings; see data.warnings',
     extraCheck: checkSubscenarioFileName,
+    chainOf: (doc, opts) => [...(opts.chain || []), doc.subscenario_id],
   },
 };
 
@@ -126,8 +131,7 @@ function checkDoc(spec, validator, doc, sha256, file, opts, read) {
   const refused = spec.extraCheck(doc, file);
   if (refused) return refused;
 
-  const chain = spec.kind === 'subscenario' ? [...(opts.chain || []), doc.subscenario_id] : [];
-  const expansion = expandCalls(doc, { read, chain });
+  const expansion = expandCalls(doc, { read, chain: spec.chainOf(doc, opts) });
   if (expansion.failure) return { failure: expansion.failure };
   const { expanded } = expansion;
 
