@@ -4,7 +4,7 @@
 // to a subscenario's declared inputs. The static checks (references.js) and
 // the runner (src/run/tree.js) both call it; these drive it directly.
 
-const { bindInputs } = require('../../../src/scenario/inputs');
+const { bindInputs, bindOutputs } = require('../../../src/scenario/inputs');
 const { variableReferences } = require('../../../src/scenario/variables');
 
 const DECLS = {
@@ -134,5 +134,64 @@ describe('variableReferences', () => {
   test('is stateless across calls (the shared regex is global)', () => {
     expect(variableReferences('${a}')).toEqual(['a']);
     expect(variableReferences('${a}')).toEqual(['a']);
+  });
+});
+
+// bindOutputs (#449, PRD #443 slice S5): the one binding of a call's
+// `outputs` (subscenario output -> caller variable) to the subscenario's
+// declared outputs, against the caller scope's declared types.
+describe('bindOutputs', () => {
+  const OUTS = { display_name: { type: 'string' }, total: { type: 'integer' }, ratio: { type: 'number' } };
+  const out = (mapping, decls = OUTS) => bindOutputs(decls, mapping, typeOf);
+
+  test('a mapped declared output to a declared caller variable of its type pairs, in mapping order', () => {
+    expect(out({ total: 'qty', display_name: 'user_email' })).toEqual({
+      pairs: [['total', 'qty'], ['display_name', 'user_email']],
+      problems: [],
+    });
+  });
+
+  test('no mapping and no declarations bind nothing', () => {
+    expect(bindOutputs(undefined, undefined, typeOf)).toEqual({ pairs: [], problems: [] });
+    expect(out(undefined)).toEqual({ pairs: [], problems: [] });
+  });
+
+  test('a mapped name the subscenario does not declare: unknown_output, and no pair', () => {
+    expect(out({ dispaly_name: 'user_email' })).toEqual({
+      pairs: [],
+      problems: [{ code: 'unknown_output', output: 'dispaly_name' }],
+    });
+  });
+
+  test('a caller variable the caller does not declare: undeclared_capture_variable', () => {
+    expect(out({ display_name: 'nope' }).problems).toEqual([
+      { code: 'undeclared_capture_variable', output: 'display_name', ref: 'nope' },
+    ]);
+  });
+
+  test('an output of another type than the caller variable: output_type_mismatch', () => {
+    expect(out({ display_name: 'qty' }).problems).toEqual([
+      { code: 'output_type_mismatch', output: 'display_name', expected: 'integer', actual: 'string', variable: 'qty' },
+    ]);
+  });
+
+  test('an integer output fits a number variable; a number output does not fit an integer one', () => {
+    expect(out({ total: 'price' }).problems).toEqual([]);
+    expect(out({ ratio: 'qty' }).problems).toEqual([
+      { code: 'output_type_mismatch', output: 'ratio', expected: 'integer', actual: 'number', variable: 'qty' },
+    ]);
+  });
+
+  test('unknown outputs are reported before the per-pair problems', () => {
+    expect(out({ display_name: 'qty', nope: 'flag', total: 'missing' }).problems.map((p) => p.code))
+      .toEqual(['unknown_output', 'output_type_mismatch', 'undeclared_capture_variable']);
+  });
+
+  test('an output named __proto__ is a name, not the prototype', () => {
+    const decls = JSON.parse('{"__proto__": {"type": "string"}}');
+    expect(bindOutputs(decls, JSON.parse('{"__proto__": "user_email", "constructor": "user_email"}'), typeOf)).toEqual({
+      pairs: [['__proto__', 'user_email']],
+      problems: [{ code: 'unknown_output', output: 'constructor' }],
+    });
   });
 });

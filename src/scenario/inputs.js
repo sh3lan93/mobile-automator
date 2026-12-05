@@ -4,8 +4,10 @@
 // PRD #443 slice S4). The one binding path: the static checks
 // (references.js) report its problems before any device work, and the
 // runner (src/run/tree.js) takes its values to build the call's scope, so
-// what validate accepts is what mauto run binds. Outputs (S5, #449) extend
-// this module.
+// what validate accepts is what mauto run binds. Outputs (S5, #449) bind
+// the other way through bindOutputs below: the same static checks report its
+// problems, and the runner writes its pairs into the caller's variables when
+// the call passes.
 //
 // An input's value is the one `with` gives, else its `default`; an input
 // with neither is missing. A `with` value is a literal of the input's type,
@@ -81,4 +83,40 @@ function bindInputs(declarations, given, typeOf) {
   return { values: Object.fromEntries(bound), problems };
 }
 
-module.exports = { bindInputs };
+// `declarations` is the subscenario's `outputs` block (name -> `{ type }`),
+// `mapping` the call's `outputs` (output name -> caller variable name),
+// `typeOf(name)` the caller scope's type lookup. Returns `{ pairs, problems }`:
+// `pairs` holds `[output, callerVariable]` for each mapped output the
+// subscenario declares, in mapping order (what the runner returns to the
+// caller); `problems` lists, in order, `{ code: 'unknown_output', output }`
+// for each mapped name not declared, then per pair `{ code:
+// 'undeclared_capture_variable', output, ref }` for a caller variable the
+// caller does not declare, or `{ code: 'output_type_mismatch', output,
+// expected, actual, variable }` when the output's type does not fit the
+// caller variable's (`expected`: the variable's type, `actual`: the output's).
+function bindOutputs(declarations, mapping, typeOf) {
+  const decls = isPlainObject(declarations) ? declarations : {};
+  const mapped = isPlainObject(mapping) ? mapping : {};
+  const pairs = [];
+  const unknown = [];
+  const checked = [];
+
+  for (const output of Object.keys(mapped)) {
+    if (!Object.hasOwn(decls, output)) {
+      unknown.push({ code: 'unknown_output', output });
+      continue;
+    }
+    const variable = mapped[output];
+    pairs.push([output, variable]);
+    const expected = typeOf(variable);
+    const actual = isPlainObject(decls[output]) ? decls[output].type : undefined;
+    if (expected === undefined) {
+      checked.push({ code: 'undeclared_capture_variable', output, ref: variable });
+    } else if (!fits(actual, expected)) {
+      checked.push({ code: 'output_type_mismatch', output, expected, actual, variable });
+    }
+  }
+  return { pairs, problems: [...unknown, ...checked] };
+}
+
+module.exports = { bindInputs, bindOutputs };

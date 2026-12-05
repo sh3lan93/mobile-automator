@@ -524,6 +524,105 @@ describe('inputs and the call\'s scope (#448)', () => {
   });
 });
 
+// Outputs (#449, PRD #443 slice S5): a call that passes writes each mapped
+// output its subscenario captured into the caller's variable, which later
+// caller steps and assertions read; a call that does not pass writes nothing.
+describe('outputs returned to the caller (#449)', () => {
+  const OUTPUTS = { display_name: { type: 'string' } };
+  const USER = { user_name: { type: 'string', description: 'the signed-in name' } };
+  // Reads the display name (by `pattern`), then taps Submit.
+  const returning = (readStep = {}, pattern = '^User ') => ({
+    ...subscenario([
+      step('read_name', 'capture_value', { target_pattern: pattern, capture_to: 'display_name', ...readStep }),
+      LOGIN_STEPS[1],
+    ], []),
+    outputs: OUTPUTS,
+  });
+  const NAMED = [[el('User Ann'), el('Submit'), el('Home')]];
+  // The caller: the call mapping display_name to user_name, then a step and
+  // an assertion reading `${user_name}`.
+  const caller = (callExtra = {}, before = []) => scenario(
+    [...before, call({ outputs: { display_name: 'user_name' }, ...callExtra }), step('echo', 'type', { value: '${user_name}' })],
+    [{ ...exists('greeted', 'echo'), target: '${user_name}' }],
+    { variables: USER }
+  );
+  const typedValues = (bridge) => bridge.of('type').map((c) => c.args[0]);
+
+  test('a passing call\'s output is read by later caller steps and assertions, and recorded under both names', async () => {
+    const loaded = load(caller(), returning());
+    expect(loaded.warnings).toEqual([]);
+    const { r, bridge, result, assertions } = await run(loaded, { elements: NAMED });
+    expect(r.exitKind).toBe('ok');
+    expect(typedValues(bridge)).toEqual(['User Ann']);
+    expect(assertions.map((a) => [a.assertion_id, a.status])).toEqual([['greeted', 'passed']]);
+    expect(result.captured_variables).toEqual({ 'sign_in.display_name': 'User Ann', user_name: 'User Ann' });
+  });
+
+  test('an output the call does not map is not returned', async () => {
+    const loaded = load(caller({ outputs: {} }), returning());
+    const { byId, result } = await run(loaded, { elements: NAMED });
+    expect(byId.echo.error_message).toMatch(/^variable "user_name" has no value/);
+    expect(result.captured_variables).toEqual({ 'sign_in.display_name': 'User Ann' });
+  });
+
+  test('a call skipped by its condition returns nothing: a later read fails as an undefined variable', async () => {
+    const loaded = load(caller({ condition: { type: 'device_property', property: 'platform', value: 'ios' } }), returning());
+    const { r, byId, result } = await run(loaded, { elements: NAMED });
+    expect(r.exitKind).toBe('test_failed');
+    expect(byId.sign_in.status).toBe('skipped');
+    expect(byId.echo.status).toBe('failed');
+    expect(byId.echo.error_message).toMatch(/^variable "user_name" has no value/);
+    expect(result.captured_variables || {}).toEqual({});
+  });
+
+  test('a skipped call leaves a value the caller captured earlier as it was', async () => {
+    const before = [step('read_user', 'capture_value', { target: 'Home', capture_to: 'user_name' })];
+    const loaded = load(caller({ condition: { type: 'device_property', property: 'platform', value: 'ios' } }, before), returning());
+    const { r, bridge } = await run(loaded, { elements: NAMED });
+    expect(r.exitKind).toBe('ok');
+    expect(typedValues(bridge)).toEqual(['Home']);
+  });
+
+  test('an optional call that fails returns nothing, though its inner capture is recorded', async () => {
+    const loaded = load(caller({ optional: true }), returning());
+    const { byId, result } = await run(loaded, { elements: [[el('User Ann'), el('Home')]] });
+    expect(byId.sign_in.status).toBe('skipped');
+    expect(byId.echo.error_message).toMatch(/^variable "user_name" has no value/);
+    expect(result.captured_variables).toEqual({ 'sign_in.display_name': 'User Ann' });
+  });
+
+  test('a retried call returns its last attempt\'s value only', async () => {
+    // Attempt 1 reads User Ann, then its tap fails; attempt 2 reads User Bob.
+    const screens = (n) => (n === 1 ? NAMED[0] : [el('User Bob'), el('Submit'), el('Home')]);
+    const methods = { tap: (_args, n) => { if (n === 1) throw new Error('flaky tap'); } };
+    const loaded = load(caller({ retry_policy: { max_attempts: 2, backoff_ms: 0 } }), returning());
+    const { r, bridge, byId, result } = await run(loaded, { elements: screens, methods });
+    expect(r.exitKind).toBe('ok');
+    expect(byId.sign_in).toMatchObject({ status: 'passed', retry_count: 1 });
+    expect(typedValues(bridge)).toEqual(['User Bob']);
+    expect(result.captured_variables).toEqual({ 'sign_in.display_name': 'User Bob', user_name: 'User Bob' });
+  });
+
+  test('a passing call whose capture step was skipped returns nothing for that output', async () => {
+    const skipped = { condition: { type: 'device_property', property: 'platform', value: 'ios' } };
+    const loaded = load(caller(), returning(skipped));
+    expect(loaded.warnings).toEqual([]);
+    const { byId, result } = await run(loaded, { elements: NAMED });
+    expect(byId.sign_in.status).toBe('passed');
+    expect(byId.echo.error_message).toMatch(/^variable "user_name" has no value/);
+    expect(result.captured_variables || {}).toEqual({});
+  });
+
+  test('a passing call whose capture step was skipped leaves the caller\'s earlier value as it was', async () => {
+    const skipped = { condition: { type: 'device_property', property: 'platform', value: 'ios' } };
+    const before = [step('read_user', 'capture_value', { target: 'Home', capture_to: 'user_name' })];
+    const { r, bridge, result } = await run(load(caller({}, before), returning(skipped)), { elements: NAMED });
+    expect(r.exitKind).toBe('ok');
+    expect(typedValues(bridge)).toEqual(['Home']);
+    expect(result.captured_variables).toEqual({ user_name: 'Home' });
+  });
+});
+
 describe('agnostic mode', () => {
   test('a semantic inner action resolves as it does at top level', async () => {
     const agnostic = { mode: 'platform-agnostic' };
