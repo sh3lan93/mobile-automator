@@ -40,7 +40,7 @@
     },
     "outputs": {
       "type": "object",
-      "description": "Values the subscenario returns to its caller. Each must be captured by one of its steps.",
+      "description": "Values the subscenario returns to its caller. Each must be captured by one of its steps; a call's outputs field maps the ones it wants to its own variables.",
       "additionalProperties": {
         "$ref": "#/definitions/output"
       }

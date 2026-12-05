@@ -9,6 +9,7 @@
 // being left in the text, so a scenario can never pass by typing a template.
 
 const { ownValue } = require('../util/own-key');
+const { scopedName } = require('../scenario/references');
 // The syntax and which fields read it are the scenario layer's, so validate
 // checks exactly what is substituted here (#448).
 const { VARIABLE_REFERENCE, stepReferenceFields, assertionReferenceFields } = require('../scenario/variables');
@@ -46,4 +47,14 @@ const substituteStep = (step, variables) => substituteFields(step, variables, st
 // An assertion's string fields, except the ones that name rather than say.
 const substituteAssertion = (assertion, variables) => substituteFields(assertion, variables, assertionReferenceFields(assertion));
 
-module.exports = { substitute, substituteStep, substituteAssertion, UndefinedVariableError };
+// Give variable `name` of ctx's scope `value`: the value later steps read,
+// and the capture the result records under the name qualified by the scope
+// (`<call id>.<name>` inside a call, #448). The one write of a variable:
+// capture_value (src/run/actions/capture.js) and a call's returned outputs
+// (src/run/tree.js returnOutputs, #449) both make it here.
+function setVariable(ctx, name, value) {
+  ctx.variables[name] = value;
+  ctx.store.captureVariable(scopedName(ctx.scope, name), value);
+}
+
+module.exports = { substitute, substituteStep, substituteAssertion, setVariable, UndefinedVariableError };
