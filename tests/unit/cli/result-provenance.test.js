@@ -153,6 +153,8 @@ describe('result finalize --scenario and incomplete (#275)', () => {
     expect(f.exitKind).toBe('ok');
     const sha = require('crypto').createHash('sha256').update(fs.readFileSync(scenarioPath)).digest('hex');
     expect(f.envelope.data.executor).toMatchObject({ kind: 'agent', scenario_path: 'login.json', scenario_sha256: sha });
+    // A scenario with no call records no subscenarios (#451).
+    expect(f.envelope.data.executor).not.toHaveProperty('subscenarios');
   });
 
   // --scenario resolves against the cwd the verb ran in, which is not the
@@ -253,7 +255,7 @@ describe('result finalize --scenario and incomplete (#275)', () => {
 
     const f = invoke(() => handleResultFinalize(deps, { runId, scenario: scenarioPath }));
     expect(f.exitKind).toBe('invalid_input');
-    expect(f.envelope.error.message).toBe('the scenario changed since the run');
+    expect(f.envelope.error.message).toBe('the scenario changed since the run: the scenario file changed');
     expect(fs.readFileSync(file, 'utf8')).toBe(before);
   });
 
@@ -290,6 +292,62 @@ describe('result finalize --scenario and incomplete (#275)', () => {
     add(deps, runId, { type: 'visual_state', assertionId: 'looks_right', pass: 'true', judge: 'agent' });
     invoke(() => handleResultFinalize(deps, { runId }));
     expect(JSON.parse(fs.readFileSync(file, 'utf8')).executor).toEqual(runner);
+  });
+});
+
+// Subscenario provenance (#451): the executor lists every subscenario the
+// scenario reaches with its hash, and a run recorded before a reached
+// subscenario was edited is refused, the message naming it.
+describe('result finalize --scenario with a subscenario call (#451)', () => {
+  const sub = (target) => ({
+    $schema_version: '2.2', subscenario_id: 'sign_in_flow',
+    steps: [{ id: 'tap_it', action: 'tap', target, description: 'Tap' }],
+  });
+  const CALLER = {
+    ...SCENARIO,
+    $schema_version: '2.2',
+    steps: [...SCENARIO.steps, { id: 'sign_in', action: 'run_scenario', subscenario: 'sign_in_flow', description: 'Sign in' }],
+  };
+  const writeSub = (projectRoot, target) => {
+    const dir = path.join(projectRoot, '.mobile-automator', 'subscenarios');
+    fs.mkdirSync(dir, { recursive: true });
+    const p = path.join(dir, 'sign_in_flow.json');
+    fs.writeFileSync(p, JSON.stringify(sub(target), null, 2));
+    return p;
+  };
+  const record = (deps, runId) => {
+    recordAll(deps, runId);
+    handleResultAddStep(deps, { runId, scenarioId: 'login_smoke', stepId: 'sign_in', status: 'pass' });
+  };
+
+  test('the executor lists the subscenario with its hash; re-finalizing against the same files passes', () => {
+    const { deps, runId, projectRoot } = setup();
+    const subFile = writeSub(projectRoot, 'Sign in');
+    const scenarioPath = writeScenario(projectRoot, CALLER);
+    record(deps, runId);
+    const f = invoke(() => handleResultFinalize(deps, { runId, scenario: scenarioPath }));
+    expect(f.exitKind).toBe('ok');
+    const subSha = require('crypto').createHash('sha256').update(fs.readFileSync(subFile)).digest('hex');
+    expect(f.envelope.data.executor.subscenarios).toEqual([{ subscenario_id: 'sign_in_flow', sha256: subSha }]);
+    expect(invoke(() => handleResultFinalize(deps, { runId, scenario: scenarioPath })).exitKind).toBe('ok');
+  });
+
+  test('a subscenario edited since the run -> invalid_input naming it, nothing written', () => {
+    const { deps, runId, file, projectRoot } = setup();
+    writeSub(projectRoot, 'Sign in');
+    const scenarioPath = writeScenario(projectRoot, CALLER);
+    record(deps, runId);
+    expect(invoke(() => handleResultFinalize(deps, { runId, scenario: scenarioPath })).exitKind).toBe('ok');
+    writeSub(projectRoot, 'Sign In');
+    const before = fs.readFileSync(file, 'utf8');
+
+    const f = invoke(() => handleResultFinalize(deps, { runId, scenario: scenarioPath }));
+    expect(f.exitKind).toBe('invalid_input');
+    expect(f.envelope.error.message).toBe('the scenario changed since the run: subscenario "sign_in_flow" changed');
+    expect(f.envelope.data.changed).toEqual({
+      scenario_file: false, subscenarios: [{ subscenario_id: 'sign_in_flow', change: 'changed' }],
+    });
+    expect(fs.readFileSync(file, 'utf8')).toBe(before);
   });
 });
 
