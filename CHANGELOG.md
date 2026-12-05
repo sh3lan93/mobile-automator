@@ -122,9 +122,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   scenario, through the same loader, so ids are prefixed at every level
   (`sign_in.verify.type_code`) and inputs and outputs pass level by level:
   a nested call's `with` reads, and its `outputs` write, the names of the
-  subscenario that makes it. A chain holds at most 5 subscenarios (one
-  validated on its own counts as the first, so a subscenario valid alone is
-  valid when called); a cycle, a self-call included, or a deeper chain fails
+  subscenario that makes it. A chain holds at most 5 subscenarios (counted from the outermost: one
+  validated on its own counts as the first, so it is valid when a scenario
+  calls it directly, and each subscenario calling it uses one more level); a cycle, a self-call included, or a deeper chain fails
   `mauto validate` with `invalid_input`, the message naming every call on
   the way down and the chain (`login -> otp -> login`). In a subscenario
   that calls another, an output a nested call returns through `outputs`

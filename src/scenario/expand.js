@@ -62,9 +62,10 @@ function prefixAssertion(assertion, scope) {
 }
 
 // The most subscenarios one chain of calls may nest (#450): a scenario ->
-// s1 -> … -> s5 loads; s5 calling another is refused. A subscenario
-// validated on its own is the first of its chain, so one that is valid alone
-// is valid when called.
+// s1 -> … -> s5 loads; s5 calling another is refused. The count starts at
+// the outermost subscenario of the load: one validated on its own is the
+// first of its chain, so it is valid when a scenario calls it directly, but
+// each subscenario above it in a caller's chain uses one more level.
 const MAX_DEPTH = 5;
 
 // What a failed read said: its kind, message and hint, plus its data when it

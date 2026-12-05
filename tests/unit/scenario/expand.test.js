@@ -559,8 +559,11 @@ describe('nested calls (#450)', () => {
       expect(r.failure.envelope.error.message.endsWith(`call "go" (steps[1]) to subscenario "s6" ${named}`)).toBe(true);
       expect(innermost(r.failure.envelope.data).chain).toEqual(['s1', 's2', 's3', 's4', 's5', 's6']);
     }
-    // s2 on its own is a chain of five: valid alone == valid when called.
+    // The count starts at the outermost subscenario: s2 on its own is a chain
+    // of five and valid, and a scenario calling s2 directly loads, while s1
+    // calling s2 makes the chain of six refused above.
     expect(alone('s2').failure).toBeUndefined();
+    expect(load([call('start', 's2')]).failure).toBeUndefined();
   });
 });
 
