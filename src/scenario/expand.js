@@ -10,11 +10,11 @@
 // authored call step plus
 //   - `sub_steps`: S's steps, every id prefixed `C.` (recursively, with a
 //     `previous_step_skipped` condition's `step_id`);
-//   - `expansion: { subscenario_id, sha256, variables, inputs, types }`:
-//     which file, its hash, the names a step or assertion inside the call
-//     may read (S's declared names, src/scenario/variables.js declaredNames),
-//     S's input declarations, which the call's `with` binds to
-//     (src/scenario/inputs.js, #448), and each readable name's declared type.
+//   - `expansion: { subscenario_id, sha256, inputs, types }`: which file,
+//     its hash, S's input declarations, which the call's `with` binds to
+//     (src/scenario/inputs.js, #448), and `types`: each name a step or
+//     assertion inside the call may read (S's declared names, in declaration
+//     order, src/scenario/variables.js declaredNames) -> its declared type.
 // S's assertions are appended to the root `assertions`, `id` and
 // `after_step` prefixed. `.` cannot appear in an authored id, so an expanded
 // id never collides with an authored one, and an id's scope (the call it is
@@ -126,14 +126,13 @@ function expandCalls(doc, { kind, read }) {
     if (loaded) {
       const sub = loaded.subscenario;
       if (Array.isArray(sub.assertions)) inner.push(...sub.assertions.map((a) => prefixAssertion(a, step.id)));
-      const { readable, types } = declaredNames(sub);
+      const { types } = declaredNames(sub);
       return {
         ...step,
         sub_steps: sub.steps.map((s) => prefixStep(s, step.id)),
         expansion: {
           subscenario_id: sub.subscenario_id,
           sha256: loaded.sha256,
-          variables: readable,
           inputs: sub.inputs === undefined ? {} : sub.inputs,
           types,
         },

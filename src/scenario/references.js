@@ -4,6 +4,7 @@ const { targetActions, waitActions } = require('../device/action-catalog');
 const { bindInputs } = require('./inputs');
 const { blockTypes, variableReferences, stepReferenceFields, assertionReferenceFields } = require('./variables');
 const { isSubscenarioDoc } = require('./subscenario-store');
+const { isPlainObject } = require('../util/is-plain-object');
 
 // Referential checks for scenarios (#272). The schema types every reference as
 // a bare string, so a scenario whose ids, targets and variables do not line up
@@ -22,7 +23,7 @@ const { isSubscenarioDoc } = require('./subscenario-store');
 // appear in an authored id, so an id's scope is everything before its last
 // `.` (the root scope, '', when it has none): lexical, no flag. A step or
 // assertion reads the variables of its scope (the call step's
-// `expansion.variables`, or the root `variables`) and anchors (`after_step`,
+// `expansion.types`, or the root `variables`) and anchors (`after_step`,
 // a `previous_step_skipped` condition) only to a step of its own scope; a
 // caller may anchor to the call step itself, never to a step inside it.
 //
@@ -204,15 +205,14 @@ function referenceIndex(scenario, entries) {
   });
 
   // scope -> the names readable there, each with its declared type: the
-  // root's `variables`, and each expanded call's `expansion.variables` (typed
-  // by `expansion.types`) under the call step's id.
+  // root's `variables`, and each expanded call's `expansion.types` under the
+  // call step's id.
   const rootTypes = blockTypes(scenario && scenario.variables);
   const variables = new Map([['', new Map(Object.entries(rootTypes))]]);
   for (const { step } of entries) {
     const expansion = step.expansion;
-    if (typeof step.id === 'string' && expansion && Array.isArray(expansion.variables)) {
-      const types = expansion.types || {};
-      variables.set(step.id, new Map(expansion.variables.map((name) => [name, Object.hasOwn(types, name) ? types[name] : undefined])));
+    if (typeof step.id === 'string' && expansion && isPlainObject(expansion.types)) {
+      variables.set(step.id, new Map(Object.entries(expansion.types)));
     }
   }
   // A subscenario file checked on its own (subscenario-checks.js) is a

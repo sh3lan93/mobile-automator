@@ -59,7 +59,7 @@ function childScope(step, ctx, { skipping = false } = {}) {
       return [];
     }
   }));
-  return { ...ctx, variables, declaredVariables: expansion.types || {}, scope: scopedName(ctx.scope, step.id) };
+  return { ...ctx, variables, declaredVariables: expansion.types, scope: scopedName(ctx.scope, step.id) };
 }
 
 // What a parent keeps of a sub-step it ran.

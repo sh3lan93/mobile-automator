@@ -89,11 +89,13 @@ describe('expandCalls', () => {
     const callStep = expanded.steps[1];
     expect(callStep).toMatchObject({ id: 'sign_in', action: 'run_scenario', subscenario: 'login' });
     expect(callStep.expansion).toEqual({
-      subscenario_id: 'login', sha256: 'a'.repeat(64), variables: ['email', 'token', 'display_name'],
+      subscenario_id: 'login', sha256: 'a'.repeat(64),
       // #448: the input declarations a call binds, and each readable name's type.
       inputs: LOGIN.inputs,
       types: { email: 'string', token: 'string', display_name: 'string' },
     });
+    // The readable names, in declaration order, are the keys of `types`.
+    expect(Object.keys(callStep.expansion.types)).toEqual(['email', 'token', 'display_name']);
     expect(callStep.sub_steps.map((s) => s.id)).toEqual(['sign_in.tap_sign_in', 'sign_in.maybe_consent', 'sign_in.read_name']);
     const nested = callStep.sub_steps[1].sub_steps[0];
     expect(nested.id).toBe('sign_in.after_consent');

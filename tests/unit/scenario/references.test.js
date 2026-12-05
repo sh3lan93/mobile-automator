@@ -367,13 +367,13 @@ describe('module seam', () => {
 
 // Scope (#446): an expanded id's scope is everything before its last '.',
 // the call it is inside; the root scope has none. A step or assertion reads
-// the variables of its scope (a call's `expansion.variables`, or the root
+// the variables of its scope (a call's `expansion.types`, or the root
 // `variables`) and anchors only to steps of its own scope.
 describe('scope of an expanded call', () => {
   // What expandCalls makes of `{ id: 'sign_in', action: 'run_scenario', subscenario: 'login' }`.
   const expandedCall = (extraInner = []) => ({
     id: 'sign_in', action: 'run_scenario', subscenario: 'login',
-    expansion: { subscenario_id: 'login', sha256: 'a'.repeat(64), variables: ['email', 'display_name'] },
+    expansion: { subscenario_id: 'login', sha256: 'a'.repeat(64), types: { email: 'string', display_name: 'string' } },
     sub_steps: [
       { id: 'sign_in.tap_submit', action: 'tap', target: 'Submit' },
       { id: 'sign_in.read_name', action: 'capture_value', target: 'Name', capture_to: 'display_name' },
@@ -483,12 +483,11 @@ describe('scope of an expanded call', () => {
   test('a `with` inside a call is typed against that call\'s declarations', () => {
     const inner = (given) => ({
       id: 'sign_in.nested', action: 'run_scenario', subscenario: 'search', with: given,
-      expansion: { subscenario_id: 'search', sha256: 'b'.repeat(64), variables: ['q'], inputs: { q: { type: 'integer' } }, types: { q: 'integer' } },
+      expansion: { subscenario_id: 'search', sha256: 'b'.repeat(64), inputs: { q: { type: 'integer' } }, types: { q: 'integer' } },
       sub_steps: [],
     });
     const doc = (given) => {
       const d = scenario({ variables: { email: { type: 'integer' } } });
-      d.steps[1].expansion.types = { email: 'string', display_name: 'string' };
       d.steps[1].sub_steps.push(inner(given));
       return d;
     };
