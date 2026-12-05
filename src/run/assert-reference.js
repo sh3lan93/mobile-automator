@@ -60,9 +60,9 @@ async function handleAssertReference(
     return invalid(err.message, 'Keep --reference inside the project.');
   }
 
-  let decision;
+  let v;
   try {
-    decision = await decideReferenceScreenshot({
+    v = await decideReferenceScreenshot({
       bridge: deviceBridge,
       clock,
       settings: runSettings(loadConfig(projectRoot)),
@@ -80,7 +80,6 @@ async function handleAssertReference(
     return deviceFail(err);
   }
 
-  const { verdict: v } = decision;
   const needsAgent = v.status === 'needs_agent';
   const data = {
     type,

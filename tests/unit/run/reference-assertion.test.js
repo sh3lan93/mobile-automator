@@ -35,7 +35,7 @@ beforeEach(() => {
 // `tolerance` and `timeoutMs`/`pollMs` are spelled as the callers' inputs: an
 // evaluator input field and the run settings.
 const decide = async (bridge, { tolerance, timeoutMs = 1000, pollMs = 100, ...extra } = {}) => {
-  const { verdict } = await decideReferenceScreenshot({
+  const verdict = await decideReferenceScreenshot({
     bridge,
     clock: makeFakeClock(),
     settings: { defaultTimeoutMs: timeoutMs, pollMs },
@@ -187,7 +187,7 @@ describe('decideReferenceScreenshot', () => {
   test('the verdict is exactly the record body, the diff path in it', async () => {
     writePng(referencePath, solidPng(20, 20, WHITE));
     const bridge = makeFakeBridge({ screenshots: [solidPng(20, 20, WHITE)] });
-    const r = await decideReferenceScreenshot({
+    const verdict = await decideReferenceScreenshot({
       bridge,
       clock: makeFakeClock(),
       settings: { defaultTimeoutMs: 1000, pollMs: 100 },
@@ -198,11 +198,10 @@ describe('decideReferenceScreenshot', () => {
     });
     // #458: the diff path travels in the verdict, the one record both callers
     // store or hint, never beside it.
-    expect(Object.keys(r)).toEqual(['verdict']);
-    expect(Object.keys(r.verdict).sort()).toEqual([
+    expect(Object.keys(verdict).sort()).toEqual([
       'actual_screenshot', 'diff_screenshot', 'judge', 'mechanical', 'message', 'reference_screenshot', 'similarity_score', 'status',
     ]);
-    expect(r.verdict.diff_screenshot).toBeNull();
+    expect(verdict.diff_screenshot).toBeNull();
   });
 });
 
