@@ -133,7 +133,9 @@ describe('subscenarios are never selected as scenarios (#455)', () => {
     write('.mobile-automator/subscenarios/login.json', SUB);
   });
 
-  test('the workspace\'s scenarios directory selects the caller, with its call expanded, and no subscenario', () => {
+  // subscenarios/ sits beside scenarios/, so this cannot prove the skip (the
+  // flows/ case below does); it proves a selected caller arrives expanded.
+  test('the workspace\'s scenarios directory selects the caller, with its call expanded', () => {
     write('.mobile-automator/scenarios/checkout.json', caller('checkout'));
     const r = select(['.mobile-automator/scenarios']);
     expect(ids(r)).toEqual(['checkout']);
