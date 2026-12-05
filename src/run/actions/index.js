@@ -15,6 +15,7 @@ const { launchApp } = require('./launch');
 const { tap, type, longPress, doubleTap, swipe, pressButton, openUrl } = require('./gestures');
 const { scrollToElement } = require('./scroll');
 const { captureValue } = require('./capture');
+const { runScenarioCall } = require('./call');
 const { SEMANTIC_HANDLERS } = require('./semantic');
 const { NEEDS_AGENT_HANDLERS } = require('../needs-agent');
 const { waitForElement, waitForElementGone, waitForLoadingComplete } = require('./wait');
@@ -34,6 +35,7 @@ const ACTION_HANDLERS = Object.freeze({
   wait_for_element_gone: waitForElementGone,
   wait_for_loading_complete: waitForLoadingComplete,
   capture_value: captureValue,
+  run_scenario: runScenarioCall,
   ...SEMANTIC_HANDLERS,
   ...NEEDS_AGENT_HANDLERS,
 });
