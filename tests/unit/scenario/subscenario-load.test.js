@@ -213,32 +213,35 @@ describe('loadValidatable', () => {
     path.join(__dirname, '..', '..', 'integration', 'fixtures', 'scenario-valid.json'), 'utf8'
   ));
   const scenarioValidator = new ScenarioValidator();
+  // The real subscenario validator behind a stub that counts its validate()
+  // calls: a scenario file must never reach it.
   const validate = (file, opts = {}) => {
-    const built = [];
+    const calls = [];
+    const subscenario = { validate: (doc) => { calls.push(doc); return validator.validate(doc); } };
     const r = loadValidatable(
-      { scenario: scenarioValidator, subscenario: () => { built.push(1); return validator; } },
+      { scenario: scenarioValidator, subscenario },
       file,
       { projectRoot: root, ...opts }
     );
-    return { r, subscenarioBuilt: built.length };
+    return { r, subscenarioValidated: calls.length };
   };
 
   test('a subscenario file is checked as one and says so', () => {
     const file = write(path.join(dir, 'login.json'), SUB);
-    const { r, subscenarioBuilt } = validate(file);
+    const { r, subscenarioValidated } = validate(file);
     expect(r.kind).toBe('subscenario');
     expect(r.subscenario).toEqual(SUB);
     expect(r.sha256).toBe(sha(file));
-    expect(subscenarioBuilt).toBe(1);
+    expect(subscenarioValidated).toBe(1);
   });
 
-  test('a scenario file is checked as one and never builds the subscenario validator', () => {
+  test('a scenario file is checked as one and never calls the subscenario validator', () => {
     const file = write(path.join(root, 'smoke.json'), SCENARIO);
-    const { r, subscenarioBuilt } = validate(file);
+    const { r, subscenarioValidated } = validate(file);
     expect(r.kind).toBe('scenario');
     expect(r.scenario).toEqual(SCENARIO);
     expect(r.sha256).toBe(sha(file));
-    expect(subscenarioBuilt).toBe(0);
+    expect(subscenarioValidated).toBe(0);
   });
 
   test('a file with both ids stays a scenario', () => {
@@ -248,8 +251,8 @@ describe('loadValidatable', () => {
 
   test('unparseable JSON fails before any kind is chosen', () => {
     const file = write(path.join(dir, 'login.json'), '{ nope');
-    const { r, subscenarioBuilt } = validate(file);
+    const { r, subscenarioValidated } = validate(file);
     expect(r.failure.envelope.error.message).toMatch(/^file is not valid JSON: /);
-    expect(subscenarioBuilt).toBe(0);
+    expect(subscenarioValidated).toBe(0);
   });
 });

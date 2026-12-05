@@ -142,9 +142,9 @@ function loadSubscenario(validator, file, { projectRoot, onAbsent } = {}) {
 
 // Read a file once and check it as the kind it declares (`validate`'s load):
 // a subscenario when isSubscenarioDoc says so, a scenario otherwise.
-// `validators` is `{ scenario, subscenario }`: `scenario` a validator,
-// `subscenario` a function returning one, called only for a subscenario file
-// so a scenario never pays for compiling the second schema. `opts` as for
+// `validators` is `{ scenario, subscenario }`, both validators; each compiles
+// its schema on its first validate(), and only the one for the file's kind is
+// called, so a scenario never pays for compiling the second schema. `opts` as for
 // loadScenario (`projectRoot`, `strict`). `strict` reaches only a scenario: a
 // subscenario's blocking findings fail anyway (see checkSubscenario), so it
 // changes nothing there.
@@ -156,7 +156,7 @@ function loadValidatable(validators, file, opts = {}) {
   const read = readJsonFile(file, { projectRoot: opts.projectRoot });
   if (read.failure) return read;
   if (isSubscenarioDoc(read.doc)) {
-    const checked = checkSubscenario(validators.subscenario(), read.doc, read.sha256, file);
+    const checked = checkSubscenario(validators.subscenario, read.doc, read.sha256, file);
     return checked.failure ? checked : { kind: 'subscenario', ...checked };
   }
   const checked = checkScenario(validators.scenario, read.doc, read.sha256, opts);

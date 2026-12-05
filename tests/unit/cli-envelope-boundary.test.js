@@ -214,9 +214,10 @@ describe('envelope boundary (#120)', () => {
 
 // --- (b) the buildProgram-time escape: a throw BEFORE any action ------------
 // The ScenarioValidator is constructed as a default param in buildProgram, so a
-// corrupt bundled schema throws before parseAsync. Only run()'s outer guards can
-// convert that into the envelope. We mock the validator to throw, then exercise
-// run() with process.exit/stdout stubbed and assert exactly one JSON envelope.
+// constructor that throws does so before parseAsync. Only run()'s outer guards
+// can convert that into the envelope. We mock the validator to throw, then
+// exercise run() with process.exit/stdout stubbed and assert exactly one JSON
+// envelope.
 describe('run() top-level boundary (#120 escape class b)', () => {
   test('a throw inside buildProgram yields one JSON envelope on stdout + mapped exit', async () => {
     await jest.isolateModulesAsync(async () => {

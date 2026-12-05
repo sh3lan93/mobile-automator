@@ -312,8 +312,7 @@ async function handleScreenshot({ deviceBridge, projectRoot, cwd = process.cwd()
 // (loadValidatable): a scenario's envelopes are exactly what they were, and a
 // subscenario's (#445) success names its kind. `--strict` is a no-op on a
 // subscenario: its blocking findings already fail. `subscenarioValidator` is
-// a function returning the subscenario validator (buildProgram's lazy one),
-// called only for a subscenario file.
+// used only for a subscenario file.
 function handleValidate({ validator, subscenarioValidator, projectRoot }, file, opts = {}) {
   const loaded = loadValidatable(
     { scenario: validator, subscenario: subscenarioValidator },
@@ -2107,24 +2106,14 @@ const TIMEOUT_MS_OPTION = ['--timeout-ms <ms>', 'cap, in milliseconds, on how lo
 const UPDATE_REFERENCES_OPTION = ['--update-references', 'record each screenshot_match capture as its reference image instead of comparing'];
 const JUDGE_OPTION = ['--judge <who>', 'who decides the assertions only an agent can judge (accepted: none)', 'none'];
 
-// `build`'s result, built on the first call and reused after.
-function lazily(build) {
-  let built = null;
-  return () => {
-    if (!built) built = build();
-    return built;
-  };
-}
-
 function buildProgram(deps = {}) {
   const {
     // Factory returning { bridge, close }. Overridable in tests.
     deviceBridgeFactory = realDeviceBridge,
     validator = new ScenarioValidator(),
-    // A function returning the subscenario validator. It compiles two
-    // schemas, so the default builds it on the first call (the first
-    // subscenario `validate` sees), not at every start.
-    subscenarioValidator = lazily(createSubscenarioValidator),
+    // The subscenario validator. Like `validator`, it compiles its schema on
+    // its first validate() call, so building it at every start costs nothing.
+    subscenarioValidator = createSubscenarioValidator(),
     // Factory for the incremental result store. Overridable in tests.
     resultStoreFactory = (args) => new ResultStore(args),
     // Factory for the cross-session memory store. Overridable in tests.
@@ -3172,9 +3161,10 @@ const emitFatal = (err, human = false) => (activeEmitters || makeEmitters()).emi
 
 async function run(argv) {
   // Belt-and-suspenders around the in-program withEnvelope boundary: a throw in
-  // buildProgram() (e.g. the ScenarioValidator default-param compiling a corrupt
-  // bundled schema) happens before any `.action` callback, so only this outer
-  // try/catch can convert it into the envelope contract. The matching
+  // buildProgram() (e.g. a default-param dependency failing to construct)
+  // happens before any `.action` callback, so only this outer try/catch can
+  // convert it into the envelope contract. (A corrupt bundled schema no longer
+  // lands here: validators compile on their first validate(), inside a verb.) The matching
   // `unhandledRejection` guard lives in bin/mauto.js (the process entry point),
   // not here, so calling run() in tests never installs a global exit-on-reject
   // listener that would leak across the suite.

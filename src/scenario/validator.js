@@ -19,19 +19,33 @@ const readSchema = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
 class ScenarioValidator {
   // `refs`: schema files the compiled one $refs, each registered under its
   // base name (`scenario_schema.json#/definitions/step`).
+  //
+  // Construction only records the paths: the schema is read and compiled on
+  // the first validate() call and reused after, so building a validator a
+  // verb never uses costs nothing. A missing, unparseable or uncompilable
+  // schema therefore throws from that first validate(), not from here.
   constructor({ schemaPath = DEFAULT_SCHEMA_PATH, refs = [] } = {}) {
-    const schema = readSchema(schemaPath);
-    const ajv = createCliAjv();
-    for (const ref of refs) ajv.addSchema(readSchema(ref), path.basename(ref));
-    this._validateFn = ajv.compile(schema);
+    this._schemaPath = schemaPath;
+    this._refs = refs;
+    this._validateFn = null;
+  }
+
+  _compiled() {
+    if (!this._validateFn) {
+      const ajv = createCliAjv();
+      for (const ref of this._refs) ajv.addSchema(readSchema(ref), path.basename(ref));
+      this._validateFn = ajv.compile(readSchema(this._schemaPath));
+    }
+    return this._validateFn;
   }
 
   validate(scenarioObject) {
-    const valid = this._validateFn(scenarioObject);
+    const validateFn = this._compiled();
+    const valid = validateFn(scenarioObject);
     if (valid) {
       return { valid: true, errors: [] };
     }
-    const errors = (this._validateFn.errors || []).map(formatError);
+    const errors = (validateFn.errors || []).map(formatError);
     return { valid: false, errors };
   }
 }
