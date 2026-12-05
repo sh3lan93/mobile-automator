@@ -17,7 +17,7 @@ The scenario schema defines the format for mobile test scenarios:
 - **Conditional execution** — Optional steps, conditional branching, retry policies
 - **Structured preconditions** — Setup actions and device state requirements
 
-**Schema version identifier:** Every scenario carries a `$schema_version` field (note the leading `$`). It accepts `"2.0"`, `"2.1"` or `"2.2"` and defaults to `"2.0"`. **2.1 is the current version** and is purely additive over 2.0 — it adds platform-agnostic semantic actions (`press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission`, `clear_text`). Existing `"2.0"` scenarios remain valid; new scenarios should use `"2.1"`. `"2.2"` is additive over 2.1 and adds the `run_scenario` step, which `mauto run` cannot replay yet (unsupported; see below).
+**Schema version identifier:** Every scenario carries a `$schema_version` field (note the leading `$`). It accepts `"2.0"`, `"2.1"` or `"2.2"` and defaults to `"2.0"`. **2.1 is the current version** and is purely additive over 2.0 — it adds platform-agnostic semantic actions (`press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission`, `clear_text`). Existing `"2.0"` scenarios remain valid; new scenarios should use `"2.1"`. `"2.2"` is additive over 2.1 and adds the `run_scenario` step, which calls a subscenario (see below).
 
 ## Schema Structure Overview
 
@@ -405,11 +405,11 @@ Not executable: `clear_app_data` is accepted by the schema, but no `mauto` verb 
 **Fields:**
 - `action` — `"clear_app_data"` (unsupported, not executable)
 
-#### 15. run_scenario (schema 2.2; unsupported by `mauto run` yet)
-Calls a subscenario by id: the step's `subscenario` field names `.mobile-automator/subscenarios/<subscenario_id>.json`. `mauto validate` expands the call at load time (the subscenario's steps run under the ids `<step id>.<inner id>`, its assertions travel with it) and checks the whole tree; an unknown id or an invalid subscenario file fails validation, naming the call step and the file. run_scenario is not mechanically executable yet: `mauto run` cannot replay it, so `mauto validate` warns about it (`--strict` fails) and `mauto run` refuses the scenario before any device work. A caller may anchor an assertion to the call step itself, not to a step inside the call. A call has no `target`, `target_pattern` or `sub_steps`; a subscenario cannot call another subscenario yet.
+#### 15. run_scenario (schema 2.2)
+Calls a subscenario by id: the step's `subscenario` field names `.mobile-automator/subscenarios/<subscenario_id>.json`. `mauto validate` expands the call at load time (the subscenario's steps run under the ids `<step id>.<inner id>`, its assertions travel with it) and checks the whole tree; an unknown id or an invalid subscenario file fails validation, naming the call step and the file. `mauto run` replays the call by running the subscenario's steps as the call step's action: the call's `condition`, `retry_policy` and `optional` cover the whole subscenario (a retry runs every inner step again), and an inner step that fails, times out or needs an agent ends the call the same way, its message naming the subscenario and the inner step. The result records the call as one step whose `sub_steps_executed` holds the inner steps under their expanded ids; the subscenario's assertions are recorded under their expanded ids, each once even when the call is retried. A caller may anchor an assertion to the call step itself, not to a step inside the call. A call has no `target`, `target_pattern` or `sub_steps`; a subscenario cannot call another subscenario yet.
 
 **Fields:**
-- `action` — `"run_scenario"` (unsupported by `mauto run` yet)
+- `action` — `"run_scenario"`
 - `subscenario` (required) — the called subscenario's `subscenario_id`
 
 ---
@@ -524,7 +524,7 @@ A nested sub-flow (array of step objects) to execute when this step's `condition
 | `previous_step_skipped` | True when the named step (or sub-step) was recorded `skipped`. |
 | `optional`, `on_failure: "skip"` | A step that fails is recorded `skipped` and the run goes on. An error in the scenario itself (an invalid `target_pattern`, an uncaptured `${name}`) still fails. |
 | `on_failure: "retry"` | Retries per `retry_policy`; with none, two attempts one second apart. A `retry_policy` on its own also retries. |
-| `sub_steps` | Run after the parent step passes, each with its own condition and retries, and listed in the parent's `sub_steps_executed`. A failing sub-step fails the parent and stops the run. `after_step` assertions may name a sub-step. |
+| `sub_steps` | Run after the parent step passes, each with its own condition and retries, and listed in the parent's `sub_steps_executed`. A failing sub-step fails the parent and stops the run. `after_step` assertions may name a sub-step. A `run_scenario` call runs its expanded steps as its action instead, so its `condition`, `retry_policy` and `optional` apply to them all (see [run_scenario](#15-run_scenario-schema-22)). |
 
 A step skipped by any of these still has its `after_step` assertions evaluated. Each recorded step carries `step_duration_ms`. A `text_changed` assertion compares against the screen as it was before the step it follows.
 

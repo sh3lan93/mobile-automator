@@ -54,6 +54,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   scenario with a call, `invalid_input`, before any device work. 2.0 and
   2.1 scenarios load exactly as before.
 
+- **`mauto run` replays a subscenario call, recorded nested** (subscenarios
+  PRD [#443](https://github.com/sh3lan93/mobile-automator/issues/443), slice
+  S3, [#447](https://github.com/sh3lan93/mobile-automator/issues/447)). The
+  action catalog now marks `run_scenario` composed, so `validate` no longer
+  warns `unsupported_action` on a call and `mauto run` (and `mauto suite`)
+  accept a scenario with one. A call's action is running the subscenario's
+  expanded steps: its `condition`, `retry_policy` and `optional` cover the
+  whole subscenario (a retry runs every inner step again), and an inner step
+  that fails, times out or needs an agent ends the call the same way, so a
+  run exits as the same flow written inline would. The message names the
+  call step, the subscenario and the inner step (`step sign_in
+  (run_scenario): subscenario "login", step "sign_in.tap_submit": …`). The
+  result records the call as one step whose `sub_steps_executed` holds the
+  inner steps under their expanded ids, with inner failure screenshots named
+  for those ids; the subscenario's assertions are recorded under their
+  expanded ids, once each even when the call is retried. No new result
+  field.
+
 ## [1.1.0]
 
 ### 🔄 Changed
