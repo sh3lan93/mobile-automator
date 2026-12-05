@@ -93,7 +93,7 @@
   
   
 
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"mobile-automator","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Intelligent mobile QA automation for any AI coding agent via the mauto CLI - auto-generate test scenarios and execute them with AI-powered assertions on real devices and emulators","url":"https://sh3lan93.github.io/mobile-automator/","softwareVersion":"1.2.0-rc.2","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/mobile-automator","installUrl":"https://www.npmjs.com/package/mobile-automator","image":"https://sh3lan93.github.io/mobile-automator/assets/og-card.png","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/mobile-automator"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"mobile-automator","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Intelligent mobile QA automation for any AI coding agent via the mauto CLI - auto-generate test scenarios and execute them with AI-powered assertions on real devices and emulators","url":"https://sh3lan93.github.io/mobile-automator/","softwareVersion":"1.2.0-rc.3","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/mobile-automator","installUrl":"https://www.npmjs.com/package/mobile-automator","image":"https://sh3lan93.github.io/mobile-automator/assets/og-card.png","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/mobile-automator"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Changelog & Release Notes","description":"Release history for mobile-automator: new features, breaking changes, and migration notes for every mauto version.","url":"https://sh3lan93.github.io/mobile-automator/changelog/","mainEntityOfPage":"https://sh3lan93.github.io/mobile-automator/changelog/","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"publisher":{"@type":"Organization","name":"mobile-automator","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/mobile-automator/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-05"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/mobile-automator/"},{"@type":"ListItem","position":2,"name":"Changelog","item":"https://sh3lan93.github.io/mobile-automator/changelog/"}]}</script>
 </head>
@@ -10797,6 +10797,29 @@ behind the package.</p>
   for those ids; the subscenario's assertions are recorded under their
   expanded ids, once each even when the call is retried. No new result
   field.</p>
+</li>
+<li>
+<p><strong>The JUnit and HTML reports show a subscenario call's inner steps</strong>
+  (subscenarios PRD
+  <a href="https://github.com/sh3lan93/mobile-automator/issues/443">#443</a>, slice
+  S10, <a href="https://github.com/sh3lan93/mobile-automator/issues/454">#454</a>). A
+  step is read as a call when its <code>sub_steps_executed</code> hold ids under its
+  own (<code>sign_in.…</code>), whether it is a top-level step or sits in a step's
+  inline <code>sub_steps</code> at any depth; no result field is added. In JUnit, a
+  step that failed or is pending inside a call is followed by one more test
+  case, for the inner step it stopped at: <code>step: sign_in.tap_submit</code>, a
+  <code>call</code> property naming the innermost call, the step's own <code>&lt;failure&gt;</code> or
+  <code>&lt;skipped&gt;</code>, and the inner step's error and screenshot attachment. A
+  passed or skipped step adds none, so an inner step never turns a green
+  run red. The HTML report lists each call's inner steps in its top-level
+  step's row as a collapsible group, open when the run stopped inside that
+  call, each with its status, error and embedded screenshot. The
+  extra test case counts in both reports' <code>tests</code>, <code>failures</code> and
+  <code>skipped</code>, so their totals can exceed the <code>mauto run</code> envelope's (which
+  is unchanged and counts the call as one step) by one per such call. The
+  subscenario's assertions were already test cases under their expanded
+  ids. Inline <code>sub_steps</code> are still not listed, and a result with no call
+  renders byte for byte as before.</p>
 </li>
 </ul>
 <h3 id="docs">📝 Docs<a class="headerlink" href="#docs" title="Permanent link">&para;</a></h3>

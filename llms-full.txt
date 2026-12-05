@@ -2727,6 +2727,9 @@ A <testcase> named by its assertion_id. failed carries a <failure>; needs_agent,
 Each entry of steps_executed
 A <testcase> named step: <step_id>, for every top-level step: passed is an empty test case, failed and error carry a <failure>, a step with needs_agent and a skipped step carry a <skipped> whose message says which. time is step_duration_ms in seconds, when the step records one. Its <properties> hold retried and retry_count. Sub-steps are not test cases
 
+A step that failed or is pending inside a subscenario call (the step is the call, or the call is among its sub_steps, at any depth)
+One more <testcase>, right after the step's: the inner step it stopped at, named step: <expanded id> (step: sign_in.tap_submit), with a call property naming the innermost call it stopped in, the step's own <failure> or <skipped>, and the inner step's error and screenshot attachment. A passed or skipped step adds none, nor does one that stopped outside any call. The subscenario's assertions are ordinary assertion test cases, named by their expanded ids
+
 executor.scenario_path
 The file attribute of the suite and of every test case
 
@@ -2740,6 +2743,7 @@ run_id, status, metadata, tags
 The suite's <properties>; the tags are one tags property, joined by commas
 
 An attachment line is [[ATTACHMENT|<path>]], the form GitLab, Jenkins (JUnit Attachments plugin) and Allure pick up, with the path exactly as the result file records it. A failed step keeps its screenshot: <path> line in the <failure> body as well.
+A call is recognised by its entries alone: a step whose sub_steps_executed hold ids under its own (sign_in.…). The extra test case for a failed or pending call counts in tests, failures and skipped, so a report's totals can exceed the mauto run envelope's step and assertion counts by one per such call; the envelope still counts the call as one step. A result with no call renders exactly as before.
 Any status other than passed reads red: a run with such a status and nothing failing recorded gets one run status failure, so a red run never reads green. An incomplete run with nothing pending recorded gets a run status <skipped> instead. A step's error is a <failure>, so errors is always 0.
 Counts changed with the richer report. Reports used to hold a test case only for a failed, errored or pending step. Every step is now one, so tests rises by the number of passed and skipped steps and skipped by the number of skipped steps; failures is unchanged. A dashboard or threshold keyed on tests or skipped needs the new numbers. Tags reach the report only for runs finalized with a scenario (mauto run, or mauto result finalize --scenario) by a version that records them; result export renders what the result file holds and never reads the scenario.
 Only finalized runs export: an unknown run id, a run id containing a path separator, a file that is not JSON, a run that was never finalized, or a file that is not a result result finalize wrote for that run (a JSON value other than an object, or a different run_id) fails the whole export with invalid_input and writes nothing. The export exits 0 whatever the runs' outcome — it is a report, not a gate. It never modifies the result files.
@@ -2748,6 +2752,7 @@ The HTML report
 result export --format html renders the given runs as one self-contained HTML page, the same one mauto run --html writes for its run. Each run has a header (scenario, run id, status, duration, tags, metadata, executor), then every top-level step (status, duration, retries, error, its screenshot), every assertion (status, type, step, judged_by, expected, actual, message; for a screenshot_match, the actual, reference and diff images and the similarity score), and the run's crashes and observations: each beside the step it names, the rest at the end of the run. With several runs, a summary table on top links to each one. It exports under the same rules as JUnit: only finalized runs, and the result files are never modified.
 
 Screenshots are embedded, read from the paths the result file records (relative to the project root) and inlined as PNG data, so the file is a portable CI artifact on its own. An image that is missing, not a PNG, larger than 64 MB, or refused (a link inside the project is never followed) shows as "image unavailable" with the reason; the report still renders. A screenshot_match shows the diff image only when its result records diff_screenshot; older result files carry none.
+A subscenario call shows its inner steps in the row of the top-level step it belongs to (the call itself, or a step whose sub_steps hold it), as a collapsible group, open when the run stopped inside that call: each inner step with its status, error and screenshot, under its expanded id. A sub-step that is not inside a call is not listed; its parent's row says which sub-step stopped it.
 It is classified as the JUnit report is, so the counts match: a needs_agent step or assertion shows as pending, in its own colour, never as passed or failed. Only passed is green; any other status, or one the report does not recognise, reads red, and a red run with nothing failing recorded gets a run status row.
 Nothing in it can load or run. The page has no script and no external URL, every value from the result file is escaped, and its Content-Security-Policy allows only inline styles and data: images, so it opens safely from an untrusted CI artifact.
 
@@ -3974,7 +3979,7 @@ Not executable: clear_app_data is accepted by the schema, but no mauto verb runs
 Fields:
 - action — "clear_app_data" (unsupported, not executable)
 15. run_scenario (schema 2.2)
-Calls a subscenario by id: the step's subscenario field names .mobile-automator/subscenarios/<subscenario_id>.json. mauto validate expands the call at load time (the subscenario's steps run under the ids <step id>.<inner id>, its assertions travel with it) and checks the whole tree; an unknown id or an invalid subscenario file fails validation, naming the call step and the file. mauto run replays the call by running the subscenario's steps as the call step's action: the call's condition, retry_policy and optional cover the whole subscenario (a retry runs every inner step again), and an inner step that fails, times out or needs an agent ends the call the same way, its message naming the subscenario and the inner step. The result records the call as one step whose sub_steps_executed holds the inner steps under their expanded ids; the subscenario's assertions are recorded under their expanded ids, each once even when the call is retried. A caller may anchor an assertion to the call step itself, not to a step inside the call. A call has no target, target_pattern or sub_steps; a subscenario cannot call another subscenario yet.
+Calls a subscenario by id: the step's subscenario field names .mobile-automator/subscenarios/<subscenario_id>.json. mauto validate expands the call at load time (the subscenario's steps run under the ids <step id>.<inner id>, its assertions travel with it) and checks the whole tree; an unknown id or an invalid subscenario file fails validation, naming the call step and the file. mauto run replays the call by running the subscenario's steps as the call step's action: the call's condition, retry_policy and optional cover the whole subscenario (a retry runs every inner step again), and an inner step that fails, times out or needs an agent ends the call the same way, its message naming the subscenario and the inner step. The result records the call as one step whose sub_steps_executed holds the inner steps under their expanded ids; the subscenario's assertions are recorded under their expanded ids, each once even when the call is retried. The JUnit report adds a test case for the inner step a failed or pending call stopped at, and the HTML report lists a call's inner steps in its row (see result export and JUnit). A caller may anchor an assertion to the call step itself, not to a step inside the call. A call has no target, target_pattern or sub_steps; a subscenario cannot call another subscenario yet.
 Fields:
 - action — "run_scenario"
 - subscenario (required) — the called subscenario's subscenario_id
@@ -4900,7 +4905,7 @@ Result of the step's condition evaluation. Null if no condition was set.
 sub_steps_executed
 array
 No
-Execution results for nested sub-steps if this step had sub_steps
+Execution results for nested sub-steps if this step had sub_steps. For a subscenario call, the inner steps under their expanded ids (<call id>.<inner id>); the JUnit and HTML reports show those, and no other sub-steps
 
 observations
 string | null
