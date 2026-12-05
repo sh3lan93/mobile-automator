@@ -91,9 +91,11 @@ const KINDS = {
 // Schema-validate a parsed document (`doc`, hashed as `sha256` by
 // readJsonFile, read from `file`) as the kind `spec` describes, run its extra
 // check, expand its subscenario calls (expand.js, #446; `read` reads one by
-// id), then its findings, over the expanded tree. Returns `{ kind, [kind]:
-// doc, expanded, sha256, warnings, hint }` (hint null when there are no
-// warnings; `expanded` is `doc` itself when it has no call) or `{ failure }`.
+// id), then its findings, over the expanded tree. Returns `{ kind, [kind],
+// sha256, warnings, hint }` or `{ failure }`: `[kind]` is the EXPANDED
+// document (the same object as `doc` when it has no call), the one every
+// finding's ids and paths refer to; `sha256` is still the authored file's
+// hash; hint is null when there are no warnings.
 function checkDoc(spec, validator, doc, sha256, file, opts, read) {
   const result = validator.validate(doc);
   if (!result.valid) {
@@ -112,7 +114,7 @@ function checkDoc(spec, validator, doc, sha256, file, opts, read) {
   const { expanded } = expansion;
 
   const warnings = spec.findWarnings(expanded);
-  const loaded = { kind: spec.kind, [spec.kind]: doc, expanded, sha256, warnings, hint: null };
+  const loaded = { kind: spec.kind, [spec.kind]: expanded, sha256, warnings, hint: null };
   if (warnings.length === 0) return loaded;
   const { blocking, hint } = spec.summarize(warnings);
   if (spec.failsOnBlocking(opts) && blocking.length > 0) {
@@ -133,9 +135,12 @@ function loadFile(file, opts, pick) {
   return checkDoc(spec, validator, read.doc, read.sha256, file, opts, readById);
 }
 
-// Read, parse, schema-validate and replay-check a scenario file. Returns
-// `{ kind: 'scenario', scenario, sha256, warnings, hint }` (hint null when there are no
-// warnings) or `{ failure: { envelope, exitKind } }`. Shared by `validate`
+// Read, parse, schema-validate, expand and replay-check a scenario file.
+// Returns `{ kind: 'scenario', scenario, sha256, warnings, hint }` (hint null
+// when there are no warnings) or `{ failure: { envelope, exitKind } }`.
+// `scenario` is the expanded document (checkDoc): the parsed file itself when
+// it has no call, else a copy with each call's subscenario expanded into it;
+// the warnings' ids and paths refer to it. Shared by `validate`
 // (through loadValidatable), `mauto run` (which refuses before any device
 // work) and `result finalize --scenario`. `sha256` is the hex SHA-256 of the
 // bytes read — the one place a scenario is hashed, so the runner and
@@ -172,8 +177,9 @@ function isSubscenarioDoc(doc) {
 
 // loadScenario's twin for a subscenario file (#445): the same read (and the
 // same `projectRoot` rule), checked as KINDS.subscenario describes. Returns
-// `{ kind: 'subscenario', subscenario, sha256, warnings, hint }` or `{ failure }`. `onAbsent` as
-// for readJsonFile.
+// `{ kind: 'subscenario', subscenario, sha256, warnings, hint }` or
+// `{ failure }`, `subscenario` the expanded document as for loadScenario.
+// `onAbsent` as for readJsonFile.
 function loadSubscenario(validator, file, { projectRoot, onAbsent } = {}) {
   return loadFile(file, { projectRoot, onAbsent, validators: { subscenario: validator } }, () => ({
     spec: KINDS.subscenario, validator,
@@ -232,7 +238,8 @@ function readSubscenario(validator, projectRoot, id) {
 //
 // Returns `{ kind: 'scenario', scenario, sha256, warnings, hint }`,
 // `{ kind: 'subscenario', subscenario, sha256, warnings, hint }`, or
-// `{ failure }`.
+// `{ failure }`; the document is the expanded one, as for loadScenario, and
+// the warnings' ids and paths refer to it.
 function loadValidatable(validators, file, opts = {}) {
   return loadFile(file, { projectRoot: opts.projectRoot, strict: opts.strict, validators }, (doc) => {
     const spec = isSubscenarioDoc(doc) ? KINDS.subscenario : KINDS.scenario;
@@ -240,4 +247,4 @@ function loadValidatable(validators, file, opts = {}) {
   });
 }
 
-module.exports = { invalidInput, loadScenario, loadSubscenario, loadValidatable, readSubscenario };
+module.exports = { loadScenario, loadSubscenario, loadValidatable, readSubscenario };

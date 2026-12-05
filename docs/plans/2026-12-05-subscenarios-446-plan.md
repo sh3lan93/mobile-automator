@@ -38,7 +38,7 @@ The `.` separator cannot appear in an authored id, so an id's scope is everythin
 
 - `readSubscenario` moves from `subscenario-store.js` into `load.js` (the store would otherwise require load and load the store: a cycle). The store keeps the pure part: id check (`idRefusal`), `subscenarioPath`, `SUBSCENARIOS_DIRNAME`.
 - `loadScenario(validators, file, opts)` takes `{ scenario, subscenario }` like `loadValidatable`; callers `src/run/prepare.js`, `src/result/finalize-against-scenario.js` and cli wiring pass both. A null `projectRoot` (validate with no workspace) makes `read` refuse: "no workspace: cannot resolve subscenario …".
-- Success gains `expanded` (the authored doc stays under `scenario`/`subscenario`); the validate envelope is unchanged.
+- The success's `scenario`/`subscenario` is the expanded document (the same object as the parsed file when it has no call), so findings and every consumer see one shape; `sha256` stays the authored file's hash. The validate envelope is unchanged.
 
 ### Schema 2.2 (additive over 2.1)
 
@@ -52,7 +52,7 @@ The `.` separator cannot appear in an authored id, so an id's scope is everythin
 
 - `tests/unit/scenario/expand.test.js` (table over fixtures): one call; two calls of the same subscenario (distinct prefixes, no duplicate findings); nested `sub_steps` and `previous_step_skipped` prefixed; inner assertions prefixed and appended; call-free doc returned by identity; unknown id; invalid subscenario file (schema, blocking finding, wrong file name); linked file / traversing id refused; no workspace; call inside a subscenario refused.
 - `references`/`replayability` tests: caller assertion on the call step OK; on an inner step → `cross_scope_reference`; condition likewise; inner variables resolve in the call's scope, caller variables do not leak in.
-- Loader: 2.0 and 2.1 fixtures load unchanged (deep-equal, `expanded === scenario`); `mauto run` prepare refuses a call `invalid_input`.
+- Loader: 2.0 and 2.1 fixtures load unchanged (deep-equal, the success's `scenario` is the parsed object); `mauto run` prepare refuses a call `invalid_input`.
 - CLI smoke (spawned): `mauto validate` passes a 2.2 caller of a valid subscenario (incl. two calls); unknown id and invalid file fail naming call step and file.
 - Lint: schema-additive v2.2 row; action-coverage / run-action-coverage pass with the new catalog entry; docs guard for unsupported actions.
 

@@ -122,7 +122,7 @@ function expandCalls(doc, { kind, read }) {
     if (!step) return step;
     const loaded = resolved.get(step);
     if (loaded) {
-      const sub = loaded.expanded;
+      const sub = loaded.subscenario;
       const prefix = `${step.id}${SCOPE_SEPARATOR}`;
       if (Array.isArray(sub.assertions)) inner.push(...sub.assertions.map((a) => prefixAssertion(a, prefix)));
       return {

@@ -37,7 +37,7 @@ const LOGIN = {
   assertions: [{ id: 'name_shown', after_step: 'read_name', type: 'element_exists', target: 'Name', description: 'x' }],
 };
 
-const loaded = (sub) => ({ kind: 'subscenario', subscenario: sub, expanded: sub, sha256: 'a'.repeat(64), warnings: [], hint: null, file: `/ws/subscenarios/${sub.subscenario_id}.json` });
+const loaded = (sub) => ({ kind: 'subscenario', subscenario: sub, sha256: 'a'.repeat(64), warnings: [], hint: null, file: `/ws/subscenarios/${sub.subscenario_id}.json` });
 
 // A stub reader over a table of subscenarios; records each call.
 function reader(table) {
@@ -194,29 +194,58 @@ describe('loadScenario expands calls (#446)', () => {
   });
   const load = (doc, opts = {}) => loadScenario(validators, write(path.join(root, 'checkout.json'), doc), { projectRoot: root, ...opts });
 
-  test.each(['2.0', '2.1'])('a %s scenario with no call loads unchanged, with expanded === scenario', (version) => {
+  test.each(['2.0', '2.1'])('a %s scenario with no call loads unchanged, as the parsed object itself', (version) => {
     const doc = { ...SCENARIO_21, $schema_version: version };
     const r = load(doc);
     expect(r.failure).toBeUndefined();
     expect(r.scenario).toEqual(doc);
-    expect(r.expanded).toBe(r.scenario);
+    expect(Object.keys(r).sort()).toEqual(['hint', 'kind', 'scenario', 'sha256', 'warnings']);
     expect(r.warnings).toEqual([]);
   });
 
-  test('a subscenario with no call loads with expanded === subscenario', () => {
+  test('with no call, the success\'s document is the very object parsed from the file', () => {
+    const doc = { ...SCENARIO_21, $schema_version: '2.1' };
+    const parse = jest.spyOn(JSON, 'parse');
+    try {
+      const r = load(doc);
+      const parsed = parse.mock.results.map((x) => x.value).find((v) => v && v.scenario_id === doc.scenario_id);
+      expect(parsed).toBeDefined();
+      expect(r.scenario).toBe(parsed);
+    } finally {
+      parse.mockRestore();
+    }
+  });
+
+  test('a subscenario with no call loads as the parsed object', () => {
     const file = write(path.join(subs, 'login.json'), LOGIN);
     const r = loadSubscenario(validators.subscenario, file, { projectRoot: root });
     expect(r.failure).toBeUndefined();
-    expect(r.expanded).toBe(r.subscenario);
+    expect(r.subscenario).toEqual(LOGIN);
+    expect(r).not.toHaveProperty('expanded');
   });
 
-  test('two calls of one subscenario load; the authored doc stays under scenario', () => {
+  test('a scenario with a call loads as the expanded document', () => {
+    write(path.join(subs, 'login.json'), LOGIN);
+    const doc = caller([call('sign_in')]);
+    const r = load(doc);
+    expect(r.failure).toBeUndefined();
+    expect(r).not.toHaveProperty('expanded');
+    const callStep = r.scenario.steps.find((s) => s.id === 'sign_in');
+    expect(callStep.expansion).toMatchObject({ subscenario_id: 'login' });
+    expect(callStep.sub_steps.map((s) => s.id)).toEqual(['sign_in.tap_sign_in', 'sign_in.maybe_consent', 'sign_in.read_name']);
+    expect(r.scenario.assertions.map((a) => a.id)).toContain('sign_in.name_shown');
+    // sha256 is still the hash of the authored file.
+    expect(r.sha256).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  test('two calls of one subscenario load, each expanded under its own prefix', () => {
     write(path.join(subs, 'login.json'), LOGIN);
     const doc = caller([call('first_user'), call('second_user')]);
     const r = load(doc);
     expect(r.failure).toBeUndefined();
-    expect(r.scenario).toEqual(doc);
-    expect(r.expanded).not.toBe(r.scenario);
+    expect(r.scenario).not.toEqual(doc);
+    expect(r.scenario.steps.filter((s) => s.action === 'run_scenario').map((s) => s.sub_steps[0].id))
+      .toEqual(['first_user.tap_sign_in', 'second_user.tap_sign_in']);
     // No duplicate ids, and the inner captures resolve in each call's scope:
     // the only findings are the two calls, which mauto run cannot replay yet.
     expect(r.warnings.map((w) => w.code)).toEqual(['unsupported_action', 'unsupported_action']);
