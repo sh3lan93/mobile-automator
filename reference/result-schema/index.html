@@ -2530,6 +2530,12 @@
 <td>Path to the stable screenshot captured for a <code>screenshot_match</code> assertion, from <code>--actual-screenshot</code></td>
 </tr>
 <tr>
+<td><code>diff_screenshot</code></td>
+<td>string | null</td>
+<td>No</td>
+<td>Path to the diff image a <code>screenshot_match</code> comparison wrote, from <code>--diff-screenshot</code>. Absent when no diff image was written (no pixel differed, no reference, a size mismatch) and in result files written before it existed</td>
+</tr>
+<tr>
 <td><code>similarity_score</code></td>
 <td>number | null</td>
 <td>No</td>

@@ -3092,7 +3092,7 @@ Check that the cart is empty when no items added
 <li><code>mauto assert</code> captures a <em>stable</em> screenshot (it waits until two consecutive frames are identical) and compares it pixel by pixel with the reference screenshot.</li>
 <li><code>similarity = 1 − differing pixels / compared pixels</code>. Masked pixels are not compared. The assertion passes when <code>similarity &gt;= tolerance</code>.</li>
 <li><code>tolerance</code> ranges from <code>0.0</code> (anything passes) to <code>1.0</code> (every compared pixel identical); default <code>0.9</code>.</li>
-<li>On any pixel mismatch a diff image is written next to the captured screenshot, so you can see which pixels differed.</li>
+<li>On any pixel mismatch a diff image is written next to the captured screenshot, so you can see which pixels differed. Its path is recorded in the result as the assertion's <code>diff_screenshot</code>, and the JUnit and HTML reports show it after the actual and reference screenshots.</li>
 </ul>
 <p><strong>Masks:</strong> <code>masks</code> is optional. Each entry is either <code>{ "element_description": "…" }</code>, resolved to that element's bounds in the current element list, or a rectangle <code>{ "x", "y", "width", "height" }</code> in the element-list coordinate space (the same space <code>mauto elements</code> reports bounds in). Use masks for clocks, timestamps, ads, animated content, or anything else that legitimately changes between runs.</p>
 <p><strong>Reference screenshot location:</strong> <code>reference_screenshot</code> is a path relative to the <code>.mobile-automator/</code> workspace directory. When it is omitted, the default is <code>.mobile-automator/screenshots/reference/&lt;scenario_id&gt;/&lt;assertion_id&gt;.png</code>.</p>
