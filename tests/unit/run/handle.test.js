@@ -616,3 +616,32 @@ describe('writeReports (#438)', () => {
     });
   });
 });
+
+// #438: `mauto suite` renders its merged report from what each run finalized,
+// never by reading the files back, so replayAndFinalize hands the result over.
+// handleRun keeps it out of what `mauto run` emits.
+describe('the finalized result (#438)', () => {
+  const { replayAndFinalize, handleRun } = require('../../../src/run/handle');
+  const failing = { ...scenario, steps: [{ ...scenario.steps[0], target: 'Nope' }] };
+
+  test.each([
+    ['ok', scenario],
+    ['test_failed', failing],
+  ])('replayAndFinalize returns the result it finalized: %s', async (kind, sc) => {
+    const r = await replayAndFinalize(deps((args) => new ResultStore(args)), { ...prepared(sc), device: null });
+    expect(r.exitKind).toBe(kind);
+    expect(r.result).toEqual(resultFile());
+  });
+
+  test('a report write that fails still hands the result over', async () => {
+    const d = { ...deps((args) => new ResultStore(args)), writeFile: () => { throw new Error('disk full'); } };
+    const r = await replayAndFinalize(d, { ...prepared(scenario), device: null, junitPath: 'r.xml' });
+    expect(r.exitKind).toBe('environment');
+    expect(r.result).toEqual(resultFile());
+  });
+
+  test('handleRun returns only the envelope, the exit kind and runOutcome', async () => {
+    const r = await handleRun(deps((args) => new ResultStore(args)), { ...prepared(failing), device: null });
+    expect(Object.keys(r).sort()).toEqual(['envelope', 'exitKind', 'runOutcome']);
+  });
+});

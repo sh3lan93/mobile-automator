@@ -35,7 +35,10 @@ function outcome(kind, input, { hint = null, duration = 1.5 } = {}) {
     run_id: input.runId, scenario_id: input.scenario.scenario_id, status,
     result_path: path.join('.mobile-automator', 'results', `${input.runId}.json`), duration_seconds: duration,
   };
-  return { envelope: kind === 'ok' ? ok(data, hint) : fail(kind, `run ${input.runId} ${status}`, hint, data), exitKind: kind };
+  const result = { run_id: input.runId, scenario_id: input.scenario.scenario_id, status, steps_executed: [], assertion_results: [] };
+  return {
+    envelope: kind === 'ok' ? ok(data, hint) : fail(kind, `run ${input.runId} ${status}`, hint, data), exitKind: kind, result,
+  };
 }
 
 // A replay that ends each scenario as `kinds` says, by scenario id.
@@ -46,7 +49,6 @@ function fakeReplay(kinds, opts) {
 function deps(over = {}) {
   return {
     bridge: {}, projectRoot: root, now: () => NOW, replay: fakeReplay({}),
-    readResult: (_root, runId) => ({ result: { run_id: runId, scenario_id: 's', status: 'passed', steps_executed: [], assertion_results: [] } }),
     ...over,
   };
 }
@@ -147,7 +149,7 @@ test('a thrown error propagates, as it does from mauto run', async () => {
 });
 
 describe('reports', () => {
-  test('one merged report per format, written once after the last scenario, from the scenarios that ran', async () => {
+  test('one merged report per format, written once after the last scenario, from the results the runs handed back', async () => {
     const order = [];
     const replay = jest.fn(async (_d, input) => {
       order.push(`run ${input.scenario.scenario_id}`);
@@ -159,7 +161,8 @@ describe('reports', () => {
     const d = deps({ replay, writeFile });
     const r = await handleSuite(d, { selected: selected('a', 'b', 'c'), junitPath, htmlPath, failFast: true });
     expect(order).toEqual(['run a', 'run b', 'write r.xml', 'write r.html']);
-    const results = ['run_20261205_100000', 'run_20261205_100001'].map((id) => d.readResult(root, id).result);
+    const results = await Promise.all(d.replay.mock.results.map((m) => m.value)).then((rs) => rs.map((x) => x.result));
+    expect(results.map((x) => x.run_id)).toEqual(['run_20261205_100000', 'run_20261205_100001']);
     expect(writeFile.mock.calls).toEqual([
       [root, junitPath, REPORTS[0].render(root, results).document],
       [root, htmlPath, REPORTS[1].render(root, results).document],
@@ -168,12 +171,10 @@ describe('reports', () => {
     expect(r.exitKind).toBe('test_failed');
   });
 
-  test('no report asked for: nothing written, nothing read back', async () => {
+  test('no report asked for: nothing written', async () => {
     const writeFile = jest.fn();
-    const readResult = jest.fn();
-    const r = await handleSuite(deps({ writeFile, readResult }), { selected: selected('a') });
+    const r = await handleSuite(deps({ writeFile }), { selected: selected('a') });
     expect(writeFile).not.toHaveBeenCalled();
-    expect(readResult).not.toHaveBeenCalled();
     expect(r.envelope.data).toMatchObject({ junit_path: null, html_path: null });
   });
 
@@ -188,11 +189,5 @@ describe('reports', () => {
     expect(r.envelope.hint).toMatch(/the suite is passed and its results are named in data\.scenarios\.$/);
     expect(Object.keys(r.envelope.data)).toEqual([...SUITE_DATA_KEYS]);
     expect(r.envelope.data).toMatchObject({ status: 'passed', junit_path: junitPath, html_path: null });
-  });
-
-  test('a result that cannot be read back for the report is a thrown error, never a report missing a scenario', async () => {
-    const readResult = () => ({ error: { kind: 'invalid_input', message: 'no result file' } });
-    await expect(handleSuite(deps({ readResult }), { selected: selected('a'), junitPath: path.join(root, 'r.xml') }))
-      .rejects.toThrow(/no result file/);
   });
 });

@@ -104,7 +104,8 @@ function hasEarlierFailure(store) {
 // and sha256, and the run id — plus the device id the CLI resolved (null when
 // mobile-mcp auto-selects) and the device's record (lookUpDevice; null when the
 // platform is unknown). The result records them as its executor (#275).
-// Every envelope it returns carries the run's frozen data (runData).
+// Returns { envelope, exitKind, result }: every envelope carries the run's
+// frozen data (runData), and `result` is the result it finalized.
 // `cwd` is the directory a relative scenario path is resolved against.
 async function replayAndFinalize(
   {
@@ -185,7 +186,15 @@ async function replayAndFinalize(
     failedStep: outcome.failedStep,
     failures: outcome.failures.map((f) => f.message),
   };
+  const ended = endOfRun({ result, hints, facts, outcome, earlierFailure, runId, projectRoot, writeFile }, input);
+  // The finalized result rides beside the envelope for `mauto suite` (#438),
+  // which renders its merged report from it; handleRun never emits it.
+  return { ...ended, result };
+}
 
+// What a finalized run ends with: its reports written, then the envelope and
+// the exit kind for the status the store derived.
+function endOfRun({ result, hints, facts, outcome, earlierFailure, runId, projectRoot, writeFile }, input) {
   // --junit, --html: the reports, written once the run is finalized.
   const reports = writeRunReports({ projectRoot, writeFile, result, facts, hints }, input);
   if (reports.failure) return reports.failure;
@@ -230,7 +239,8 @@ async function replayAndFinalize(
 // photographs the screen again (src/run/step.js already did), and the run trace
 // does not count it as a failed call.
 async function handleRun(deps, input) {
-  return { ...(await replayAndFinalize(deps, input)), runOutcome: true };
+  const { envelope, exitKind } = await replayAndFinalize(deps, input);
+  return { envelope, exitKind, runOutcome: true };
 }
 
 module.exports = { handleRun, replayAndFinalize, writeReports, reportWriteFailure };

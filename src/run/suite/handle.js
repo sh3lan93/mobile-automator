@@ -16,7 +16,8 @@
 // replayAndFinalize).
 //
 // After the last scenario, one merged report per requested format through
-// writeReports (what `mauto result export` renders for those runs), then the
+// writeReports (what `mauto result export` renders for those runs), from the
+// results replayAndFinalize handed back (never read back from disk), then the
 // envelope: exit kind suiteExitKind, data suiteData (frozen SUITE_DATA_KEYS).
 
 const fs = require('fs');
@@ -24,23 +25,13 @@ const path = require('path');
 
 const { ok, fail } = require('../../output/envelope');
 const { atomicOutputWrite } = require('../../util/atomic');
-const { REPORTS } = require('../../result/reports');
-const { readFinalizedResult, resultFile } = require('../../result/store');
+const { resultFile } = require('../../result/store');
 const { nextFreeRunId } = require('../run-id');
 const { NO_TRACE } = require('../trace');
 const { replayAndFinalize, writeReports, reportWriteFailure } = require('../handle');
 const { NOT_RUN, suiteData, suiteExitKind } = require('./summary');
 
 const roundMs = (seconds) => Math.round(seconds * 1000) / 1000;
-
-// A finalized result, read back for the merged report. One that cannot be read
-// is a bug (the scenario was finalized moments ago), and a report quietly
-// missing a scenario is the one thing a CI job must never get, so it throws.
-function readBack(readResult, projectRoot, runId) {
-  const { result, error } = readResult(projectRoot, runId);
-  if (error) throw new Error(`mauto suite could not read back run ${runId} for its report: ${error.message}`);
-  return result;
-}
 
 function suiteMessage(data) {
   const t = data.totals;
@@ -52,7 +43,7 @@ function suiteMessage(data) {
 
 // `deps` are replayAndFinalize's (bridge, stores, finalizeRun, clock, ...)
 // plus: `makeTrace(runId)` (each scenario's run trace), `now()` (the clock run
-// ids are minted from), `replay` and `readResult` (injectable for tests).
+// ids are minted from) and `replay` (injectable for tests).
 // `input`: `selected` (selectScenarios), the device (`deviceId`, `device`),
 // the options prepareRunOptions resolved (`timeoutMs` and each report path
 // under its `option`), `updateReferences`, `appVersion`, `environment` and
@@ -60,7 +51,7 @@ function suiteMessage(data) {
 async function handleSuite(deps, input) {
   const {
     projectRoot, makeTrace = () => NO_TRACE, now = () => new Date(), replay = replayAndFinalize,
-    readResult = readFinalizedResult, writeFile = atomicOutputWrite,
+    writeFile = atomicOutputWrite,
   } = deps;
   const {
     selected, deviceId = null, device = null, timeoutMs = null, updateReferences = false, appVersion, environment,
@@ -70,6 +61,7 @@ async function handleSuite(deps, input) {
   const used = new Set();
   const isTaken = (id) => used.has(id) || fs.existsSync(resultFile(projectRoot, id));
   const scenarios = [];
+  const results = [];
   const hints = [];
   let duration = 0;
   let stopped = false;
@@ -82,11 +74,12 @@ async function handleSuite(deps, input) {
     }
     const runId = nextFreeRunId(now(), isTaken);
     used.add(runId);
-    const { envelope, exitKind } = await replay(
+    const { envelope, exitKind, result } = await replay(
       { ...deps, trace: makeTrace(runId) },
       { scenario, runId, file, sha256, deviceId, device, timeoutMs, updateReferences, appVersion, environment }
     );
     const { data } = envelope;
+    results.push(result);
     scenarios.push({
       ...entry, run_id: data.run_id, status: data.status, result_path: data.result_path,
       error_kind: exitKind === 'ok' ? null : exitKind,
@@ -97,9 +90,6 @@ async function handleSuite(deps, input) {
   }
 
   const durationSeconds = roundMs(duration);
-  const ran = scenarios.filter((s) => s.run_id !== null).map((s) => s.run_id);
-  const wantsReport = REPORTS.some(({ option }) => input[option]);
-  const results = wantsReport ? ran.map((runId) => readBack(readResult, projectRoot, runId)) : [];
   const written = writeReports({ projectRoot, writeFile, results }, input);
   const data = suiteData(scenarios, { durationSeconds, ...written.paths });
   if (written.failed) {
