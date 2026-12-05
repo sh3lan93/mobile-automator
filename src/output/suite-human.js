@@ -8,9 +8,8 @@
 // never comes through here.
 
 const { neutraliseControls } = require('./neutralise');
+const { secondsOf } = require('./run-human');
 const { scenarioOutcome, outcomeWords, totalsSentence } = require('../run/suite/summary');
-
-const secondsOf = (value) => `${Math.round((Number(value) || 0) * 10) / 10}s`;
 
 // A scenario's row label: what it came to (scenarioOutcome), in words.
 const labelOf = (scenario) => outcomeWords(scenarioOutcome(scenario));

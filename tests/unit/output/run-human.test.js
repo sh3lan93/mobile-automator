@@ -107,3 +107,14 @@ test('device-sourced control characters never reach the terminal (#349)', () => 
   expect(out).not.toMatch(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/);
   expect(out.split('\n').length).toBeGreaterThan(3);
 });
+
+// #438: the one duration format `mauto run --human` and `mauto suite --human`
+// share: seconds to one decimal, anything not a number as 0s.
+describe('secondsOf', () => {
+  const { secondsOf } = require('../../../src/output/run-human');
+  test.each([
+    [12.34, '12.3s'], [0.05, '0.1s'], [2, '2s'], [null, '0s'], ['x', '0s'],
+  ])('%j reads %s', (value, text) => {
+    expect(secondsOf(value)).toBe(text);
+  });
+});

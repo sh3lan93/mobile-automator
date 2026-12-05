@@ -9,6 +9,7 @@
 
 const { neutraliseControls } = require('./neutralise');
 
+// A duration in seconds, to one decimal; shared with src/output/suite-human.js.
 const secondsOf = (value) => `${Math.round((Number(value) || 0) * 10) / 10}s`;
 
 function pendingLine({ assertion_id: id, type, step_id: step }) {
@@ -42,4 +43,4 @@ function renderRunHuman(envelope) {
   return neutraliseControls(lines.join('\n'));
 }
 
-module.exports = { renderRunHuman };
+module.exports = { renderRunHuman, secondsOf };
