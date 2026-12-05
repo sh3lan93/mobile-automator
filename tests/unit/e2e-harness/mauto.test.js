@@ -176,13 +176,14 @@ describe('createMauto().run', () => {
     describe('withExit', () => {
       const suiteData = { status: 'failed', scenarios: [] };
 
-      test('an ok answer returns { data, code }', async () => {
+      test('an ok answer returns { data, code, kind } with kind null', async () => {
         const { exec } = fakeExec({ stdout: envelope({ ok: true, data: suiteData }), stderr: '', code: 0 });
         const mauto = createMauto({ bin: 'mauto', cwd: '/p', exec });
-        await expect(mauto.run(['suite', 'a.json'], { withExit: true })).resolves.toEqual({ data: suiteData, code: 0 });
+        await expect(mauto.run(['suite', 'a.json'], { withExit: true }))
+          .resolves.toEqual({ data: suiteData, code: 0, kind: null });
       });
 
-      test('an accepted kind returns { data, code } with its non-zero exit', async () => {
+      test('an accepted kind returns { data, code, kind } with its non-zero exit and error kind', async () => {
         const { exec } = fakeExec({
           stdout: envelope({ ok: false, error: { kind: 'test_failed', message: 'suite failed' }, data: suiteData }),
           stderr: '',
@@ -191,7 +192,29 @@ describe('createMauto().run', () => {
         const mauto = createMauto({ bin: 'mauto', cwd: '/p', exec });
         await expect(
           mauto.run(['suite', 'a.json'], { acceptKinds: runKinds, withExit: true })
-        ).resolves.toEqual({ data: suiteData, code: 6 });
+        ).resolves.toEqual({ data: suiteData, code: 6, kind: 'test_failed' });
+      });
+
+      test('an incomplete answer carries kind incomplete', async () => {
+        const { exec } = fakeExec({
+          stdout: envelope({ ok: false, error: { kind: 'incomplete', message: 'needs an agent' }, data: suiteData }),
+          stderr: '',
+          code: 7,
+        });
+        const mauto = createMauto({ bin: 'mauto', cwd: '/p', exec });
+        await expect(
+          mauto.run(['run', 'a.json'], { acceptKinds: runKinds, withExit: true })
+        ).resolves.toEqual({ data: suiteData, code: 7, kind: 'incomplete' });
+      });
+
+      test('without withExit an accepted kind still returns data alone', async () => {
+        const { exec } = fakeExec({
+          stdout: envelope({ ok: false, error: { kind: 'test_failed', message: 'failed' }, data: suiteData }),
+          stderr: '',
+          code: 6,
+        });
+        const mauto = createMauto({ bin: 'mauto', cwd: '/p', exec });
+        await expect(mauto.run(['run', 'a.json'], { acceptKinds: runKinds })).resolves.toEqual(suiteData);
       });
 
       test('a kind not accepted still throws', async () => {

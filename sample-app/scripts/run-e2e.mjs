@@ -36,7 +36,8 @@
 // <path> --html <path>` (#465), on every leg: its exit code, entries and
 // totals are checked against the install's own rules (exitCodeFor,
 // suiteExitKind, scenarioOutcome), each scenario must end as its standalone
-// run did, and the merged reports must hold exactly the scenarios that ran
+// run did (both read by scenarioOutcome, off the exit kind the loop recorded),
+// and the merged reports must hold exactly the scenarios that ran
 // (./lib/suite.js). Any problem, or a suite that throws, fails the job. An
 // engine timeout reruns the whole suite once under E2E_RETRIES=1, reported
 // FLAKY when the rerun is clean.
@@ -202,7 +203,8 @@ function writeSummary(summary, suite) {
 
 // One `mauto suite` over the scenarios the loop ran (#465), checked by
 // lib/suite.js against the install's own rules and against `standalone`
-// (scenario id -> its standalone run's data.status, null for a harness error).
+// (scenario id -> its standalone run's `{ status, error_kind }`, null for a
+// harness error).
 // A suite that fails `test_failed` (exit 6) or `incomplete` (exit 7) answered;
 // anything else throws, and only an engine timeout is retried. Never throws:
 // a harness error is one of the returned problems.
@@ -218,7 +220,7 @@ async function runSuite(ids, files, standalone) {
   log(`=== mauto suite (${ids.join(', ')}) ===`);
   try {
     fs.mkdirSync(suiteDir, { recursive: true });
-    const result = await runWithRetry({
+    const { data: answer, firstError } = await runWithRetry({
       retries,
       attempt: (n) => {
         log(`suite attempt ${n}`);
@@ -230,9 +232,9 @@ async function runSuite(ids, files, standalone) {
       beforeRetry: () => mauto.run(['session', 'end']),
       log,
     });
-    const { data, code } = result.data;
-    suite.first_error = result.firstError;
-    suite.retried = Boolean(result.firstError);
+    const { data, code } = answer;
+    suite.first_error = firstError;
+    suite.retried = Boolean(firstError);
     suite.exit_code = code;
     suite.status = data && data.status;
     suite.totals = data && data.totals;
@@ -304,7 +306,7 @@ async function main() {
       summary.push({
         id, outcome: 'fail', message: `${id}: FAIL`, flaky: false, retried: false, firstError: null,
         platform: null, failedStep: null, failedAssertions: [],
-        details: [`no scenario with id "${id}" in ${SCENARIOS_DIR}`], golden: [], junit: null, runStatus: null,
+        details: [`no scenario with id "${id}" in ${SCENARIOS_DIR}`], golden: [], junit: null, standalone: null,
       });
       continue;
     }
@@ -318,9 +320,10 @@ async function main() {
     let junit = null;
     let platform = null;
     let firstError = null;
-    // The standalone run's data.status, which the suite must agree with; null
+    // The standalone run's data.status and exit kind (null for ok), which the
+    // suite's entry must agree with by the install's own scenarioOutcome; null
     // when the run hit a harness error.
-    let runStatus = null;
+    let standalone = null;
     try {
       fs.mkdirSync(junitDir, { recursive: true });
       // A failed run (test_failed, exit 6) and an incomplete one (exit 7: a
@@ -332,25 +335,28 @@ async function main() {
         const runId = nextRunId();
         const junitPath = path.join(junitDir, `${runId}.xml`);
         log(`attempt ${n}: run id ${runId}`);
+        // `{ data, code, kind }`: the run data, exit code and exit kind.
         const answer = await mauto.run(['run', scenarioPaths.get(id), '--run-id', runId, '--junit', junitPath], {
           acceptKinds: ['test_failed', 'incomplete'],
+          withExit: true,
         });
         // The report is the job's deliverable: a run that answered without
         // writing it is a contract violation, never papered over.
-        if (!answer.junit_path || !fs.existsSync(answer.junit_path)) {
-          throw new Error(`mauto run answered junit_path ${JSON.stringify(answer.junit_path)}, but no report exists at ${junitPath}`);
+        const reported = answer.data.junit_path;
+        if (!reported || !fs.existsSync(reported)) {
+          throw new Error(`mauto run answered junit_path ${JSON.stringify(reported)}, but no report exists at ${junitPath}`);
         }
         return answer;
       };
-      const result = await runWithRetry({
+      const { data: answer, firstError: attemptError } = await runWithRetry({
         retries,
         attempt,
         beforeRetry: () => mauto.run(['session', 'end']),
         log,
       });
-      const { data } = result;
-      firstError = result.firstError;
-      runStatus = data.status;
+      const { data, kind } = answer;
+      firstError = attemptError;
+      standalone = { status: data.status, error_kind: kind };
       junit = data.junit_path;
       log(`junit: ${junit}`);
       // The platform that selects the known failures is the one this run
@@ -411,7 +417,7 @@ async function main() {
     if (flaky) message = flakyMessage(message, id);
     summary.push({
       id, outcome, message, flaky, retried: Boolean(firstError), firstError,
-      platform, failedStep, failedAssertions, details, golden, junit, runStatus,
+      platform, failedStep, failedAssertions, details, golden, junit, standalone,
     });
   }
 
@@ -420,7 +426,7 @@ async function main() {
   const suite = await runSuite(
     suiteIds,
     suiteIds.map((id) => scenarioPaths.get(id)),
-    new Map(summary.map((s) => [s.id, s.runStatus]))
+    new Map(summary.map((s) => [s.id, s.standalone]))
   );
 
   // The live daemon must have run the requested engine, not just resolved it.

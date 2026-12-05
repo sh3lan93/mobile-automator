@@ -4,7 +4,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const { suiteProblems, standaloneOutcome, readReport } = require('../../../sample-app/scripts/lib/suite');
+const { suiteProblems, readReport } = require('../../../sample-app/scripts/lib/suite');
 // The install's own rules, injected as run-e2e.mjs injects them from the
 // install under test: never a second copy of the status or exit rule.
 const { exitCodeFor } = require('../../../src/output/envelope');
@@ -47,8 +47,13 @@ const ranOf = (scenarios) => scenarios.filter((s) => s.status !== 'not_run');
 const junitOf = (scenarios) => toJUnit(ranOf(scenarios).map(resultFor)).xml;
 const htmlOf = (scenarios) => toHtml(ranOf(scenarios).map(resultFor), { images: new Map() }).html;
 
+// A standalone `mauto run` answer as the harness records it: its data.status
+// and the envelope's exit kind (null for ok).
+const run = (status, errorKind) => ({ status, error_kind: errorKind });
+const standaloneFor = (s) => (s.status === 'not_run' ? null : run(s.status, s.error_kind));
+
 // A consistent suite answer for `outcomes` (id -> outcome, in requested
-// order), with the standalone statuses agreeing.
+// order), with the standalone runs agreeing.
 function fixture(outcomes, overrides = {}) {
   const requested = Object.keys(outcomes);
   const scenarios = requested.map((id) => entry(id, outcomes[id]));
@@ -56,7 +61,7 @@ function fixture(outcomes, overrides = {}) {
     status: 'x', duration_seconds: 2, totals: totalsFor(scenarios), scenarios,
     junit_path: '/tmp/suite.xml', html_path: '/tmp/suite.html',
   };
-  const standalone = new Map(requested.map((id) => [id, outcomes[id] === 'not_run' ? null : outcomes[id]]));
+  const standalone = new Map(scenarios.map((s) => [s.scenario_id, standaloneFor(s)]));
   return {
     data,
     code: exitCodeFor(suiteExitKind(scenarios)),
@@ -68,20 +73,6 @@ function fixture(outcomes, overrides = {}) {
     ...overrides,
   };
 }
-
-describe('standaloneOutcome', () => {
-  test('maps a standalone `mauto run` status to the suite outcome it should agree with', () => {
-    expect(standaloneOutcome('passed')).toBe('passed');
-    expect(standaloneOutcome('incomplete')).toBe('incomplete');
-    expect(standaloneOutcome('failed')).toBe('failed');
-    expect(standaloneOutcome('error')).toBe('failed');
-  });
-
-  test('no standalone answer (a harness error) is null', () => {
-    expect(standaloneOutcome(null)).toBeNull();
-    expect(standaloneOutcome(undefined)).toBeNull();
-  });
-});
 
 describe('suiteProblems', () => {
   test('a consistent suite has no problems', () => {
@@ -98,7 +89,7 @@ describe('suiteProblems', () => {
 
   test('a standalone object (not a Map) works too', () => {
     const f = fixture({ a: 'passed', b: 'failed' });
-    expect(suiteProblems({ ...f, standalone: { a: 'passed', b: 'failed' } })).toEqual([]);
+    expect(suiteProblems({ ...f, standalone: { a: run('passed', null), b: run('failed', 'test_failed') } })).toEqual([]);
   });
 
   test('an exit code the install would not give is a problem', () => {
@@ -143,8 +134,33 @@ describe('suiteProblems', () => {
 
   test('a suite outcome that disagrees with the standalone run is a problem', () => {
     const f = fixture({ a: 'passed', b: 'passed' });
-    f.standalone.set('b', 'failed');
+    f.standalone.set('b', run('failed', 'test_failed'));
     expect(suiteProblems(f)).toEqual([expect.stringMatching(/b: suite passed, standalone run failed/)]);
+  });
+
+  test('a standalone incomplete run that the suite reports passed is a problem', () => {
+    const f = fixture({ a: 'passed', b: 'passed' });
+    f.standalone.set('b', run('incomplete', 'incomplete'));
+    expect(suiteProblems(f)).toEqual([expect.stringMatching(/b: suite passed, standalone run incomplete/)]);
+  });
+
+  test('the standalone outcome is the injected install rule, applied to the standalone run', () => {
+    const f = fixture({ a: 'passed', b: 'failed' });
+    const seen = [];
+    const spy = (s) => {
+      seen.push(s);
+      return scenarioOutcome(s);
+    };
+    expect(suiteProblems({ ...f, scenarioOutcome: spy })).toEqual([]);
+    expect(seen).toEqual(expect.arrayContaining([run('passed', null), run('failed', 'test_failed')]));
+  });
+
+  test('the exit kind decides the standalone outcome, never the status alone (#387)', () => {
+    // A run recorded `error` with an engine timeout has no verdict; it is
+    // consistent with a no_verdict suite entry, not a failed one.
+    const f = fixture({ a: 'passed', b: 'no_verdict' }, { code: 2 });
+    f.standalone.set('b', run('error', 'timeout'));
+    expect(suiteProblems(f)).toEqual([]);
   });
 
   test('a scenario whose standalone run hit a harness error (null) is not compared', () => {
@@ -157,13 +173,13 @@ describe('suiteProblems', () => {
 
   test('a not_run scenario that answered standalone is a problem', () => {
     const f = fixture({ a: 'failed', b: 'not_run' });
-    f.standalone.set('b', 'passed');
+    f.standalone.set('b', run('passed', null));
     expect(suiteProblems(f)).toEqual([expect.stringMatching(/b: suite not_run, standalone run passed/)]);
   });
 
   test('a no_verdict scenario that answered standalone is a problem', () => {
     const f = fixture({ a: 'passed', b: 'no_verdict' }, { code: 2 });
-    f.standalone.set('b', 'passed');
+    f.standalone.set('b', run('passed', null));
     expect(suiteProblems(f)).toEqual([expect.stringMatching(/b: suite no_verdict, standalone run passed/)]);
   });
 

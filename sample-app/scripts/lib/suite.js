@@ -8,25 +8,17 @@
 // with the standalone runs, and the two merged reports. suiteProblems returns
 // the problems found, an empty list when the suite answered as it should.
 //
-// The status and exit rules are the install's own: exitCodeFor
+// The outcome and exit rules are the install's own: exitCodeFor
 // (src/output/envelope.js), suiteExitKind and scenarioOutcome
 // (src/run/suite/summary.js) come in from the install under test, so this file
-// never holds a second copy of them.
+// never holds a second copy of them. A standalone run is read by the same
+// scenarioOutcome as a suite entry, off its exit kind, never its status alone
+// (#387).
 
 const fs = require('fs');
 const path = require('path');
 
 const NOT_RUN = 'not_run';
-
-// What a standalone `mauto run` (its data.status) should read as in the suite:
-// the one place that mapping lives. null when the standalone run had no answer
-// (a harness error), and such a scenario is not compared.
-function standaloneOutcome(status) {
-  if (status == null) return null;
-  if (status === 'passed') return 'passed';
-  if (status === 'incomplete') return 'incomplete';
-  return 'failed';
-}
 
 // A merged report's content, its path resolved against the project root when
 // relative; null when there is no path or no file.
@@ -44,8 +36,9 @@ const sameList = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]
 
 // `data`, `code`: the suite's answer (lib/mauto.js withExit). `requested`: the
 // scenario ids passed, in order. `standalone`: Map or object, scenario id ->
-// that scenario's standalone `mauto run` data.status (null or absent: no
-// answer). `junitXml`, `html`: the merged reports' content, null when missing.
+// that scenario's standalone `mauto run` as `{ status, error_kind }` (its
+// data.status and the envelope's exit kind, null for ok); null or absent when
+// the run had no answer (a harness error), and such a scenario is not compared. `junitXml`, `html`: the merged reports' content, null when missing.
 function suiteProblems({
   data, code, requested, standalone, junitXml, html, exitCodeFor, suiteExitKind, scenarioOutcome,
 }) {
@@ -77,11 +70,13 @@ function suiteProblems({
     }
   }
 
-  // c. Each scenario ends as its standalone run did.
-  const statusOf = standalone instanceof Map ? (id) => standalone.get(id) : (id) => (standalone || {})[id];
+  // c. Each scenario ends as its standalone run did, both read by the
+  // install's scenarioOutcome.
+  const runOf = standalone instanceof Map ? (id) => standalone.get(id) : (id) => (standalone || {})[id];
   for (const s of scenarios) {
-    const expected = standaloneOutcome(statusOf(s.scenario_id));
-    if (expected === null) continue;
+    const run = runOf(s.scenario_id);
+    if (run == null) continue;
+    const expected = scenarioOutcome(run);
     const actual = scenarioOutcome(s);
     if (actual !== expected) {
       problems.push(`${s.scenario_id}: suite ${actual}, standalone run ${expected}`);
@@ -115,4 +110,4 @@ function suiteProblems({
   return problems;
 }
 
-module.exports = { suiteProblems, standaloneOutcome, readReport };
+module.exports = { suiteProblems, readReport };
