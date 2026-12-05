@@ -11,7 +11,7 @@ const { realClock } = require('../util/clock');
 const { runScenario } = require('./runner');
 const { NO_TRACE } = require('./trace');
 const { runSettings } = require('./settings');
-const { runData } = require('./summary');
+const { runData, withReportPaths } = require('./summary');
 const { REPORTS } = require('../result/reports');
 const { atomicOutputWrite } = require('../util/atomic');
 const { typedFail } = require('../output/typed-fail');
@@ -71,13 +71,12 @@ function reportWriteFailure({ err, label, file }, { data, hints, saved }) {
 }
 
 // `mauto run`'s reports: writeReports for its one result, a failed write
-// carrying the run's frozen data (runData).
-function writeRunReports({ projectRoot, writeFile, result, facts, hints }, requested) {
+// carrying the run's frozen data with the reports written before it.
+function writeRunReports({ projectRoot, writeFile, result, data, hints }, requested) {
   const written = writeReports({ projectRoot, writeFile, results: [result] }, requested);
   if (!written.failed) return written;
-  const data = runData(result, { ...facts, ...written.paths });
   const saved = `run is ${result.status} and its result is saved to ${data.result_path}.`;
-  return reportWriteFailure(written.failed, { data, hints, saved });
+  return reportWriteFailure(written.failed, { data: withReportPaths(data, written.paths), hints, saved });
 }
 
 // Whether every failure this run recorded is an engine call timeout (#387): the
@@ -104,11 +103,14 @@ function hasEarlierFailure(store) {
 // and sha256, and the run id — plus the device id the CLI resolved (null when
 // mobile-mcp auto-selects) and the device's record (lookUpDevice; null when the
 // platform is unknown). The result records them as its executor (#275).
-// Returns { envelope, exitKind, result, hints, timeoutHint }: every envelope
-// carries the run's frozen data (runData), `result` is the result it
-// finalized, `hints` the finalize-level hints the envelope's hint starts with
-// and `timeoutHint` the engine timeout's own hint for a run with no verdict
-// (else null).
+// Returns the run outcome, shared by `mauto run` and `mauto suite` (#438):
+// { result, data, exitKind, hints, timeoutHint }. `result` is the result it
+// finalized; `data` the run's frozen data (runData) with no report named;
+// `exitKind` what the run came to (ok, incomplete, timeout for no verdict,
+// test_failed); `hints` the finalize-level hints (the store's warnings,
+// "platform unknown"); `timeoutHint` the engine timeout's own hint for a run
+// with no verdict, else null. No report is written and no envelope built:
+// that is handleRun's.
 // `cwd` is the directory a relative scenario path is resolved against.
 async function replayAndFinalize(
   {
@@ -117,12 +119,9 @@ async function replayAndFinalize(
     evaluator = require('../assertion/evaluator'),
     catalog = require('../device/action-catalog'),
     loadConfig = configManager.load,
-    writeFile = atomicOutputWrite,
   },
   input
 ) {
-  // The report paths (--junit, --html) ride in `input` under each report's
-  // `option`; writeRunReports reads them from there.
   const {
     scenario, runId, file, sha256, deviceId = null, device = null, timeoutMs = null, updateReferences = false,
     appVersion, environment,
@@ -183,65 +182,45 @@ async function replayAndFinalize(
 
   const { result, store: finalized, hints } = finalize();
   if (!device) hints.push('platform unknown: the bridge could not report it');
-  const facts = {
+  const data = runData(result, {
     projectRoot,
     resultFile: finalized.file,
     failedStep: outcome.failedStep,
     failures: outcome.failures.map((f) => f.message),
-  };
+  });
   // No verdict: the engine did not answer, so the app was not judged. The
   // timeout's own hint says what to check before retrying.
   const noVerdict = allTimedOut(outcome.failures) && !earlierFailure;
   const timeoutHint = noVerdict ? outcome.failures[0].error.hint || null : null;
-  const ended = endOfRun({ result, hints, facts, noVerdict, timeoutHint, runId, projectRoot, writeFile }, input);
-  // The finalized result, the finalize-level hints and the timeout's hint ride
-  // beside the envelope for `mauto suite` (#438): it renders its merged report
-  // from the result, and carries the hints about the run as a whole (the
-  // store's warnings, "platform unknown", and for a run with no verdict the
-  // engine-timeout advice) without the sentences that point into this run's
-  // data. handleRun never emits any of them.
-  return { ...ended, result, hints: [...hints], timeoutHint };
+  return { result, data, exitKind: exitKindOf(result.status, noVerdict), hints, timeoutHint };
 }
 
-// What a finalized run ends with: its reports written, then the envelope and
-// the exit kind for the status the store derived.
-function endOfRun({ result, hints, facts, noVerdict, timeoutHint, runId, projectRoot, writeFile }, input) {
-  // --junit, --html: the reports, written once the run is finalized.
-  const reports = writeRunReports({ projectRoot, writeFile, result, facts, hints }, input);
-  if (reports.failure) return reports.failure;
+// What a finalized run came to: passed is ok; incomplete (exit 7) when nothing
+// failed but an agent still has to judge something; timeout (exit 2, not 6)
+// when the engine did not answer, so the app was not judged; else test_failed.
+function exitKindOf(status, noVerdict) {
+  if (status === 'passed') return 'ok';
+  if (status === 'incomplete') return 'incomplete';
+  return noVerdict ? 'timeout' : 'test_failed';
+}
 
-  const data = runData(result, { ...facts, ...reports.paths });
-  const resultPath = data.result_path;
-
-  if (result.status === 'passed') {
-    return { envelope: ok(data, hints.length ? hints.join(' ') : null), exitKind: 'ok' };
+// `mauto run`'s envelope for a run outcome, its reports already written:
+// `data` names them.
+function runEnvelope({ result, data, exitKind, hints, timeoutHint }, { projectRoot }) {
+  const runId = result.run_id;
+  if (exitKind === 'ok') return ok(data, hints.length ? hints.join(' ') : null);
+  // The hint is the exact commands that complete the run, as finalize's is.
+  if (exitKind === 'incomplete') return incompleteEnvelope(result, { hints, projectRoot, data });
+  const saved = `See data.failures; the result is saved to ${data.result_path}.`;
+  if (exitKind === 'timeout') {
+    return fail(
+      'timeout',
+      `run ${runId} has no verdict: the device engine did not answer in time`,
+      [...hints, timeoutHint, saved].filter(Boolean).join(' '),
+      data
+    );
   }
-  // Exit 7: nothing failed, but an agent still has to judge something. The
-  // hint is the exact commands that complete the run, as finalize's is.
-  if (result.status === 'incomplete') {
-    return {
-      envelope: incompleteEnvelope(result, { hints, projectRoot, data }),
-      exitKind: 'incomplete',
-    };
-  }
-  const saved = `See data.failures; the result is saved to ${resultPath}.`;
-  // Exit 2, not 6: the engine did not answer, so the app was not judged.
-  if (noVerdict) {
-    return {
-      envelope: fail(
-        'timeout',
-        `run ${runId} has no verdict: the device engine did not answer in time`,
-        [...hints, timeoutHint, saved].filter(Boolean).join(' '),
-        data
-      ),
-      exitKind: 'timeout',
-    };
-  }
-  const hint = [...hints, saved].join(' ');
-  return {
-    envelope: fail('test_failed', `run ${runId} ${result.status}`, hint, data),
-    exitKind: 'test_failed',
-  };
+  return fail('test_failed', `run ${runId} ${result.status}`, [...hints, saved].join(' '), data);
 }
 
 // Every result handleRun returns is what a whole run came to, and says so: it is
@@ -249,8 +228,17 @@ function endOfRun({ result, hints, facts, noVerdict, timeoutHint, runId, project
 // CLI neither probes for a crash (which would add a key to the frozen data) nor
 // photographs the screen again (src/run/step.js already did), and the run trace
 // does not count it as a failed call.
+//
+// The replay (replayAndFinalize), then the reports (--junit, --html, under
+// each report's `option` in `input`), written once the run is finalized: a
+// write that fails overrides the outcome. Then the envelope.
 async function handleRun(deps, input) {
-  const { envelope, exitKind } = await replayAndFinalize(deps, input);
+  const { projectRoot, writeFile = atomicOutputWrite } = deps;
+  const outcome = await replayAndFinalize(deps, input);
+  const { result, data, exitKind, hints } = outcome;
+  const reports = writeRunReports({ projectRoot, writeFile, result, data, hints }, input);
+  if (reports.failure) return { ...reports.failure, runOutcome: true };
+  const envelope = runEnvelope({ ...outcome, data: withReportPaths(data, reports.paths) }, { projectRoot });
   return { envelope, exitKind, runOutcome: true };
 }
 

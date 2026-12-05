@@ -11,7 +11,7 @@ const path = require('path');
 
 const { handleSuite } = require('../../../../src/run/suite/handle');
 const { SUITE_DATA_KEYS } = require('../../../../src/run/suite/summary');
-const { exitCodeFor, ok, fail } = require('../../../../src/output/envelope');
+const { exitCodeFor } = require('../../../../src/output/envelope');
 const { REPORTS } = require('../../../../src/result/reports');
 
 let root;
@@ -28,18 +28,16 @@ const selected = (...ids) => ids.map((id) => ({
   scenario: { scenario_id: id }, file: path.join(root, 'flows', `${id}.json`), sha256: 'x',
 }));
 
-// What replayAndFinalize returns for a run that ended `kind`.
-function outcome(kind, input, { hint = null, hints = [], timeoutHint = null, duration = 1.5 } = {}) {
+// What replayAndFinalize returns for a run that ended `kind`: the run outcome,
+// never an envelope.
+function outcome(kind, input, { hints = [], timeoutHint = null, duration = 1.5 } = {}) {
   const status = { ok: 'passed', test_failed: 'failed', incomplete: 'incomplete', timeout: 'error' }[kind];
   const data = {
     run_id: input.runId, scenario_id: input.scenario.scenario_id, status,
     result_path: path.join('.mobile-automator', 'results', `${input.runId}.json`), duration_seconds: duration,
   };
   const result = { run_id: input.runId, scenario_id: input.scenario.scenario_id, status, steps_executed: [], assertion_results: [] };
-  return {
-    envelope: kind === 'ok' ? ok(data, hint) : fail(kind, `run ${input.runId} ${status}`, hint, data), exitKind: kind, result, hints,
-    timeoutHint: kind === 'timeout' ? timeoutHint : null,
-  };
+  return { result, data, exitKind: kind, hints, timeoutHint: kind === 'timeout' ? timeoutHint : null };
 }
 
 // A replay that ends each scenario as `kinds` says, by scenario id.
@@ -109,26 +107,22 @@ test('an incomplete scenario alone ends the suite incomplete (exit 7)', async ()
   expect(r.envelope.data.status).toBe('incomplete');
 });
 
-// A run's own hint says where to look in its data (data.failures, data.pending)
-// or lists the commands that complete it; the suite envelope has neither, and
-// N scenarios would repeat it N times. Only the hints about the run as a whole
-// reach the suite, each once.
-test('the suite hint carries the runs\' finalize-level hints, deduped, never a run\'s own hint', async () => {
-  const replay = fakeReplay({ a: 'test_failed', b: 'incomplete' }, {
-    hint: 'See data.failures; the result is saved to x. mauto result add-assertion --run-id r',
-    hints: ['memory not updated: disk full'],
-  });
+// The suite never sees a run's own hint (where to look in its data, the
+// commands that complete it): a run hands over its outcome, not an envelope.
+// Only the hints about the run as a whole reach the suite, each once.
+test('the suite hint carries the runs\' finalize-level hints, deduped', async () => {
+  const replay = fakeReplay({ a: 'test_failed', b: 'incomplete' }, { hints: ['memory not updated: disk full'] });
   const r = await handleSuite(deps({ replay }), { selected: selected('a', 'b', 'c') });
   expect(r.envelope.hint).toBe('memory not updated: disk full See data.scenarios; each result_path is that scenario\'s result file.');
 });
 
 test('a passing suite carries the finalize-level hints alone, and none when there are none', async () => {
   const withHints = await handleSuite(
-    deps({ replay: fakeReplay({}, { hint: 'run hint', hints: ['platform unknown: the bridge could not report it'] }) }),
+    deps({ replay: fakeReplay({}, { hints: ['platform unknown: the bridge could not report it'] }) }),
     { selected: selected('a', 'b') }
   );
   expect(withHints.envelope.hint).toBe('platform unknown: the bridge could not report it');
-  const without = await handleSuite(deps({ replay: fakeReplay({}, { hint: 'run hint' }) }), { selected: selected('a') });
+  const without = await handleSuite(deps({ replay: fakeReplay({}) }), { selected: selected('a') });
   expect(without.envelope).not.toHaveProperty('hint');
 });
 
@@ -158,7 +152,7 @@ test('a scenario with no verdict stops the suite: the rest are not_run, never ap
 // The engine-timeout advice (verify the device, the timeout scale, end the
 // session) applies to a suite stopped for no verdict, so it is carried, once.
 test('a no-verdict suite carries the timed-out run\'s engine hint, once; no other suite does', async () => {
-  const opts = { hint: 'run hint', hints: ['memory not updated: disk full'], timeoutHint: 'ENGINE HINT' };
+  const opts = { hints: ['memory not updated: disk full'], timeoutHint: 'ENGINE HINT' };
   const stopped = await handleSuite(deps({ replay: fakeReplay({ b: 'timeout' }, opts) }), { selected: selected('a', 'b', 'c') });
   expect(stopped.envelope.hint).toBe(
     'memory not updated: disk full ENGINE HINT See data.scenarios; each result_path is that scenario\'s result file.'

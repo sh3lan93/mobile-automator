@@ -11,6 +11,7 @@ const path = require('path');
 
 const { ResultStore } = require('../../../src/result/store');
 const { finalizeRun } = require('../../../src/cli');
+const { RUN_DATA_KEYS } = require('../../../src/run/summary');
 const { replay } = require('../../helpers/replay');
 const { makeFakeBridge, makeFakeClock, el } = require('../../helpers/fake-bridge');
 
@@ -633,11 +634,27 @@ describe('the finalized result (#438)', () => {
     expect(r.result).toEqual(resultFile());
   });
 
-  test('a report write that fails still hands the result over', async () => {
-    const d = { ...deps((args) => new ResultStore(args)), writeFile: () => { throw new Error('disk full'); } };
-    const r = await replayAndFinalize(d, { ...prepared(scenario), device: null, junitPath: 'r.xml' });
-    expect(r.exitKind).toBe('environment');
-    expect(r.result).toEqual(resultFile());
+  test('replayAndFinalize returns the run outcome only: no envelope, no report written', async () => {
+    const writeFile = jest.fn();
+    const d = { ...deps((args) => new ResultStore(args)), writeFile };
+    const r = await replayAndFinalize(d, { ...prepared(failing), device: null, junitPath: 'r.xml', htmlPath: 'r.html' });
+    expect(Object.keys(r).sort()).toEqual(['data', 'exitKind', 'hints', 'result', 'timeoutHint']);
+    expect(writeFile).not.toHaveBeenCalled();
+    expect(r.exitKind).toBe('test_failed');
+    // The run's frozen data, with no report named.
+    expect(Object.keys(r.data)).toEqual([...RUN_DATA_KEYS]);
+    expect(r.data).toMatchObject({ run_id: RUN_ID, status: 'failed', junit_path: null, html_path: null });
+    expect(r.data.failures).not.toHaveLength(0);
+  });
+
+  test('handleRun\'s data is the outcome\'s, with the written reports named', async () => {
+    const junitPath = path.join(root, 'r.xml');
+    const d = { ...deps((args) => new ResultStore(args)), writeFile: jest.fn() };
+    const outcome = await replayAndFinalize(d, { ...prepared(failing), device: null });
+    fs.rmSync(path.join(root, '.mobile-automator'), { recursive: true, force: true });
+    const r = await handleRun({ ...d, bridge: makeFakeBridge({ elements: [[el('More')]] }) }, { ...prepared(failing), device: null, junitPath });
+    expect(r.envelope.data).toEqual({ ...outcome.data, junit_path: junitPath });
+    expect(Object.keys(r.envelope.data)).toEqual([...RUN_DATA_KEYS]);
   });
 
   test('handleRun returns only the envelope, the exit kind and runOutcome', async () => {
@@ -650,14 +667,15 @@ describe('the finalized result (#438)', () => {
 // "platform unknown"), apart from the sentences that say where to look in this
 // run's data, so `mauto suite` can carry them without those.
 describe('the finalize-level hints (#438)', () => {
-  const { replayAndFinalize } = require('../../../src/run/handle');
+  const { replayAndFinalize, handleRun } = require('../../../src/run/handle');
   const failing = { ...scenario, steps: [{ ...scenario.steps[0], target: 'Nope' }] };
 
   test('a failed run on an unknown platform: hints holds "platform unknown", never the data.failures sentence', async () => {
     const r = await replayAndFinalize(deps((args) => new ResultStore(args)), { ...prepared(failing), device: null });
     expect(r.exitKind).toBe('test_failed');
     expect(r.hints).toEqual(['platform unknown: the bridge could not report it']);
-    expect(r.envelope.hint).toContain('See data.failures');
+    const run = await handleRun(deps((args) => new ResultStore(args)), { ...prepared(failing), device: null });
+    expect(run.envelope.hint).toContain('See data.failures');
   });
 
   test('a passing run on a known platform has none', async () => {

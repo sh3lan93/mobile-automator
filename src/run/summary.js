@@ -51,6 +51,11 @@ function assertionCounts(assertions) {
   return counts;
 }
 
+// Each report's data key: its path under its `option` in `paths`, else null.
+const reportFields = (paths) => Object.fromEntries(REPORTS.map(({ option, dataKey }) => [dataKey, paths[option] ?? null]));
+
+const layOut = (fields) => Object.fromEntries(RUN_DATA_KEYS.map((key) => [key, fields[key]]));
+
 // `result` is the finalized result; `resultFile` its absolute path, reported
 // relative to `projectRoot`; `failedStep` / `failures` are the runner's; each
 // report's `option` (src/result/reports.js: `junitPath`, `htmlPath`) the
@@ -73,8 +78,13 @@ function runData(result, facts) {
     pending: pendingAssertions(result),
     executor: result.executor,
   };
-  for (const { option, dataKey } of REPORTS) fields[dataKey] = facts[option] ?? null;
-  return Object.fromEntries(RUN_DATA_KEYS.map((key) => [key, fields[key]]));
+  return layOut({ ...fields, ...reportFields(facts) });
 }
 
-module.exports = { runData, RUN_DATA_KEYS };
+// `data` (runData) with each report's path from `paths`, under its `option`,
+// else null: a run's data once its reports are written.
+function withReportPaths(data, paths) {
+  return layOut({ ...data, ...reportFields(paths) });
+}
+
+module.exports = { runData, withReportPaths, RUN_DATA_KEYS };
