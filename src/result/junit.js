@@ -39,8 +39,18 @@
 //                             testcase whose step_id they name (the first one,
 //                             for a step recorded twice); the rest in the
 //                             suite's <system-out>
+//   a subscenario call that failed or is pending (report-context's inner
+//   case, #454)            -> right after the call's testcase, <testcase
+//                             name="step: <inner id>"> for the inner step it
+//                             stopped at (its expanded id names the call
+//                             chain): property call=<call id>, the call's
+//                             <failure> / <skipped>, the inner step's own
+//                             error and screenshot attachment. Inner
+//                             assertions are assertion testcases already,
+//                             named by their expanded ids.
 //
-// Every top-level step is a testcase (#436); `sub_steps_executed` are not. A
+// Every top-level step is a testcase (#436); an inline step's
+// `sub_steps_executed` are not, and a call's other inner steps are not. A
 // step or an assertion whose status is none the schema knows is <skipped> with
 // a message naming it, since only `passed` may read green (#464). Pending (#275) is rendered
 // skipped, not failed: CI gates on `incomplete`'s exit code 7, and the report
@@ -180,7 +190,10 @@ function assertionCase({ assertion, outcome }) {
   };
 }
 
-function stepCase({ step, outcome, notes }) {
+// A step testcase, or a call's inner case (report-context's innerCases): the
+// inner step under the call's outcome, with `call` naming the call and no
+// notes of its own.
+function stepCase({ step, outcome, notes = [], call }) {
   const body = [];
   if (present(step.error_message)) body.push(step.error_message);
   if (printable(step.screenshot)) body.push(`screenshot: ${step.screenshot}`);
@@ -191,6 +204,7 @@ function stepCase({ step, outcome, notes }) {
     properties: printablePairs([
       ['retried', step.retried],
       ['retry_count', step.retry_count],
+      ['call', call],
     ]),
     ...child,
     systemOut: [
@@ -247,7 +261,7 @@ function suiteFor(result) {
   const file = printable(executor.scenario_path) && typeof executor.scenario_path === 'string' ? executor.scenario_path : null;
   const cases = [
     ...run.assertions.map(assertionCase),
-    ...run.steps.map(stepCase),
+    ...run.steps.flatMap((c) => [stepCase(c), ...c.innerCases.map(stepCase)]),
     ...(run.fallback ? [fallbackCase(run.fallback)] : []),
   ];
 

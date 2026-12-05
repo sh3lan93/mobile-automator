@@ -38,6 +38,14 @@
 screenshot: screenshots/run_20261205_130000/sign_in.png</failure>
       <system-out>[[ATTACHMENT|screenshots/run_20261205_130000/sign_in.png]]</system-out>
     </testcase>
+    <testcase name="step: sign_in.tap_submit" classname="checkout_call">
+      <properties>
+        <property name="call" value="sign_in"/>
+      </properties>
+      <failure message="subscenario &quot;login&quot;, sub-step sign_in.tap_submit: Submit not found" type="step_failed">Submit not found
+screenshot: screenshots/run_20261205_130000/sign_in.tap_submit.png</failure>
+      <system-out>[[ATTACHMENT|screenshots/run_20261205_130000/sign_in.tap_submit.png]]</system-out>
+    </testcase>
     <testcase name="step: open_menu" classname="checkout_call" time="0.5">
       <properties>
         <property name="retried" value="false"/>
