@@ -40,7 +40,7 @@
 - [ ] Choose the repository or org name and the docs domain. Record both in the PRD; Task 8 uses them as `<REPO_SLUG>` and `<DOCS_URL>`.
 - [ ] Trademark search by a lawyer.
 - [ ] Publish a placeholder `glight@0.0.0` by hand to claim the npm name; configure trusted publishing for it.
-- [ ] File the PRD and one slice issue per task below (`to-prd`, `to-issues`); add the milestone row and branch prefix `glight/<issue>-<slug>` to `CLAUDE.md`.
+- [x] PRD #483 and slices #484–#492 filed 2026-12-05 (Task N is slice S N); milestone row and branch prefix `greenlight/<issue>-<slug>` added to `CLAUDE.md`.
 
 ### Task 1: Brand module and environment variables
 
