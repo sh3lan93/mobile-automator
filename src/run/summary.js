@@ -57,10 +57,9 @@ const reportFields = (paths) => Object.fromEntries(REPORTS.map(({ option, dataKe
 const layOut = (fields) => Object.fromEntries(RUN_DATA_KEYS.map((key) => [key, fields[key]]));
 
 // `result` is the finalized result; `resultFile` its absolute path, reported
-// relative to `projectRoot`; `failedStep` / `failures` are the runner's; each
-// report's `option` (src/result/reports.js: `junitPath`, `htmlPath`) the
-// absolute path of that written report, else null, carried under its
-// `dataKey`. The keys are laid out in RUN_DATA_KEYS order.
+// relative to `projectRoot`; `failedStep` / `failures` are the runner's. Every
+// report key is null: runData names no report, since a report is named only
+// once written (withReportPaths). The keys are laid out in RUN_DATA_KEYS order.
 function runData(result, facts) {
   const { projectRoot, resultFile, failedStep = null, failures = [] } = facts;
   const fields = {
@@ -78,11 +77,12 @@ function runData(result, facts) {
     pending: pendingAssertions(result),
     executor: result.executor,
   };
-  return layOut({ ...fields, ...reportFields(facts) });
+  return layOut({ ...fields, ...reportFields({}) });
 }
 
-// `data` (runData) with each report's path from `paths`, under its `option`,
-// else null: a run's data once its reports are written.
+// `data` (runData) with each report's path from `paths`, under its `option`
+// (src/result/reports.js: `junitPath`, `htmlPath`), else null: a run's data
+// once its reports are written. The one place a report path enters the data.
 function withReportPaths(data, paths) {
   return layOut({ ...data, ...reportFields(paths) });
 }
