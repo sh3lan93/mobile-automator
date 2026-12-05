@@ -33,6 +33,7 @@ const PORTED_TOPICS = new Set(['generate', 'execute', 'setup']);
 const SCENARIO_SCHEMA = path.resolve(__dirname, '../schemas/scenario_schema.json');
 const RESULT_SCHEMA = path.resolve(__dirname, '../schemas/result_schema.json');
 const CONFIG_SCHEMA = path.resolve(__dirname, '../schemas/config_schema.json');
+const SUBSCENARIO_SCHEMA = path.resolve(__dirname, '../schemas/subscenario_schema.json');
 
 const TOPICS = {
   generate:
@@ -84,7 +85,11 @@ const SCHEMA_FILES = {
   scenario: SCENARIO_SCHEMA,
   result: RESULT_SCHEMA,
   config: CONFIG_SCHEMA,
+  subscenario: SUBSCENARIO_SCHEMA,
 };
+
+// The names `mauto schema` accepts, in the order its hint lists them.
+const SCHEMA_NAMES = Object.freeze(Object.keys(SCHEMA_FILES));
 
 function emitSchema(name) {
   const file = ownValue(SCHEMA_FILES, name);
@@ -111,7 +116,7 @@ function emitBootstrap() {
     ['orientation', 'set the device orientation (portrait | landscape)'],
     ['screenshot', 'save a screenshot to a path'],
     ['assert', 'evaluate an assertion against the current screen'],
-    ['validate', 'validate a scenario file against the scenario schema'],
+    ['validate', 'validate a scenario or subscenario file against its schema'],
     ['run', `replay a scenario unattended and finalize its result (exit ${EXIT.OK} passed, ${EXIT.TEST_FAILED} test_failed, ${EXIT.INCOMPLETE} incomplete, ${EXIT.DEVICE} no verdict: an engine timeout or a device failure)`],
     ['result', 'record step results and finalize a run'],
     ['setup', 'scaffold the workspace and write a config'],
@@ -138,4 +143,4 @@ function emitBootstrap() {
   return lines.join('\n');
 }
 
-module.exports = { emitGuide, emitSchema, emitBootstrap, TOPICS, SEMANTIC_ACTIONS };
+module.exports = { emitGuide, emitSchema, emitBootstrap, TOPICS, SEMANTIC_ACTIONS, SCHEMA_NAMES };

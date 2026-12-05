@@ -83,11 +83,6 @@ const ALLOWLIST = [
     reason: 'keyed by an outcome kind the runner itself produces',
   },
   {
-    file: 'src/scenario/replayability.js',
-    table: 'CODES',
-    reason: 'keyed by finding codes replayability.js and the action catalog emit',
-  },
-  {
     file: 'src/setup/scaffold.js',
     table: 'GITIGNORE_BODIES',
     reason: 'an array indexed by its own length - 1',

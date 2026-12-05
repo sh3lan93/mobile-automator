@@ -308,6 +308,8 @@ All test artifacts are stored under the `.mobile-automator/` directory in the pr
 │   ├── login_flow.json
 │   ├── checkout_flow.json
 │   └── ...
+├── subscenarios/               # Optional: reusable subscenarios, one <subscenario_id>.json each
+│   └── login.json
 ├── screenshots/                # Reference screenshots
 │   ├── login_flow/
 │   ├── checkout_flow/

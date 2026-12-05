@@ -11,8 +11,8 @@ const { deviceHint, deviceFail } = require('./output/device-fail');
 const { FS_ERROR_CODES, isFsError } = require('./output/fs-error');
 const { typedFail } = require('./output/typed-fail');
 const { isTypedRefusal } = require('./output/typed-refusal');
-const { ScenarioValidator } = require('./scenario/validator');
-const { loadScenario } = require('./scenario/load');
+const { ScenarioValidator, createSubscenarioValidator } = require('./scenario/validator');
+const { loadValidatable } = require('./scenario/load');
 const { evaluate, MECHANICAL_TYPES, REFERENCE_SCREENSHOT_TYPES } = require('./assertion/evaluator');
 const { observe } = require('./assertion/observe');
 const { fromCliFlags } = require('./assertion/fields');
@@ -307,13 +307,22 @@ async function handleScreenshot({ deviceBridge, projectRoot, cwd = process.cwd()
 // is no checkout to bound the read, so the scenario is the user's own file and
 // is read as named (#363). Inside a found workspace it is read through the
 // checked walk, a committed link refused.
-function handleValidate({ validator, projectRoot }, file, opts = {}) {
-  const loaded = loadScenario(validator, file, { ...opts, projectRoot });
+//
+// The file is read and parsed once and checked as the kind it declares
+// (loadValidatable): a scenario's envelopes are exactly what they were, and a
+// subscenario's (#445) success names its kind. `--strict` is a no-op on a
+// subscenario: its blocking findings already fail. `subscenarioValidator` is
+// used only for a subscenario file.
+function handleValidate({ validator, subscenarioValidator, projectRoot }, file, opts = {}) {
+  const loaded = loadValidatable(
+    { scenario: validator, subscenario: subscenarioValidator },
+    file,
+    { ...opts, projectRoot }
+  );
   if (loaded.failure) return loaded.failure;
-  if (loaded.warnings.length === 0) {
-    return { envelope: ok({ valid: true }), exitKind: 'ok' };
-  }
-  return { envelope: ok({ valid: true, warnings: loaded.warnings }, loaded.hint), exitKind: 'ok' };
+  const data = loaded.kind === 'subscenario' ? { valid: true, kind: 'subscenario' } : { valid: true };
+  if (loaded.warnings.length > 0) data.warnings = loaded.warnings;
+  return { envelope: ok(data, loaded.hint), exitKind: 'ok' };
 }
 
 // The unsupported-host gate (#165), shared by every site that reaches the
@@ -1422,7 +1431,7 @@ function handleSchema({ emitter = guideEmitter } = {}, name) {
     raw = emitter.emitSchema(name);
   } catch (err) {
     return {
-      envelope: fail('invalid_input', `unknown schema "${name}"`, 'Names: scenario, result, config.'),
+      envelope: fail('invalid_input', `unknown schema "${name}"`, `Names: ${emitter.SCHEMA_NAMES.join(', ')}.`),
       exitKind: 'invalid_input',
     };
   }
@@ -2102,6 +2111,9 @@ function buildProgram(deps = {}) {
     // Factory returning { bridge, close }. Overridable in tests.
     deviceBridgeFactory = realDeviceBridge,
     validator = new ScenarioValidator(),
+    // The subscenario validator. Like `validator`, it compiles its schema on
+    // its first validate() call, so building it at every start costs nothing.
+    subscenarioValidator = createSubscenarioValidator(),
     // Factory for the incremental result store. Overridable in tests.
     resultStoreFactory = (args) => new ResultStore(args),
     // Factory for the cross-session memory store. Overridable in tests.
@@ -2366,10 +2378,10 @@ function buildProgram(deps = {}) {
 
   program
     .command('validate <file>')
-    .description('Validate a scenario JSON file against the scenario schema')
+    .description('Validate a scenario or subscenario JSON file against its schema')
     .option('--strict', 'fail (instead of warn) when the scenario cannot replay unattended')
     .action(withEnvelope((file, opts) => {
-      const r = handleValidate({ validator, projectRoot: foundRoot }, file, { strict: Boolean(opts && opts.strict) });
+      const r = handleValidate({ validator, subscenarioValidator, projectRoot: foundRoot }, file, { strict: Boolean(opts && opts.strict) });
       emit(r, humanFlag());
     }));
 
@@ -2782,7 +2794,7 @@ function buildProgram(deps = {}) {
 
   program
     .command('schema <name>')
-    .description('Print the RAW JSON schema (scenario|result|config)')
+    .description(`Print the RAW JSON schema (${guideEmitter.SCHEMA_NAMES.join('|')})`)
     .action(withEnvelope((name) => emitMaybeRaw(handleSchema({}, name))));
 
   program
@@ -3149,9 +3161,10 @@ const emitFatal = (err, human = false) => (activeEmitters || makeEmitters()).emi
 
 async function run(argv) {
   // Belt-and-suspenders around the in-program withEnvelope boundary: a throw in
-  // buildProgram() (e.g. the ScenarioValidator default-param compiling a corrupt
-  // bundled schema) happens before any `.action` callback, so only this outer
-  // try/catch can convert it into the envelope contract. The matching
+  // buildProgram() (e.g. a default-param dependency failing to construct)
+  // happens before any `.action` callback, so only this outer try/catch can
+  // convert it into the envelope contract. (A corrupt bundled schema no longer
+  // lands here: validators compile on their first validate(), inside a verb.) The matching
   // `unhandledRejection` guard lives in bin/mauto.js (the process entry point),
   // not here, so calling run() in tests never installs a global exit-on-reject
   // listener that would leak across the suite.

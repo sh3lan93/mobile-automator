@@ -932,10 +932,59 @@ Validate a scenario file at any time with `mauto validate <file>`, which returns
 
 ---
 
+## Subscenarios
+
+A subscenario is a reusable block of steps and assertions with typed inputs and outputs. It is a lighter file than a scenario: it has no `platform`, `app_package`, `metadata` or `preconditions`, because it runs inside whichever scenario calls it. Print its schema with `mauto schema subscenario`.
+
+Subscenarios live in an optional `subscenarios/` directory of the workspace, beside `scenarios/`, one file per subscenario, named `<subscenario_id>.json`. `mauto setup` does not create the directory; a workspace without it has no subscenarios. A subscenario is read by its id, never by a path, and like a scenario a file reached through a link inside the checkout is refused.
+
+Calling a subscenario from a scenario is not available yet; today a subscenario file can be written and checked with `mauto validate`.
+
+```json
+{
+  "$schema_version": "2.2",
+  "subscenario_id": "login",
+  "description": "Signs in with the given account",
+  "inputs": {
+    "email": { "type": "string", "description": "Account to sign in with" },
+    "remember": { "type": "boolean", "default": false }
+  },
+  "variables": {
+    "otp": { "type": "string", "description": "One-time code read from the screen" }
+  },
+  "outputs": {
+    "display_name": { "type": "string", "description": "Name shown after sign-in" }
+  },
+  "steps": [
+    { "id": "tap_sign_in", "action": "tap", "target": "Sign in button", "description": "Open the sign-in form" },
+    { "id": "read_name", "action": "capture_value", "target": "Profile name", "capture_to": "display_name", "description": "Read the signed-in name" }
+  ],
+  "assertions": [
+    { "id": "name_shown", "after_step": "read_name", "type": "element_exists", "description": "The profile name is shown" }
+  ]
+}
+```
+
+| Field | Required | Meaning |
+|---|---|---|
+| `$schema_version` | yes | `"2.2"` |
+| `subscenario_id` | yes | snake_case, the same form as `scenario_id`; must equal the file name without `.json` |
+| `description` | no | What the subscenario does |
+| `inputs` | no | Values the caller passes in: `{ "type", "description"?, "default"? }`. `type` is one of the variable types (`string`, `integer`, `number`, `boolean`) and a `default` must have that type. An input with no default is required. |
+| `variables` | no | Values the subscenario captures for its own use, declared as a scenario's [variables](#variables-object) are |
+| `outputs` | no | Values returned to the caller: `{ "type", "description"? }`. Each must be captured by a step. |
+| `steps` | yes | Steps, exactly as in a scenario (at least one) |
+| `assertions` | no | Assertions, exactly as in a scenario |
+
+Any other root field is refused. A step or assertion may read any name declared in `inputs`, `variables` or `outputs`; a step may capture into a variable or an output, never into an input. `mauto validate` reports the scenario's reference warnings for a subscenario's steps and assertions, plus `uncaptured_output`, `name_clash` and `capture_into_input`, and fails on every blocking one without `--strict`; the codes are listed in the [CLI verb reference](cli-verbs.md).
+
+---
+
 ## Related References
 
 - [Assertion Types](assertions.md) — All 27 assertion types with examples
 - [MCP Tools Reference](mcp-tools.md) — Device automation primitives
 - [Test Result Schema](result-schema.md) — How results are structured
+- `mauto schema subscenario` — the subscenario schema, which takes its steps and assertions from this one
 
 [← Back to Reference Index](index.md)

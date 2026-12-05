@@ -119,4 +119,38 @@ describe('ScenarioValidator', () => {
     const res = v.validate(validScenario());
     expect(res.valid).toBe(true);
   });
+
+  // Construction is cheap (#445): the schema is read and compiled on the first
+  // validate(), so a broken schema fails loudly there, and only once compiled.
+  describe('compiles on first validate', () => {
+    const fs = require('fs');
+    const os = require('os');
+
+    test('a missing schema path does not throw at construction but at the first validate', () => {
+      const v = new ScenarioValidator({ schemaPath: '/nonexistent/schema.json' });
+      expect(() => v.validate(validScenario())).toThrow(/ENOENT/);
+    });
+
+    test('an uncompilable schema throws at the first validate', () => {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-validator-'));
+      const bad = path.join(dir, 'bad.json');
+      fs.writeFileSync(bad, JSON.stringify({ $ref: 'missing_schema.json#/definitions/x' }));
+      const v = new ScenarioValidator({ schemaPath: bad });
+      expect(() => v.validate({})).toThrow();
+      fs.rmSync(dir, { recursive: true, force: true });
+    });
+
+    test('the schema is read once and reused', () => {
+      const spy = jest.spyOn(fs, 'readFileSync');
+      try {
+        const v = new ScenarioValidator({ schemaPath: SCHEMA_PATH });
+        expect(spy).not.toHaveBeenCalled();
+        v.validate(validScenario());
+        v.validate(validScenario());
+        expect(spy.mock.calls.filter(([f]) => f === SCHEMA_PATH)).toHaveLength(1);
+      } finally {
+        spy.mockRestore();
+      }
+    });
+  });
 });

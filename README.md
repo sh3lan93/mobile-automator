@@ -179,7 +179,9 @@ After `mauto setup`:
 └── results/           # execution results
 ```
 
-Scenario, result, and config schemas: `mauto schema scenario` / `mauto schema result` / `mauto schema config`.
+You can add an optional `subscenarios/` directory beside `scenarios/` for reusable subscenarios, one `<subscenario_id>.json` per file; `mauto setup` does not create it.
+
+Scenario, result, config and subscenario schemas: `mauto schema scenario` / `mauto schema result` / `mauto schema config` / `mauto schema subscenario`.
 
 ---
 

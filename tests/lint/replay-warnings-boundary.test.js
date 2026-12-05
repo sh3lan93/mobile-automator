@@ -8,13 +8,14 @@
 const fs = require('fs');
 const path = require('path');
 const { CODES } = require('../../src/scenario/replayability');
+const { SUBSCENARIO_CODES } = require('../../src/scenario/subscenario-checks');
 
 const SRC = path.join(__dirname, '..', '..', 'src');
 const cliSrc = fs.readFileSync(path.join(SRC, 'cli.js'), 'utf8');
 const replaySrc = fs.readFileSync(path.join(SRC, 'scenario', 'replayability.js'), 'utf8');
 
 describe('replay warnings boundary', () => {
-  test.each(Object.keys(CODES))('cli.js does not name the code %s', (code) => {
+  test.each([...Object.keys(CODES), ...Object.keys(SUBSCENARIO_CODES)])('cli.js does not name the code %s', (code) => {
     expect(cliSrc).not.toContain(code);
   });
 
