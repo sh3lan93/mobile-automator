@@ -87,11 +87,6 @@ describe('suiteProblems', () => {
     expect(suiteProblems(fixture({ a: 'passed', b: 'incomplete' }))).toEqual([]);
   });
 
-  test('a standalone object (not a Map) works too', () => {
-    const f = fixture({ a: 'passed', b: 'failed' });
-    expect(suiteProblems({ ...f, standalone: { a: run('passed', null), b: run('failed', 'test_failed') } })).toEqual([]);
-  });
-
   test('an exit code the install would not give is a problem', () => {
     const problems = suiteProblems(fixture({ a: 'passed', b: 'failed' }, { code: 0 }));
     expect(problems).toEqual([expect.stringMatching(/exit code 0.*expected 6/)]);

@@ -35,10 +35,11 @@ const list = (ids) => `[${ids.join(', ')}]`;
 const sameList = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 
 // `data`, `code`: the suite's answer (lib/mauto.js withExit). `requested`: the
-// scenario ids passed, in order. `standalone`: Map or object, scenario id ->
-// that scenario's standalone `mauto run` as `{ status, error_kind }` (its
+// scenario ids passed, in order. `standalone`: a Map, scenario id -> that
+// scenario's standalone `mauto run` as `{ status, error_kind }` (its
 // data.status and the envelope's exit kind, null for ok); null or absent when
-// the run had no answer (a harness error), and such a scenario is not compared. `junitXml`, `html`: the merged reports' content, null when missing.
+// the run had no answer (a harness error), and such a scenario is not
+// compared. `junitXml`, `html`: the merged reports' content, null when missing.
 function suiteProblems({
   data, code, requested, standalone, junitXml, html, exitCodeFor, suiteExitKind, scenarioOutcome,
 }) {
@@ -72,9 +73,8 @@ function suiteProblems({
 
   // c. Each scenario ends as its standalone run did, both read by the
   // install's scenarioOutcome.
-  const runOf = standalone instanceof Map ? (id) => standalone.get(id) : (id) => (standalone || {})[id];
   for (const s of scenarios) {
-    const run = runOf(s.scenario_id);
+    const run = standalone.get(s.scenario_id);
     if (run == null) continue;
     const expected = scenarioOutcome(run);
     const actual = scenarioOutcome(s);
