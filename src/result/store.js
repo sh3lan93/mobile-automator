@@ -119,13 +119,16 @@ function assertionStatus({ status, pass }) {
 
 // The executor a finalize writes (#275, plan decision 4): the first one is
 // kept, so an agent completing a runner's run never rewrites it as its own.
-// The one thing a later finalize may add is the scenario, when the first was
-// written without one; the CLI refuses a scenario that differs from a
-// recorded hash before it gets here.
+// The one thing a later finalize may add is the scenario (its path, hash and
+// the subscenarios it reaches, #451), when the first was written without one;
+// the CLI refuses a scenario that differs from a recorded hash before it gets
+// here.
 function mergeExecutor(existing, incoming) {
   if (!existing) return incoming || null;
   if (incoming && existing.scenario_sha256 == null && incoming.scenario_sha256 != null) {
-    return { ...existing, scenario_path: incoming.scenario_path, scenario_sha256: incoming.scenario_sha256 };
+    const merged = { ...existing, scenario_path: incoming.scenario_path, scenario_sha256: incoming.scenario_sha256 };
+    if (incoming.subscenarios) merged.subscenarios = incoming.subscenarios;
+    return merged;
   }
   return existing;
 }

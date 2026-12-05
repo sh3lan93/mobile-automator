@@ -146,4 +146,20 @@ function expandCalls(doc, { kind, read }) {
   return { expanded, failure: null };
 }
 
-module.exports = { expandCalls };
+// Every subscenario an expanded document reaches (#451): each call's
+// `expansion` as `{ subscenario_id, sha256 }`, in depth-first document order,
+// each subscenario once (its first call). The walk is flattenSteps', so a
+// call at any depth (inside a caller step, or inside another call) is
+// reached. Empty for a document with no call. The one list the loader's hash,
+// the result's executor and finalize's refusal all read.
+function subscenariosUsed(doc) {
+  const seen = new Map();
+  for (const { step } of flattenSteps(doc)) {
+    const { expansion } = step;
+    if (!expansion || typeof expansion !== 'object' || seen.has(expansion.subscenario_id)) continue;
+    seen.set(expansion.subscenario_id, { subscenario_id: expansion.subscenario_id, sha256: expansion.sha256 });
+  }
+  return [...seen.values()];
+}
+
+module.exports = { expandCalls, subscenariosUsed };

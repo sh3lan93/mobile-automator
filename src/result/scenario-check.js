@@ -4,6 +4,8 @@
 // Shared by `result finalize --scenario`.
 
 const { flattenSteps } = require('../scenario/steps');
+const { subscenariosUsed } = require('../scenario/expand');
+const { isPlainObject } = require('../util/is-plain-object');
 
 const unique = (values) => [...new Set(values)];
 
@@ -31,19 +33,50 @@ function crossCheck(recorded, scenario) {
   return problems;
 }
 
+// What changed between the subscenarios a run recorded (`executor.subscenarios`,
+// absent for a run that reached none) and the ones the scenario reaches now
+// (subscenariosUsed, #451): `{ scenario_file, subscenarios }`, `subscenarios`
+// as `{ subscenario_id, change }` (`changed` or `added` in the scenario's
+// order, then `removed` in the recorded order). `scenario_file` is true when
+// no subscenario differs (then the file itself must have changed) and null
+// when one does: the combined hash cannot tell whether the file changed too,
+// so it is reported unknown rather than guessed false.
+function changedSince(executor, scenario) {
+  const listed = Array.isArray(executor.subscenarios) ? executor.subscenarios : [];
+  const before = new Map(listed
+    .filter((s) => isPlainObject(s) && typeof s.subscenario_id === 'string')
+    .map((s) => [s.subscenario_id, s.sha256]));
+  const now = subscenariosUsed(scenario);
+  const nowIds = new Set(now.map((s) => s.subscenario_id));
+  const subscenarios = [
+    ...now.filter((s) => !before.has(s.subscenario_id) || before.get(s.subscenario_id) !== s.sha256)
+      .map((s) => ({ subscenario_id: s.subscenario_id, change: before.has(s.subscenario_id) ? 'changed' : 'added' })),
+    ...[...before.keys()].filter((id) => !nowIds.has(id)).map((id) => ({ subscenario_id: id, change: 'removed' })),
+  ];
+  return { scenario_file: subscenarios.length === 0 ? true : null, subscenarios };
+}
+
+// changedSince's result as the refusal's message names it.
+function describeChanged({ scenario_file: scenarioFile, subscenarios }) {
+  if (scenarioFile) return 'the scenario file changed';
+  return subscenarios.map((s) => `subscenario "${s.subscenario_id}" ${s.change}`).join(', ');
+}
+
 // Why a recorded run cannot be finalized against a loaded scenario
 // (`{scenario, sha256}`, from loadScenario), as `{message, hint, data}`, or
 // null when it can. A scenario whose hash differs from the one the run
-// recorded was edited since: refused first, since checking ids against a
-// different file proves nothing. Then every recorded id must be the
-// scenario's (crossCheck).
+// recorded was edited since (the hash covers every subscenario it reaches,
+// so editing one of those counts): refused first, since checking ids against
+// a different file proves nothing, naming what changed (changedSince). Then
+// every recorded id must be the scenario's (crossCheck).
 function scenarioMismatch(recorded, { scenario, sha256 }) {
   const recordedSha = recorded.executor && recorded.executor.scenario_sha256;
   if (recordedSha && recordedSha !== sha256) {
+    const changed = changedSince(recorded.executor, scenario);
     return {
-      message: 'the scenario changed since the run',
+      message: `the scenario changed since the run: ${describeChanged(changed)}`,
       hint: `The run was recorded against ${recorded.executor.scenario_path} (sha256 ${recordedSha}); finalize with that file, or re-run the scenario.`,
-      data: { recorded_sha256: recordedSha, scenario_sha256: sha256 },
+      data: { recorded_sha256: recordedSha, scenario_sha256: sha256, changed },
     };
   }
   const problems = crossCheck(recorded, scenario);
