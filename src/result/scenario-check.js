@@ -37,9 +37,10 @@ function crossCheck(recorded, scenario) {
 // absent for a run that reached none) and the ones the scenario reaches now
 // (subscenariosUsed, #451): `{ scenario_file, subscenarios }`, `subscenarios`
 // as `{ subscenario_id, change }` (`changed` or `added` in the scenario's
-// order, then `removed` in the recorded order). The hashes alone cannot tell
-// whether the scenario file changed too, so `scenario_file` is true exactly
-// when no subscenario differs: then the file itself must have changed.
+// order, then `removed` in the recorded order). `scenario_file` is true when
+// no subscenario differs (then the file itself must have changed) and null
+// when one does: the combined hash cannot tell whether the file changed too,
+// so it is reported unknown rather than guessed false.
 function changedSince(executor, scenario) {
   const listed = Array.isArray(executor.subscenarios) ? executor.subscenarios : [];
   const before = new Map(listed
@@ -52,7 +53,7 @@ function changedSince(executor, scenario) {
       .map((s) => ({ subscenario_id: s.subscenario_id, change: before.has(s.subscenario_id) ? 'changed' : 'added' })),
     ...[...before.keys()].filter((id) => !nowIds.has(id)).map((id) => ({ subscenario_id: id, change: 'removed' })),
   ];
-  return { scenario_file: subscenarios.length === 0, subscenarios };
+  return { scenario_file: subscenarios.length === 0 ? true : null, subscenarios };
 }
 
 // changedSince's result as the refusal's message names it.

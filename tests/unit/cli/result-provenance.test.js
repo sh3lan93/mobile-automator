@@ -345,7 +345,7 @@ describe('result finalize --scenario with a subscenario call (#451)', () => {
     expect(f.exitKind).toBe('invalid_input');
     expect(f.envelope.error.message).toBe('the scenario changed since the run: subscenario "sign_in_flow" changed');
     expect(f.envelope.data.changed).toEqual({
-      scenario_file: false, subscenarios: [{ subscenario_id: 'sign_in_flow', change: 'changed' }],
+      scenario_file: null, subscenarios: [{ subscenario_id: 'sign_in_flow', change: 'changed' }],
     });
     expect(fs.readFileSync(file, 'utf8')).toBe(before);
   });

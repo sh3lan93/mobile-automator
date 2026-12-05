@@ -107,7 +107,7 @@ describe('scenarioMismatch names what changed (#451)', () => {
     expect(m.data).toEqual({
       recorded_sha256: RECORDED,
       scenario_sha256: NOW,
-      changed: { scenario_file: false, subscenarios: [{ subscenario_id: 'login', change: 'changed' }] },
+      changed: { scenario_file: null, subscenarios: [{ subscenario_id: 'login', change: 'changed' }] },
     });
   });
 
