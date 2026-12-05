@@ -247,27 +247,23 @@ describe('loadScenario expands calls (#446)', () => {
     expect(r.scenario.steps.filter((s) => s.action === 'run_scenario').map((s) => s.sub_steps[0].id))
       .toEqual(['first_user.tap_sign_in', 'second_user.tap_sign_in']);
     // No duplicate ids, and the inner captures resolve in each call's scope:
-    // the only findings are the two calls, which mauto run cannot replay yet.
-    expect(r.warnings.map((w) => w.code)).toEqual(['unsupported_action', 'unsupported_action']);
-    // The call itself is not executable by mauto run yet: the advisory that
-    // makes `mauto run` (strict) refuse it.
-    expect(r.warnings.filter((w) => w.code === 'unsupported_action').map((w) => w.step_id))
-      .toEqual(['first_user', 'second_user']);
+    // no findings at all, since mauto run replays a call (#447).
+    expect(r.warnings).toEqual([]);
   });
 
   test('a caller may anchor to the call step, not to a step inside it', () => {
     write(path.join(subs, 'login.json'), LOGIN);
     const ok = load(caller([call('sign_in')], [{ id: 'after_call', after_step: 'sign_in', type: 'element_exists', target: 'Home', description: 'x' }]));
-    expect(ok.warnings.map((w) => w.code)).toEqual(['unsupported_action']);
+    expect(ok.warnings).toEqual([]);
     const bad = load(caller([call('sign_in')], [{ id: 'inner', after_step: 'sign_in.read_name', type: 'element_exists', target: 'Home', description: 'x' }]));
     expect(bad.warnings.filter((w) => w.code === 'cross_scope_reference').map((w) => w.assertion_id)).toEqual(['inner']);
   });
 
-  test('mauto run\'s strict load refuses a scenario with a call', () => {
+  test('mauto run\'s strict load accepts a scenario with a call (#447)', () => {
     write(path.join(subs, 'login.json'), LOGIN);
     const r = load(caller([call('sign_in')]), { strict: true });
-    expect(r.failure.exitKind).toBe('invalid_input');
-    expect(r.failure.envelope.data.warnings.map((w) => w.code)).toContain('unsupported_action');
+    expect(r.failure).toBeUndefined();
+    expect(r.warnings).toEqual([]);
   });
 
   test('an unknown id fails, naming the call step and the file', () => {

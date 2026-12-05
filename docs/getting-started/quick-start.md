@@ -1,21 +1,30 @@
 ---
-description: "Run your first mobile test in 5 minutes - from setup to test generation and execution with mobile-automator."
+title: "Quick Start"
+description: "The canonical end-to-end walkthrough: install mauto, init and set up your project, then generate and execute your first mobile test."
 ---
 
 # Quick Start
 
-Get mobile-automator working in 5 minutes with a real test scenario.
+Get mobile-automator working in 5 minutes with a real test scenario. This is the canonical end-to-end walkthrough — the other getting-started, guides, and setup pages link here instead of repeating it.
 
 This quick start uses **Claude Code** as the example agent. For Cursor, swap `--agent claude` → `--agent cursor`. For any other agent, see [Using another agent](installation.md#using-another-agent).
 
 ## Prerequisites
 
-- `mauto` installed and on your PATH ([installation guide](installation.md))
+- **Node.js** v22.12+ and npm
 - Mobile project directory (Android, iOS, Flutter, React Native, KMP, or CMP)
 - An AI coding agent (Claude Code, Cursor, Gemini CLI, GitHub Copilot, OpenAI Agents, or any MCP-capable agent)
 - Connected device or simulator
 
-## Step 1: Wire mobile-automator into Your Project
+## Step 1: Install `mauto`
+
+```bash
+npm i -g mobile-automator      # exposes `mauto` globally
+```
+
+To run a verb without a global install, use `npx mobile-automator <verb>`. For source installs and platform-specific prerequisites, see the [installation guide](installation.md).
+
+## Step 2: Wire mobile-automator into Your Project
 
 ```bash
 cd /path/to/your/mobile-app
@@ -24,7 +33,7 @@ mauto init --agent claude      # or: cursor | gemini | copilot | agents | all
 
 `init` installs native Agent Skills into your host's skills directory and writes the agent command files + MCP server entry (`.claude/commands/` + `.mcp.json` for Claude Code; `.cursor/` for Cursor).
 
-## Step 2: Run Setup
+## Step 3: Run Setup
 
 ```bash
 mauto setup                    # add --mode agnostic for cross-platform apps
@@ -46,7 +55,7 @@ After setup completes:
 
 Read any config value with `mauto config get <key>`.
 
-## Step 3: Check Your Device Is Visible
+## Step 4: Check Your Device Is Visible
 
 Before generating a test, confirm `mauto` can see a device:
 
@@ -60,7 +69,7 @@ If more than one device is listed, pin the one you want:
 mauto devices use <id>        # pin a specific device (mauto devices clear to unpin)
 ```
 
-## Step 4: Generate a Test Scenario — From Inside Your Agent
+## Step 5: Generate a Test Scenario — From Inside Your Agent
 
 Open your agent in the project. In **Claude Code**, `init` installs slash commands:
 
@@ -85,7 +94,7 @@ A new scenario file is created in `.mobile-automator/scenarios/`.
 
 In **Cursor**, `init` installs a project rule instead — just ask the agent in plain language (e.g. *"generate a login test"*). **Any other agent:** run `mauto mcp` (MCP prompts server) or read `mauto bootstrap` + `mauto guide generate`, then call the verbs directly.
 
-## Step 5: Execute the Test
+## Step 6: Execute the Test
 
 ```
 /mobile-automator-execute
@@ -104,7 +113,7 @@ Results are saved to `.mobile-automator/results/<run_id>.json`.
 
 You can also replay a saved scenario yourself, with no agent: `mauto run .mobile-automator/scenarios/<scenario>.json` exits `0` when it passed, `6` when the test failed, and `7` when an assertion still needs an agent's judgment. See the [Execute guide](../guides/execute.md#unattended-replay-with-mauto-run).
 
-## Step 6: Review Results
+## Step 7: Review Results
 
 Open the result file in your editor:
 
@@ -145,7 +154,7 @@ The result includes:
 
 ### Generate More Tests
 
-Repeat Step 4 with different user flows:
+Repeat Step 5 with different user flows:
 
 - Onboarding flow
 - Checkout flow

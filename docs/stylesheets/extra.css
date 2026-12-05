@@ -1,4 +1,27 @@
+/* SELF-HOSTED FONTS
+   Replaces the render-blocking fonts.googleapis.com request (theme.font: false
+   in mkdocs.yml). Both files are variable fonts, so one file covers every
+   weight. font-display: swap avoids invisible text while they load. */
+@font-face {
+  font-family: "Roboto";
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url("../assets/fonts/roboto-variable.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Roboto Mono";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("../assets/fonts/roboto-mono-variable.woff2") format("woff2");
+}
+
 :root {
+  --md-text-font: "Roboto";
+  --md-code-font: "Roboto Mono";
+
   /* PRIMARY COLORS - Base Palette */
   --color-white: #FFFFFF;
   --color-light-gray: #F3F4F6;
@@ -86,20 +109,36 @@
 
 /* Dark mode variables scoped to slate scheme only - never override :root */
 
-/* CONTENT LINKS - scoped to article content only */
+/* CONTENT LINKS - scoped to article content only
+   green-500 (#10B981) is 2.3:1 on the code background and 2.6:1 on white, both
+   below WCAG AA 4.5:1. green-700 (#047857) is 5.1:1 on the code background and
+   5.6:1 on white. Text links take green-700; green-500 stays for non-text
+   accents (list markers, borders, focus rings) where contrast does not apply. */
 .md-typeset a:not(.md-nav__link):not(.md-source):not(.md-header__button) {
-  color: var(--color-green-500);
+  color: var(--color-green-700);
   text-decoration: none;
   transition: var(--transition-standard);
 }
 
+/* Links inside running text must not rely on colour alone to be
+   distinguishable from the surrounding prose (WCAG 1.4.1). Underline them;
+   headings, table cells and code blocks are exempt because their context
+   already separates them. */
+.md-typeset p a:not(.md-nav__link):not(.md-source):not(.md-header__button),
+.md-typeset li a:not(.md-nav__link):not(.md-source):not(.md-header__button),
+.md-typeset td a:not(.md-nav__link):not(.md-source):not(.md-header__button) {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
 .md-typeset a:not(.md-nav__link):hover {
-  color: var(--color-green-600);
+  color: var(--color-green-700);
   text-decoration: underline;
 }
 
 .md-typeset a:not(.md-nav__link):visited {
-  color: var(--color-green-600);
+  color: var(--color-green-700);
 }
 
 .md-typeset a:not(.md-nav__link):active {
@@ -422,9 +461,22 @@
 /* CODE BLOCK */
 .md-typeset code {
   background-color: var(--color-light-gray);
-  color: var(--color-green-500);
+  /* green-500 on the #F3F4F6 code background is 2.3:1; green-700 is 5.1:1. */
+  color: var(--color-green-700);
   padding: var(--spacing-xs) var(--spacing-sm);
   border-radius: 4px;
+}
+
+/* Dark mode inverts the code background to #1E293B, where green-700 drops to
+   2.66:1 and fails AA. green-100 (#D1FAE5) is 13:1 there. */
+[data-md-color-scheme="slate"] .md-typeset code {
+  color: var(--color-green-100);
+}
+
+/* The same inversion applies to code inside a link, which the theme colours
+   from its own accent variable. */
+[data-md-color-scheme="slate"] .md-typeset a code {
+  color: var(--color-green-100);
 }
 
 .md-typeset pre {

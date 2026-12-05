@@ -4,3 +4,7 @@ mkdocs-material>=9.5.0
 
 # Markdown extensions for advanced formatting (required by mkdocs.yml)
 pymdown-extensions>=10.10
+
+# Visible "last updated" dates on every page (mkdocs.yml `plugins:`). Freshness
+# is a trust signal for readers and for the systems that rank and cite the docs.
+mkdocs-git-revision-date-localized-plugin>=1.2.0

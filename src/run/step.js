@@ -7,6 +7,7 @@ const { safeWorkspaceDest } = require('../workspace/safe-fs');
 const { isTimeoutError } = require('../device/device-call');
 const { evaluateCondition } = require('./condition');
 const { substituteStep } = require('./variables');
+const { RunAbortError } = require('./fatal');
 
 const DEFAULT_BACKOFF_MS = 1000;
 
@@ -31,7 +32,8 @@ function recordedStatus(outcome) {
 }
 
 // Run one step's action under its retry policy. Fatal errors stop at once.
-// A NeedsAgentError is neither retried nor a failure: it is its own kind.
+// A NeedsAgentError is neither retried nor a failure: it is its own kind. A
+// RunAbortError is not the step's at all: it leaves at once, outcome-less.
 // The step's `${name}` references are substituted on every attempt, so a
 // reference to a variable nothing captured is a fatal error of the step.
 // Returns { kind: 'passed' | 'failed' | 'needs_agent', attempts, error }.
@@ -46,6 +48,7 @@ async function attempt(step, ctx, perform) {
       await perform(substituteStep(step, ctx.variables), ctx);
       return { kind: 'passed', attempts: n, error: null };
     } catch (err) {
+      if (err instanceof RunAbortError) throw err;
       lastError = err;
       if (err && err.needsAgent) return { kind: 'needs_agent', attempts: n, error: err };
       if (err && err.fatal) return { kind: 'failed', attempts: n, error: err };

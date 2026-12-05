@@ -23,9 +23,6 @@ const BY_HAND = {
   clear_app_data: [NO_PRIMITIVE, 'clear the app data by hand'],
   enable_wifi: [NO_PRIMITIVE, 'turn Wi-Fi on by hand'],
   disable_wifi: [NO_PRIMITIVE, 'turn Wi-Fi off by hand'],
-  // Unreachable through `mauto run` today: its strict load refuses a call
-  // before any device work (#446). Mapped so the coverage guard holds.
-  run_scenario: ['mauto run cannot replay a subscenario call yet', "run the called subscenario's steps by hand"],
 };
 
 // action -> handler. The coverage guard (tests/lint/run-action-coverage.test.js)

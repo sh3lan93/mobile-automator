@@ -69,9 +69,7 @@ describe('needs-agent actions', () => {
   test('the same handlers serve steps and preconditions', () => {
     for (const action of Object.keys(NEEDS_AGENT_HANDLERS)) {
       expect(ACTION_HANDLERS[action]).toBe(NEEDS_AGENT_HANDLERS[action]);
-      // run_scenario (#446) is a step action only, never a precondition.
-      if (action === 'run_scenario') expect(PRECONDITION_HANDLERS).not.toHaveProperty(action);
-      else expect(PRECONDITION_HANDLERS[action]).toBe(NEEDS_AGENT_HANDLERS[action]);
+      expect(PRECONDITION_HANDLERS[action]).toBe(NEEDS_AGENT_HANDLERS[action]);
     }
   });
 

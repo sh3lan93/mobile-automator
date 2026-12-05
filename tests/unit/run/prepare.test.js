@@ -88,6 +88,29 @@ describe('the scenario', () => {
   });
 });
 
+// A scenario that calls a subscenario (#447): accepted, and handed over
+// expanded, the call step carrying the subscenario's steps as sub_steps.
+describe('a scenario with a subscenario call', () => {
+  test('is accepted and comes back expanded', () => {
+    const subs = path.join(root, '.mobile-automator', 'subscenarios');
+    fs.mkdirSync(subs, { recursive: true });
+    fs.writeFileSync(path.join(subs, 'login.json'), JSON.stringify({
+      $schema_version: '2.2',
+      subscenario_id: 'login',
+      steps: [{ id: 'tap_submit', action: 'tap', description: 'Submit', target: 'Submit' }],
+    }));
+    const sc = { ...scenario(), $schema_version: '2.2' };
+    sc.steps = [...sc.steps, { id: 'sign_in', action: 'run_scenario', description: 'Sign in', subscenario: 'login' }];
+    const p = prepare({ file: write(sc), runId: RUN_ID });
+    expect(p.failure).toBeUndefined();
+    expect(p.scenario.steps[2]).toMatchObject({
+      id: 'sign_in',
+      sub_steps: [expect.objectContaining({ id: 'sign_in.tap_submit' })],
+      expansion: expect.objectContaining({ subscenario_id: 'login' }),
+    });
+  });
+});
+
 describe('--timeout-ms', () => {
   test('absent: timeoutMs is null', () => {
     expect(prepare({ file: write(scenario()), runId: RUN_ID }).timeoutMs).toBeNull();
