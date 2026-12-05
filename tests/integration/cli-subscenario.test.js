@@ -14,6 +14,7 @@ const CLI = path.join(REPO_ROOT, 'bin', 'mauto.js');
 const VALID_SCENARIO = path.join(__dirname, 'fixtures', 'scenario-valid.json');
 const DANGLING_SCENARIO = path.join(__dirname, 'fixtures', 'scenario-dangling-after-step.json');
 const { SCHEMA_VERSION } = require('../../src/output/envelope');
+const { flattenSteps } = require('../../src/scenario/steps');
 
 function runCli(args, cwd) {
   const res = spawnSync(process.execPath, [CLI, ...args], { cwd, encoding: 'utf8', env: process.env });
@@ -222,6 +223,26 @@ describe('a scenario calling a subscenario (#446)', () => {
     expect(JSON.parse(own.stdout).data).toEqual({ valid: true, kind: 'subscenario' });
   });
 
+  // `--expanded` (#452): the document as mauto run executes it, nested calls
+  // prefixed again; without the flag the envelope is the bare one above.
+  test('validate --expanded returns the expanded scenario, nested ids prefixed again (#452)', () => {
+    nesting();
+    const file = write('checkout.json', caller([call('sign_in')]));
+    const r = runCli(['validate', file, '--expanded', '--strict'], dir);
+    expect(r.status).toBe(0);
+    const env = JSON.parse(r.stdout);
+    expect(Object.keys(env.data)).toEqual(['valid', 'scenario']);
+    const signIn = env.data.scenario.steps.find((s) => s.id === 'sign_in');
+    expect(signIn.sub_steps.map((s) => s.id)).toEqual(['sign_in.tap_sign_in', 'sign_in.read_name', 'sign_in.verify']);
+    expect(signIn.sub_steps[2].sub_steps.map((s) => s.id)).toEqual(['sign_in.verify.type_code']);
+    expect(signIn.expansion).toBeDefined();
+    expect(env.data.scenario.assertions.map((a) => a.id)).toEqual(['signed_in', 'sign_in.shown']);
+
+    const own = JSON.parse(runCli(['validate', subFile(), '--expanded'], dir).stdout);
+    expect(own.data.kind).toBe('subscenario');
+    expect(own.data.subscenario.steps.find((s) => s.id === 'verify').sub_steps.map((s) => s.id)).toEqual(['verify.type_code']);
+  });
+
   test('a cycle fails validation, naming the chain, through the scenario and on its own (#450)', () => {
     nesting([{ id: 'again', action: 'run_scenario', subscenario: 'login', with: { email: 'x' }, description: 'Again' }]);
     const r = runCli(['validate', write('checkout.json', caller([call('sign_in')]))], dir);
@@ -243,6 +264,81 @@ describe('a scenario calling a subscenario (#446)', () => {
       `call "sign_in" (steps[2]) to subscenario "login" (${subFile()}): subscenario failed schema validation`
     );
     expect(env.data.cause.data.errors.length).toBeGreaterThan(0);
+  });
+});
+
+// The agent path (#452): an agent that runs a calling scenario by hand records
+// the expanded ids `validate --expanded` showed it, and finalize --scenario
+// checks them against the same expanded tree.
+describe('recording a call by hand, with the expanded ids (#452)', () => {
+  const CONFIG_FIXTURE = path.join(REPO_ROOT, 'tests', 'fixtures', 'config.platform-aware.json');
+  const RUN_ID = 'run_20261206_120000';
+  let file;
+  beforeEach(() => {
+    const ws = path.join(dir, '.mobile-automator');
+    fs.mkdirSync(path.join(ws, 'subscenarios'), { recursive: true });
+    fs.copyFileSync(CONFIG_FIXTURE, path.join(ws, 'config.json'));
+    fs.writeFileSync(path.join(ws, 'subscenarios', 'login.json'), JSON.stringify(SUB));
+    const base = JSON.parse(fs.readFileSync(VALID_SCENARIO, 'utf8'));
+    file = write('checkout.json', {
+      ...base,
+      $schema_version: '2.2',
+      steps: [...base.steps, { id: 'sign_in', action: 'run_scenario', subscenario: 'login', with: { email: 'qa@example.com' }, description: 'Sign in' }],
+      assertions: [],
+    });
+  });
+
+  const result = (...args) => runCli(['result', ...args, '--run-id', RUN_ID], dir);
+  const finalize = () => result('finalize', '--scenario', file);
+
+  // Every top-level step and the call's inner steps, as the expanded view names them.
+  const recordSteps = () => {
+    const view = JSON.parse(runCli(['validate', file, '--expanded'], dir).stdout).data.scenario;
+    for (const { step } of flattenSteps(view)) {
+      const r = result('add-step', '--step-id', step.id, '--status', 'pass');
+      expect(JSON.parse(r.stdout).ok).toBe(true);
+    }
+    return view;
+  };
+
+  test('inner steps and the inner assertion under their expanded ids: finalize --scenario passes', () => {
+    const view = recordSteps();
+    expect(view.assertions.map((a) => [a.id, a.after_step])).toEqual([['sign_in.shown', 'sign_in.read_name']]);
+    const a = result('add-assertion', '--assertion-id', 'sign_in.shown', '--step-id', 'sign_in.read_name',
+      '--type', 'element_exists', '--pass', 'true', '--judge', 'agent');
+    expect(JSON.parse(a.stdout).ok).toBe(true);
+    const fin = finalize();
+    const env = JSON.parse(fin.stdout);
+    expect(fin.status).toBe(0);
+    expect(env.ok).toBe(true);
+    expect(env.data.status).toBe('passed');
+    expect(env.data).not.toHaveProperty('unrecorded');
+  });
+
+  test('only the call step recorded still covers its inner steps', () => {
+    const base = JSON.parse(fs.readFileSync(VALID_SCENARIO, 'utf8'));
+    for (const st of base.steps) result('add-step', '--step-id', st.id, '--status', 'pass');
+    result('add-step', '--step-id', 'sign_in', '--status', 'pass');
+    result('add-assertion', '--assertion-id', 'sign_in.shown', '--step-id', 'sign_in.read_name',
+      '--type', 'element_exists', '--pass', 'true', '--judge', 'agent');
+    const fin = finalize();
+    expect(fin.status).toBe(0);
+    expect(JSON.parse(fin.stdout).data.status).toBe('passed');
+  });
+
+  test('a made-up expanded id is refused by the cross-check', () => {
+    recordSteps();
+    result('add-step', '--step-id', 'sign_in.nope', '--status', 'pass');
+    result('add-assertion', '--assertion-id', 'sign_in.nope', '--step-id', 'sign_in.read_name',
+      '--type', 'element_exists', '--pass', 'true', '--judge', 'agent');
+    const fin = finalize();
+    expect(fin.status).toBe(3);
+    const env = JSON.parse(fin.stdout);
+    expect(env.ok).toBe(false);
+    expect(env.data.problems).toEqual([
+      'step "sign_in.nope" is not in the scenario',
+      'assertion "sign_in.nope" is not in the scenario',
+    ]);
   });
 });
 

@@ -101,7 +101,7 @@ A subscenario is a reusable block of steps with typed inputs and outputs, saved 
 **Before you record**, run `mauto subscenario list`. Each entry in `data.subscenarios` has an `id`, a `file`, and `valid`. When a valid entry's `description`, `inputs` and `outputs` match a flow the user's steps describe (signing in, dismissing onboarding), call it:
 
 - Record one `run_scenario` step with `subscenario` set to its `id`. Pass the user's values for its `inputs` in `with`; an input with a `default` may be left out, and one without is required. To use an output later, map it in `outputs` to a variable declared in the root `variables` block with the output's `type`, and read that variable as `${name}`.
-- While recording, still drive the device through the flow: read the subscenario's `steps` from its `file` and run each with the matching `mauto` verb, reading each `${input}` as the value you pass. Take one screenshot after the flow, named for the call step.
+- While recording, still drive the device through the flow: read the subscenario with `mauto validate <its file> --expanded` (`data.subscenario` holds its steps, with any subscenario it calls expanded) and run each step with the matching `mauto` verb, reading each `${input}` as the value you pass. Take one screenshot after the flow, named for the call step.
 - Never call an entry with `"valid": false`. Record the flow's steps inline instead, and tell the user its `file` is broken, quoting `error.message` and `error.hint`.
 
 **When to extract.** When the user calls a flow shared, or its steps already appear in another saved scenario, write it as a subscenario and call it, instead of recording a second copy. Tell the user which file you created; do not rewrite other scenarios unless they ask.

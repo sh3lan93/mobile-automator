@@ -8,7 +8,7 @@ const path = require('path');
 
 const { fail } = require('../output/envelope');
 const { REFERENCE_SCREENSHOT_TYPES } = require('../assertion/evaluator');
-const { isPendingAssertion, isPendingStep, stoppedSubStep } = require('./outcome');
+const { isPendingAssertion, isPendingStep, deepestStop } = require('./outcome');
 const { hasUnrecorded, describeUnrecorded } = require('./scenario-check');
 
 // The assertions a finalized result is still waiting on, as `{assertion_id,
@@ -95,13 +95,12 @@ function referenceBlock(references, { projectRoot, scenario }) {
   ];
 }
 
-// For a parent left pending by one of its sub-steps (outcome.js's
-// stoppedSubStep: the last entry of sub_steps_executed), the line saying
-// which sub-step stopped it, which already ran, and that the parent is what
-// gets recorded: a record for the sub-step's id would append, and the parent
-// would stay pending.
+// For a parent left pending by one of its sub-steps (outcome.js's deepestStop), the line
+// saying which sub-step stopped it, which already ran, and that the parent is
+// what gets recorded: a record for the sub-step's id would append, and the
+// parent would stay pending.
 function subStepLine(step) {
-  const sub = stoppedSubStep(step);
+  const sub = deepestStop(step);
   if (!sub) return [];
   const stopped = sub.stopped.step_id;
   const ran = sub.ran.map((s) => s.step_id);

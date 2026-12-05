@@ -193,6 +193,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   as an `executor subscenarios` row; JUnit leaves it out, as it does the
   scenario hash.
 
+- **Agents execute the expanded scenario: `mauto validate --expanded`**
+  (subscenarios PRD [#443](https://github.com/sh3lan93/mobile-automator/issues/443),
+  slice S8, [#452](https://github.com/sh3lan93/mobile-automator/issues/452)).
+  With `--expanded`, a successful `validate` also returns the document the
+  loader produced, under `data.scenario` (`data.subscenario` for a
+  subscenario file): each `run_scenario` call carries the subscenario's steps
+  as `sub_steps` under expanded ids `<call_id>.<inner_id>` (a nested call
+  prefixes again) and an `expansion` block, and the subscenario's assertions
+  are appended to the root `assertions` under expanded ids. These are the
+  ids `mauto run` records. Without the flag the envelope is unchanged.
+  `result add-step` and `add-assertion` take expanded ids, and `result
+  finalize --scenario` accepts a run recorded by hand that way. When `mauto
+  run` stops inside a nested call, the pending hint and the handover
+  observation now name the deepest stopped step and every sub-step already
+  run, at every level. The `execute` guides (both variants) run from
+  `data.scenario`, not the raw file, and say how to record a call's inner
+  steps, assertions and captures; the `generate` guides read a subscenario's
+  steps through the same view.
+
 ### 📝 Docs
 
 - **The docs site is discoverable by AI agents and crawlers.** `llms.txt` and

@@ -12,6 +12,8 @@ const {
   isPendingStep,
   deriveRunStatus,
   stoppedSubStep,
+  stopPath,
+  deepestStop,
 } = require('../../../src/result/outcome');
 const { toJUnit } = require('../../../src/result/junit');
 const { parseXml, findAll } = require('../../helpers/parse-xml');
@@ -228,5 +230,32 @@ describe('stoppedSubStep', () => {
     ['a null record', null],
   ])('%s: none', (_label, record) => {
     expect(stoppedSubStep(record)).toBeNull();
+  });
+});
+
+describe('stopPath and deepestStop (#452)', () => {
+  const ran1 = { step_id: 'c.a', status: 'passed' };
+  const ran2 = { step_id: 'c.d.x', status: 'passed' };
+  const deepest = { step_id: 'c.d.y', status: 'skipped', needs_agent: true };
+  const nested = { step_id: 'c.d', status: 'skipped', sub_steps_executed: [ran2, deepest] };
+  const call = { step_id: 'c', status: 'skipped', needs_agent: true, sub_steps_executed: [ran1, nested] };
+
+  test('the path runs from the record down to the deepest stopped entry', () => {
+    expect(stopPath(call)).toEqual([call, nested, deepest]);
+    expect(deepestStop(call)).toEqual({ stopped: deepest, ran: [ran1, ran2] });
+  });
+
+  test('one level: the stopped sub-step and the ones before it', () => {
+    const parent = { step_id: 'p', sub_steps_executed: [ran1, deepest] };
+    expect(stopPath(parent)).toEqual([parent, deepest]);
+    expect(deepestStop(parent)).toEqual({ stopped: deepest, ran: [ran1] });
+  });
+
+  test.each([
+    ['no sub-steps', { step_id: 'p' }],
+    ['a stopped entry that is not an object', { step_id: 'p', sub_steps_executed: [ran1, null] }],
+  ])('%s: the path is the record alone, no deepest stop', (_label, record) => {
+    expect(stopPath(record)).toEqual([record]);
+    expect(deepestStop(record)).toBeNull();
   });
 });

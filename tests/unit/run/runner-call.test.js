@@ -716,3 +716,113 @@ describe('agnostic mode', () => {
     expect(asCall.bridge.calls.filter((c) => c.method !== 'screenshot')).toEqual(topLevel.bridge.calls.filter((c) => c.method !== 'screenshot'));
   });
 });
+
+// The agent path (#452): `mauto validate --expanded` hands the agent the tree
+// `mauto run` executes, so the ids it reads there, in document order, are
+// the ids a run records, id for id. Two calls, one nesting a third
+// subscenario.
+describe('validate --expanded names the ids a run records (#452)', () => {
+  const { handleValidate } = require('../../../src/cli');
+  const { flattenSteps } = require('../../../src/scenario/steps');
+
+  const recordedIds = (records) => records.flatMap((s) => [s.step_id, ...recordedIds(s.sub_steps_executed || [])]);
+
+  test('flattened view ids equal the recorded step ids, nested calls included', async () => {
+    const OTP = {
+      $schema_version: '2.2',
+      subscenario_id: 'otp',
+      steps: [step('tap_code', 'tap', { target: 'Email' }), step('tap_go', 'tap', { target: 'Submit' })],
+      assertions: [exists('home_seen', 'tap_go')],
+    };
+    const LOGIN = subscenario([
+      LOGIN_STEPS[0],
+      step('verify', 'run_scenario', { subscenario: 'otp' }),
+      LOGIN_STEPS[1],
+    ]);
+    fs.writeFileSync(path.join(root, '.mobile-automator', 'subscenarios', 'otp.json'), JSON.stringify(OTP));
+    const loaded = load(scenario([
+      step('first', 'press_back'),
+      call(),
+      step('confirm', 'run_scenario', { subscenario: 'otp' }),
+      step('last', 'press_back'),
+    ], [exists('signed_in', 'sign_in')]), LOGIN);
+
+    const view = handleValidate({ validators, projectRoot: root }, loaded.file, { expanded: true, strict: true });
+    expect(view.exitKind).toBe('ok');
+    const viewIds = flattenSteps(view.envelope.data.scenario).map((e) => e.step.id);
+
+    const { r, result, assertions } = await run(loaded);
+    expect(r.exitKind).toBe('ok');
+    expect(recordedIds(result.steps_executed)).toEqual(viewIds);
+    expect(viewIds).toEqual([
+      'first',
+      'sign_in', 'sign_in.tap_email', 'sign_in.verify', 'sign_in.verify.tap_code', 'sign_in.verify.tap_go', 'sign_in.tap_submit',
+      'confirm', 'confirm.tap_code', 'confirm.tap_go',
+      'last',
+    ]);
+    // The assertions too: the view's root list is the run's, id for id.
+    expect(assertions.map((a) => a.assertion_id).sort())
+      .toEqual(view.envelope.data.scenario.assertions.map((a) => a.id).sort());
+  });
+});
+
+// A stop two levels down (#452): the call's record holds the nested call's
+// entry last, and that entry's own `sub_steps_executed` holds the deeper
+// stop. The pending hint names the deepest stopped step and everything that
+// already ran on the way; the agent finishes with ordinary verbs.
+describe('a call stopped inside a nested call (#452)', () => {
+  const { handleResultAddStep, handleResultAddAssertion, handleResultFinalize } = require('../../../src/cli');
+  const OTP = {
+    $schema_version: '2.2',
+    subscenario_id: 'otp',
+    steps: [step('tap_code', 'tap', { target: 'Email' }), step('tap_go', 'tap', { target: 'Submit' }), step('tap_after', 'tap', { target: 'Submit' })],
+    assertions: [exists('home_seen', 'tap_after')],
+  };
+  const LOGIN = subscenario([LOGIN_STEPS[0], step('verify', 'run_scenario', { subscenario: 'otp' }), LOGIN_STEPS[1]], []);
+
+  // The loader refuses an unsupported action, so swap one into the loaded
+  // tree two levels down, as the one-level test above does.
+  async function stopped() {
+    fs.writeFileSync(path.join(root, '.mobile-automator', 'subscenarios', 'otp.json'), JSON.stringify(OTP));
+    const loaded = load(scenario([call(), step('after', 'press_back')], [exists('signed_in', 'after')]), LOGIN);
+    const inner = loaded.scenario.steps[0].sub_steps[1].sub_steps;
+    inner[1] = { ...inner[1], action: 'clear_app_data' };
+    return { loaded, ...(await run(loaded)) };
+  }
+
+  test('the record holds the deeper stop, and the hint names the deepest stopped step', async () => {
+    const { r, byId } = await stopped();
+    expect(r.exitKind).toBe('incomplete');
+    expect(byId.sign_in).toMatchObject({ status: 'skipped', needs_agent: true });
+    const verify = byId.sign_in.sub_steps_executed[1];
+    expect(verify.step_id).toBe('sign_in.verify');
+    expect(verify.sub_steps_executed.map((s) => [s.step_id, s.status])).toEqual([
+      ['sign_in.verify.tap_code', 'passed'], ['sign_in.verify.tap_go', 'skipped'],
+    ]);
+    expect(r.envelope.hint).toContain(
+      'Step sign_in stopped at its sub-step sign_in.verify.tap_go; mauto run already ran sign_in.tap_email, sign_in.verify.tap_code. ' +
+      'Do sign_in.verify.tap_go and every later sub-step of sign_in, then record sign_in once (not its sub-steps):'
+    );
+    expect(r.envelope.hint).toContain(`mauto result add-step --run-id ${RUN_ID} --step-id sign_in --status <pass|fail|skipped>`);
+  });
+
+  test('the agent records the call step and the rest with ordinary verbs; finalize --scenario passes', async () => {
+    const { loaded } = await stopped();
+    const deps = { resultStoreFactory: (o) => new ResultStore(o), projectRoot: root, validators };
+    const add = (fn, opts) => expect(fn(deps, { runId: RUN_ID, ...opts }).exitKind).toBe('ok');
+    add(handleResultAddStep, { stepId: 'sign_in', status: 'pass' });
+    add(handleResultAddStep, { stepId: 'after', status: 'pass' });
+    add(handleResultAddAssertion, { assertionId: 'sign_in.verify.home_seen', stepId: 'sign_in.verify.tap_after', type: 'element_exists', pass: 'true', judge: 'agent' });
+    add(handleResultAddAssertion, { assertionId: 'signed_in', stepId: 'after', type: 'element_exists', pass: 'true', judge: 'agent' });
+    const fin = handleResultFinalize(deps, { runId: RUN_ID, scenario: loaded.file });
+    expect(fin.exitKind).toBe('ok');
+    expect(fin.envelope.data.status).toBe('passed');
+    // The handover note lists every sub-step already run, the nested level too.
+    const result = JSON.parse(fs.readFileSync(path.join(root, '.mobile-automator', 'results', `${RUN_ID}.json`), 'utf8'));
+    expect(result.observations).toContainEqual(expect.objectContaining({
+      type: 'state_context',
+      step_id: 'sign_in',
+      message: expect.stringContaining('it had already run sub-steps sign_in.tap_email, sign_in.verify.tap_code.'),
+    }));
+  });
+});

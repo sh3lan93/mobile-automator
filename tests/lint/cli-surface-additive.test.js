@@ -48,7 +48,7 @@ describe('CLI surface is additive over v1', () => {
   it('has a non-trivial baseline to compare against', () => {
     expect(Object.keys(baseline).length).toBeGreaterThan(40);
     expect(baseline[`${ROOT} result add-step`].options).toHaveProperty('--run-id', '<value>');
-    expect(baseline[`${ROOT} validate`].options).toEqual({ '--strict': 'none' });
+    expect(baseline[`${ROOT} validate`].options).toHaveProperty('--strict', 'none');
     expect(baseline[`${ROOT} run`].arguments).toEqual([{ name: 'scenario', required: true, variadic: false }]);
   });
 

@@ -315,11 +315,18 @@ async function handleScreenshot({ deviceBridge, projectRoot, cwd = process.cwd()
 // subscenario: its blocking findings already fail. `validators` is the
 // `{ scenario, subscenario }` pair: the subscenario validator checks a
 // subscenario file, and each subscenario a scenario's calls reach (#446).
+//
+// `opts.expanded` (#452) adds the loaded document under its kind's key on
+// success: `loaded[loaded.kind]`, the very object the loader expanded (each
+// call's steps under `sub_steps` with ids `<call_id>.<inner_id>`), so the
+// agent reads the ids `mauto run` and finalize use. Without it the envelope
+// is unchanged.
 function handleValidate({ validators, projectRoot }, file, opts = {}) {
-  const loaded = loadValidatable(validators, file, { ...opts, projectRoot });
+  const loaded = loadValidatable(validators, file, { strict: opts.strict, projectRoot });
   if (loaded.failure) return loaded.failure;
   const data = loaded.kind === 'subscenario' ? { valid: true, kind: 'subscenario' } : { valid: true };
   if (loaded.warnings.length > 0) data.warnings = loaded.warnings;
+  if (opts.expanded) data[loaded.kind] = loaded[loaded.kind];
   return { envelope: ok(data, loaded.hint), exitKind: 'ok' };
 }
 
@@ -2393,8 +2400,11 @@ function buildProgram(deps = {}) {
     .command('validate <file>')
     .description('Validate a scenario or subscenario JSON file against its schema')
     .option('--strict', 'fail (instead of warn) when the scenario cannot replay unattended')
+    .option('--expanded', 'also return the document with every subscenario call expanded, as mauto run executes it')
     .action(withEnvelope((file, opts) => {
-      const r = handleValidate({ validators, projectRoot: foundRoot }, file, { strict: Boolean(opts && opts.strict) });
+      const r = handleValidate({ validators, projectRoot: foundRoot }, file, {
+        strict: Boolean(opts && opts.strict), expanded: Boolean(opts && opts.expanded),
+      });
       emit(r, humanFlag());
     }));
 
