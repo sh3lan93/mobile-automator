@@ -58,6 +58,16 @@ describe.each(MODES)('generate guide (%s): the subscenario examples validate', (
     expect(calls.map((s) => s.subscenario)).toEqual([sub.subscenario_id]);
   });
 
+  // A scenario assertion names its element with `element_description`
+  // (src/assertion/fields.js); `target` is the CLI flag's name, which the
+  // schema accepts and `mauto run` never reads, so validate cannot catch it
+  // (#455: the example once read `"target": "Cart header"`).
+  test('no assertion in the examples names its element with `target`', () => {
+    const { sub, scenario } = examples(mode);
+    const withTarget = [...(sub.assertions || []), ...(scenario.assertions || [])].filter((a) => 'target' in a);
+    expect(withTarget.map((a) => a.id)).toEqual([]);
+  });
+
   test('the subscenario passes validate and the scenario passes validate --strict, with no findings', () => {
     const { sub, scenario } = examples(mode);
     const subFile = path.join(dir, '.mobile-automator', 'subscenarios', `${sub.subscenario_id}.json`);

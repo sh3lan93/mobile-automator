@@ -140,7 +140,7 @@ A scenario that calls it, passing the required `password`, keeping the default `
     { "id": "open_cart", "action": "tap", "target_pattern": "^Cart$", "description": "Open the cart" }
   ],
   "assertions": [
-    { "id": "cart_greets_user", "after_step": "open_cart", "type": "value_matches_variable", "target": "Cart header", "variable_name": "user_greeting", "description": "The cart header shows the signed-in greeting" }
+    { "id": "cart_greets_user", "after_step": "open_cart", "type": "value_matches_variable", "element_description": "Cart header", "variable_name": "user_greeting", "description": "The cart header shows the signed-in greeting" }
   ]
 }
 ```
