@@ -817,5 +817,12 @@ describe('a call stopped inside a nested call (#452)', () => {
     const fin = handleResultFinalize(deps, { runId: RUN_ID, scenario: loaded.file });
     expect(fin.exitKind).toBe('ok');
     expect(fin.envelope.data.status).toBe('passed');
+    // The handover note lists every sub-step already run, the nested level too.
+    const result = JSON.parse(fs.readFileSync(path.join(root, '.mobile-automator', 'results', `${RUN_ID}.json`), 'utf8'));
+    expect(result.observations).toContainEqual(expect.objectContaining({
+      type: 'state_context',
+      step_id: 'sign_in',
+      message: expect.stringContaining('it had already run sub-steps sign_in.tap_email, sign_in.verify.tap_code.'),
+    }));
   });
 });

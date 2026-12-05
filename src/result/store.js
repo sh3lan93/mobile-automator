@@ -12,7 +12,7 @@ const {
   isFailingAssertion,
   isPendingAssertion,
   isPendingStep,
-  stoppedSubStep,
+  deepestStop,
 } = require('./outcome');
 const { recordedMetadata, resolveMetadata } = require('./metadata');
 const { ResultStoreRefusal } = require('./refusal');
@@ -88,10 +88,10 @@ function upsertPending(list, entry, { what, id, idOf, isPending }) {
 // What the agent took over from `mauto run` when it recorded a pending step
 // (#329), kept as a typed observation because the replacement record carries
 // none of the runner's facts: why it stopped and, for a parent a sub-step
-// stopped (outcome.js's stoppedSubStep),
+// stopped (outcome.js's deepestStop, nested calls included),
 // which sub-steps it had already run.
 function handoverMessage(pending, step) {
-  const sub = stoppedSubStep(pending);
+  const sub = deepestStop(pending);
   const ran = sub ? sub.ran.map((s) => s.step_id) : [];
   return (
     `mauto run left step '${pending.step_id}' to the agent (${pending.error_message || 'needs an agent'})` +

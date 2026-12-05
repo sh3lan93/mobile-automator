@@ -42,6 +42,21 @@ function stoppedSubStep(record) {
   return subs.length ? { stopped: subs[subs.length - 1], ran: subs.slice(0, -1) } : null;
 }
 
+// The deepest stopped entry under `record` and every entry that ran before it
+// on the way down, in document order: stoppedSubStep, followed
+// while the stopped entry has a stop of its own (a call stopped inside a
+// nested call, #452). Null when the record has no sub-step.
+function deepestStop(record) {
+  let sub = stoppedSubStep(record);
+  if (!sub) return null;
+  const ran = [];
+  for (let below = sub; below; below = stoppedSubStep(below.stopped)) {
+    ran.push(...below.ran);
+    sub = below;
+  }
+  return { stopped: sub.stopped, ran };
+}
+
 // The run status `result finalize` derives when `--status` is omitted (#296).
 // It used to read assertions only, so a run whose step failed finalized
 // `passed` while its JUnit export was red. Every entry counts — a step
@@ -79,4 +94,5 @@ module.exports = {
   isPendingStep,
   deriveRunStatus,
   stoppedSubStep,
+  deepestStop,
 };
