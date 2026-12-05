@@ -408,9 +408,17 @@ Not executable: `clear_app_data` is accepted by the schema, but no `mauto` verb 
 #### 15. run_scenario (schema 2.2)
 Calls a subscenario by id: the step's `subscenario` field names `.mobile-automator/subscenarios/<subscenario_id>.json`. `mauto validate` expands the call at load time (the subscenario's steps run under the ids `<step id>.<inner id>`, its assertions travel with it) and checks the whole tree; an unknown id or an invalid subscenario file fails validation, naming the call step and the file. `mauto run` replays the call by running the subscenario's steps as the call step's action: the call's `condition`, `retry_policy` and `optional` cover the whole subscenario (a retry runs every inner step again), and an inner step that fails, times out or needs an agent ends the call the same way, its message naming the subscenario and the inner step. The result records the call as one step whose `sub_steps_executed` holds the inner steps under their expanded ids; the subscenario's assertions are recorded under their expanded ids, each once even when the call is retried. A caller may anchor an assertion to the call step itself, not to a step inside the call. A call has no `target`, `target_pattern` or `sub_steps`; a subscenario cannot call another subscenario yet.
 
+Inputs: the call's `with` passes a value to each of the subscenario's `inputs`, by name. A value is a literal of the input's declared type, or a string that reads the calling scenario's variables with `${name}`: exactly `"${name}"` passes that variable's value and type, any other string is a string. An input left out takes its `default`; one with no default is required. `mauto validate` reports a required input left out (`missing_input`), a name the subscenario does not declare (`unknown_input`), a value of the wrong type (`input_type_mismatch`) and a `${name}` the caller does not declare (`undeclared_capture_variable` at `with.<input>`). Inside the call, steps and assertions read only the subscenario's own inputs, variables and outputs, never the caller's variables; a value captured inside the call is not visible to the caller, and the result records it under `<call step id>.<name>`. Two calls of one subscenario each get their own inputs and variables.
+
+```json
+{ "id": "sign_in", "action": "run_scenario", "subscenario": "login", "description": "Sign in",
+  "with": { "email": "${account_email}", "remember": true } }
+```
+
 **Fields:**
 - `action` — `"run_scenario"`
 - `subscenario` (required) — the called subscenario's `subscenario_id`
+- `with` (optional) — input name → value (a string, number or boolean)
 
 ---
 
@@ -945,7 +953,7 @@ A subscenario is a reusable block of steps and assertions with typed inputs and 
 
 Subscenarios live in an optional `subscenarios/` directory of the workspace, beside `scenarios/`, one file per subscenario, named `<subscenario_id>.json`. `mauto setup` does not create the directory; a workspace without it has no subscenarios. A subscenario is read by its id, never by a path, and like a scenario a file reached through a link inside the checkout is refused.
 
-Calling a subscenario from a scenario is not available yet; today a subscenario file can be written and checked with `mauto validate`.
+A scenario calls a subscenario with a [`run_scenario`](#15-run_scenario-schema-22) step, passing its inputs in `with`.
 
 ```json
 {
@@ -983,7 +991,7 @@ Calling a subscenario from a scenario is not available yet; today a subscenario 
 | `steps` | yes | Steps, exactly as in a scenario (at least one) |
 | `assertions` | no | Assertions, exactly as in a scenario |
 
-Any other root field is refused. A step or assertion may read any name declared in `inputs`, `variables` or `outputs`; a step may capture into a variable or an output, never into an input. `mauto validate` reports the scenario's reference warnings for a subscenario's steps and assertions, plus `uncaptured_output`, `name_clash` and `capture_into_input`, and fails on every blocking one without `--strict`; the codes are listed in the [CLI verb reference](cli-verbs.md).
+Any other root field is refused. A step or assertion may read any name declared in `inputs`, `variables` or `outputs`, and only those: a `${name}` in a step's `value` or `target` or in an assertion's text naming anything else is an `undeclared_capture_variable`; a step may capture into a variable or an output, never into an input. `mauto validate` reports the scenario's reference warnings for a subscenario's steps and assertions, plus `uncaptured_output`, `name_clash` and `capture_into_input`, and fails on every blocking one without `--strict`; the codes are listed in the [CLI verb reference](cli-verbs.md).
 
 ---
 

@@ -48,15 +48,18 @@ const SUBSCENARIO_CODES = {
 const ALL_CODES = { ...CODES, ...SUBSCENARIO_CODES };
 
 function findSubscenarioWarnings(sub) {
-  const { byBlock: names, readable, clashes } = declaredNames(sub);
+  const { byBlock: names, readable, types, clashes } = declaredNames(sub);
   const findings = clashes.map(({ name, first, second }) => makeFinding('name_clash', { ref: name, first, second },
     `${second}.${name}`, {}, ALL_CODES));
 
-  // The scenario-shaped view: every declared name is readable. Values only
-  // need to exist; the reference checks read the keys. fromEntries defines
-  // own properties, so a name like `__proto__` stays a name.
-  const variables = Object.fromEntries(readable.map((name) => [name, {}]));
-  findings.push(...findReplayWarnings({ steps: sub && sub.steps, assertions: sub && sub.assertions, variables }));
+  // The scenario-shaped view: every declared name is readable, with its
+  // type. It keeps `subscenario_id`, so the reference checks treat its top
+  // level as a subscenario scope (#448). fromEntries defines own
+  // properties, so a name like `__proto__` stays a name.
+  const variables = Object.fromEntries(readable.map((name) => [name, { type: types[name] }]));
+  findings.push(...findReplayWarnings({
+    subscenario_id: sub && sub.subscenario_id, steps: sub && sub.steps, assertions: sub && sub.assertions, variables,
+  }));
 
   const captured = new Set();
   for (const { step, path } of flattenSteps(sub)) {

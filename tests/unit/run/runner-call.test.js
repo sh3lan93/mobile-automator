@@ -270,9 +270,11 @@ describe('the call step governs the whole subscenario', () => {
   });
 
   test('a fatal inner error is not retried', async () => {
+    // `nope` is declared (validate accepts the read) but nothing captures it.
     const inner = [step('tap_email', 'tap', { target: 'Email' }), step('typed', 'type', { value: '${nope}' })];
+    const sub = { ...subscenario(inner, []), variables: { nope: { type: 'string', description: 'never captured' } } };
     const { r, byId, bridge } = await run(
-      load(scenario([call({ retry_policy: { max_attempts: 3, backoff_ms: 0 } })]), subscenario(inner, []))
+      load(scenario([call({ retry_policy: { max_attempts: 3, backoff_ms: 0 } })]), sub)
     );
     expect(r.exitKind).toBe('test_failed');
     expect(byId.sign_in).toMatchObject({ status: 'failed', retry_count: 0 });

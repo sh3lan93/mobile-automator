@@ -21,8 +21,11 @@ describe('reference codes', () => {
       'dangling_after_step',
       'dangling_condition_step',
       'duplicate_step_id',
+      'input_type_mismatch',
+      'missing_input',
       'missing_target',
       'undeclared_capture_variable',
+      'unknown_input',
     ]);
     expect(isBlocking({ code: 'missing_wait_config' })).toBe(false);
   });
@@ -451,6 +454,27 @@ describe('scope of an expanded call', () => {
       assertions: [{ id: 'check', after_step: 'sign_in', type: 'value_matches_variable', variable_name: 'display_name' }],
     }), 'undeclared_capture_variable');
     expect(a.map((f) => f.assertion_id)).toEqual(['check']);
+  });
+
+  // #448: inside a call, a `${name}` read must be readable in the call's scope.
+  test('an inner step\'s value or target reading a caller variable is undeclared in the call\'s scope', () => {
+    const doc = scenario();
+    doc.steps[1].sub_steps.push({ id: 'sign_in.type', action: 'type', target: 'Email ${email}', value: '${user_name}' });
+    const w = only(doc, 'undeclared_capture_variable');
+    expect(w.map((f) => [f.step_id, f.message])).toEqual([[
+      'sign_in.type', '"value" names variable "user_name", which call "sign_in" does not declare '
+        + '(a step inside a call reads only its subscenario\'s inputs, variables and outputs)',
+    ]]);
+  });
+
+  test('a name read twice in one field is reported once', () => {
+    const doc = scenario();
+    doc.steps[1].sub_steps.push({ id: 'sign_in.type', action: 'type', target: 'x', value: '${nope}${nope}' });
+    expect(only(doc, 'undeclared_capture_variable')).toHaveLength(1);
+  });
+
+  test('the root scope\'s ${name} reads are not checked', () => {
+    expect(refCodes(scenario({ steps: [{ id: 'typed', action: 'type', target: 'x', value: '${nope}' }] }))).toEqual([]);
   });
 
   test('an inner assertion reads the call\'s variables', () => {

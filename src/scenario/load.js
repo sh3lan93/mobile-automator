@@ -9,7 +9,7 @@ const { isTypedRefusal } = require('../output/typed-refusal');
 const { readUserFile } = require('../workspace/safe-fs');
 const { findReplayWarnings, summarize } = require('./replayability');
 const { findSubscenarioWarnings, summarizeSubscenarioWarnings } = require('./subscenario-checks');
-const { subscenarioPath, idRefusal, SUBSCENARIOS_DIRNAME } = require('./subscenario-store');
+const { subscenarioPath, idRefusal, isSubscenarioDoc, SUBSCENARIOS_DIRNAME } = require('./subscenario-store');
 const { expandCalls } = require('./expand');
 
 // Read, hash and parse a JSON file: the prefix every file kind's loader
@@ -161,18 +161,6 @@ function loadScenario(validators, file, opts = {}) {
   return loadFile(file, { projectRoot: opts.projectRoot, strict: opts.strict, validators }, () => ({
     spec: KINDS.scenario, validator: validators.scenario,
   }));
-}
-
-// Whether a parsed file declares itself a subscenario: an object with its own
-// `subscenario_id` and no `scenario_id`. `validate` dispatches on it. A file
-// with a `scenario_id` stays a scenario whatever else it carries (the
-// scenario schema accepts unknown root keys), so every file that validated
-// as a scenario before subscenarios existed still does, with the same
-// envelope; only a file the scenario schema refused for want of a
-// `scenario_id` can read as a subscenario.
-function isSubscenarioDoc(doc) {
-  return doc !== null && typeof doc === 'object' && !Array.isArray(doc)
-    && Object.hasOwn(doc, 'subscenario_id') && !Object.hasOwn(doc, 'scenario_id');
 }
 
 // loadScenario's twin for a subscenario file (#445): the same read (and the

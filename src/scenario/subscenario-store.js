@@ -36,4 +36,18 @@ function idRefusal(id) {
   return null;
 }
 
-module.exports = { subscenarioPath, idRefusal, SUBSCENARIOS_DIRNAME };
+// Whether a parsed file declares itself a subscenario: an object with its own
+// `subscenario_id` and no `scenario_id`. `validate` dispatches on it
+// (load.js), and the reference checks treat a subscenario's own top level as
+// a subscenario scope (references.js, #448). A file
+// with a `scenario_id` stays a scenario whatever else it carries (the
+// scenario schema accepts unknown root keys), so every file that validated
+// as a scenario before subscenarios existed still does, with the same
+// envelope; only a file the scenario schema refused for want of a
+// `scenario_id` can read as a subscenario.
+function isSubscenarioDoc(doc) {
+  return doc !== null && typeof doc === 'object' && !Array.isArray(doc)
+    && Object.hasOwn(doc, 'subscenario_id') && !Object.hasOwn(doc, 'scenario_id');
+}
+
+module.exports = { subscenarioPath, idRefusal, isSubscenarioDoc, SUBSCENARIOS_DIRNAME };

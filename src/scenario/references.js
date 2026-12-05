@@ -1,6 +1,9 @@
 'use strict';
 
 const { targetActions, waitActions } = require('../device/action-catalog');
+const { bindInputs } = require('./inputs');
+const { blockTypes, variableReferences, stepReferenceFields, assertionReferenceFields } = require('./variables');
+const { isSubscenarioDoc } = require('./subscenario-store');
 
 // Referential checks for scenarios (#272). The schema types every reference as
 // a bare string, so a scenario whose ids, targets and variables do not line up
@@ -22,6 +25,16 @@ const { targetActions, waitActions } = require('../device/action-catalog');
 // `expansion.variables`, or the root `variables`) and anchors (`after_step`,
 // a `previous_step_skipped` condition) only to a step of its own scope; a
 // caller may anchor to the call step itself, never to a step inside it.
+//
+// Inputs (#448): a call's `with` is bound to its subscenario's inputs by
+// inputs.js's bindInputs, the binding mauto run uses, against the types of
+// the caller's scope; its problems are `missing_input`, `unknown_input`,
+// `input_type_mismatch` and, for a `with` value reading a name the caller
+// cannot, `undeclared_capture_variable` at `with.<input>`. Inside a
+// subscenario (a call's scope, or a subscenario file's own top level) every
+// `${name}` a step's `value`/`target` or an assertion's substituted fields
+// read must be readable there too. A root scenario's `${name}` reads are not
+// checked: they never were, and mauto run fails one with no value as before.
 
 // Which step actions need a target, and which take `wait_config`, are catalog
 // facts (src/device/action-catalog.js), not restated here.
@@ -43,8 +56,11 @@ function scopeOf(id) {
   return at === -1 ? '' : id.slice(0, at);
 }
 
-// The names a step or assertion in `scope` may read.
-const readableIn = (index, scope) => index.variables.get(scope) || new Set();
+// The names a step or assertion in `scope` may read: name -> declared type.
+const readableIn = (index, scope) => index.variables.get(scope) || new Map();
+
+// Whether the `${name}` reads in `scope` are checked: inside a subscenario.
+const checksReads = (index, scope) => scope !== '' || index.subscenarioRoot;
 
 // Finding fields for a variable name that is undeclared in `scope`, or absent
 // where its type requires one (an empty name counts as absent there); null
@@ -87,6 +103,25 @@ const REFERENCE_CODES = {
     clause: (n) => `${n} step(s) have no target to resolve`,
     message: (f) => `${f.action} has no "target" (or "target_pattern"), so there is no element to resolve`,
   },
+  missing_input: {
+    blocking: true,
+    clause: (n) => `${n} call(s) leave a required input unset`,
+    message: (f) => `call "${f.call}" to subscenario "${f.subscenario}" does not pass required input "${f.ref}"; `
+      + 'add it to "with"',
+  },
+  unknown_input: {
+    blocking: true,
+    clause: (n) => `${n} call input(s) are not declared by the subscenario`,
+    message: (f) => `call "${f.call}" passes "${f.ref}" in "with", which subscenario "${f.subscenario}" `
+      + 'does not declare as an input',
+  },
+  input_type_mismatch: {
+    blocking: true,
+    clause: (n) => `${n} call input(s) have the wrong type`,
+    message: (f) => `call "${f.call}" passes input "${f.ref}" of subscenario "${f.subscenario}" `
+      + `${f.variable === undefined ? `a ${f.actual}` : `variable "${f.variable}", declared ${f.actual}`}; `
+      + `the input is declared ${f.expected}`,
+  },
   undeclared_capture_variable: {
     blocking: true,
     clause: (n) => `${n} variable reference(s) are not declared in "variables"`,
@@ -122,6 +157,34 @@ const REFERENCE_CODES = {
 
 const isNonEmptyString = (v) => typeof v === 'string' && v.length > 0;
 
+// Finding fields for each name a `${name}` in `object`'s `fields` reads that
+// `scope` cannot, once per field and name; none outside a subscenario.
+function readFields(object, fields, index, scope) {
+  if (!checksReads(index, scope)) return [];
+  const out = [];
+  for (const field of fields) {
+    for (const name of new Set(variableReferences(object[field]))) {
+      const f = variableFields(field, name, true, index, scope);
+      if (f) out.push(f);
+    }
+  }
+  return out;
+}
+
+// Descriptors for an expanded call's `with` (#448): bindInputs's problems,
+// in its order, against the types of the caller's `scope`.
+function inputReferences(step, index, scope) {
+  const { inputs, subscenario_id: subscenario } = step.expansion;
+  const typeOf = (name) => readableIn(index, scope).get(name);
+  return bindInputs(inputs, step.with, typeOf).problems.map((p) => {
+    if (p.code === 'undeclared_capture_variable') {
+      return { code: p.code, fields: variableFields(`with.${p.input}`, p.ref, true, index, scope) };
+    }
+    const { code, input, ...detail } = p;
+    return { code, fields: { ref: input, call: step.id, subscenario, ...detail } };
+  });
+}
+
 // Indexes the flattened step list (see `steps.js`): `after_step` and duplicate
 // detection need every step, and a condition's step must come earlier, i.e.
 // at a lower position in `entries`.
@@ -135,17 +198,21 @@ function referenceIndex(scenario, entries) {
     }
   });
 
-  // scope -> the names readable there: the root's `variables`, and each
-  // expanded call's `expansion.variables` under the call step's id.
-  const vars = scenario && scenario.variables;
-  const variables = new Map([['', new Set(vars && typeof vars === 'object' && !Array.isArray(vars) ? Object.keys(vars) : [])]]);
+  // scope -> the names readable there, each with its declared type: the
+  // root's `variables`, and each expanded call's `expansion.variables` (typed
+  // by `expansion.types`) under the call step's id.
+  const rootTypes = blockTypes(scenario && scenario.variables);
+  const variables = new Map([['', new Map(Object.entries(rootTypes))]]);
   for (const { step } of entries) {
     const expansion = step.expansion;
     if (typeof step.id === 'string' && expansion && Array.isArray(expansion.variables)) {
-      variables.set(step.id, new Set(expansion.variables));
+      const types = expansion.types || {};
+      variables.set(step.id, new Map(expansion.variables.map((name) => [name, Object.hasOwn(types, name) ? types[name] : undefined])));
     }
   }
-  return { firstPathById, orderById, variables };
+  // A subscenario file checked on its own (subscenario-checks.js) is a
+  // subscenario at its top level too.
+  return { firstPathById, orderById, variables, subscenarioRoot: isSubscenarioDoc(scenario) };
 }
 
 // Descriptors for one step; the caller supplies its path, action and id.
@@ -171,6 +238,10 @@ function stepReferences(step, position, index) {
   const scope = scopeOf(step.id);
   const captureFields = variableFields('capture_to', step.capture_to, false, index, scope);
   if (captureFields) add('undeclared_capture_variable', captureFields);
+  for (const fields of readFields(step, stepReferenceFields(step), index, scope)) add('undeclared_capture_variable', fields);
+  if (step.expansion && typeof step.expansion === 'object') {
+    for (const r of inputReferences(step, index, scope)) add(r.code, r.fields);
+  }
 
   const cond = step.condition;
   if (cond && typeof cond === 'object') {
@@ -211,6 +282,9 @@ function assertionReferences(scenario, index) {
     const fields = variableFields('variable_name', a.variable_name,
       ASSERTION_TYPES_NEEDING_VARIABLE.has(a.type), index, scope);
     if (fields) findings.push({ code: 'undeclared_capture_variable', fields, path, ids });
+    for (const read of readFields(a, assertionReferenceFields(a), index, scope)) {
+      findings.push({ code: 'undeclared_capture_variable', fields: read, path, ids });
+    }
   });
   return findings;
 }
