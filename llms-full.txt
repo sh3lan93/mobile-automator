@@ -4124,6 +4124,14 @@ URL: claude-code-mobile-testing/
 Claude Code mobile testing: install mauto and run a test
 Claude Code can drive a real Android or iOS device, but it should not improvise every tap. mauto gives it a deterministic tool surface for mobile QA: list elements, tap, type, swipe, assert, and replay a saved scenario. Claude Code decides what the test should do. mauto performs the steps and returns a JSON envelope the agent can branch on.
 This tutorial goes from an empty project to a passing replay. Run mauto --version to confirm what you have. The same workflow works with Cursor, Gemini CLI, GitHub Copilot, and OpenAI Agents, but the file paths and slash commands below are Claude Code's.
+What this looks like
+A real run, recorded end to end: Claude Code writes a scenario for a movie app on an iPhone simulator, then mauto run replays it with no agent in the loop. 36 seconds, no test code written by hand.
+
+  
+    Your browser cannot play this recording. Open the GIF version (7.9 MB).
+  
+  An agent writes the test; mauto run replays it deterministically. Same scenario, same result, no agent required at replay time.
+
 Prerequisites
 
 Node.js 22.12 or newer.
