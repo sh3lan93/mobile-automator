@@ -39,7 +39,7 @@
 // top-level step is (stepOutcome), `isCall` says the entry is a call, and
 // `stopped` says the step's run ended at or under it: the root when the step
 // failed or is pending, then the entry that stopped each stopped node
-// (outcome.js's stoppedSubStep: the last one, src/run/tree.js). Every entry
+// (outcome.js's stopPath: the last one, src/run/tree.js). Every entry
 // inside a call is an inner step, a call inside it included; callNodes are
 // the outermost calls of a tree.
 // `innerCases` is [] or, for a step that stopped inside a call, one case:
@@ -62,7 +62,7 @@
 const { METADATA_FIELDS } = require('./metadata');
 const {
   isErroredStep, isFailingAssertion, isFailingStep, isPassedAssertion, isPassedStep, isPendingAssertion, isPendingStep,
-  isSkippedStep, stoppedSubStep,
+  isSkippedStep, stopPath,
 } = require('./outcome');
 const { scopeOf } = require('../scenario/references');
 const { asArray } = require('../util/as-array');
@@ -123,21 +123,24 @@ function isCallEntry(entry) {
 // A step that failed or is pending stopped somewhere; any other did not.
 const halts = (outcome) => outcome.verdict === FAILURE || outcome.kind === STEP_KINDS.pending;
 
+// The entries a step's run stopped at or under: its stopPath when the step
+// failed or is pending, none otherwise.
+const stoppedEntries = (step) => new Set(halts(stepOutcome(step)) ? stopPath(step) : []);
+
 // `entry` and its entries as tree nodes (see the header), `stopped` saying
-// whether the run stopped at or under it.
-function nodeOf(entry, stopped) {
-  const sub = stopped ? stoppedSubStep(entry) : null;
+// whether the run stopped at or under it (`onPath`, stoppedEntries).
+function nodeOf(entry, onPath) {
   return {
     entry,
     outcome: stepOutcome(entry),
     isCall: isCallEntry(entry),
-    stopped,
-    inner: objectsOf(entry.sub_steps_executed).map((e) => nodeOf(e, sub !== null && e === sub.stopped)),
+    stopped: onPath.has(entry),
+    inner: objectsOf(entry.sub_steps_executed).map((e) => nodeOf(e, onPath)),
   };
 }
 
 // A top-level step's tree: the one walk over its entries.
-const stepTree = (step) => nodeOf(step, halts(stepOutcome(step)));
+const stepTree = (step) => nodeOf(step, stoppedEntries(step));
 
 // The outermost call nodes of a tree, its root included (a call inside a
 // call is in the outer one's tree).
@@ -275,20 +278,15 @@ function runNotes(result, stepIds) {
   };
 }
 
-// The stopped nodes from `node` down: it, then its stopped entry, and so on.
-const stoppedPath = (node) => {
-  const next = node.inner.find((n) => n.stopped);
-  return next ? [node, ...stoppedPath(next)] : [node];
-};
-
-// A step's inner cases (see the header): the deepest stopped node, under the
-// innermost call on the stopped path, when there is one.
+// A step's inner cases (see the header): the deepest stopped entry
+// (outcome.js's stopPath), under the innermost call on that path, when
+// there is one.
 function innerCasesOf(tree) {
   if (!tree.stopped) return [];
-  const path = stoppedPath(tree);
-  const calls = path.filter((n) => n.isCall);
+  const path = stopPath(tree.entry);
+  const calls = path.filter(isCallEntry);
   if (!calls.length) return [];
-  return [{ step: path[path.length - 1].entry, call: calls[calls.length - 1].entry.step_id, outcome: tree.outcome }];
+  return [{ step: path[path.length - 1], call: calls[calls.length - 1].step_id, outcome: tree.outcome }];
 }
 
 function classifiedStep(step, notes) {
