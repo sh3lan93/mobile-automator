@@ -478,6 +478,18 @@ describe('inputs and the call\'s scope (#448)', () => {
     expect(assertions.map((a) => [a.assertion_id, a.status])).toEqual([['sign_in.shown', 'passed']]);
   });
 
+  test('a call skipped with its parent step still binds its inputs for its inner assertions', async () => {
+    const shown = { ...exists('shown', 'tap_button'), target: '${email}' };
+    const gate = step('gate', 'press_back', {
+      condition: { type: 'device_property', property: 'platform', value: 'ios' },
+      sub_steps: [call({ with: { email: 'Home' } })],
+    });
+    const { r, byId, assertions } = await run(load(scenario([gate]), typed([shown])));
+    expect(r.exitKind).toBe('ok');
+    expect(byId.gate.sub_steps_executed).toEqual([expect.objectContaining({ step_id: 'sign_in', status: 'skipped' })]);
+    expect(assertions.map((a) => [a.assertion_id, a.status])).toEqual([['sign_in.shown', 'passed']]);
+  });
+
   test('a skipped call whose `with` reads an uncaptured caller variable leaves that input without a value', async () => {
     const shown = { ...exists('shown', 'tap_button'), target: '${email}' };
     const caller = scenario(

@@ -477,6 +477,28 @@ describe('scope of an expanded call', () => {
     expect(refCodes(scenario({ steps: [{ id: 'typed', action: 'type', target: 'x', value: '${nope}' }] }))).toEqual([]);
   });
 
+  // A call inside a call is refused by the resolver until S6 (#450), but the
+  // scope index already types a call's names, so a `with` inside a call is
+  // checked against the call's declarations, not the root's (#448).
+  test('a `with` inside a call is typed against that call\'s declarations', () => {
+    const inner = (given) => ({
+      id: 'sign_in.nested', action: 'run_scenario', subscenario: 'search', with: given,
+      expansion: { subscenario_id: 'search', sha256: 'b'.repeat(64), variables: ['q'], inputs: { q: { type: 'integer' } }, types: { q: 'integer' } },
+      sub_steps: [],
+    });
+    const doc = (given) => {
+      const d = scenario({ variables: { email: { type: 'integer' } } });
+      d.steps[1].expansion.types = { email: 'string', display_name: 'string' };
+      d.steps[1].sub_steps.push(inner(given));
+      return d;
+    };
+    // `email` is the call's string input, whatever the root declares.
+    expect(only(doc({ q: '${email}' }), 'input_type_mismatch').map((f) => f.message)).toEqual([
+      'call "sign_in.nested" passes input "q" of subscenario "search" variable "email", declared string; the input is declared integer',
+    ]);
+    expect(only(doc({ q: 3 }), 'input_type_mismatch')).toEqual([]);
+  });
+
   test('an inner assertion reads the call\'s variables', () => {
     expect(refCodes(scenario({
       assertions: [{ id: 'sign_in.check', after_step: 'sign_in.read_name', type: 'value_matches_variable', variable_name: 'display_name' }],
