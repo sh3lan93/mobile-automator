@@ -7,7 +7,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [Unreleased]
+## [1.2.0]
+
+### 🎉 Subscenarios graduate
+
+- **Subscenarios are released** (subscenarios PRD
+  [#443](https://github.com/sh3lan93/mobile-automator/issues/443), slice S11,
+  [#455](https://github.com/sh3lan93/mobile-automator/issues/455)). The
+  entries below, slices S1–S10, ship together here. Scenario schema 2.2, the
+  subscenario schema, the optional `subscenarios/` directory and the result
+  field `executor.subscenarios` are now frozen under the
+  [stability promise](docs/reference/stability.md), each with its guard: a
+  new byte-copied baseline `tests/fixtures/subscenario_schema_v1.json`, the
+  2.2 and 1.0 result baselines refreshed so `run_scenario`'s `with` and
+  `outputs` and `executor.subscenarios` are frozen too (the refresh also
+  freezes `diff_screenshot` and root `tags` from the reporting milestone,
+  which the 1.0 result baseline had not caught up with), and a
+  workspace-layout check that an id resolves to `subscenarios/<id>.json`.
+  The sample app gains a nested fixture, `subscenario_tabs` calling
+  `visit_tab` calling `open_tab`, which passes the tab name in two levels and
+  returns the captured header two levels out; the real-device E2E copies the
+  sample app's `subscenarios/` into its workspace and replays the fixture on
+  both Android engines and the iOS simulator, alone and through `mauto
+  suite`. `mauto suite` is tested never to pick up a subscenario from a
+  `subscenarios/` directory. `./scripts/pack-smoke.sh` lists and expands a
+  subscenario call from the packed tarball. New docs: a
+  [Subscenarios reference](docs/reference/subscenarios.md), a
+  [how-to](docs/examples/subscenarios.md), a README line and a FAQ entry.
+  The `generate` guides' example assertion named its element with `target`,
+  which `mauto run` never reads on a scenario assertion; it now uses
+  `element_description`, and a lint guard keeps it that way.
 
 ### ✨ Added
 
