@@ -306,6 +306,10 @@ describe('result coverage — schema ↔ store ↔ verbs', () => {
     });
 
     test('--scenario on finalize reaches executor.subscenarios for a scenario that calls one (#451)', () => {
+      // The field is read through its catalog entry, so the entry cannot go.
+      const { schemaPointer, flags } = RESULT_CAPABILITIES.executor_subscenarios;
+      expect(flags).toEqual(['--scenario']);
+      const field = schemaPointer.split('/').pop();
       const root = tmpProjectRoot();
       const runId = 'run_20260101_000012';
       const subs = path.join(workspaceDir(root), 'subscenarios');
@@ -327,7 +331,7 @@ describe('result coverage — schema ↔ store ↔ verbs', () => {
       );
       expect(r.exitKind).toBe('ok');
       const saved = JSON.parse(fs.readFileSync(path.join(workspaceDir(root), 'results', `${runId}.json`), 'utf8'));
-      expect(saved.executor.subscenarios).toEqual([{ subscenario_id: 'login', sha256: expect.stringMatching(/^[0-9a-f]{64}$/) }]);
+      expect(saved.executor[field]).toEqual([{ subscenario_id: 'login', sha256: expect.stringMatching(/^[0-9a-f]{64}$/) }]);
     });
 
     test('a crash supplied to addCrash reaches the finalized result', () => {
