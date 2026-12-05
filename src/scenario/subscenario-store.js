@@ -23,8 +23,12 @@ const SUBSCENARIOS_DIRNAME = 'subscenarios';
 // scenario_id; so does this check.
 const ID_PATTERN = new RegExp(scenarioSchema.properties.scenario_id.pattern);
 
+function subscenariosDir(projectRoot) {
+  return path.join(workspaceDir(projectRoot), SUBSCENARIOS_DIRNAME);
+}
+
 function subscenarioPath(projectRoot, id) {
-  return path.join(workspaceDir(projectRoot), SUBSCENARIOS_DIRNAME, `${id}.json`);
+  return path.join(subscenariosDir(projectRoot), `${id}.json`);
 }
 
 // Why `id` cannot name a subscenario, or null when it can.
@@ -36,4 +40,4 @@ function idRefusal(id) {
   return null;
 }
 
-module.exports = { subscenarioPath, idRefusal, SUBSCENARIOS_DIRNAME };
+module.exports = { subscenariosDir, subscenarioPath, idRefusal, SUBSCENARIOS_DIRNAME };

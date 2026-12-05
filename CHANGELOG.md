@@ -157,6 +157,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ids. Inline `sub_steps` are still not listed, and a result with no call
   renders byte for byte as before.
 
+- **`mauto subscenario list`, and the `generate` guide reuses subscenarios**
+  (subscenarios PRD
+  [#443](https://github.com/sh3lan93/mobile-automator/issues/443), slice S9,
+  [#453](https://github.com/sh3lan93/mobile-automator/issues/453)). A new
+  read-only verb lists every `*.json` in the workspace's `subscenarios/`
+  directory, sorted, each read through the same loader `mauto validate`
+  uses: a valid file gives its `id`, `file`, `description`, `inputs` (type
+  and any default) and `outputs` (type); a file that does not load is
+  listed with `valid: false` and its `error` (`message`, `hint`) instead of
+  failing the verb. A workspace with no `subscenarios/` lists none; a linked
+  `subscenarios/` directory is refused `environment`. Both `generate` guide
+  variants now list subscenarios before recording, call a matching valid
+  one with `run_scenario` instead of regenerating its steps, and extract a
+  flow into a new subscenario when it is shared or already appears in
+  another scenario; a lint test validates the guides' examples with
+  `mauto validate --strict`. The frozen CLI surface baseline gains the new
+  command paths (and `result add-assertion --diff-screenshot`, which it had
+  missed).
+
 - **A result records which subscenarios its scenario reached** (subscenarios
   PRD [#443](https://github.com/sh3lan93/mobile-automator/issues/443), slice
   S7, [#451](https://github.com/sh3lan93/mobile-automator/issues/451)). The
