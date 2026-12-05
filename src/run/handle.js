@@ -140,6 +140,9 @@ async function replayAndFinalize(
     // buildExecutor decides how it is recorded.
     scenarioPath: path.resolve(cwd, file),
     scenarioSha256: sha256,
+    // The expanded scenario, so the executor lists the subscenarios it
+    // reaches (#451).
+    scenario,
   });
   // Every field, always: a later run under the same id replaces all four, so
   // they describe one run, the latest. The executor and the steps already

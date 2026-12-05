@@ -177,6 +177,17 @@ const RESULT_CAPABILITIES = {
     writeCheck: 'behavioral',
     schemaPointer: '/properties/executor',
   },
+  // Each subscenario the scenario reaches, with its hash (#451). No flag of
+  // its own: read from the scenario --scenario names (`mauto run` passes its
+  // in-memory, expanded scenario), beside the executor's scenario hash.
+  executor_subscenarios: {
+    verb: 'finalize',
+    flags: ['--scenario'],
+    store: 'finalize',
+    writes: 'subscenarios',
+    writeCheck: 'behavioral',
+    schemaPointer: '/properties/executor/properties/subscenarios',
+  },
   // The scenario's tags (#436), so a report can map the run to an external
   // case id. No flag of their own: they are read from the scenario --scenario
   // names (`mauto run` passes its in-memory scenario's).

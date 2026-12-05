@@ -129,6 +129,16 @@ describe('a passing call', () => {
     const validate = ajv.compile(require('../../../src/schemas/result_schema.json'));
     expect(validate(result) || validate.errors).toBe(true);
   });
+
+  test('the executor lists the subscenario the run reached, once, with its hash (#451)', async () => {
+    const loaded = load(scenario([call(), call({ id: 'sign_in_again' })], [exists('signed_in', 'sign_in')]));
+    const { result, data } = await run(loaded);
+    const subSha = require('crypto').createHash('sha256')
+      .update(fs.readFileSync(path.join(root, '.mobile-automator', 'subscenarios', 'login.json'))).digest('hex');
+    expect(result.executor.subscenarios).toEqual([{ subscenario_id: 'login', sha256: subSha }]);
+    expect(result.executor.scenario_sha256).toBe(loaded.sha256);
+    expect(data.executor).toEqual(result.executor);
+  });
 });
 
 // The same flow written inline (the call's steps as ordinary sub_steps of a
