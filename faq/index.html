@@ -3124,11 +3124,11 @@ mauto<span class="w"> </span>devices
 <span class="c1"># Refuse a scenario that cannot replay unattended, before any device work</span>
 mauto<span class="w"> </span>validate<span class="w"> </span>--strict<span class="w"> </span><span class="s2">"</span><span class="nv">$SCENARIO</span><span class="s2">"</span>
 
-<span class="c1"># --junit does not create the report directory</span>
+<span class="c1"># --junit and --html do not create the report directory</span>
 mkdir<span class="w"> </span>-p<span class="w"> </span>reports
 
 <span class="c1"># Replay the scenario; the exit code is the verdict</span>
-mauto<span class="w"> </span>run<span class="w"> </span><span class="s2">"</span><span class="nv">$SCENARIO</span><span class="s2">"</span><span class="w"> </span>--junit<span class="w"> </span>reports/login_flow.xml
+mauto<span class="w"> </span>run<span class="w"> </span><span class="s2">"</span><span class="nv">$SCENARIO</span><span class="s2">"</span><span class="w"> </span>--junit<span class="w"> </span>reports/login_flow.xml<span class="w"> </span>--html<span class="w"> </span>reports/login_flow.html
 </code></pre></div>
 <p>The recipe assumes the <code>.mobile-automator/</code> workspace (<code>config.json</code> and <code>scenarios/</code>) is committed to your repository, so CI needs neither <code>mauto init</code> nor <code>mauto setup</code>. <code>mauto run</code> fails with an <code>environment</code> error when it finds no workspace.</p>
 <p><strong>Exit codes of <code>mauto run</code>:</strong></p>
@@ -3168,20 +3168,21 @@ mauto<span class="w"> </span>run<span class="w"> </span><span class="s2">"</span
 </tr>
 </tbody>
 </table>
-<p>No separate status parsing is needed: the result file and the JUnit report are written for exit <code>0</code>, <code>6</code> and <code>7</code> alike, and for an engine timeout (<code>2</code>) once the first step started. The JSON envelope on stdout carries the same summary (<code>data.status</code>, <code>data.failures</code>, <code>data.pending</code>). After a timeout <code>data.status</code> reads <code>error</code> or <code>failed</code>, so tell it apart by the exit code or <code>error.kind</code>.</p>
+<p>No separate status parsing is needed: the result file and the reports are written for exit <code>0</code>, <code>6</code> and <code>7</code> alike, and for an engine timeout (<code>2</code>) once the first step started. The JSON envelope on stdout carries the same summary (<code>data.status</code>, <code>data.failures</code>, <code>data.pending</code>). After a timeout <code>data.status</code> reads <code>error</code> or <code>failed</code>, so tell it apart by the exit code or <code>error.kind</code>.</p>
 <p><strong>Keeping a CI scenario deterministic:</strong> a scenario whose assertions are all <a href="../reference/assertions/#mechanical-vs-agent-judged-assertions">mechanical types</a> never ends <code>incomplete</code>. Agent-judged types (for example <code>visual_state</code> or <code>toast_visible</code>) are left <code>needs_agent</code>, which ends the run <code>incomplete</code>; keep them out of CI scenarios, or run those scenarios through your agent instead. <code>screenshot_match</code> is deterministic once its baseline exists: record it locally with <code>mauto run &lt;scenario&gt; --update-references</code> when the screen is known to be correct, and commit the images under <code>.mobile-automator/screenshots/reference/</code>. Workspaces created by <code>mauto setup</code> 0.40.3 or later track <code>screenshots/reference/</code> and still ignore the rest of <code>screenshots/</code>. For an older workspace, re-run <code>mauto setup</code>: it upgrades a <code>.gitignore</code> you never edited and keeps the workspace's mode (since 0.40.10; on earlier versions pass the mode you use, <code>--mode &lt;aware|agnostic&gt;</code>). If you edited that file, replace <code>screenshots/</code> with <code>screenshots/*</code> and <code>!screenshots/reference/</code> yourself.</p>
 <p><strong>CI/CD tips:</strong>
 - Boot an emulator/simulator (or connect a device) and install your app before <code>mauto run</code>
-- Run one <code>mauto run</code> per scenario, each with its own <code>--junit</code> file
+- Run one <code>mauto run</code> per scenario, each with its own <code>--junit</code> and <code>--html</code> files
 - Point your CI's JUnit reporter at the report: every assertion and every step is a test case with its duration, and an assertion left <code>needs_agent</code> or a step that was skipped appears as a <code>&lt;skipped&gt;</code> test case
 - Failure screenshots are attached: a failed step's screenshot and a failed <code>screenshot_match</code>'s actual and reference images are <code>[[ATTACHMENT|&lt;path&gt;]]</code> lines in the test case's <code>&lt;system-out&gt;</code>, which GitLab, Jenkins (JUnit Attachments plugin) and Allure read. The paths are the ones in the result file, so archive <code>.mobile-automator/screenshots/</code> with the report
+- The HTML report is for a person: open it from the build's artifacts to see every step and assertion, with the screenshots embedded in the file, so it needs nothing else archived beside it. An assertion left <code>needs_agent</code> shows as pending, never as passed. See <a href="../reference/cli-verbs/#result-export-and-html">the HTML report</a>
 - A scenario's <a href="../reference/schema/"><code>tags</code></a> are the suite's <code>tags</code> property (for example <code>smoke,p0</code>); use a tag to map a scenario to a case id in your test management tool
 - Archive <code>.mobile-automator/results/</code> and the reports as CI artifacts, also when the run fails
 - Leave <code>--human</code> off: the default JSON envelope is machine-readable
 - Pass <code>--app-version</code> and <code>--environment</code> to record them in the result and the JUnit report; the device model and OS level are recorded for you
-- To re-render a JUnit report from result files that already exist, use <code>mauto result export --run-id &lt;id&gt; --format junit --out &lt;path&gt;</code></p>
+- To re-render a report from result files that already exist, use <code>mauto result export --run-id &lt;id&gt; --format junit --out &lt;path&gt;</code> (or <code>--format html</code>)</p>
 <h3 id="can-i-use-mobile-automator-with-github-actions">Can I use mobile-automator with GitHub Actions?<a class="headerlink" href="#can-i-use-mobile-automator-with-github-actions" title="Permanent link">&para;</a></h3>
-<p><strong>Answer:</strong> Yes. This Android job boots an emulator, installs your app, replays one scenario with <code>mauto run</code>, and uploads the reports whether the run passed or not. Replace the build step and the APK path with your own:</p>
+<p><strong>Answer:</strong> Yes. This Android job boots an emulator, installs your app, replays one scenario with <code>mauto run</code>, and uploads the JUnit and HTML reports whether the run passed or not. Replace the build step and the APK path with your own:</p>
 <div class="highlight"><pre><span></span><code><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Mobile Tests</span>
 <span class="nt">on</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">push</span><span class="p p-Indicator">]</span>
 
@@ -3225,7 +3226,7 @@ mauto<span class="w"> </span>run<span class="w"> </span><span class="s2">"</span
 <span class="w">          </span><span class="nt">script</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|</span>
 <span class="w">            </span><span class="no">adb install app/build/outputs/apk/debug/app-debug.apk</span>
 <span class="w">            </span><span class="no">mauto validate --strict .mobile-automator/scenarios/login_flow.json</span>
-<span class="w">            </span><span class="no">mauto run .mobile-automator/scenarios/login_flow.json --junit reports/login_flow.xml</span>
+<span class="w">            </span><span class="no">mauto run .mobile-automator/scenarios/login_flow.json --junit reports/login_flow.xml --html reports/login_flow.html</span>
 
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Upload reports and results</span>
 <span class="w">        </span><span class="nt">if</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">always()</span>
