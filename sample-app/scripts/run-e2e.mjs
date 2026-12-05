@@ -113,8 +113,8 @@ if (!fs.existsSync(path.join(pkgDir, 'src/run/suite/summary.js'))) {
 }
 const { exitCodeFor } = require(path.join(pkgDir, 'src/output/envelope.js'));
 const { suiteExitKind, scenarioOutcome, NOT_RUN } = require(path.join(pkgDir, 'src/run/suite/summary.js'));
-// The subscenarios a scenario calls (#455) are the workspace's top-level
-// subscenarios/*.json, listed the way the install lists them.
+// The scenarios the suite runs and the subscenarios they call (#455) are
+// listed the way the install lists them: top-level *.json files, sorted.
 if (!fs.existsSync(path.join(pkgDir, 'src/util/json-file-names.js'))) {
   die(`${pkgDir} has no src/util/json-file-names.js; it predates subscenarios (#443).`);
 }
@@ -293,8 +293,9 @@ async function main() {
   assertSessionEngine(await mauto.run(['session', 'status']), engine);
 
   // Subscenarios first, so a scenario that calls one validates (#455). They
-  // are never run on their own: discovery below is the top-level *.json of
-  // scenarios/, and subscenarios/ is a directory.
+  // are never run on their own: discovery below is the install's jsonFileNames
+  // over scenarios/, which lists top-level files only and skips the
+  // subscenarios/ directory.
   const subscenariosDest = path.join(workspace, 'subscenarios');
   fs.mkdirSync(subscenariosDest, { recursive: true });
   for (const f of jsonFileNames(SUBSCENARIOS_DIR)) {
@@ -303,7 +304,7 @@ async function main() {
     await mauto.run(['validate', '--strict', dest]);
   }
 
-  const files = fs.readdirSync(SCENARIOS_DIR).filter((f) => f.endsWith('.json'));
+  const files = jsonFileNames(SCENARIOS_DIR);
   const scenarios = new Map();
   const scenarioPaths = new Map();
   for (const f of files) {

@@ -62,10 +62,9 @@ const rel = (p) => path.relative(REPO_ROOT, p);
 const read = (p) => fs.readFileSync(p, 'utf8');
 
 const scriptFiles = walk(SCRIPTS, () => true);
-const scenarioFiles = fs
-  .readdirSync(SCENARIOS)
-  .filter((f) => f.endsWith('.json'))
-  .map((f) => path.join(SCENARIOS, f));
+// The scenarios the harness runs, listed as it lists them (jsonFileNames:
+// top-level files only, so subscenarios/ is never one).
+const scenarioFiles = jsonFileNames(SCENARIOS).map((f) => path.join(SCENARIOS, f));
 const loadScenario = (p) => JSON.parse(read(p));
 // The subscenarios the scenarios call (#455): what the harness copies into the
 // workspace's subscenarios/, listed by the CLI's own lister. Their steps and

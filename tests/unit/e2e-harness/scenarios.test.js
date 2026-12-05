@@ -40,16 +40,13 @@ const OS_ID_SHAPE = /^[a-z0-9]+(_[a-z0-9]+)+$/; // e.g. bottom_nav_home
 
 // Every scenario in scenarios/ is pre-flighted here, discovered the same way
 // the runner (run-e2e.mjs) and the lint guard (e2e-agnostic.test.js) discover
-// them — readdirSync — so a new scenario cannot reach the 10-minute emulator
+// them — the CLI's jsonFileNames — so a new scenario cannot reach the 10-minute emulator
 // job, or silently skip an assertion (an `after_step` matching no step is
 // never run, and the run passes), without passing these checks first.
-const scenarioFiles = fs
-  .readdirSync(SCENARIOS)
-  .filter((f) => f.endsWith('.json'))
-  .map((f) => path.basename(f));
+const scenarioFiles = jsonFileNames(SCENARIOS);
 // The subscenarios the harness copies into the workspace's subscenarios/
 // (#455), listed as the CLI lists them. Never discovered as scenarios:
-// subscenarios/ is a directory, not a top-level *.json.
+// jsonFileNames skips directories, and subscenarios/ is one.
 const subscenarioFiles = jsonFileNames(SUBSCENARIOS);
 
 // A scratch workspace laid out as run-e2e.mjs lays it out: the subscenarios
