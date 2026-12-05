@@ -29,7 +29,7 @@ const selected = (...ids) => ids.map((id) => ({
 }));
 
 // What replayAndFinalize returns for a run that ended `kind`.
-function outcome(kind, input, { hint = null, hints = [], duration = 1.5 } = {}) {
+function outcome(kind, input, { hint = null, hints = [], timeoutHint = null, duration = 1.5 } = {}) {
   const status = { ok: 'passed', test_failed: 'failed', incomplete: 'incomplete', timeout: 'error' }[kind];
   const data = {
     run_id: input.runId, scenario_id: input.scenario.scenario_id, status,
@@ -38,6 +38,7 @@ function outcome(kind, input, { hint = null, hints = [], duration = 1.5 } = {}) 
   const result = { run_id: input.runId, scenario_id: input.scenario.scenario_id, status, steps_executed: [], assertion_results: [] };
   return {
     envelope: kind === 'ok' ? ok(data, hint) : fail(kind, `run ${input.runId} ${status}`, hint, data), exitKind: kind, result, hints,
+    timeoutHint: kind === 'timeout' ? timeoutHint : null,
   };
 }
 
@@ -152,6 +153,18 @@ test('a scenario with no verdict stops the suite: the rest are not_run, never ap
   expect(exitCodeFor(r.exitKind)).toBe(2);
   expect(r.envelope.data.status).toBe('no_verdict');
   expect(r.envelope.data.totals).toMatchObject({ passed: 1, failed: 0, no_verdict: 1, not_run: 1 });
+});
+
+// The engine-timeout advice (verify the device, the timeout scale, end the
+// session) applies to a suite stopped for no verdict, so it is carried, once.
+test('a no-verdict suite carries the timed-out run\'s engine hint, once; no other suite does', async () => {
+  const opts = { hint: 'run hint', hints: ['memory not updated: disk full'], timeoutHint: 'ENGINE HINT' };
+  const stopped = await handleSuite(deps({ replay: fakeReplay({ b: 'timeout' }, opts) }), { selected: selected('a', 'b', 'c') });
+  expect(stopped.envelope.hint).toBe(
+    'memory not updated: disk full ENGINE HINT See data.scenarios; each result_path is that scenario\'s result file.'
+  );
+  const failed = await handleSuite(deps({ replay: fakeReplay({ a: 'test_failed' }, opts) }), { selected: selected('a') });
+  expect(failed.envelope.hint).not.toContain('ENGINE HINT');
 });
 
 test('an earlier failed scenario still outranks a later no-verdict one', async () => {

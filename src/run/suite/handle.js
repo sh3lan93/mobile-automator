@@ -66,7 +66,7 @@ async function handleSuite(deps, input) {
     }
     const runId = nextFreeRunId(now(), isTaken);
     used.add(runId);
-    const { envelope, exitKind, result, hints: runHints } = await replay(
+    const { envelope, exitKind, result, hints: runHints, timeoutHint } = await replay(
       { ...deps, trace: makeTrace(runId) },
       { scenario, runId, file, sha256, deviceId, device, timeoutMs, updateReferences, appVersion, environment }
     );
@@ -80,7 +80,9 @@ async function handleSuite(deps, input) {
     // Only the hints about the run as a whole (#438): a run's own hint points
     // into its data (data.failures, data.pending), which the suite does not
     // carry, and would repeat once per scenario.
-    for (const hint of runHints) if (!hints.includes(hint)) hints.push(hint);
+    // A run with no verdict adds the engine timeout's own advice; it stops the
+    // suite, so that advice is carried once.
+    for (const hint of [...runHints, timeoutHint]) if (hint && !hints.includes(hint)) hints.push(hint);
     if (exitKind === 'timeout' || (failFast && exitKind === 'test_failed')) stopped = true;
   }
 

@@ -104,9 +104,11 @@ function hasEarlierFailure(store) {
 // and sha256, and the run id — plus the device id the CLI resolved (null when
 // mobile-mcp auto-selects) and the device's record (lookUpDevice; null when the
 // platform is unknown). The result records them as its executor (#275).
-// Returns { envelope, exitKind, result, hints }: every envelope carries the
-// run's frozen data (runData), `result` is the result it finalized and `hints`
-// the finalize-level hints the envelope's hint starts with.
+// Returns { envelope, exitKind, result, hints, timeoutHint }: every envelope
+// carries the run's frozen data (runData), `result` is the result it
+// finalized, `hints` the finalize-level hints the envelope's hint starts with
+// and `timeoutHint` the engine timeout's own hint for a run with no verdict
+// (else null).
 // `cwd` is the directory a relative scenario path is resolved against.
 async function replayAndFinalize(
   {
@@ -187,18 +189,23 @@ async function replayAndFinalize(
     failedStep: outcome.failedStep,
     failures: outcome.failures.map((f) => f.message),
   };
-  const ended = endOfRun({ result, hints, facts, outcome, earlierFailure, runId, projectRoot, writeFile }, input);
-  // The finalized result and the finalize-level hints ride beside the envelope
-  // for `mauto suite` (#438): it renders its merged report from the result, and
-  // carries the hints about the run as a whole (the store's warnings,
-  // "platform unknown") without the sentences that point into this run's
-  // data. handleRun never emits either.
-  return { ...ended, result, hints: [...hints] };
+  // No verdict: the engine did not answer, so the app was not judged. The
+  // timeout's own hint says what to check before retrying.
+  const noVerdict = allTimedOut(outcome.failures) && !earlierFailure;
+  const timeoutHint = noVerdict ? outcome.failures[0].error.hint || null : null;
+  const ended = endOfRun({ result, hints, facts, noVerdict, timeoutHint, runId, projectRoot, writeFile }, input);
+  // The finalized result, the finalize-level hints and the timeout's hint ride
+  // beside the envelope for `mauto suite` (#438): it renders its merged report
+  // from the result, and carries the hints about the run as a whole (the
+  // store's warnings, "platform unknown", and for a run with no verdict the
+  // engine-timeout advice) without the sentences that point into this run's
+  // data. handleRun never emits any of them.
+  return { ...ended, result, hints: [...hints], timeoutHint };
 }
 
 // What a finalized run ends with: its reports written, then the envelope and
 // the exit kind for the status the store derived.
-function endOfRun({ result, hints, facts, outcome, earlierFailure, runId, projectRoot, writeFile }, input) {
+function endOfRun({ result, hints, facts, noVerdict, timeoutHint, runId, projectRoot, writeFile }, input) {
   // --junit, --html: the reports, written once the run is finalized.
   const reports = writeRunReports({ projectRoot, writeFile, result, facts, hints }, input);
   if (reports.failure) return reports.failure;
@@ -219,12 +226,12 @@ function endOfRun({ result, hints, facts, outcome, earlierFailure, runId, projec
   }
   const saved = `See data.failures; the result is saved to ${resultPath}.`;
   // Exit 2, not 6: the engine did not answer, so the app was not judged.
-  if (allTimedOut(outcome.failures) && !earlierFailure) {
+  if (noVerdict) {
     return {
       envelope: fail(
         'timeout',
         `run ${runId} has no verdict: the device engine did not answer in time`,
-        [...hints, outcome.failures[0].error.hint, saved].filter(Boolean).join(' '),
+        [...hints, timeoutHint, saved].filter(Boolean).join(' '),
         data
       ),
       exitKind: 'timeout',

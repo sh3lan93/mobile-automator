@@ -665,3 +665,31 @@ describe('the finalize-level hints (#438)', () => {
     expect(r.hints).toEqual([]);
   });
 });
+
+// #438: a run with no verdict hands over the engine timeout's own hint, so
+// `mauto suite` can carry it; any other run hands over null.
+describe('the engine-timeout hint (#438)', () => {
+  const { replayAndFinalize } = require('../../../src/run/handle');
+  const { callTimeoutError } = require('../../../src/device/device-call');
+  const timedOut = (methods) => ({
+    ...deps((args) => new ResultStore(args)),
+    bridge: makeFakeBridge({ elements: [[el('More')]], methods }),
+  });
+
+  test('a run with no verdict: timeoutHint is the timeout error\'s own hint', async () => {
+    const r = await replayAndFinalize(
+      timedOut({ tap: () => { throw callTimeoutError('mobile_click_on_screen_at_coordinates', 60000); } }),
+      { ...prepared(scenario), device: { platform: 'android' } }
+    );
+    expect(r.exitKind).toBe('timeout');
+    expect(r.timeoutHint).toBe(callTimeoutError('x', 1).hint);
+  });
+
+  test('a failed and a passed run: timeoutHint is null', async () => {
+    const failing = { ...scenario, steps: [{ ...scenario.steps[0], target: 'Nope' }] };
+    for (const sc of [scenario, failing]) {
+      const r = await replayAndFinalize(deps((args) => new ResultStore(args)), { ...prepared(sc), device: null });
+      expect(r.timeoutHint).toBeNull();
+    }
+  });
+});
