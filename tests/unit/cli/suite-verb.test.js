@@ -168,6 +168,41 @@ describe('mauto suite — a suite', () => {
     expect(xml).toContain('b_fail');
   });
 
+  // #454: each result renders through the one report path, so a call's
+  // inner step reaches the merged reports beside a plain scenario's suite.
+  test('a scenario with a failing subscenario call: the merged reports show the inner step it stopped at', async () => {
+    write('.mobile-automator/subscenarios/login.json', {
+      $schema_version: '2.2',
+      subscenario_id: 'login',
+      steps: [
+        { id: 'tap_more', action: 'tap', description: 'Tap', target: 'More' },
+        { id: 'tap_submit', action: 'tap', description: 'Tap', target: 'Definitely Not On Screen' },
+      ],
+      assertions: [],
+    });
+    write('flows/a_pass.json', scenario('a_pass'));
+    write('flows/b_call.json', {
+      ...scenario('b_call'),
+      $schema_version: '2.2',
+      steps: [
+        { id: 'launch', action: 'launch_app', description: 'Launch' },
+        { id: 'sign_in', action: 'run_scenario', description: 'Sign in', subscenario: 'login' },
+      ],
+    });
+    const junit = path.join(root, 'suite.xml');
+    const html = path.join(root, 'suite.html');
+    const { r } = await suiteCli([path.join(root, 'flows'), '--junit', junit, '--html', html]);
+
+    expect(r.envelope.data.scenarios.map((s) => [s.scenario_id, s.status])).toEqual([['a_pass', 'passed'], ['b_call', 'failed']]);
+    const xml = fs.readFileSync(junit, 'utf8');
+    expect(xml.match(/<testsuite /g)).toHaveLength(2);
+    expect(xml).toContain('<testcase name="step: sign_in.tap_submit" classname="b_call"');
+    expect(xml).toContain('<property name="call" value="sign_in"/>');
+    const page = fs.readFileSync(html, 'utf8');
+    expect(page).toContain('<details open><summary>inner steps (2)</summary>');
+    expect(page).toContain('<code>sign_in.tap_submit</code>');
+  });
+
   test('--fail-fast leaves the scenarios after the first failure not run', async () => {
     write('flows/a_fail.json', scenario('a_fail', { target: 'Definitely Not On Screen' }));
     write('flows/b_pass.json', scenario('b_pass'));

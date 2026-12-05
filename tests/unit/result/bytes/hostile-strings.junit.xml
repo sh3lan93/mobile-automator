@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="mauto" tests="2" failures="2" skipped="0" errors="0" time="1">
+  <testsuite name="search_&lt;&amp;&gt;&quot;&apos;" tests="2" failures="2" skipped="0" errors="0" time="1" timestamp="2026-10-27T10:03:00.000Z" file="scenarios/a&amp;b &quot;&lt;s&gt;&quot;.json">
+    <properties>
+      <property name="run_id" value="run_20261027_100300"/>
+      <property name="status" value="failed"/>
+      <property name="metadata.app_version" value="1.0"/>
+      <property name="metadata.device_model" value="iPhone &quot;16&quot;"/>
+      <property name="metadata.api_level" value="18.0"/>
+      <property name="metadata.environment" value="a&amp;b"/>
+      <property name="metadata.timestamp" value="2026-10-27T10:03:00.000Z"/>
+    </properties>
+    <testcase name="assert_&lt;b&gt;" classname="search_&lt;&amp;&gt;&quot;&apos;" file="scenarios/a&amp;b &quot;&lt;s&gt;&quot;.json">
+      <properties>
+        <property name="step_id" value="tap_&lt;x&gt;"/>
+        <property name="type" value="screenshot_match"/>
+        <property name="similarity_score" value="0.5"/>
+      </properties>
+      <failure message="Expected &apos;a&apos; &lt; &apos;b&apos; &amp;&amp; &quot;c&quot; &gt; d" type="screenshot_match_failed">expected: &lt;x&gt; &amp; "y"
+actual: bell and tab	here</failure>
+      <system-out>[[ATTACHMENT|shots/actual&lt;&amp;&gt;.png]]
+[[ATTACHMENT|refs/"ref" &amp; &lt;r&gt;.png]]
+[[ATTACHMENT|shots/diff "&lt;&amp;&gt;".png]]</system-out>
+    </testcase>
+    <testcase name="step: tap_&lt;x&gt;" classname="search_&lt;&amp;&gt;&quot;&apos;" file="scenarios/a&amp;b &quot;&lt;s&gt;&quot;.json" time="0.005">
+      <properties>
+        <property name="retried" value="false"/>
+        <property name="retry_count" value="0"/>
+      </properties>
+      <failure message="boom" type="step_failed">boom
+screenshot: shots/a&amp;b &lt;1&gt;.png</failure>
+      <system-out>[[ATTACHMENT|shots/a&amp;b &lt;1&gt;.png]]
+observation: saw &lt;b&gt; &amp; more
+crash (id: c&lt;1&gt;, process: com.a&amp;b, step: tap_&lt;x&gt;, detected_at: 2026-10-27T10:03:01.000Z, report: crashes/&lt;c&amp;1&gt;.txt)
+Fatal &lt;signal&gt; &amp; null ]]&gt;  lone
+observation (type: state_context, step: tap_&lt;x&gt;): note &lt;i&gt;&amp;&lt;/i&gt; here ]]&gt;</system-out>
+    </testcase>
+    <system-out>observation (type: regression): suite &lt;level&gt; &amp; note</system-out>
+  </testsuite>
+</testsuites>

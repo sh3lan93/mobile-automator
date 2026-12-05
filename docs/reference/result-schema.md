@@ -140,7 +140,7 @@ Each step execution object captures what happened during that test step:
 | `needs_agent` | boolean | No | `true` when the step could not be decided without an agent; the run finalizes `incomplete` unless something failed |
 | `step_duration_ms` | integer | No | Actual time taken to execute this step in milliseconds |
 | `condition_evaluated` | boolean \| null | No | Result of the step's condition evaluation. Null if no condition was set. |
-| `sub_steps_executed` | array | No | Execution results for nested sub-steps if this step had `sub_steps` |
+| `sub_steps_executed` | array | No | Execution results for nested sub-steps if this step had `sub_steps`. For a [subscenario call](schema.md#subscenarios), the inner steps under their expanded ids (`<call id>.<inner id>`); the JUnit and HTML reports show those, and no other sub-steps |
 | `observations` | string \| null | No | DEPRECATED — use the run-level `observations` array, which is typed. Retained for result files written before typed observations; no writer populates it. |
 
 ### assertion_results[] Array Items

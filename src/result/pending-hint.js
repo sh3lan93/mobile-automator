@@ -8,7 +8,7 @@ const path = require('path');
 
 const { fail } = require('../output/envelope');
 const { REFERENCE_SCREENSHOT_TYPES } = require('../assertion/evaluator');
-const { isPendingAssertion, isPendingStep } = require('./outcome');
+const { isPendingAssertion, isPendingStep, stoppedSubStep } = require('./outcome');
 const { hasUnrecorded, describeUnrecorded } = require('./scenario-check');
 
 // The assertions a finalized result is still waiting on, as `{assertion_id,
@@ -95,16 +95,16 @@ function referenceBlock(references, { projectRoot, scenario }) {
   ];
 }
 
-// For a parent left pending by one of its sub-steps (src/run/tree.js: the
-// pending sub-step is the last entry of sub_steps_executed), the line saying
+// For a parent left pending by one of its sub-steps (outcome.js's
+// stoppedSubStep: the last entry of sub_steps_executed), the line saying
 // which sub-step stopped it, which already ran, and that the parent is what
 // gets recorded: a record for the sub-step's id would append, and the parent
 // would stay pending.
 function subStepLine(step) {
-  const subs = Array.isArray(step.sub_steps_executed) ? step.sub_steps_executed : [];
-  if (!subs.length) return [];
-  const stopped = subs[subs.length - 1].step_id;
-  const ran = subs.slice(0, -1).map((s) => s.step_id);
+  const sub = stoppedSubStep(step);
+  if (!sub) return [];
+  const stopped = sub.stopped.step_id;
+  const ran = sub.ran.map((s) => s.step_id);
   return [
     `Step ${step.step_id} stopped at its sub-step ${stopped}; mauto run already ran ${ran.length ? ran.join(', ') : 'none of the others'}. ` +
       `Do ${stopped} and every later sub-step of ${step.step_id}, then record ${step.step_id} once (not its sub-steps):`,

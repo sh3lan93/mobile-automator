@@ -113,3 +113,43 @@ describe('each assertion: its envelope bucket reads as its report verdict', () =
     expect(caseVerdict(junitCases(result()).get(id))).toBe(verdict);
   });
 });
+
+// Subscenario calls (#454): the envelope counts step records and is frozen,
+// so a call is one step there; the reports add one case for the inner step a
+// failed or pending call stopped at. Per call, the verdicts still agree, and
+// the reports' totals are the envelope's plus counts.inner.
+describe('subscenario calls: the envelope and the reports agree, inner cases on top', () => {
+  const entry = (step_id, status = 'passed', extra = {}) => ({ step_id, status, screenshot: null, error_message: null, ...extra });
+  const inner = (id, last) => [entry(`${id}.open`), entry(`${id}.act`, last)];
+  const CALLS = [
+    { ...entry('c_failed', 'failed'), sub_steps_executed: inner('c_failed', 'failed') },
+    { ...entry('c_error', 'error'), sub_steps_executed: inner('c_error', 'error') },
+    { ...entry('c_pending', 'passed', { needs_agent: true }), sub_steps_executed: inner('c_pending', 'passed') },
+    { ...entry('c_passed'), sub_steps_executed: inner('c_passed', 'passed') },
+    { ...entry('c_optional_skipped', 'skipped', { error_message: 'sub-step c_optional_skipped.act: x' }), sub_steps_executed: inner('c_optional_skipped', 'failed') },
+  ];
+
+  test.each(CALLS.map((c) => [c.step_id, c]))('%s: its envelope bucket reads as its report verdict', (id, call) => {
+    const r = result([call], []);
+    const verdict = VERDICT_OF_BUCKET[bucketOf(envelope(r).steps)];
+    expect(verdict).toBe(stepOutcome(call).verdict);
+    expect(caseVerdict(junitCases(result(CALLS, ASSERTIONS)).get(`step: ${id}`))).toBe(verdict);
+  });
+
+  test('the report totals are the envelope totals plus the inner cases', () => {
+    const r = result([...STEPS, ...CALLS], ASSERTIONS);
+    const { steps, assertions } = envelope(r);
+    const run = classifyRun(r);
+    const innerCases = run.steps.flatMap((s) => s.innerCases);
+    const innerOf = (verdict) => innerCases.filter((c) => c.outcome.verdict === verdict).length;
+
+    expect(run.fallback).toBeNull();
+    expect(run.counts.inner).toBe(3);
+    expect(innerCases.map((c) => c.call)).toEqual(['c_failed', 'c_error', 'c_pending']);
+    expect(run.counts.tests).toBe(steps.total + assertions.total + run.counts.inner);
+    expect(run.counts.failures).toBe(steps.failed + steps.error + assertions.failed + innerOf('failure'));
+    expect(run.counts.skipped)
+      .toBe(steps.skipped + steps.needs_agent + assertions.skipped + assertions.needs_agent + innerOf('skipped'));
+    expect(toJUnit([r])).toMatchObject({ tests: run.counts.tests, failures: run.counts.failures, skipped: run.counts.skipped });
+  });
+});

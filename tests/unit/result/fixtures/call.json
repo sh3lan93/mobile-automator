@@ -1,0 +1,43 @@
+{
+  "run_id": "run_20261205_130000",
+  "scenario_id": "checkout_call",
+  "schema_version": "2.0",
+  "status": "failed",
+  "metadata": {
+    "app_version": "2.4.0",
+    "device_model": "Pixel 9",
+    "api_level": "36",
+    "environment": "staging",
+    "timestamp": "2026-12-05T13:00:00.000Z"
+  },
+  "total_assertions": 2,
+  "passed_assertions": 1,
+  "failed_assertions": 1,
+  "duration_seconds": 20,
+  "steps_executed": [
+    { "step_id": "launch", "status": "passed", "screenshot": null, "error_message": null, "retried": false, "retry_count": 0, "step_duration_ms": 1000 },
+    {
+      "step_id": "sign_in", "status": "failed", "screenshot": "screenshots/run_20261205_130000/sign_in.png",
+      "error_message": "subscenario \"login\", sub-step sign_in.tap_submit: Submit not found",
+      "retried": false, "retry_count": 0, "step_duration_ms": 8000,
+      "sub_steps_executed": [
+        { "step_id": "sign_in.open_login", "status": "passed", "screenshot": null, "error_message": null },
+        {
+          "step_id": "sign_in.tap_submit", "status": "failed", "screenshot": "screenshots/run_20261205_130000/sign_in.tap_submit.png",
+          "error_message": "Submit not found"
+        }
+      ]
+    },
+    {
+      "step_id": "open_menu", "status": "passed", "screenshot": null, "error_message": null, "retried": false, "retry_count": 0, "step_duration_ms": 500,
+      "sub_steps_executed": [{ "step_id": "open_menu_inner", "status": "passed", "screenshot": null, "error_message": null }]
+    }
+  ],
+  "assertion_results": [
+    { "assertion_id": "sign_in.assert_login_shown", "status": "passed", "type": "element_exists", "step_id": "sign_in.open_login", "expected": "Login", "actual": "Login", "message": "" },
+    { "assertion_id": "assert_signed_in", "status": "failed", "type": "element_exists", "step_id": "sign_in", "expected": "Home", "actual": null, "message": "Home not shown" }
+  ],
+  "observations": [],
+  "captured_variables": {},
+  "summary": "failed: 1/2 assertion(s) passed across 3 step(s), 1 step(s) failed."
+}

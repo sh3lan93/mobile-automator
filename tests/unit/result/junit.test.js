@@ -16,7 +16,8 @@ const HOSTILE = fixture('hostile-strings');
 const NOTHING_RECORDED = fixture('failed-nothing-recorded');
 const INCOMPLETE = fixture('incomplete');
 const RICH = fixture('rich');
-const FIXTURES = { PASSED, FAILED, HOSTILE, NOTHING_RECORDED, INCOMPLETE, RICH };
+const CALL = fixture('call');
+const FIXTURES = { PASSED, FAILED, HOSTILE, NOTHING_RECORDED, INCOMPLETE, RICH, CALL };
 
 const suitesOf = (xml) => findAll(parseXml(xml), 'testsuite');
 const casesOf = (suite) => suite.children.filter((c) => c.name === 'testcase');
@@ -628,5 +629,81 @@ describe('toJUnit', () => {
     const before = JSON.stringify(FAILED);
     expect(toJUnit([FAILED]).xml).toBe(toJUnit([FAILED]).xml);
     expect(JSON.stringify(FAILED)).toBe(before);
+  });
+});
+
+// A subscenario call (#454): the call is one step testcase, and a call that
+// failed or is pending is followed by one case for the inner step it stopped
+// at. Inner assertions are ordinary assertion testcases under expanded ids.
+describe('toJUnit — subscenario calls (#454)', () => {
+  const entry = (step_id, status = 'passed', extra = {}) => ({ step_id, status, screenshot: null, error_message: null, ...extra });
+  const withCall = (call, status = 'failed') => ({ ...clone(CALL), status, steps_executed: [call], assertion_results: [] });
+  const [CALL_SUITE] = suitesOf(toJUnit([CALL]).xml);
+
+  test('the inner case follows its call\'s step testcase; inner assertions keep their own testcases', () => {
+    expect(casesOf(CALL_SUITE).map((c) => c.attrs.name)).toEqual([
+      'sign_in.assert_login_shown', 'assert_signed_in',
+      'step: launch', 'step: sign_in', 'step: sign_in.tap_submit', 'step: open_menu',
+    ]);
+  });
+
+  test('the inner case: the call\'s failure, its own error and screenshot, and the call it is in', () => {
+    const inner = caseNamed(CALL_SUITE, 'step: sign_in.tap_submit');
+    const call = caseNamed(CALL_SUITE, 'step: sign_in');
+    expect(propertiesOf(inner)).toEqual({ call: 'sign_in' });
+    expect(propertiesOf(call)).not.toHaveProperty('call');
+    expect(child(inner, 'failure').attrs).toEqual(child(call, 'failure').attrs);
+    expect(child(inner, 'failure').attrs.message).toBe(CALL.steps_executed[1].error_message);
+    expect(child(inner, 'failure').text).toBe('Submit not found\nscreenshot: screenshots/run_20261205_130000/sign_in.tap_submit.png');
+    expect(systemOutLines(inner)).toEqual(['[[ATTACHMENT|screenshots/run_20261205_130000/sign_in.tap_submit.png]]']);
+    expect(inner.attrs.time).toBeUndefined();
+  });
+
+  test('an inline sub_steps parent gets no inner case', () => {
+    expect(casesOf(CALL_SUITE).some((c) => c.attrs.name === 'step: open_menu_inner')).toBe(false);
+  });
+
+  test('a pending call\'s inner case is skipped, pending, with no attachment', () => {
+    const call = { ...entry('sign_in', 'passed', { needs_agent: true }), sub_steps_executed: [entry('sign_in.judge', 'passed', { screenshot: 'j.png' })] };
+    const [suite] = suitesOf(toJUnit([withCall(call, 'incomplete')]).xml);
+    const inner = caseNamed(suite, 'step: sign_in.judge');
+    expect(outcomeOf(inner)).toEqual(['skipped']);
+    expect(child(inner, 'skipped').attrs.message).toBe('step sign_in needs agent judgment');
+    expect(systemOutLines(inner)).toEqual([]);
+  });
+
+  test.each([
+    ['passed', 'passed', 'passed'],
+    ['skipped by optional over a failing inner step', 'skipped', 'passed'],
+  ])('a call %s gets no inner case', (_label, callStatus, runStatus) => {
+    const call = { ...entry('sign_in', callStatus), sub_steps_executed: [entry('sign_in.tap_submit', 'failed')] };
+    const [suite] = suitesOf(toJUnit([withCall(call, runStatus)]).xml);
+    expect(casesOf(suite).map((c) => c.attrs.name)).toEqual(['step: sign_in']);
+  });
+
+  test('a call inside inline sub_steps: the inner case follows the top-level step, under that call', () => {
+    const login = { ...entry('login', 'failed'), sub_steps_executed: [entry('login.tap', 'failed', { error_message: 'no' })] };
+    const step = { ...entry('checkout', 'failed', { error_message: 'sub-step login: no' }), sub_steps_executed: [entry('pay'), login] };
+    const [suite] = suitesOf(toJUnit([withCall(step)]).xml);
+    expect(casesOf(suite).map((c) => c.attrs.name)).toEqual(['step: checkout', 'step: login.tap']);
+    expect(propertiesOf(caseNamed(suite, 'step: login.tap'))).toEqual({ call: 'login' });
+    expect(child(caseNamed(suite, 'step: login.tap'), 'failure').attrs.message).toBe('sub-step login: no');
+  });
+
+  test.each(Object.entries(FIXTURES))('fixture %s: the suite counts are its testcases', (_name, result) => {
+    const [suite] = suitesOf(toJUnit([result]).xml);
+    const cases = casesOf(suite);
+    expect(Number(suite.attrs.tests)).toBe(cases.length);
+    expect(Number(suite.attrs.failures)).toBe(cases.filter((c) => outcomeOf(c)[0] === 'failure').length);
+    expect(Number(suite.attrs.skipped)).toBe(cases.filter((c) => outcomeOf(c)[0] === 'skipped').length);
+  });
+
+  test('a suite of several results, a call among them: each suite holds its own cases', () => {
+    const report = toJUnit([PASSED, CALL]);
+    const suites = suitesOf(report.xml);
+    expect(suites.map((x) => x.attrs.name)).toEqual(['login_flow', 'checkout_call']);
+    expect(caseNamed(suites[0], 'step: sign_in.tap_submit')).toBeUndefined();
+    expect(propertiesOf(caseNamed(suites[1], 'step: sign_in.tap_submit'))).toEqual({ call: 'sign_in' });
+    expect(report.tests).toBe(suites.reduce((n, x) => n + casesOf(x).length, 0));
   });
 });
