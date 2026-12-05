@@ -95,7 +95,7 @@
   
   
 
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"mobile-automator","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Intelligent mobile QA automation for any AI coding agent via the mauto CLI - auto-generate test scenarios and execute them with AI-powered assertions on real devices and emulators","url":"https://sh3lan93.github.io/mobile-automator/","softwareVersion":"1.2.0-rc.9","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/mobile-automator","installUrl":"https://www.npmjs.com/package/mobile-automator","image":"https://sh3lan93.github.io/mobile-automator/assets/og-card.png","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/mobile-automator"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"mobile-automator","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Intelligent mobile QA automation for any AI coding agent via the mauto CLI - auto-generate test scenarios and execute them with AI-powered assertions on real devices and emulators","url":"https://sh3lan93.github.io/mobile-automator/","softwareVersion":"1.2.0","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/mobile-automator","installUrl":"https://www.npmjs.com/package/mobile-automator","image":"https://sh3lan93.github.io/mobile-automator/assets/og-card.png","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/mobile-automator"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Stability Promise","description":"What mobile-automator 1.0 freezes under semantic versioning, what counts as a breaking change, how a surface is deprecated, and which test enforces it.","url":"https://sh3lan93.github.io/mobile-automator/reference/stability/","mainEntityOfPage":"https://sh3lan93.github.io/mobile-automator/reference/stability/","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"publisher":{"@type":"Organization","name":"mobile-automator","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/mobile-automator/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-05"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/mobile-automator/"},{"@type":"ListItem","position":2,"name":"Reference","item":"https://sh3lan93.github.io/mobile-automator/reference/"},{"@type":"ListItem","position":3,"name":"Stability Promise","item":"https://sh3lan93.github.io/mobile-automator/reference/stability/"}]}</script>
 </head>
@@ -1289,6 +1289,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../subscenarios/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Subscenarios
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../result-schema/" class="md-nav__link">
         
   
@@ -1721,6 +1749,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../examples/subscenarios/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reuse a Flow with a Subscenario
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../examples/android/" class="md-nav__link">
         
   
@@ -2120,15 +2176,19 @@
 </tr>
 <tr>
 <td><strong>Scenario schema</strong></td>
-<td><code>$schema_version</code> <code>"2.0"</code> and <code>"2.1"</code> scenarios, against <a href="../schema/">the scenario schema</a> (<code>mauto schema scenario</code>).</td>
+<td><code>$schema_version</code> <code>"2.0"</code>, <code>"2.1"</code> and <code>"2.2"</code> scenarios, against <a href="../schema/">the scenario schema</a> (<code>mauto schema scenario</code>). <code>"2.2"</code> adds the <code>run_scenario</code> step that calls a subscenario.</td>
+</tr>
+<tr>
+<td><strong>Subscenario schema</strong></td>
+<td><code>$schema_version</code> <code>"2.2"</code> subscenario files, against <a href="../subscenarios/">the subscenario schema</a> (<code>mauto schema subscenario</code>).</td>
 </tr>
 <tr>
 <td><strong>Result schema</strong></td>
-<td>Result files, against <a href="../result-schema/">the result schema</a> (<code>mauto schema result</code>).</td>
+<td>Result files, against <a href="../result-schema/">the result schema</a> (<code>mauto schema result</code>), including <code>executor.subscenarios</code>, the subscenarios a run reached.</td>
 </tr>
 <tr>
 <td><strong>Workspace layout</strong></td>
-<td><code>.mobile-automator/</code> with <code>config.json</code> at its root, the <code>scenarios/</code>, <code>screenshots/</code>, <code>results/</code> and <code>memory/</code> subdirectories, and the memory files <code>run-history.md</code>, <code>app-knowledge.md</code> and <code>preferences.md</code> under <code>memory/</code>.</td>
+<td><code>.mobile-automator/</code> with <code>config.json</code> at its root, the <code>scenarios/</code>, <code>screenshots/</code>, <code>results/</code> and <code>memory/</code> subdirectories, and the memory files <code>run-history.md</code>, <code>app-knowledge.md</code> and <code>preferences.md</code> under <code>memory/</code>. The optional <code>subscenarios/</code> subdirectory, where a subscenario is read from <code>subscenarios/&lt;subscenario_id&gt;.json</code>: <code>mauto setup</code> does not create it, and a workspace without it has no subscenarios.</td>
 </tr>
 <tr>
 <td><strong><code>config.json</code> keys</strong></td>
@@ -2137,7 +2197,7 @@
 </tbody>
 </table>
 <h3 id="data-payloads"><code>data</code> payloads<a class="headerlink" href="#data-payloads" title="Permanent link">&para;</a></h3>
-<p>The keys a verb documents in <code>data</code> on the <a href="../cli-verbs/">CLI Verbs</a> page are additive only: a 1.x release may add a key, never remove or rename one. Only the keys of <code>mauto run</code>'s and <code>mauto suite</code>'s <code>data</code> are checked by a test. The other verbs keep this promise by review.</p>
+<p>The keys a verb documents in <code>data</code> on the <a href="../cli-verbs/">CLI Verbs</a> page are additive only: a 1.x release may add a key, never remove or rename one. Only the keys of <code>mauto run</code>'s and <code>mauto suite</code>'s <code>data</code> are checked by a test. The other verbs, <code>mauto subscenario list</code> and <code>mauto validate --expanded</code> among them, keep this promise by review.</p>
 <h2 id="what-counts-as-a-breaking-change">What counts as a breaking change<a class="headerlink" href="#what-counts-as-a-breaking-change" title="Permanent link">&para;</a></h2>
 <p>One rule covers every surface:</p>
 <blockquote>
@@ -2169,7 +2229,7 @@
 <td>Adding a kind</td>
 </tr>
 <tr>
-<td>Scenario schema</td>
+<td>Scenario and subscenario schemas</td>
 <td>Removing an action, assertion type or enum value; narrowing a field's type; adding a <code>required</code> field; rejecting keys that were accepted</td>
 <td>Adding an action, assertion type, optional field or enum value; dropping a <code>required</code> field</td>
 </tr>
@@ -2195,7 +2255,7 @@
 </tr>
 </tbody>
 </table>
-<p>Scenario files and <code>config.json</code> are input, so a field may stop being required. Result files are output that readers rely on, so a required field stays required and an optional one does not become required.</p>
+<p>Scenario files, subscenario files and <code>config.json</code> are input, so a field may stop being required. Result files are output that readers rely on, so a required field stays required and an optional one does not become required.</p>
 <h2 id="minor-and-patch-releases">Minor and patch releases<a class="headerlink" href="#minor-and-patch-releases" title="Permanent link">&para;</a></h2>
 <p>A <strong>minor</strong> release (1.x.0) may add to any frozen surface: new verbs, options, error kinds, schema fields, enum values, <code>data</code> keys, workspace paths and config keys. It may also deprecate something (see <a href="#deprecation">Deprecation</a>).</p>
 <p>A <strong>patch</strong> release (1.x.y) fixes bugs without adding to a frozen surface. A fix may change behaviour that contradicted the documentation, such as a verb that exited <code>0</code> where the docs say <code>6</code>.</p>
@@ -2224,7 +2284,7 @@
 <li>npm's <code>latest</code> tag only ever gets a version with no suffix. Prereleases are tagged in git and are not published to npm.</li>
 </ul>
 <h2 id="how-this-is-enforced">How this is enforced<a class="headerlink" href="#how-this-is-enforced" title="Permanent link">&para;</a></h2>
-<p>Each promise has a test that fails the build when a change breaks it. The baselines under <code>tests/fixtures/</code> are copies of the surface at 1.0; a later release may add to them, never take from them.</p>
+<p>Each promise has a test that fails the build when a change breaks it. The baselines under <code>tests/fixtures/</code> are copies of the surface at 1.0, or at the release that froze it (subscenarios); a later release may add to them, never take from them.</p>
 <table>
 <thead>
 <tr>
@@ -2247,7 +2307,11 @@
 </tr>
 <tr>
 <td>Scenario schema</td>
-<td><a href="https://github.com/sh3lan93/mobile-automator/blob/main/tests/lint/schema-additive.test.js"><code>tests/lint/schema-additive.test.js</code></a> against <code>scenario_schema_v2.0.json</code> and <code>scenario_schema_v2.1.json</code></td>
+<td><a href="https://github.com/sh3lan93/mobile-automator/blob/main/tests/lint/schema-additive.test.js"><code>tests/lint/schema-additive.test.js</code></a> against <code>scenario_schema_v2.0.json</code>, <code>scenario_schema_v2.1.json</code> and <code>scenario_schema_v2.2.json</code></td>
+</tr>
+<tr>
+<td>Subscenario schema</td>
+<td><a href="https://github.com/sh3lan93/mobile-automator/blob/main/tests/lint/schema-additive.test.js"><code>tests/lint/schema-additive.test.js</code></a> against <code>subscenario_schema_v1.json</code></td>
 </tr>
 <tr>
 <td>Result schema</td>
@@ -2259,7 +2323,7 @@
 </tr>
 <tr>
 <td>Workspace layout</td>
-<td><a href="https://github.com/sh3lan93/mobile-automator/blob/main/tests/lint/workspace-layout-frozen.test.js"><code>tests/lint/workspace-layout-frozen.test.js</code></a></td>
+<td><a href="https://github.com/sh3lan93/mobile-automator/blob/main/tests/lint/workspace-layout-frozen.test.js"><code>tests/lint/workspace-layout-frozen.test.js</code></a>, which also reads a subscenario from <code>subscenarios/&lt;id&gt;.json</code></td>
 </tr>
 <tr>
 <td><code>mauto run</code> <code>data</code> keys</td>
@@ -2275,11 +2339,11 @@
 </tr>
 </tbody>
 </table>
-<p>The three schema guards share one walker, <a href="https://github.com/sh3lan93/mobile-automator/blob/main/tests/lint/schema-additive-walker.js"><code>tests/lint/schema-additive-walker.js</code></a>. It compares the two schemas node by node at the same path, walks <code>oneOf</code>/<code>anyOf</code>/<code>allOf</code> branches by position (so reordering a combinator's branches also reports as a change), and does not resolve <code>$ref</code>. A field narrowed inside a definition is caught, but a field whose <code>$ref</code> is pointed at a different definition is not. That case is left to review.</p>
+<p>The schema guards (scenario and subscenario, result, config) share one walker, <a href="https://github.com/sh3lan93/mobile-automator/blob/main/tests/lint/schema-additive-walker.js"><code>tests/lint/schema-additive-walker.js</code></a>. It compares the two schemas node by node at the same path, walks <code>oneOf</code>/<code>anyOf</code>/<code>allOf</code> branches by position (so reordering a combinator's branches also reports as a change), and does not resolve <code>$ref</code>. A field narrowed inside a definition is caught, but a field whose <code>$ref</code> is pointed at a different definition is not. That case is left to review. The subscenario schema takes its steps, assertions and variables from the scenario schema by <code>$ref</code>, so those parts are frozen by the scenario baselines.</p>
 <h2 id="related-references">Related references<a class="headerlink" href="#related-references" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="../cli-verbs/">CLI Verbs</a>: every verb, its options, and the error-kind table</li>
-<li><a href="../schema/">Test Scenario Schema</a> and <a href="../result-schema/">Test Result Schema</a></li>
+<li><a href="../schema/">Test Scenario Schema</a>, <a href="../subscenarios/">Subscenarios</a> and <a href="../result-schema/">Test Result Schema</a></li>
 <li><a href="../../changelog/">Changelog</a></li>
 </ul>
 
@@ -2302,7 +2366,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 5, 2026 17:22:14 UTC">December 5, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 5, 2026 21:34:38 UTC">December 5, 2026</span>
   </span>
 
     

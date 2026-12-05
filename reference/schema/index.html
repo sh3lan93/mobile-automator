@@ -16,7 +16,7 @@
         <link rel="prev" href="../assertions/">
       
       
-        <link rel="next" href="../result-schema/">
+        <link rel="next" href="../subscenarios/">
       
       
         
@@ -95,7 +95,7 @@
   
   
 
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"mobile-automator","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Intelligent mobile QA automation for any AI coding agent via the mauto CLI - auto-generate test scenarios and execute them with AI-powered assertions on real devices and emulators","url":"https://sh3lan93.github.io/mobile-automator/","softwareVersion":"1.2.0-rc.9","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/mobile-automator","installUrl":"https://www.npmjs.com/package/mobile-automator","image":"https://sh3lan93.github.io/mobile-automator/assets/og-card.png","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/mobile-automator"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"mobile-automator","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Intelligent mobile QA automation for any AI coding agent via the mauto CLI - auto-generate test scenarios and execute them with AI-powered assertions on real devices and emulators","url":"https://sh3lan93.github.io/mobile-automator/","softwareVersion":"1.2.0","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/mobile-automator","installUrl":"https://www.npmjs.com/package/mobile-automator","image":"https://sh3lan93.github.io/mobile-automator/assets/og-card.png","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/mobile-automator"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Test Scenario Schema","description":"Test Scenario Schema reference - named step IDs, 20 action types, 27 assertion types, variables, retry policies, and conditional logic.","url":"https://sh3lan93.github.io/mobile-automator/reference/schema/","mainEntityOfPage":"https://sh3lan93.github.io/mobile-automator/reference/schema/","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"publisher":{"@type":"Organization","name":"mobile-automator","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/mobile-automator/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-05"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/mobile-automator/"},{"@type":"ListItem","position":2,"name":"Reference","item":"https://sh3lan93.github.io/mobile-automator/reference/"},{"@type":"ListItem","position":3,"name":"Test Scenario Schema","item":"https://sh3lan93.github.io/mobile-automator/reference/schema/"}]}</script>
 </head>
@@ -1830,6 +1830,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../subscenarios/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Subscenarios
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../result-schema/" class="md-nav__link">
         
   
@@ -2088,6 +2116,34 @@
     
   
     Showcase App
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/subscenarios/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reuse a Flow with a Subscenario
   
 
     
@@ -3845,7 +3901,7 @@
 <p>Validate a scenario file at any time with <code>mauto validate &lt;file&gt;</code>, which returns the uniform envelope with <code>data.valid</code> and, for broken references or actions that cannot replay, <code>data.warnings</code> (<code>--strict</code> fails on them).</p>
 <hr />
 <h2 id="subscenarios">Subscenarios<a class="headerlink" href="#subscenarios" title="Permanent link">&para;</a></h2>
-<p>A subscenario is a reusable block of steps and assertions with typed inputs and outputs. It is a lighter file than a scenario: it has no <code>platform</code>, <code>app_package</code>, <code>metadata</code> or <code>preconditions</code>, because it runs inside whichever scenario calls it. Print its schema with <code>mauto schema subscenario</code>.</p>
+<p>A subscenario is a reusable block of steps and assertions with typed inputs and outputs. It is a lighter file than a scenario: it has no <code>platform</code>, <code>app_package</code>, <code>metadata</code> or <code>preconditions</code>, because it runs inside whichever scenario calls it. Print its schema with <code>mauto schema subscenario</code>. The <a href="../subscenarios/">Subscenarios</a> page covers scope, nesting, validation, runs and results in one place, and <a href="../../examples/subscenarios/">Reuse a flow with a subscenario</a> walks through an example.</p>
 <p>Subscenarios live in an optional <code>subscenarios/</code> directory of the workspace, beside <code>scenarios/</code>, one file per subscenario, named <code>&lt;subscenario_id&gt;.json</code>. <code>mauto setup</code> does not create the directory; a workspace without it has no subscenarios. A subscenario is read by its id, never by a path, and like a scenario a file reached through a link inside the checkout is refused.</p>
 <p>A scenario calls a subscenario with a <a href="#15-run_scenario-schema-22"><code>run_scenario</code></a> step, passing its inputs in <code>with</code>. A subscenario may call another the same way, up to 5 subscenarios in a chain and never in a cycle (see Nesting under <code>run_scenario</code>).</p>
 <div class="highlight"><pre><span></span><code><span class="p">{</span>
@@ -3930,6 +3986,7 @@
 <li><a href="../mcp-tools/">MCP Tools Reference</a> — Device automation primitives</li>
 <li><a href="../result-schema/">Test Result Schema</a> — How results are structured</li>
 <li><code>mauto schema subscenario</code> — the subscenario schema, which takes its steps and assertions from this one</li>
+<li><a href="../subscenarios/">Subscenarios</a> — Reusable blocks of steps called with <code>run_scenario</code></li>
 </ul>
 <p><a href="../">← Back to Reference Index</a></p>
 
@@ -3952,7 +4009,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 5, 2026 20:19:48 UTC">December 5, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 5, 2026 21:34:38 UTC">December 5, 2026</span>
   </span>
 
     
@@ -4005,13 +4062,13 @@
         
         
           
-          <a href="../result-schema/" class="md-footer__link md-footer__link--next" aria-label="Next: Test Result Schema">
+          <a href="../subscenarios/" class="md-footer__link md-footer__link--next" aria-label="Next: Subscenarios">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Test Result Schema
+                Subscenarios
               </div>
             </div>
             <div class="md-footer__button md-icon">

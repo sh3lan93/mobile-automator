@@ -35,6 +35,7 @@ Install: `npm i -g mobile-automator`. Source: https://github.com/sh3lan93/mobile
 - [iOS Examples](https://sh3lan93.github.io/mobile-automator/examples/ios/): iOS test scenario examples - Face ID authentication, tab bar navigation, swipe-to-go-back gestures, alert handling, and background sync.
 - [Sample Shop walkthrough: a real mauto run](https://sh3lan93.github.io/mobile-automator/examples/sample-app-walkthrough/): A real mauto run on the Sample Shop app: four device screenshots from a two-product cart scenario, the assertions behind them, and what each step proves.
 - [Showcase App: Reel Tracker](https://sh3lan93.github.io/mobile-automator/examples/showcase/): Reel Tracker, a Compose Multiplatform movie app in the repo: 13 platform-agnostic scenarios replayed on Android and iOS, plus a clone-to-recording walkthrough.
+- [Reuse a Flow with a Subscenario](https://sh3lan93.github.io/mobile-automator/examples/subscenarios/): How to move a flow that several scenarios share into a subscenario, call it with an input and an output, validate it and replay it with mauto run.
 - [Getting Started](https://sh3lan93.github.io/mobile-automator/getting-started/): Get started with mobile-automator: install the CLI, then follow the Quick Start walkthrough to generate and execute your first mobile test.
 - [Guides](https://sh3lan93.github.io/mobile-automator/guides/): The setup, generate, and execute command guides for mobile-automator, with the canonical end-to-end walkthrough linked from Quick Start.
 - [Execute Command Guide](https://sh3lan93.github.io/mobile-automator/guides/execute/): Execute test scenarios on real devices and simulators with AI vision assertions, flakiness detection, and detailed result reports.
@@ -44,6 +45,7 @@ Install: `npm i -g mobile-automator`. Source: https://github.com/sh3lan93/mobile
 - [iOS Support and Verification](https://sh3lan93.github.io/mobile-automator/reference/ios-verification/): How much of mauto is verified on iOS: which CI workflows drive an iOS simulator, what only recorded fixtures cover, and the manual pre-1.0 checklist.
 - [MCP Tool Reference](https://sh3lan93.github.io/mobile-automator/reference/mcp-tools/): MCP tool reference for mobile-automator - device automation primitives including tap, swipe, type, screenshot, and element inspection.
 - [Stability Promise](https://sh3lan93.github.io/mobile-automator/reference/stability/): What mobile-automator 1.0 freezes under semantic versioning, what counts as a breaking change, how a surface is deprecated, and which test enforces it.
+- [Subscenarios](https://sh3lan93.github.io/mobile-automator/reference/subscenarios/): Reference for subscenarios: reusable blocks of steps and assertions with typed inputs and outputs, called from a scenario with the run_scenario step.
 - [Telemetry & Privacy](https://sh3lan93.github.io/mobile-automator/reference/telemetry/): What mauto telemetry collects, field by field, and what it never sends. Nothing leaves your machine unless you run mauto telemetry enable.
 
 ## Notes for agents
