@@ -17,3 +17,22 @@ describe('makeRunId', () => {
     expect(isResultRunId(makeRunId(new Date()))).toBe(true);
   });
 });
+
+// #438: `mauto suite` mints one id per scenario, never one already taken.
+describe('nextFreeRunId', () => {
+  const { nextFreeRunId } = require('../../../src/run/run-id');
+  const at = new Date(Date.UTC(2026, 11, 5, 10, 59, 58));
+
+  test('is makeRunId when the id is free', () => {
+    expect(nextFreeRunId(at, () => false)).toBe(makeRunId(at));
+  });
+
+  test('advances one second at a time until the id is free, across a minute', () => {
+    const taken = new Set(['run_20261205_105958', 'run_20261205_105959']);
+    expect(nextFreeRunId(at, (id) => taken.has(id))).toBe('run_20261205_110000');
+  });
+
+  test('is a run id the result store accepts', () => {
+    expect(isResultRunId(nextFreeRunId(at, () => false))).toBe(true);
+  });
+});

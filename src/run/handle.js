@@ -21,46 +21,63 @@ const { isFailingStep, isFailingAssertion } = require('../result/outcome');
 const configManager = require('../config/manager');
 
 // Write every report asked for, in REPORTS order (src/result/reports.js):
-// each is what `mauto result export --format <format>` would render for this
-// run, and `requested` holds its path under its `option`. Returns { paths },
-// the written reports' paths by option (null when not written), or
-// { failure } for the first write that failed: that failure overrides any outcome (a CI job must never upload a
-// report that is silently missing), and its data still names the saved result
-// and the reports already written, with the failed one and any after it null.
-// The path is the user's: one that lands in the workspace is written through
-// safe-fs (#347). prepareRun already refused a committed link there before
-// the run; a link planted during it is still refused here, with the
-// refusal's own message and hint. Rendering is outside the write's try: a
-// renderer that throws is a bug, not an unwritable path.
-function writeRunReports({ projectRoot, writeFile, result, facts, hints }, requested) {
+// each is what `mauto result export --format <format>` would render for
+// `results` (one run's result for `mauto run`, every scenario's for `mauto
+// suite`, #438), and `requested` holds its path under its `option`. Returns
+// { paths }, the written reports' paths by option (null when not written), or
+// { paths, failed: { err, label, file } } for the first write that failed,
+// with the failed one and any after it null in `paths`. The path is the
+// user's: one that lands in the workspace is written through safe-fs (#347).
+// prepareRunOptions already refused a committed link there before the run; a
+// link planted during it is still refused here. Rendering is outside the
+// write's try: a renderer that throws is a bug, not an unwritable path.
+function writeReports({ projectRoot, writeFile, results }, requested) {
   const paths = Object.fromEntries(REPORTS.map(({ option }) => [option, null]));
   for (const { option, label, render } of REPORTS) {
     const file = requested[option];
     if (!file) continue;
-    const content = render(projectRoot, [result]).document;
+    const content = render(projectRoot, results).document;
     try {
       writeFile(projectRoot, file, content);
     } catch (err) {
-      const data = runData(result, { ...facts, ...paths });
-      const saved = `${result.status} and its result is saved to ${data.result_path}.`;
-      if (isTypedRefusal(err)) {
-        return { failure: typedFail(err, { data, hintBefore: hints, hintAfter: `The run is ${saved}` }) };
-      }
-      return {
-        failure: {
-          envelope: fail(
-            'environment',
-            `could not write the ${label} report to ${file}: ${err.message}`,
-            [...hints, `Check the directory exists and is writable; the run is ${saved}`].join(' '),
-            data
-          ),
-          exitKind: 'environment',
-        },
-      };
+      return { paths, failed: { err, label, file } };
     }
     paths[option] = file;
   }
   return { paths };
+}
+
+// The failure a report write that failed ends a verb with: it overrides any
+// outcome (a CI job must never upload a report that is silently missing). A
+// typed refusal keeps its own kind, message and hint; anything else is
+// `environment`. `data` is the verb's frozen data, naming the saved results and
+// the reports already written; `saved` ends the hint, a sentence without its
+// first letter ("run is failed and its result is saved to ...").
+function reportWriteFailure({ err, label, file }, { data, hints, saved }) {
+  if (isTypedRefusal(err)) {
+    return { failure: typedFail(err, { data, hintBefore: hints, hintAfter: `The ${saved}` }) };
+  }
+  return {
+    failure: {
+      envelope: fail(
+        'environment',
+        `could not write the ${label} report to ${file}: ${err.message}`,
+        [...hints, `Check the directory exists and is writable; the ${saved}`].join(' '),
+        data
+      ),
+      exitKind: 'environment',
+    },
+  };
+}
+
+// `mauto run`'s reports: writeReports for its one result, a failed write
+// carrying the run's frozen data (runData).
+function writeRunReports({ projectRoot, writeFile, result, facts, hints }, requested) {
+  const written = writeReports({ projectRoot, writeFile, results: [result] }, requested);
+  if (!written.failed) return written;
+  const data = runData(result, { ...facts, ...written.paths });
+  const saved = `run is ${result.status} and its result is saved to ${data.result_path}.`;
+  return reportWriteFailure(written.failed, { data, hints, saved });
 }
 
 // Whether every failure this run recorded is an engine call timeout (#387): the
@@ -216,4 +233,4 @@ async function handleRun(deps, input) {
   return { ...(await replayAndFinalize(deps, input)), runOutcome: true };
 }
 
-module.exports = { handleRun };
+module.exports = { handleRun, replayAndFinalize, writeReports, reportWriteFailure };

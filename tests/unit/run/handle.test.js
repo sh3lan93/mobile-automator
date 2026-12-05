@@ -584,3 +584,35 @@ describe('--junit (#282)', () => {
     });
   });
 });
+
+// #438: the report writer both verbs share. `mauto suite` hands it every
+// scenario's result and gets one merged document per format.
+describe('writeReports (#438)', () => {
+  const { writeReports } = require('../../../src/run/handle');
+  const { REPORTS } = require('../../../src/result/reports');
+  const results = [
+    { run_id: 'run_20261205_100000', scenario_id: 'a', status: 'passed', steps_executed: [], assertion_results: [] },
+    { run_id: 'run_20261205_100001', scenario_id: 'b', status: 'failed', steps_executed: [], assertion_results: [] },
+  ];
+
+  test('renders every result into one document per requested format, in registry order', () => {
+    const writeFile = jest.fn();
+    const requested = Object.fromEntries(REPORTS.map(({ option, format }) => [option, path.join(root, `r.${format}`)]));
+    const { paths, failed } = writeReports({ projectRoot: root, writeFile, results }, requested);
+    expect(failed).toBeUndefined();
+    expect(paths).toEqual(requested);
+    expect(writeFile.mock.calls).toEqual(REPORTS.map(({ option, render }) => [root, requested[option], render(root, results).document]));
+    const xml = writeFile.mock.calls[0][2];
+    expect(xml.match(/<testsuite /g)).toHaveLength(2);
+  });
+
+  test('a failed write is returned with the paths written before it', () => {
+    const err = new Error('EROFS');
+    const requested = { junitPath: path.join(root, 'r.xml'), htmlPath: path.join(root, 'r.html') };
+    const writeFile = (_r, file) => { if (file === requested.htmlPath) throw err; };
+    expect(writeReports({ projectRoot: root, writeFile, results }, requested)).toEqual({
+      paths: { junitPath: requested.junitPath, htmlPath: null },
+      failed: { err, label: 'HTML', file: requested.htmlPath },
+    });
+  });
+});
