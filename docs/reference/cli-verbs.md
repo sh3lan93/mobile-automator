@@ -137,7 +137,7 @@ Used to author scenario JSON, evaluate assertions, and assemble result files.
 
 | Verb | Description |
 |------|-------------|
-| `mauto validate <file> [--strict]` | Validate a scenario JSON file against the [scenario schema](schema.md); warns (or, with `--strict`, fails) on actions that cannot replay unattended and on broken references (duplicate step ids, dangling `after_step` or condition `step_id`, steps with no `target`, undeclared variables), and warns on `launch_app` steps that leave `cold` unset and on waits with no `wait_config` |
+| `mauto validate <file> [--strict]` | Validate a scenario JSON file against the [scenario schema](schema.md), or a [subscenario](schema.md#subscenarios) file against the subscenario schema (a file with a `subscenario_id` and no `scenario_id`; see the note below); for a scenario, warns (or, with `--strict`, fails) on actions that cannot replay unattended and on broken references (duplicate step ids, dangling `after_step` or condition `step_id`, steps with no `target`, undeclared variables), and warns on `launch_app` steps that leave `cold` unset and on waits with no `wait_config` |
 | `mauto run <scenario> [--device <id> --run-id <id> --timeout-ms <ms> --update-references --judge <none> --junit <path> --html <path> --app-version <v> --environment <v>]` | Replay a scenario unattended, in one invocation: the precondition device actions, every step, and every assertion the CLI can decide, then finalize the [result file](result-schema.md). `--run-id` names the run (minted as `run_YYYYMMDD_HHMMSS` when omitted); `--timeout-ms` caps how long any one step waits; `--update-references` records each `screenshot_match` capture as its reference screenshot instead of comparing; `--judge` says who decides the agent-judged assertions (only `none` is accepted, and it is the default); `--junit` also writes the run as a JUnit XML report and `--html` as a self-contained HTML report (for each, the file's directory must exist; both may be given); `--app-version` and `--environment` are recorded in the result's [`metadata`](result-schema.md#metadata-object) (`unknown` when omitted), beside the device model and OS level the run reads from the device. Returns `{run_id, scenario_id, status, result_path, duration_seconds, steps, assertions, failed_step, failures, pending, junit_path, html_path, executor}`. Exits `0` passed, `6` `test_failed`, `7` `incomplete`, `2` `timeout` (the device engine did not answer in time: no verdict) |
 | `mauto suite <path...> [--include-tags <a,b> --exclude-tags <a,b> --fail-fast --device <id> --timeout-ms <ms> --update-references --judge <none> --junit <path> --html <path> --app-version <v> --environment <v>]` | Replay several scenarios unattended in one invocation, one after another on one device, and write one merged report per format. Each path is a scenario file or a directory; a directory contributes its top-level `*.json` files, sorted by name (subdirectories are not read). A file named twice runs once, at its first place. `--include-tags` keeps the scenarios carrying any listed tag, `--exclude-tags` drops those carrying any listed tag, and exclude wins. Each scenario is a plain `mauto run` under its own run id; the other flags mean what they mean for `mauto run`, and there is no `--run-id`. Returns `{status, duration_seconds, totals, scenarios, junit_path, html_path}`. Exits `6` if any scenario is `test_failed`, else `2` if any timed out (no verdict), else `7` if any is `incomplete`, else `0`. See [`suite` selection, policy and exit codes](#suite) |
 | `mauto assert <type> [--target --expected --operator --count --pattern --variable --permission --device --reference <path> --tolerance <n> --mask <x,y,w,h \| element description>… --update-references]` | Evaluate an assertion; mechanical types are decided by the CLI over the element list, `screenshot_match` is decided by the CLI against a [reference screenshot](assertions.md#screenshot_match), and the remaining visual types are deferred to the agent. A failed verdict exits `6` (`test_failed`) with the verdict in `data` |
@@ -201,6 +201,16 @@ Used to author scenario JSON, evaluate assertions, and assemble result files.
     | `missing_wait_config` | advisory | A `wait_for_element`, `wait_for_element_gone` or `wait_for_loading_complete` step has no `wait_config`, so it waits for the default timeout. Add a `wait_config` to make the wait explicit. | Never fails |
 
     Under `--strict`, a blocking warning fails `validate` with exit code 3 and the error message `scenario cannot replay unattended; see data.warnings`.
+
+    **A subscenario file** (one with a `subscenario_id` and no `scenario_id`) is checked against the subscenario schema, then its file name must be `<subscenario_id>.json`, then its steps and assertions get the same warnings as a scenario's (a step or assertion may read any name declared in its `inputs`, `variables` or `outputs`), plus three of its own, all blocking:
+
+    | Code | Trigger |
+    |---|---|
+    | `uncaptured_output` | An output in `outputs` that no step captures with `capture_to`; `path` is `outputs.<name>`. |
+    | `name_clash` | A name declared in more than one of `inputs`, `variables` and `outputs`; reported at each repeat after the first, `path` `<block>.<name>`. |
+    | `capture_into_input` | A step's `capture_to` names an input that is not also a variable or an output, overwriting the caller's value. |
+
+    A subscenario has no `--strict` mode to opt into: any blocking warning fails `validate` with exit code 3, the error message `subscenario has blocking findings; see data.warnings` and `data.valid: false`, and advisory ones come back on a success. A valid subscenario answers `{"valid": true, "kind": "subscenario"}`, plus `warnings` when there are advisory ones. A schema error fails with `subscenario failed schema validation` and `data.errors`, and a file name that does not match the id fails with `invalid_input` naming both.
 
 !!! note "`assert screenshot_match` and reference screenshots"
     `mauto assert screenshot_match --reference <path>` captures a stable screenshot (two identical consecutive frames) and compares it pixel by pixel with the reference screenshot at `<path>`, relative to the `.mobile-automator/` workspace directory. It needs a workspace, and fails with `environment` outside one.
@@ -278,7 +288,7 @@ The agent pulls reasoning on demand. These verbs **print raw content on success*
 | Verb | Description |
 |------|-------------|
 | `mauto guide <topic>` | Print the workflow guide for a topic: `generate`, `execute`, or `setup` |
-| `mauto schema <name>` | Print a schema: `scenario`, `result`, or `config` |
+| `mauto schema <name>` | Print a schema: `scenario`, `result`, `config`, or `subscenario` |
 | `mauto bootstrap` | Print the verb map and non-negotiable invariants |
 
 ---
