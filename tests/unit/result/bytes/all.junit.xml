@@ -1,5 +1,50 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuites name="mauto" tests="28" failures="9" skipped="7" errors="0" time="93.75">
+<testsuites name="mauto" tests="34" failures="12" skipped="7" errors="0" time="113.75">
+  <testsuite name="checkout_call" tests="6" failures="3" skipped="0" errors="0" time="20" timestamp="2026-12-05T13:00:00.000Z">
+    <properties>
+      <property name="run_id" value="run_20261205_130000"/>
+      <property name="status" value="failed"/>
+      <property name="metadata.app_version" value="2.4.0"/>
+      <property name="metadata.device_model" value="Pixel 9"/>
+      <property name="metadata.api_level" value="36"/>
+      <property name="metadata.environment" value="staging"/>
+      <property name="metadata.timestamp" value="2026-12-05T13:00:00.000Z"/>
+    </properties>
+    <testcase name="sign_in.assert_login_shown" classname="checkout_call">
+      <properties>
+        <property name="step_id" value="sign_in.open_login"/>
+        <property name="type" value="element_exists"/>
+      </properties>
+    </testcase>
+    <testcase name="assert_signed_in" classname="checkout_call">
+      <properties>
+        <property name="step_id" value="sign_in"/>
+        <property name="type" value="element_exists"/>
+      </properties>
+      <failure message="Home not shown" type="element_exists_failed">expected: Home</failure>
+    </testcase>
+    <testcase name="step: launch" classname="checkout_call" time="1">
+      <properties>
+        <property name="retried" value="false"/>
+        <property name="retry_count" value="0"/>
+      </properties>
+    </testcase>
+    <testcase name="step: sign_in" classname="checkout_call" time="8">
+      <properties>
+        <property name="retried" value="false"/>
+        <property name="retry_count" value="0"/>
+      </properties>
+      <failure message="subscenario &quot;login&quot;, sub-step sign_in.tap_submit: Submit not found" type="step_failed">subscenario "login", sub-step sign_in.tap_submit: Submit not found
+screenshot: screenshots/run_20261205_130000/sign_in.png</failure>
+      <system-out>[[ATTACHMENT|screenshots/run_20261205_130000/sign_in.png]]</system-out>
+    </testcase>
+    <testcase name="step: open_menu" classname="checkout_call" time="0.5">
+      <properties>
+        <property name="retried" value="false"/>
+        <property name="retry_count" value="0"/>
+      </properties>
+    </testcase>
+  </testsuite>
   <testsuite name="checkout_flow" tests="6" failures="3" skipped="1" errors="0" time="30" timestamp="2026-10-27T10:01:00.000Z">
     <properties>
       <property name="run_id" value="run_20261027_100100"/>

@@ -8,12 +8,13 @@ const path = require('path');
 
 const {
   classifyRun, stepOutcome, assertionOutcome, STEP_KINDS, ASSERTION_KINDS, runStatusFallback, runNotes, tagsOf, runName, printable, seconds, stepTime,
-  stripUnsafeChars,
+  stripUnsafeChars, isCallEntry, innerOf, resultImages,
 } = require('../../../src/result/report-context');
 
 const fixture = (name) => require(path.join(__dirname, 'fixtures', `${name}.json`));
 const RICH = fixture('rich');
 const INCOMPLETE = fixture('incomplete');
+const CALL = fixture('call');
 
 // Each table reaches every kind its outcome exports, and only those.
 const kindsReached = (cases) => [...new Set(cases.map(([, kind]) => kind))].sort();
@@ -120,13 +121,13 @@ describe('classifyRun', () => {
     expect(run.steps[1].notes.map((n) => n.kind)).toEqual(['observation']);
     expect(run.steps[4].notes.map((n) => n.entry.crash_id)).toEqual(['crash-0001']);
     expect(run.rest.map((n) => n.kind)).toEqual(['crash', 'observation', 'observation']);
-    expect(run.counts).toEqual({ tests: 9, failures: 3, skipped: 3 });
+    expect(run.counts).toEqual({ tests: 9, failures: 3, skipped: 3, inner: 0 });
   });
 
   test('the fallback is counted', () => {
-    expect(classifyRun({ run_id: 'r', status: 'failed' }).counts).toEqual({ tests: 1, failures: 1, skipped: 0 });
+    expect(classifyRun({ run_id: 'r', status: 'failed' }).counts).toEqual({ tests: 1, failures: 1, skipped: 0, inner: 0 });
     expect(classifyRun({ ...INCOMPLETE, steps_executed: [], assertion_results: [] }).counts)
-      .toEqual({ tests: 1, failures: 0, skipped: 1 });
+      .toEqual({ tests: 1, failures: 0, skipped: 1, inner: 0 });
   });
 
   test('a run without a scenario id is named by its run id', () => {
@@ -136,7 +137,107 @@ describe('classifyRun', () => {
 
   test('tolerates missing and malformed containers', () => {
     const run = classifyRun({ run_id: 'r', status: 'passed', steps_executed: 'x', assertion_results: [null, 3], crashes: {} });
-    expect(run.counts).toEqual({ tests: 0, failures: 0, skipped: 0 });
+    expect(run.counts).toEqual({ tests: 0, failures: 0, skipped: 0, inner: 0 });
+  });
+});
+
+// A subscenario call (#454): a step whose sub_steps_executed hold ids under
+// `<its id>.`, the expanded ids the loader gives the subscenario's steps.
+const entry = (step_id, status = 'passed', extra = {}) => ({ step_id, status, screenshot: null, error_message: null, ...extra });
+const callStep = (status, entries, extra = {}) => ({ ...entry('sign_in', status, extra), sub_steps_executed: entries });
+const LOGIN = [entry('sign_in.open_login'), entry('sign_in.tap_submit', 'failed', { error_message: 'Submit not found' })];
+const runOf = (...steps) => ({ run_id: 'r', status: 'failed', steps_executed: steps, assertion_results: [] });
+
+describe('isCallEntry and innerOf (#454)', () => {
+  test('a step with entries under its own id is a call; its entries are its inner tree', () => {
+    const step = callStep('failed', LOGIN);
+    expect(isCallEntry(step)).toBe(true);
+    expect(innerOf(step)).toEqual([{ entry: LOGIN[0], inner: [] }, { entry: LOGIN[1], inner: [] }]);
+  });
+
+  test('an inline sub_steps parent (plain ids) is not a call and has no inner tree', () => {
+    const step = { ...entry('open_menu'), sub_steps_executed: [entry('open_menu_inner')] };
+    expect(isCallEntry(step)).toBe(false);
+    expect(innerOf(step)).toEqual([]);
+  });
+
+  test('an id that only starts with the call id, without the separator, is not inside it', () => {
+    expect(isCallEntry({ ...entry('sign_in'), sub_steps_executed: [entry('sign_in_inner')] })).toBe(false);
+  });
+
+  test.each([
+    ['no entries', entry('sign_in')],
+    ['malformed entries', { ...entry('sign_in'), sub_steps_executed: 'x' }],
+    ['a non-string step id', { ...entry('sign_in'), step_id: 3, sub_steps_executed: [entry('3.x')] }],
+  ])('%s: not a call', (_label, step) => {
+    expect(isCallEntry(step)).toBe(false);
+  });
+
+  test('a call inside a call: every entry, at any depth, is an inner step', () => {
+    const nested = { ...entry('sign_in.otp', 'failed'), sub_steps_executed: [entry('sign_in.otp.type_code', 'failed')] };
+    const step = callStep('failed', [entry('sign_in.open_login'), nested]);
+    expect(isCallEntry(nested)).toBe(true);
+    expect(innerOf(step)[1]).toEqual({ entry: nested, inner: [{ entry: nested.sub_steps_executed[0], inner: [] }] });
+  });
+});
+
+describe('classifyRun — subscenario calls (#454)', () => {
+  test('the call fixture: one inner case, the inner step the call stopped at, with the call\'s outcome', () => {
+    const run = classifyRun(CALL);
+    const [launch, signIn, openMenu] = run.steps;
+    expect(launch.inner).toEqual([]);
+    expect(launch.innerCases).toEqual([]);
+    expect(openMenu.inner).toEqual([]);
+    expect(openMenu.innerCases).toEqual([]);
+    expect(signIn.inner.map((n) => n.entry.step_id)).toEqual(['sign_in.open_login', 'sign_in.tap_submit']);
+    expect(signIn.innerCases).toEqual([{ step: CALL.steps_executed[1].sub_steps_executed[1], call: 'sign_in', outcome: signIn.outcome }]);
+    expect(run.counts).toEqual({ tests: 6, failures: 3, skipped: 0, inner: 1 });
+  });
+
+  test.each([
+    ['failed', callStep('failed', LOGIN, { error_message: 'boom' }), 'failed', 'failure'],
+    ['error', callStep('error', LOGIN), 'error', 'failure'],
+    ['pending', callStep('passed', [entry('sign_in.open_login'), entry('sign_in.judge')], { needs_agent: true }), 'pending', 'skipped'],
+  ])('call %s: one inner case with the call\'s own outcome', (_label, step, kind, verdict) => {
+    // A pending call leaves the run incomplete, which adds no fallback case.
+    const run = classifyRun({ ...runOf(step), status: kind === 'pending' ? 'incomplete' : 'failed' });
+    const [{ outcome, innerCases }] = run.steps;
+    expect(innerCases).toHaveLength(1);
+    expect(innerCases[0].outcome).toBe(outcome);
+    expect(innerCases[0].outcome).toMatchObject({ kind, verdict });
+    expect(innerCases[0].step).toBe(step.sub_steps_executed[step.sub_steps_executed.length - 1]);
+    expect(run.counts.inner).toBe(1);
+    expect(run.counts.tests).toBe(2);
+  });
+
+  test.each([
+    ['passed', callStep('passed', [entry('sign_in.open_login'), entry('sign_in.tap_submit')])],
+    ['skipped', callStep('skipped', [entry('sign_in.open_login', 'skipped')])],
+    // `optional` skipped the call for a failing inner step: still no red case.
+    ['optional-skipped', callStep('skipped', LOGIN, { error_message: 'subscenario "login", sub-step sign_in.tap_submit: Submit not found' })],
+    ['with an unrecognised status', callStep('weird', LOGIN)],
+  ])('call %s: no inner case', (_label, step) => {
+    const run = classifyRun({ ...runOf(step), status: 'passed' });
+    expect(run.steps[0].innerCases).toEqual([]);
+    expect(run.counts).toMatchObject({ tests: 1, failures: 0, skipped: step.status === 'passed' ? 0 : 1, inner: 0 });
+  });
+
+  test('a call that stopped inside a call inside it: the case is the deepest entry', () => {
+    const deepest = entry('sign_in.otp.type_code', 'failed');
+    const step = callStep('failed', [entry('sign_in.open_login'), { ...entry('sign_in.otp', 'failed'), sub_steps_executed: [entry('sign_in.otp.read'), deepest] }]);
+    expect(classifyRun(runOf(step)).steps[0].innerCases.map((c) => c.step)).toEqual([deepest]);
+  });
+
+  test('resultImages names the screenshots of a call\'s inner steps, right after the call\'s own', () => {
+    expect(resultImages(CALL).map(({ file }) => file).filter(Boolean)).toEqual([
+      'screenshots/run_20261205_130000/sign_in.png',
+      'screenshots/run_20261205_130000/sign_in.tap_submit.png',
+    ]);
+  });
+
+  test('resultImages leaves out an inline sub-step\'s screenshot', () => {
+    const step = { ...entry('group'), sub_steps_executed: [entry('inner', 'failed', { screenshot: 'inner.png' })] };
+    expect(resultImages(runOf(step)).map(({ file }) => file)).toEqual([null]);
   });
 });
 
