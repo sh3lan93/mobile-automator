@@ -148,11 +148,22 @@ const callStep = (status, entries, extra = {}) => ({ ...entry('sign_in', status,
 const LOGIN = [entry('sign_in.open_login'), entry('sign_in.tap_submit', 'failed', { error_message: 'Submit not found' })];
 const runOf = (...steps) => ({ run_id: 'r', status: 'failed', steps_executed: steps, assertion_results: [] });
 
+// An inner tree node: the entry, its outcome as stepOutcome reads it, and
+// its own entries.
+const node = (e, inner = []) => ({ entry: e, outcome: stepOutcome(e), inner });
+
 describe('isCallEntry and callsIn (#454)', () => {
+  test('each inner step carries its outcome, read as a top-level step\'s: only passed is green (#464)', () => {
+    const step = callStep('failed', [entry('sign_in.a'), entry('sign_in.b', 'error'), entry('sign_in.c', 'PASSED')]);
+    expect(callsIn(step)[0].inner.map((n) => [n.outcome.kind, n.outcome.verdict])).toEqual([
+      ['passed', null], ['error', 'failure'], ['unrecognised', 'skipped'],
+    ]);
+  });
+
   test('a step with entries under its own id is a call; its entries are its inner tree', () => {
     const step = callStep('failed', LOGIN);
     expect(isCallEntry(step)).toBe(true);
-    expect(callsIn(step)).toEqual([{ call: step, inner: [{ entry: LOGIN[0], inner: [] }, { entry: LOGIN[1], inner: [] }] }]);
+    expect(callsIn(step)).toEqual([{ call: step, isStep: true, inner: [node(LOGIN[0]), node(LOGIN[1])] }]);
   });
 
   test('an inline sub_steps parent (plain ids) is not a call and has no inner tree', () => {
@@ -181,14 +192,14 @@ describe('isCallEntry and callsIn (#454)', () => {
     const step = callStep('failed', [entry('sign_in.open_login'), nested]);
     expect(isCallEntry(nested)).toBe(true);
     expect(callsIn(step)).toHaveLength(1);
-    expect(callsIn(step)[0].inner[1]).toEqual({ entry: nested, inner: [{ entry: nested.sub_steps_executed[0], inner: [] }] });
+    expect(callsIn(step)[0].inner[1]).toEqual(node(nested, [node(nested.sub_steps_executed[0])]));
   });
 
   test('a call inside inline sub_steps, at any depth, is found; inline entries around it are not inner steps', () => {
     const login = { ...entry('login', 'failed'), sub_steps_executed: [entry('login.tap', 'failed')] };
     const step = { ...entry('checkout', 'failed'), sub_steps_executed: [entry('pay'), { ...entry('confirm', 'failed'), sub_steps_executed: [login] }] };
     expect(isCallEntry(step)).toBe(false);
-    expect(callsIn(step)).toEqual([{ call: login, inner: [{ entry: login.sub_steps_executed[0], inner: [] }] }]);
+    expect(callsIn(step)).toEqual([{ call: login, isStep: false, inner: [node(login.sub_steps_executed[0])] }]);
   });
 });
 

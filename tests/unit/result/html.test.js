@@ -374,7 +374,7 @@ describe('toHtml — subscenario calls (#454)', () => {
     const { html } = toHtml([withCall(call)]);
     expect(html).not.toMatch(/<(img|script|b)[\s>]/i);
     expect(html).toContain('<code>x.&lt;img src=y onerror=alert(1)&gt;</code>');
-    expect(html).toContain('<span class="badge st-unknown">&lt;b&gt;</span>');
+    expect(html).toContain('<span class="badge st-unknown">unrecognised: &lt;b&gt;</span>');
     expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
   });
 
@@ -391,6 +391,19 @@ describe('toHtml — subscenario calls (#454)', () => {
     expect(html).not.toContain('<code>pay</code>');
     expect(html).not.toContain('<code>confirm</code>');
     expect(html.indexOf('<code>checkout</code>')).toBeLessThan(html.indexOf('<details'));
+  });
+
+  test('an inner step is coloured and labelled by its outcome, as a top-level step is (#464)', () => {
+    const call = {
+      ...entry('x', 'failed'),
+      sub_steps_executed: [entry('x.a', 'PASSED'), { step_id: 'x.b' }, entry('x.d', 'passed', { needs_agent: true }), entry('x.c', 'error')],
+    };
+    const { html } = toHtml([withCall(call)]);
+    expect(html).toContain('<span class="badge st-unknown">unrecognised: PASSED</span> <code>x.a</code>');
+    expect(html).toContain('<span class="badge st-unknown">unrecognised: undefined</span> <code>x.b</code>');
+    expect(html).toContain('<span class="badge st-pending">pending</span> <code>x.d</code>');
+    expect(html).toContain('<span class="badge st-failed">error</span> <code>x.c</code>');
+    expect(html).not.toContain('<span class="badge st-passed">');
   });
 
   test('a call inside inline sub_steps that the step did not stop in: a closed group', () => {

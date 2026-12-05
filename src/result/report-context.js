@@ -33,8 +33,10 @@
 // classifies exactly as before. A call can be the top-level step itself or
 // any entry in its inline `sub_steps_executed`, at any depth. A step's
 // `calls` are those calls, outermost only (callsIn), each as
-// { call: entry, inner, stopped }: `inner` is its entries as a tree,
-// [{ entry, inner }] at every depth (every entry inside a call is an inner
+// { call: entry, isStep, inner, stopped }: `isStep` says the call is the
+// top-level step itself, `inner` is its entries as a tree,
+// [{ entry, outcome, inner }] at every depth, `outcome` read by stepOutcome
+// as a top-level step's is (every entry inside a call is an inner
 // step, a call inside it included), and `stopped` says the step's run ended
 // inside it. A step with no call anywhere below has `calls` [].
 // The walk stops at the last entry (src/run/tree.js), so the stop chain of a
@@ -117,14 +119,21 @@ function isCallEntry(entry) {
   return objectsOf(entry.sub_steps_executed).some((e) => scopeOf(e.step_id) === entry.step_id);
 }
 
-// `entries` as a tree: [{ entry, inner }], each entry's own entries under it.
-const entryTree = (entries) => objectsOf(entries).map((entry) => ({ entry, inner: entryTree(entry.sub_steps_executed) }));
+// `entries` as a tree: [{ entry, outcome, inner }], each entry's outcome read
+// as a step's (stepOutcome), its own entries under it.
+const entryTree = (entries) => objectsOf(entries).map((entry) => ({
+  entry,
+  outcome: stepOutcome(entry),
+  inner: entryTree(entry.sub_steps_executed),
+}));
 
 // The calls in `entry`'s tree, `entry` included, outermost only (a call
-// inside a call is in the outer one's tree): [{ call, inner }].
-const callsIn = (entry) => (isCallEntry(entry)
-  ? [{ call: entry, inner: entryTree(entry.sub_steps_executed) }]
-  : objectsOf(entry.sub_steps_executed).flatMap(callsIn));
+// inside a call is in the outer one's tree): [{ call, isStep, inner }],
+// `isStep` true when the call is `step` itself.
+const callsUnder = (entry, isStep) => (isCallEntry(entry)
+  ? [{ call: entry, isStep, inner: entryTree(entry.sub_steps_executed) }]
+  : objectsOf(entry.sub_steps_executed).flatMap((e) => callsUnder(e, false)));
+const callsIn = (step) => callsUnder(step, true);
 
 // Every entry of a tree, depth first.
 const treeEntries = (tree) => tree.flatMap(({ entry, inner }) => [entry, ...treeEntries(inner)]);
