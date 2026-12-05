@@ -130,9 +130,10 @@ function prepareRunOptions(input) {
 // One scenario file, loaded strict (a blocking replayability finding
 // refuses): `{ scenario, file, sha256 }` — `sha256` is loadScenario's hash of
 // the file, for the run's executor — or `{ failure }`. What `mauto run` loads
-// for its one scenario and `mauto suite` for each selected one.
-function prepareScenario({ validator, projectRoot, file }) {
-  const loaded = loadScenario(validator, file, { strict: true, projectRoot });
+// for its one scenario and `mauto suite` for each selected one. `validators`
+// is loadScenario's `{ scenario, subscenario }` pair.
+function prepareScenario({ validators, projectRoot, file }) {
+  const loaded = loadScenario(validators, file, { strict: true, projectRoot });
   if (loaded.failure) return { failure: loaded.failure };
   return { scenario: loaded.scenario, file, sha256: loaded.sha256 };
 }
@@ -144,12 +145,12 @@ function prepareScenario({ validator, projectRoot, file }) {
 // timeoutMs, junitPath, htmlPath }` or `{ failure: { envelope, exitKind } }`.
 function prepareRun(input) {
   const {
-    validator, projectRoot, file, runId: flag, env = process.env, now = () => new Date(),
+    validators, projectRoot, file, runId: flag, env = process.env, now = () => new Date(),
   } = input;
   const options = prepareRunOptions(input);
   if (options.failure) return options;
 
-  const loaded = prepareScenario({ validator, projectRoot, file });
+  const loaded = prepareScenario({ validators, projectRoot, file });
   if (loaded.failure) return loaded;
 
   const runId = flag || resolveRunId(env) || makeRunId(now());

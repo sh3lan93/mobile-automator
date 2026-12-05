@@ -13,9 +13,9 @@ const os = require('os');
 const path = require('path');
 
 const { createSubscenarioValidator } = require('../../../src/scenario/validator');
-const { loadSubscenario, loadValidatable } = require('../../../src/scenario/load');
+const { loadSubscenario, loadValidatable, readSubscenario } = require('../../../src/scenario/load');
 const { ScenarioValidator } = require('../../../src/scenario/validator');
-const { subscenarioPath, readSubscenario } = require('../../../src/scenario/subscenario-store');
+const { subscenarioPath } = require('../../../src/scenario/subscenario-store');
 
 const validator = createSubscenarioValidator();
 const CANARY = 'SECRET-CANARY-445';
@@ -210,6 +210,27 @@ describe('subscenario store', () => {
     const r = readSubscenario(validator, root, 'login');
     expect(r.failure.exitKind).toBe('environment');
     expect(JSON.stringify(r)).not.toContain(CANARY);
+  });
+
+  test('the result names the file read, on success and on failure', () => {
+    const file = path.join(dir, 'login.json');
+    expect(readSubscenario(validator, root, 'login').file).toBe(file);
+    write(file, SUB);
+    expect(readSubscenario(validator, root, 'login').file).toBe(file);
+    expect(readSubscenario(validator, root, '../x').file).toBeNull();
+  });
+
+  test('no workspace (a null projectRoot) is refused before any filesystem access (#446)', () => {
+    const spy = jest.spyOn(fs, 'openSync');
+    try {
+      const r = readSubscenario(validator, null, 'login');
+      expect(r.failure.exitKind).toBe('invalid_input');
+      expect(r.failure.envelope.error.message).toBe('no workspace: cannot resolve subscenario "login"');
+      expect(r.file).toBeNull();
+      expect(spy).not.toHaveBeenCalled();
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   test('a linked leaf is refused environment', () => {

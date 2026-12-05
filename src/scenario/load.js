@@ -9,6 +9,7 @@ const { isTypedRefusal } = require('../output/typed-refusal');
 const { readUserFile } = require('../workspace/safe-fs');
 const { findReplayWarnings, summarize } = require('./replayability');
 const { findSubscenarioWarnings, summarizeSubscenarioWarnings } = require('./subscenario-checks');
+const { subscenarioPath, idRefusal, SUBSCENARIOS_DIRNAME } = require('./subscenario-store');
 
 // The one builder of a loader's invalid_input failure:
 // `{ failure: { envelope, exitKind } }`, `data` on the envelope only when
@@ -138,6 +139,8 @@ function loadFile(file, opts, pick) {
 // bytes read — the one place a scenario is hashed, so the runner and
 // finalize can never disagree on what "the same scenario" means (#275).
 // `strict` fails on blocking replayability findings instead of warning.
+// `validators` is `{ scenario, subscenario }`, as for loadValidatable: the
+// subscenario validator checks each subscenario a call reaches (#446).
 //
 // `projectRoot` (required) bounds the read (#363): the file is read through
 // safe-fs's readUserFile, so a scenario inside the checkout reached through a
@@ -145,10 +148,12 @@ function loadFile(file, opts, pick) {
 // the message naming the path and never what it points at, while a file
 // outside the project is the user's own and is read as named. An explicit
 // null means there is no checkout (validate without a workspace): every file
-// is then outside it. Leaving it out is a bug: readUserFile's TypeError
-// propagates.
-function loadScenario(validator, file, opts = {}) {
-  return loadFile(file, { projectRoot: opts.projectRoot, strict: opts.strict }, () => ({ spec: KINDS.scenario, validator }));
+// is then outside it, and a call to a subscenario cannot be resolved. Leaving
+// it out is a bug: readUserFile's TypeError propagates.
+function loadScenario(validators, file, opts = {}) {
+  return loadFile(file, { projectRoot: opts.projectRoot, strict: opts.strict, validators }, () => ({
+    spec: KINDS.scenario, validator: validators.scenario,
+  }));
 }
 
 // Whether a parsed file declares itself a subscenario: an object with its own
@@ -168,7 +173,51 @@ function isSubscenarioDoc(doc) {
 // `{ kind: 'subscenario', subscenario, sha256, warnings, hint }` or `{ failure }`. `onAbsent` as
 // for readJsonFile.
 function loadSubscenario(validator, file, { projectRoot, onAbsent } = {}) {
-  return loadFile(file, { projectRoot, onAbsent }, () => ({ spec: KINDS.subscenario, validator }));
+  return loadFile(file, { projectRoot, onAbsent, validators: { subscenario: validator } }, () => ({
+    spec: KINDS.subscenario, validator,
+  }));
+}
+
+// Read a subscenario by id from the workspace's `subscenarios/` directory
+// (#445): the id is refused before any filesystem access unless
+// subscenario-store's idRefusal allows it, then loadSubscenario reads
+// `subscenarioPath(projectRoot, id)` through the same link-refusing reader
+// as a scenario (a linked file or directory inside the checkout is refused
+// environment). A null `projectRoot` (validate with no workspace) has no
+// `subscenarios/` to read from, so it is refused too.
+//
+// Returns loadSubscenario's result plus `file`, the path read (null when the
+// id or the missing workspace was refused first), on success and failure
+// alike, so a caller can name the file.
+function readSubscenario(validator, projectRoot, id) {
+  const refusal = idRefusal(id);
+  if (refusal) {
+    return {
+      ...invalidInput(
+        `invalid subscenario id ${JSON.stringify(id === undefined ? null : id)}: ${refusal}`,
+        'A subscenario id is snake_case (lowercase letters, digits and underscores, starting with a letter).'
+      ),
+      file: null,
+    };
+  }
+  if (projectRoot === null) {
+    return {
+      ...invalidInput(
+        `no workspace: cannot resolve subscenario "${id}"`,
+        `Run mauto validate inside a workspace (a directory with .mobile-automator/config.json) that holds ${SUBSCENARIOS_DIRNAME}/${id}.json.`
+      ),
+      file: null,
+    };
+  }
+  const file = subscenarioPath(projectRoot, id);
+  const loaded = loadSubscenario(validator, file, {
+    projectRoot,
+    onAbsent: () => invalidInput(
+      `no subscenario "${id}": ${file} does not exist`,
+      `Create ${SUBSCENARIOS_DIRNAME}/${id}.json in the workspace, or check the id.`
+    ).failure,
+  });
+  return { ...loaded, file };
 }
 
 // Read a file once and check it as the kind it declares (`validate`'s load):
@@ -183,10 +232,10 @@ function loadSubscenario(validator, file, { projectRoot, onAbsent } = {}) {
 // `{ kind: 'subscenario', subscenario, sha256, warnings, hint }`, or
 // `{ failure }`.
 function loadValidatable(validators, file, opts = {}) {
-  return loadFile(file, { projectRoot: opts.projectRoot, strict: opts.strict }, (doc) => {
+  return loadFile(file, { projectRoot: opts.projectRoot, strict: opts.strict, validators }, (doc) => {
     const spec = isSubscenarioDoc(doc) ? KINDS.subscenario : KINDS.scenario;
     return { spec, validator: validators[spec.kind] };
   });
 }
 
-module.exports = { invalidInput, loadScenario, loadSubscenario, loadValidatable };
+module.exports = { invalidInput, loadScenario, loadSubscenario, loadValidatable, readSubscenario };

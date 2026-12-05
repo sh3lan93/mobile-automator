@@ -8,10 +8,10 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const { ScenarioValidator } = require('../../../../src/scenario/validator');
+const { createValidators } = require('../../../../src/scenario/validator');
 const { selectScenarios } = require('../../../../src/run/suite/select');
 
-const validator = new ScenarioValidator();
+const validators = createValidators();
 
 function scenario(id, tags) {
   return {
@@ -44,7 +44,7 @@ function write(rel, content) {
   return file;
 }
 
-const select = (paths, opts = {}) => selectScenarios({ validator, projectRoot: root, cwd: root, paths, ...opts });
+const select = (paths, opts = {}) => selectScenarios({ validators, projectRoot: root, cwd: root, paths, ...opts });
 const ids = (r) => r.selected.map((s) => s.scenario.scenario_id);
 
 test('a file is selected with its scenario, path and hash', () => {

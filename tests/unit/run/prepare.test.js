@@ -7,11 +7,11 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const { ScenarioValidator } = require('../../../src/scenario/validator');
+const { createValidators } = require('../../../src/scenario/validator');
 const { prepareRun } = require('../../../src/run/prepare');
 
 const RUN_ID = 'run_20261111_093000';
-const validator = new ScenarioValidator();
+const validators = createValidators();
 
 function scenario(steps) {
   return {
@@ -47,7 +47,7 @@ function write(sc) {
 
 // An empty env by default, so a MAUTO_RUN_ID in the developer's shell cannot
 // leak into a case that does not set one.
-const prepare = (args) => prepareRun({ validator, projectRoot: root, env: {}, ...args });
+const prepare = (args) => prepareRun({ validators, projectRoot: root, env: {}, ...args });
 
 describe('the scenario', () => {
   test('an unreadable file is invalid_input', () => {
@@ -338,7 +338,7 @@ describe('prepareRunOptions and prepareScenario (#438)', () => {
 
   test('a scenario loads strict, with its file and hash', () => {
     const file = write(scenario());
-    const p = prepareScenario({ validator, projectRoot: root, file });
+    const p = prepareScenario({ validators, projectRoot: root, file });
     expect(p).toEqual({ scenario: scenario(), file, sha256: expect.stringMatching(/^[0-9a-f]{64}$/) });
   });
 
@@ -347,6 +347,6 @@ describe('prepareRunOptions and prepareScenario (#438)', () => {
       { id: 'a', action: 'launch_app', description: 'd' },
       { id: 'a', action: 'tap', description: 'd', target: 'More' },
     ]));
-    expect(prepareScenario({ validator, projectRoot: root, file }).failure.exitKind).toBe('invalid_input');
+    expect(prepareScenario({ validators, projectRoot: root, file }).failure.exitKind).toBe('invalid_input');
   });
 });
