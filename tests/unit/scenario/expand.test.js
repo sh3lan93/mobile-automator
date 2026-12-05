@@ -56,6 +56,9 @@ function reader(table) {
   return { read, calls };
 }
 
+// LOGIN's required input, for a call that is meant to be clean (#448).
+const WITH = { with: { email: 'qa@example.com' } };
+
 const call = (id, subscenario = 'login', extra = {}) => ({ id, action: 'run_scenario', subscenario, description: 'Call', ...extra });
 
 const scenario = (steps, assertions = []) => ({
@@ -86,8 +89,13 @@ describe('expandCalls', () => {
     const callStep = expanded.steps[1];
     expect(callStep).toMatchObject({ id: 'sign_in', action: 'run_scenario', subscenario: 'login' });
     expect(callStep.expansion).toEqual({
-      subscenario_id: 'login', sha256: 'a'.repeat(64), variables: ['email', 'token', 'display_name'],
+      subscenario_id: 'login', sha256: 'a'.repeat(64),
+      // #448: the input declarations a call binds, and each readable name's type.
+      inputs: LOGIN.inputs,
+      types: { email: 'string', token: 'string', display_name: 'string' },
     });
+    // The readable names, in declaration order, are the keys of `types`.
+    expect(Object.keys(callStep.expansion.types)).toEqual(['email', 'token', 'display_name']);
     expect(callStep.sub_steps.map((s) => s.id)).toEqual(['sign_in.tap_sign_in', 'sign_in.maybe_consent', 'sign_in.read_name']);
     const nested = callStep.sub_steps[1].sub_steps[0];
     expect(nested.id).toBe('sign_in.after_consent');
@@ -240,7 +248,7 @@ describe('loadScenario expands calls (#446)', () => {
 
   test('two calls of one subscenario load, each expanded under its own prefix', () => {
     write(path.join(subs, 'login.json'), LOGIN);
-    const doc = caller([call('first_user'), call('second_user')]);
+    const doc = caller([call('first_user', 'login', WITH), call('second_user', 'login', WITH)]);
     const r = load(doc);
     expect(r.failure).toBeUndefined();
     expect(r.scenario).not.toEqual(doc);
@@ -253,7 +261,7 @@ describe('loadScenario expands calls (#446)', () => {
 
   test('a caller may anchor to the call step, not to a step inside it', () => {
     write(path.join(subs, 'login.json'), LOGIN);
-    const ok = load(caller([call('sign_in')], [{ id: 'after_call', after_step: 'sign_in', type: 'element_exists', target: 'Home', description: 'x' }]));
+    const ok = load(caller([call('sign_in', 'login', WITH)], [{ id: 'after_call', after_step: 'sign_in', type: 'element_exists', target: 'Home', description: 'x' }]));
     expect(ok.warnings).toEqual([]);
     const bad = load(caller([call('sign_in')], [{ id: 'inner', after_step: 'sign_in.read_name', type: 'element_exists', target: 'Home', description: 'x' }]));
     expect(bad.warnings.filter((w) => w.code === 'cross_scope_reference').map((w) => w.assertion_id)).toEqual(['inner']);
@@ -261,7 +269,7 @@ describe('loadScenario expands calls (#446)', () => {
 
   test('mauto run\'s strict load accepts a scenario with a call (#447)', () => {
     write(path.join(subs, 'login.json'), LOGIN);
-    const r = load(caller([call('sign_in')]), { strict: true });
+    const r = load(caller([call('sign_in', 'login', WITH)]), { strict: true });
     expect(r.failure).toBeUndefined();
     expect(r.warnings).toEqual([]);
   });
@@ -318,5 +326,140 @@ describe('loadScenario expands calls (#446)', () => {
     expect(direct.failure.envelope.error.message).toMatch(/a subscenario cannot call another subscenario yet$/);
     const r = load(caller([call('sign_in')]));
     expect(r.failure.envelope.error.message).toMatch(/^call "sign_in" .*a subscenario cannot call another subscenario yet$/);
+  });
+});
+
+// Typed inputs (#448, PRD #443 slice S4): a call's `with` is bound to the
+// subscenario's inputs before any device work, and a step or assertion inside
+// a call reads only the names its subscenario declares.
+describe('typed inputs through `with` (#448)', () => {
+  const validators = createValidators();
+  let root;
+  let subs;
+  beforeEach(() => {
+    root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-inputs-')));
+    subs = path.join(root, '.mobile-automator', 'subscenarios');
+    fs.mkdirSync(subs, { recursive: true });
+  });
+  afterEach(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  const SUB = {
+    $schema_version: '2.2',
+    subscenario_id: 'search',
+    inputs: {
+      query: { type: 'string' },
+      limit: { type: 'integer', default: 10 },
+      exact: { type: 'boolean', default: false },
+    },
+    variables: { hits: { type: 'string', description: 'Hit count' } },
+    steps: [
+      { id: 'type_query', action: 'type', target: 'Search', value: '${query}', description: 'Type' },
+      { id: 'read_hits', action: 'capture_value', target: 'Hits', capture_to: 'hits', description: 'Read' },
+    ],
+    assertions: [{ id: 'hits_shown', after_step: 'read_hits', type: 'element_exists', target: '${hits} results', description: 'x' }],
+  };
+  const doc = (steps, variables = { user_query: { type: 'string', description: 'q' }, count: { type: 'integer', description: 'n' } }) => ({
+    $schema_version: '2.2', scenario_id: 'finder', name: 'Finder', description: 'd', platform: 'android',
+    app_package: 'com.example.app', metadata: { app_version: '1', environment: 'ci' }, variables, steps, assertions: [],
+  });
+  const search = (extra = {}) => ({ id: 'find', action: 'run_scenario', subscenario: 'search', description: 'Find', ...extra });
+  const load = (scenarioDoc, sub = SUB, opts = {}) => {
+    fs.writeFileSync(path.join(subs, `${sub.subscenario_id}.json`), JSON.stringify(sub));
+    const file = path.join(root, 'finder.json');
+    fs.writeFileSync(file, JSON.stringify(scenarioDoc));
+    return loadScenario(validators, file, { projectRoot: root, ...opts });
+  };
+
+  test('literals of the right type, defaults and an exact caller reference load clean', () => {
+    expect(load(doc([search({ with: { query: 'shoes' } })])).warnings).toEqual([]);
+    expect(load(doc([search({ with: { query: '${user_query}', limit: '${count}', exact: true } })])).warnings).toEqual([]);
+    expect(load(doc([search({ with: { query: 'size ${count}' } })])).warnings).toEqual([]);
+  });
+
+  test('the call carries its subscenario\'s input declarations', () => {
+    const r = load(doc([search({ with: { query: 'shoes' } })]));
+    expect(r.scenario.steps[0].expansion.inputs).toEqual(SUB.inputs);
+  });
+
+  test('a required input that is not passed: missing_input, blocking, naming call, subscenario and input', () => {
+    const r = load(doc([search()]));
+    expect(r.warnings).toEqual([{
+      code: 'missing_input', action: 'run_scenario', path: 'steps[0]', step_id: 'find',
+      message: 'call "find" to subscenario "search" does not pass required input "query"; add it to "with"',
+    }]);
+    const strict = load(doc([search()]), SUB, { strict: true });
+    expect(strict.failure.exitKind).toBe('invalid_input');
+  });
+
+  test('a name the subscenario does not declare: unknown_input', () => {
+    const r = load(doc([search({ with: { query: 'x', qeury: 'y' } })]));
+    expect(r.warnings.map((w) => [w.code, w.message])).toEqual([[
+      'unknown_input', 'call "find" passes "qeury" in "with", which subscenario "search" does not declare as an input',
+    ]]);
+  });
+
+  test.each([
+    ['a literal of another type', { query: 'x', limit: 'ten' }, 'call "find" passes input "limit" of subscenario "search" a string; the input is declared integer'],
+    ['a fraction for an integer', { query: 'x', limit: 2.5 }, 'call "find" passes input "limit" of subscenario "search" a number; the input is declared integer'],
+    ['a caller variable of another type', { query: '${count}' }, 'call "find" passes input "query" of subscenario "search" variable "count", declared integer; the input is declared string'],
+    ['a templated string for a boolean', { query: 'x', exact: '${user_query}!' }, 'call "find" passes input "exact" of subscenario "search" a string; the input is declared boolean'],
+  ])('%s: input_type_mismatch', (_label, given, message) => {
+    const r = load(doc([search({ with: given })]));
+    expect(r.warnings.map((w) => [w.code, w.message])).toEqual([['input_type_mismatch', message]]);
+  });
+
+  test('a `with` value that reads a name the caller does not declare: undeclared_capture_variable at with.<input>', () => {
+    const r = load(doc([search({ with: { query: '${nope}' } })]));
+    expect(r.warnings).toEqual([{
+      code: 'undeclared_capture_variable', action: 'run_scenario', path: 'steps[0]', step_id: 'find',
+      message: '"with.query" names variable "nope", which the root "variables" block does not declare',
+    }]);
+  });
+
+  test('a `with` value is a string, number or boolean: anything else fails the schema', () => {
+    const r = load(doc([search({ with: { query: ['x'] } })]));
+    expect(r.failure.envelope.error.message).toBe('scenario failed schema validation');
+  });
+
+  test('a step inside a call that reads a name its subscenario does not declare is reported in the call\'s scope', () => {
+    const sub = { ...SUB, steps: [{ ...SUB.steps[0], value: '${query} ${user_query}' }, SUB.steps[1]] };
+    // The standalone file reports it too (a subscenario is never a root scenario).
+    const file = path.join(subs, 'search.json');
+    fs.writeFileSync(file, JSON.stringify(sub));
+    const own = loadSubscenario(validators.subscenario, file, { projectRoot: root });
+    expect(own.failure.envelope.data.warnings.map((w) => [w.code, w.step_id])).toEqual([['undeclared_capture_variable', 'type_query']]);
+
+    // Through the caller the subscenario's own findings fail its load first,
+    // so look at the expanded tree's check directly: the reader is the loader's.
+    const { findReplayWarnings } = require('../../../src/scenario/replayability');
+    const r = load(doc([search({ with: { query: 'x' } })]));
+    const expanded = JSON.parse(JSON.stringify(r.scenario));
+    expanded.steps[0].sub_steps[0].value = '${query} ${user_query}';
+    expect(findReplayWarnings(expanded).filter((w) => w.code === 'undeclared_capture_variable')).toEqual([{
+      code: 'undeclared_capture_variable', action: 'type', path: 'steps[0].sub_steps[0]', step_id: 'find.type_query',
+      message: '"value" names variable "user_query", which call "find" does not declare '
+        + '(a step inside a call reads only its subscenario\'s inputs, variables and outputs)',
+    }]);
+  });
+
+  test('an inner assertion\'s substituted fields are checked in the call\'s scope; its naming fields are not', () => {
+    const { findReplayWarnings } = require('../../../src/scenario/replayability');
+    const r = load(doc([search({ with: { query: 'x' } })]));
+    expect(r.warnings).toEqual([]);
+    const expanded = JSON.parse(JSON.stringify(r.scenario));
+    expanded.assertions[0].target = '${hits} of ${user_query}';
+    expanded.assertions[0].description = '${not_checked}';
+    expect(findReplayWarnings(expanded).filter((w) => w.code === 'undeclared_capture_variable')
+      .map((w) => [w.assertion_id, w.message])).toEqual([[
+      'find.hits_shown', '"target" names variable "user_query", which call "find" does not declare '
+        + '(a step inside a call reads only its subscenario\'s inputs, variables and outputs)',
+    ]]);
+  });
+
+  test('a root scenario that reads an undeclared ${name} gets no new finding (it fails at run time, as before)', () => {
+    const r = load(doc([
+      { id: 'typed', action: 'type', target: '${nope}', value: '${gone}', description: 'x' },
+    ]));
+    expect(r.warnings).toEqual([]);
   });
 });

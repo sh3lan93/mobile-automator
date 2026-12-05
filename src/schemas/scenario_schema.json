@@ -433,6 +433,13 @@
           "allOf": [
             { "$ref": "#/properties/scenario_id" }
           ]
+        },
+        "with": {
+          "type": "object",
+          "description": "run_scenario only (2.2): the values passed to the called subscenario's inputs, by input name. Each is a literal of the input's declared type, or a string that reads the calling scenario's variables with ${name} (exactly \"${name}\" passes that variable's value and type; any other string is a string). An input left out takes its default; one with no default is required. Inside the subscenario, steps and assertions read inputs with ${name}.",
+          "additionalProperties": {
+            "type": ["string", "number", "boolean"]
+          }
         }
       },
       "allOf": [

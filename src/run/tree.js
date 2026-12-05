@@ -23,8 +23,44 @@
 const { runOne, recordedStatus, isTimedOutOutcome } = require('./step');
 const { handlerFor } = require('./actions');
 const { RunAbortError } = require('./fatal');
+const { substitute, UndefinedVariableError } = require('./variables');
+const { bindInputs } = require('../scenario/inputs');
+const { scopedName } = require('../scenario/references');
+const { ownValue } = require('../util/own-key');
 
 const hasSubSteps = (step) => Array.isArray(step.sub_steps) && step.sub_steps.length > 0;
+
+// The ctx a step's children run in (#448). Children share their parent's
+// scope, except under an expanded subscenario call (the loader set
+// `expansion` on it): there they get a FRESH scope, built for each attempt,
+// holding only the call's bound inputs (src/scenario/inputs.js bindInputs,
+// the binding validate checks, each string substituted against the CALLER's
+// variables) plus whatever the call's own steps capture, and declaring the
+// subscenario's names (`expansion.types`) for capture_value. So the call
+// never reads the caller's variables, the caller never sees the call's
+// captures, and two calls of one subscenario cannot affect each other.
+// `scope` qualifies what a capture records (`<call id>.<name>`).
+//
+// A `with` value that reads a caller variable with no value throws
+// UndefinedVariableError (fatal: the call fails, not retried), except when
+// `skipping`: a skipped call's inner steps run nothing, and its inner
+// assertions are still evaluated, so the input is just left without a value.
+function childScope(step, ctx, { skipping = false } = {}) {
+  const { expansion } = step;
+  if (!expansion) return ctx;
+  const typeOf = (name) => ownValue(ctx.declaredVariables, name);
+  const { values } = bindInputs(expansion.inputs, step.with, typeOf);
+  // Built with fromEntries, so an input named like `__proto__` stays a name.
+  const variables = Object.fromEntries(Object.entries(values).flatMap(([name, value]) => {
+    try {
+      return [[name, typeof value === 'string' ? substitute(value, ctx.variables) : value]];
+    } catch (err) {
+      if (!(skipping && err instanceof UndefinedVariableError)) throw err;
+      return [];
+    }
+  }));
+  return { ...ctx, variables, declaredVariables: expansion.types, scope: scopedName(ctx.scope, step.id) };
+}
 
 // What a parent keeps of a sub-step it ran.
 function entryOf(record) {
@@ -43,7 +79,7 @@ function entryOf(record) {
 async function skipNode(step, ctx, afterStep) {
   ctx.state.setStatus(step.id, 'skipped');
   const entry = { step_id: step.id, status: 'skipped', screenshot: null, error_message: null };
-  if (hasSubSteps(step)) entry.sub_steps_executed = await skipAll(step.sub_steps, ctx, afterStep);
+  if (hasSubSteps(step)) entry.sub_steps_executed = await skipAll(step.sub_steps, childScope(step, ctx, { skipping: true }), afterStep);
   await afterStep(step.id, ctx);
   return entry;
 }
@@ -145,9 +181,12 @@ async function runNode(step, perform, ctx, afterStep) {
   let ran = null;
   const runSubSteps = async () => {
     const buffer = attemptRecorder(ctx);
+    // Bound here, before the walk: a `with` that cannot be bound is the
+    // action's failure (it throws to the action), not an escaped error.
+    const scoped = childScope(step, buffer.ctx);
     let result;
     try {
-      result = await runChildren(children, buffer.ctx, afterStep);
+      result = await runChildren(children, scoped, afterStep);
     } catch (err) {
       // What the attempt recorded before the error is kept, as it would be
       // inline; a write that fails here must not replace the error.
@@ -180,9 +219,9 @@ async function runNode(step, perform, ctx, afterStep) {
   if (!hasSubSteps(step)) return node;
 
   if (node.outcome.kind === 'skipped') {
-    record.sub_steps_executed = await skipAll(step.sub_steps, ctx, afterStep);
+    record.sub_steps_executed = await skipAll(step.sub_steps, childScope(step, ctx, { skipping: true }), afterStep);
   } else if (node.outcome.kind === 'passed') {
-    const { entries, stopped } = await runChildren(step.sub_steps, ctx, afterStep);
+    const { entries, stopped } = await runChildren(step.sub_steps, childScope(step, ctx), afterStep);
     record.sub_steps_executed = entries;
     if (stopped) {
       node.outcome = stopped.outcome;

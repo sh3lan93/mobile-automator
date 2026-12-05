@@ -72,6 +72,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   expanded ids, once each even when the call is retried. No new result
   field.
 
+- **Typed inputs: a call passes values into a subscenario with `with`**
+  (subscenarios PRD
+  [#443](https://github.com/sh3lan93/mobile-automator/issues/443), slice S4,
+  [#448](https://github.com/sh3lan93/mobile-automator/issues/448)). The
+  `run_scenario` step gains `with`, a map from input name to a string,
+  number or boolean (additive to scenario schema 2.2). A value is a literal
+  of the input's declared type, or a string reading the caller's variables
+  with `${name}`: exactly `"${name}"` passes that variable's value and type,
+  any other string is a string. An input left out takes its `default`.
+  `mauto validate` reports, before any device work, three new blocking
+  warnings: `missing_input` (a required input left out), `unknown_input` (a
+  name the subscenario does not declare) and `input_type_mismatch`, plus
+  `undeclared_capture_variable` for a `${name}` in `with` the caller does
+  not declare and for a `${name}` inside a subscenario (a call, or a
+  subscenario file on its own) that names neither an input nor one of its
+  own variables or outputs. A top-level scenario's `${name}` reads get no
+  new warning. `mauto run` runs each call in a scope of its own: its bound
+  inputs and its own captures, never the caller's variables, fresh on each
+  attempt, so two calls of one subscenario do not affect each other and the
+  caller never sees a call's captures. A value captured inside a call is
+  recorded in `captured_variables` as `<call step id>.<name>`. A `with` that
+  reads a caller variable nothing captured fails the call; on a skipped call
+  that input is left without a value.
+
 - **The JUnit and HTML reports show a subscenario call's inner steps**
   (subscenarios PRD
   [#443](https://github.com/sh3lan93/mobile-automator/issues/443), slice

@@ -56,6 +56,87 @@ behind the package.
   scenario with a call, `invalid_input`, before any device work. 2.0 and
   2.1 scenarios load exactly as before.
 
+- **`mauto run` replays a subscenario call, recorded nested** (subscenarios
+  PRD [#443](https://github.com/sh3lan93/mobile-automator/issues/443), slice
+  S3, [#447](https://github.com/sh3lan93/mobile-automator/issues/447)). The
+  action catalog now marks `run_scenario` composed, so `validate` no longer
+  warns `unsupported_action` on a call and `mauto run` (and `mauto suite`)
+  accept a scenario with one. A call's action is running the subscenario's
+  expanded steps: its `condition`, `retry_policy` and `optional` cover the
+  whole subscenario (a retry runs every inner step again), and an inner step
+  that fails, times out or needs an agent ends the call the same way, so a
+  run exits as the same flow written inline would. The message names the
+  call step, the subscenario and the inner step (`step sign_in
+  (run_scenario): subscenario "login", sub-step sign_in.tap_submit: …`). The
+  result records the call as one step whose `sub_steps_executed` holds the
+  inner steps under their expanded ids, with inner failure screenshots named
+  for those ids; the subscenario's assertions are recorded under their
+  expanded ids, once each even when the call is retried. No new result
+  field.
+
+- **Typed inputs: a call passes values into a subscenario with `with`**
+  (subscenarios PRD
+  [#443](https://github.com/sh3lan93/mobile-automator/issues/443), slice S4,
+  [#448](https://github.com/sh3lan93/mobile-automator/issues/448)). The
+  `run_scenario` step gains `with`, a map from input name to a string,
+  number or boolean (additive to scenario schema 2.2). A value is a literal
+  of the input's declared type, or a string reading the caller's variables
+  with `${name}`: exactly `"${name}"` passes that variable's value and type,
+  any other string is a string. An input left out takes its `default`.
+  `mauto validate` reports, before any device work, three new blocking
+  warnings: `missing_input` (a required input left out), `unknown_input` (a
+  name the subscenario does not declare) and `input_type_mismatch`, plus
+  `undeclared_capture_variable` for a `${name}` in `with` the caller does
+  not declare and for a `${name}` inside a subscenario (a call, or a
+  subscenario file on its own) that names neither an input nor one of its
+  own variables or outputs. A top-level scenario's `${name}` reads get no
+  new warning. `mauto run` runs each call in a scope of its own: its bound
+  inputs and its own captures, never the caller's variables, fresh on each
+  attempt, so two calls of one subscenario do not affect each other and the
+  caller never sees a call's captures. A value captured inside a call is
+  recorded in `captured_variables` as `<call step id>.<name>`. A `with` that
+  reads a caller variable nothing captured fails the call; on a skipped call
+  that input is left without a value.
+
+- **The JUnit and HTML reports show a subscenario call's inner steps**
+  (subscenarios PRD
+  [#443](https://github.com/sh3lan93/mobile-automator/issues/443), slice
+  S10, [#454](https://github.com/sh3lan93/mobile-automator/issues/454)). A
+  step is read as a call when its `sub_steps_executed` hold ids under its
+  own (`sign_in.…`), whether it is a top-level step or sits in a step's
+  inline `sub_steps` at any depth; no result field is added. In JUnit, a
+  step that failed or is pending inside a call is followed by one more test
+  case, for the inner step it stopped at: `step: sign_in.tap_submit`, a
+  `call` property naming the innermost call, the step's own `<failure>` or
+  `<skipped>`, and the inner step's error and screenshot attachment. A
+  passed or skipped step adds none, so an inner step never turns a green
+  run red. The HTML report lists each call's inner steps in its top-level
+  step's row as a collapsible group, open when the run stopped inside that
+  call, each with its status, error and embedded screenshot. The
+  extra test case counts in both reports' `tests`, `failures` and
+  `skipped`, so their totals can exceed the `mauto run` envelope's (which
+  is unchanged and counts the call as one step) by one per such call. The
+  subscenario's assertions were already test cases under their expanded
+  ids. Inline `sub_steps` are still not listed, and a result with no call
+  renders byte for byte as before.
+
+### 📝 Docs
+
+- **The docs site is discoverable by AI agents and crawlers.** `llms.txt` and
+  `llms-full.txt` now publish absolute URLs; the homepage entry was
+  root-relative (`/`), which on a GitHub Pages project site resolves to the
+  host root and 404s. Every page links both files from its `<head>` and its
+  footer, and the sitemap is linked from `<head>` too: the `Sitemap:` line in
+  `/mobile-automator/robots.txt` is never read, because crawlers fetch the host
+  root (`sh3lan93.github.io/robots.txt`), which a project page does not
+  control. `dateModified` in the `TechArticle` JSON-LD and
+  `article:modified_time` are ISO 8601 instead of the rendered `<span>` the
+  date plugin emits. The `llms.txt` index also drops the changelog and
+  contributing pages and follows its documented priority order: stripping the
+  base path left paths without a leading slash, so `SKIP_SUFFIXES` and
+  `PRIORITY` never matched and the index silently fell back to alphabetical
+  with navigation chrome still in it. No CLI, schema or runtime change.
+
 ## [1.1.0]
 
 ### 🔄 Changed

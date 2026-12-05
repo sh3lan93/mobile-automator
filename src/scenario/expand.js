@@ -10,9 +10,11 @@
 // authored call step plus
 //   - `sub_steps`: S's steps, every id prefixed `C.` (recursively, with a
 //     `previous_step_skipped` condition's `step_id`);
-//   - `expansion: { subscenario_id, sha256, variables }`: which file, its
-//     hash, and the names a step or assertion inside the call may read (S's
-//     declared names, subscenario-checks' declaredNames).
+//   - `expansion: { subscenario_id, sha256, inputs, types }`: which file,
+//     its hash, S's input declarations, which the call's `with` binds to
+//     (src/scenario/inputs.js, #448), and `types`: each name a step or
+//     assertion inside the call may read (S's declared names, in declaration
+//     order, src/scenario/variables.js declaredNames) -> its declared type.
 // S's assertions are appended to the root `assertions`, `id` and
 // `after_step` prefixed. `.` cannot appear in an authored id, so an expanded
 // id never collides with an authored one, and an id's scope (the call it is
@@ -23,28 +25,28 @@
 
 const { fail } = require('../output/envelope');
 const { flattenSteps } = require('./steps');
-const { declaredNames } = require('./subscenario-checks');
+const { declaredNames } = require('./variables');
 const { invalidInput } = require('./invalid-input');
-const { SCOPE_SEPARATOR } = require('./references');
+const { scopedName } = require('./references');
 
 const CALL_ACTION = 'run_scenario';
 
-function prefixStep(step, prefix) {
+function prefixStep(step, scope) {
   if (!step || typeof step !== 'object') return step;
-  const out = { ...step, id: `${prefix}${step.id}` };
+  const out = { ...step, id: scopedName(scope, step.id) };
   const cond = step.condition;
   if (cond && typeof cond === 'object' && cond.type === 'previous_step_skipped' && typeof cond.step_id === 'string') {
-    out.condition = { ...cond, step_id: `${prefix}${cond.step_id}` };
+    out.condition = { ...cond, step_id: scopedName(scope, cond.step_id) };
   }
-  if (Array.isArray(step.sub_steps)) out.sub_steps = step.sub_steps.map((s) => prefixStep(s, prefix));
+  if (Array.isArray(step.sub_steps)) out.sub_steps = step.sub_steps.map((s) => prefixStep(s, scope));
   return out;
 }
 
-function prefixAssertion(assertion, prefix) {
+function prefixAssertion(assertion, scope) {
   if (!assertion || typeof assertion !== 'object') return assertion;
   const out = { ...assertion };
-  if (typeof assertion.id === 'string') out.id = `${prefix}${assertion.id}`;
-  if (typeof assertion.after_step === 'string') out.after_step = `${prefix}${assertion.after_step}`;
+  if (typeof assertion.id === 'string') out.id = scopedName(scope, assertion.id);
+  if (typeof assertion.after_step === 'string') out.after_step = scopedName(scope, assertion.after_step);
   return out;
 }
 
@@ -123,15 +125,16 @@ function expandCalls(doc, { kind, read }) {
     const loaded = resolved.get(step);
     if (loaded) {
       const sub = loaded.subscenario;
-      const prefix = `${step.id}${SCOPE_SEPARATOR}`;
-      if (Array.isArray(sub.assertions)) inner.push(...sub.assertions.map((a) => prefixAssertion(a, prefix)));
+      if (Array.isArray(sub.assertions)) inner.push(...sub.assertions.map((a) => prefixAssertion(a, step.id)));
+      const { types } = declaredNames(sub);
       return {
         ...step,
-        sub_steps: sub.steps.map((s) => prefixStep(s, prefix)),
+        sub_steps: sub.steps.map((s) => prefixStep(s, step.id)),
         expansion: {
           subscenario_id: sub.subscenario_id,
           sha256: loaded.sha256,
-          variables: declaredNames(sub).readable,
+          inputs: sub.inputs === undefined ? {} : sub.inputs,
+          types,
         },
       };
     }

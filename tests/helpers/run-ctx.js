@@ -16,6 +16,9 @@ function makeRunCtx(bridge, extra = {}) {
     scenario: { scenario_id: 'demo', app_package: 'com.example.app' },
     settings: runSettings(null),
     variables: {},
+    // The root scope (src/run/runner.js): nothing declared, no prefix.
+    declaredVariables: {},
+    scope: '',
     store: { captureVariable: jest.fn() },
     bridge,
     evaluator,

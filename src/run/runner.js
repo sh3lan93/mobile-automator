@@ -18,6 +18,7 @@ const { preconditionHandlerFor } = require('./actions/preconditions');
 const { runAssertion } = require('./assertions');
 const { NO_TRACE } = require('./trace');
 const { makePollUntil } = require('./poll');
+const { blockTypes } = require('../scenario/variables');
 
 // Best-effort: a store that cannot take this write must not replace the
 // error that is about to propagate.
@@ -41,6 +42,12 @@ async function runScenario({
   // `variables` is the run's captured values, which the assertions' evaluator
   // reads (value_matches_variable); `settings` the run's timings and limits.
   const variables = {};
+  // The root scope (#448): what the scenario declares (name -> type), which
+  // capture_value checks and a call's `with` is typed against, and no scope
+  // prefix. A subscenario call's steps run in a scope of their own
+  // (src/run/tree.js childScope).
+  const declaredVariables = blockTypes(scenario.variables);
+  const scope = '';
   // `pollUntil` is how every waiting handler looks at the screen.
   const pollUntil = makePollUntil(settings, clock);
   const assertions = Array.isArray(scenario.assertions) ? scenario.assertions : [];
@@ -48,6 +55,7 @@ async function runScenario({
   const state = createRunState(assertions);
   const ctx = {
     scenario, bridge, store, evaluator, catalog, projectRoot, runId, clock, trace, recordFailure, settings, variables, pollUntil, state,
+    declaredVariables, scope,
     // `mauto run --update-references` (#281): every screenshot_match records
     // its capture as the baseline instead of comparing against one.
     updateReferences,

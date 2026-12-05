@@ -239,19 +239,15 @@ describe('the call step governs the whole subscenario', () => {
     expect(stamps).toEqual([true, true, true, true]);
   });
 
-  test('a value an inner step captures is recorded through the attempt', async () => {
-    // A subscenario's own captures are a later slice; swap one into the
-    // expanded document, as the walk would run it.
-    const loaded = load(scenario([call({ retry_policy: { max_attempts: 2, backoff_ms: 0 } })]));
-    loaded.scenario.variables = { total: { type: 'string', description: 'the total' } };
-    loaded.scenario.steps[0].sub_steps[0] = {
-      ...loaded.scenario.steps[0].sub_steps[0], action: 'capture_value', target: 'Email', capture_to: 'total',
-    };
+  test('a value an inner step captures is recorded through the attempt, under the call\'s scope', async () => {
+    const inner = [step('read_total', 'capture_value', { target: 'Email', capture_to: 'total' }), LOGIN_STEPS[1]];
+    const sub = { ...subscenario(inner, []), variables: { total: { type: 'string', description: 'the total' } } };
+    // The first tap (tap_submit, first attempt) fails; the second attempt passes.
     const methods = { tap: (_args, n) => { if (n === 1) throw new Error('flaky tap'); } };
-    const { r, result, byId } = await run(loaded, { methods });
+    const { r, result, byId } = await run(load(scenario([call({ retry_policy: { max_attempts: 2, backoff_ms: 0 } })]), sub), { methods });
     expect(r.exitKind).toBe('ok');
     expect(byId.sign_in).toMatchObject({ status: 'passed', retry_count: 1 });
-    expect(result.captured_variables).toEqual({ total: 'Email' });
+    expect(result.captured_variables).toEqual({ 'sign_in.total': 'Email' });
   });
 
   test('the failures of a discarded attempt are not the run\'s', async () => {
@@ -270,9 +266,11 @@ describe('the call step governs the whole subscenario', () => {
   });
 
   test('a fatal inner error is not retried', async () => {
+    // `nope` is declared (validate accepts the read) but nothing captures it.
     const inner = [step('tap_email', 'tap', { target: 'Email' }), step('typed', 'type', { value: '${nope}' })];
+    const sub = { ...subscenario(inner, []), variables: { nope: { type: 'string', description: 'never captured' } } };
     const { r, byId, bridge } = await run(
-      load(scenario([call({ retry_policy: { max_attempts: 3, backoff_ms: 0 } })]), subscenario(inner, []))
+      load(scenario([call({ retry_policy: { max_attempts: 3, backoff_ms: 0 } })]), sub)
     );
     expect(r.exitKind).toBe('test_failed');
     expect(byId.sign_in).toMatchObject({ status: 'failed', retry_count: 0 });
@@ -364,6 +362,165 @@ describe('an error that escapes an inner step', () => {
     const result = resultFile();
     expect(result.steps_executed.map((s) => [s.step_id, s.status])).toEqual([['sign_in', 'error']]);
     expect(result.steps_executed[0].error_message).toBe('mauto run aborted: disk on fire');
+  });
+});
+
+// Typed inputs (#448, PRD #443 slice S4): a call's `with` is bound to the
+// subscenario's inputs, and the call's steps and assertions run in a scope of
+// their own: its inputs and its own variables, never the caller's.
+describe('inputs and the call\'s scope (#448)', () => {
+  const INPUTS = {
+    email: { type: 'string' },
+    button: { type: 'string', default: 'Submit' },
+  };
+  const SEEN = { seen: { type: 'string', description: 'what the call read' } };
+  // Types the email input, taps the button input, reads Home into `seen`.
+  const typed = (assertions = []) => ({
+    ...subscenario([
+      step('type_email', 'type', { value: '${email}' }),
+      step('tap_button', 'tap', { target: '${button}' }),
+      step('read_home', 'capture_value', { target: 'Home', capture_to: 'seen' }),
+    ], assertions),
+    inputs: INPUTS,
+    variables: SEEN,
+  });
+  const typedValues = (bridge) => bridge.of('type').map((c) => c.args[0]);
+
+  test('a literal is substituted, and an input left out takes its default', async () => {
+    const loaded = load(scenario([call({ with: { email: 'qa@example.com' } })]), typed());
+    expect(loaded.warnings).toEqual([]);
+    const { r, bridge, byId } = await run(loaded);
+    expect(r.exitKind).toBe('ok');
+    expect(typedValues(bridge)).toEqual(['qa@example.com']);
+    // `${button}` read its default, Submit, which is on screen.
+    expect(byId.sign_in.sub_steps_executed.map((s) => s.status)).toEqual(['passed', 'passed', 'passed']);
+  });
+
+  test('a value built from a variable the caller captured', async () => {
+    const caller = scenario([
+      step('read_account', 'capture_value', { target: 'Email', capture_to: 'account' }),
+      call({ with: { email: 'user-${account}', button: '${account}' } }),
+    ], [], { variables: { account: { type: 'string', description: 'the account' } } });
+    const { r, bridge } = await run(load(caller, typed()));
+    expect(r.exitKind).toBe('ok');
+    expect(typedValues(bridge)).toEqual(['user-Email']);
+    // `${button}` was the caller's `${account}`: Email, also on screen.
+    expect(bridge.of('tap')).toHaveLength(1);
+  });
+
+  test('two calls of one subscenario get their own inputs, and their captures are recorded apart', async () => {
+    const { r, bridge, result } = await run(load(scenario([
+      call({ id: 'first_user', with: { email: 'a@example.com' } }),
+      call({ id: 'second_user', with: { email: 'b@example.com', button: 'Email' } }),
+    ]), typed()));
+    expect(r.exitKind).toBe('ok');
+    expect(typedValues(bridge)).toEqual(['a@example.com', 'b@example.com']);
+    expect(result.captured_variables).toEqual({ 'first_user.seen': 'Home', 'second_user.seen': 'Home' });
+  });
+
+  test('a variable captured inside the call is not visible to the caller', async () => {
+    // The caller declares a `seen` of its own; the call's capture is not it.
+    const caller = scenario(
+      [call({ with: { email: 'a' } }), step('echo', 'type', { value: '${seen}' })],
+      [],
+      { variables: SEEN }
+    );
+    const loaded = load(caller, typed());
+    expect(loaded.warnings).toEqual([]);
+    const { r, byId, result } = await run(loaded);
+    expect(r.exitKind).toBe('test_failed');
+    expect(byId.sign_in.status).toBe('passed');
+    expect(byId.echo).toMatchObject({ status: 'failed' });
+    expect(byId.echo.error_message).toMatch(/^variable "seen" has no value/);
+    expect(result.captured_variables).toEqual({ 'sign_in.seen': 'Home' });
+  });
+
+  test('the call\'s steps do not see the caller\'s variables', async () => {
+    // Swapped into the loaded document: validate refuses the read (#448).
+    const caller = scenario([
+      step('read_account', 'capture_value', { target: 'Email', capture_to: 'account' }),
+      call({ with: { email: 'a' } }),
+    ], [], { variables: { account: { type: 'string', description: 'the account' } } });
+    const loaded = load(caller, typed());
+    loaded.scenario.steps[1].sub_steps[0] = { ...loaded.scenario.steps[1].sub_steps[0], value: '${account}' };
+    const { r, byId } = await run(loaded);
+    expect(r.exitKind).toBe('test_failed');
+    expect(byId.sign_in.error_message).toMatch(/sub-step sign_in\.type_email: variable "account" has no value/);
+  });
+
+  test('a capture inside the call checks the subscenario\'s declarations, not the caller\'s', async () => {
+    const loaded = load(scenario([call({ with: { email: 'a' } })], [], { variables: { other: { type: 'string', description: 'x' } } }), typed());
+    loaded.scenario.steps[0].sub_steps[2] = { ...loaded.scenario.steps[0].sub_steps[2], capture_to: 'other' };
+    const { byId } = await run(loaded);
+    expect(byId.sign_in.error_message).toMatch(/captures to undeclared variable "other"/);
+  });
+
+  test('a `with` reading a caller variable nothing captured fails the call at once, not retried', async () => {
+    const caller = scenario(
+      [call({ with: { email: '${account}' }, retry_policy: { max_attempts: 3, backoff_ms: 0 } })],
+      [],
+      { variables: { account: { type: 'string', description: 'the account' } } }
+    );
+    const { r, byId, bridge } = await run(load(caller, typed()));
+    expect(r.exitKind).toBe('test_failed');
+    expect(byId.sign_in).toMatchObject({ status: 'failed', retry_count: 0 });
+    expect(byId.sign_in.error_message).toMatch(/^variable "account" has no value/);
+    expect(bridge.of('type')).toEqual([]);
+  });
+
+  test('a skipped call\'s inner assertions still read its inputs', async () => {
+    const shown = { ...exists('shown', 'tap_button'), target: '${email}' };
+    const { r, byId, assertions } = await run(load(scenario([
+      call({ with: { email: 'Home' }, condition: { type: 'device_property', property: 'platform', value: 'ios' } }),
+    ]), typed([shown])));
+    expect(r.exitKind).toBe('ok');
+    expect(byId.sign_in.status).toBe('skipped');
+    expect(assertions.map((a) => [a.assertion_id, a.status])).toEqual([['sign_in.shown', 'passed']]);
+  });
+
+  test('a call skipped with its parent step still binds its inputs for its inner assertions', async () => {
+    const shown = { ...exists('shown', 'tap_button'), target: '${email}' };
+    const gate = step('gate', 'press_back', {
+      condition: { type: 'device_property', property: 'platform', value: 'ios' },
+      sub_steps: [call({ with: { email: 'Home' } })],
+    });
+    const { r, byId, assertions } = await run(load(scenario([gate]), typed([shown])));
+    expect(r.exitKind).toBe('ok');
+    expect(byId.gate.sub_steps_executed).toEqual([expect.objectContaining({ step_id: 'sign_in', status: 'skipped' })]);
+    expect(assertions.map((a) => [a.assertion_id, a.status])).toEqual([['sign_in.shown', 'passed']]);
+  });
+
+  test('a skipped call whose `with` reads an uncaptured caller variable leaves that input without a value', async () => {
+    const shown = { ...exists('shown', 'tap_button'), target: '${email}' };
+    const caller = scenario(
+      [call({ with: { email: '${account}' }, condition: { type: 'device_property', property: 'platform', value: 'ios' } })],
+      [],
+      { variables: { account: { type: 'string', description: 'the account' } } }
+    );
+    const { byId, assertions } = await run(load(caller, typed([shown])));
+    expect(byId.sign_in.status).toBe('skipped');
+    expect(assertions).toEqual([expect.objectContaining({ assertion_id: 'sign_in.shown', status: 'failed' })]);
+    expect(assertions[0].message).toMatch(/variable "email" has no value/);
+  });
+
+  test('each attempt of a retried call starts from a fresh scope', async () => {
+    // Attempt 1 captures `seen`, then tap_submit fails; attempt 2's first
+    // assertion reads `seen` before anything captured it again.
+    const inner = [
+      step('tap_email', 'tap', { target: 'Email' }),
+      step('read_seen', 'capture_value', { target: 'Email', capture_to: 'seen' }),
+      step('tap_submit', 'tap', { target: 'Submit' }),
+    ];
+    const early = { ...exists('early', 'tap_email'), target: '${seen}' };
+    const sub = { ...subscenario(inner, [early]), variables: SEEN };
+    const methods = { tap: (_args, n) => { if (n === 2) throw new Error('flaky tap'); } };
+    const { byId, assertions } = await run(
+      load(scenario([call({ retry_policy: { max_attempts: 2, backoff_ms: 0 } })]), sub),
+      { methods }
+    );
+    expect(byId.sign_in).toMatchObject({ status: 'passed', retry_count: 1 });
+    expect(assertions.map((a) => [a.assertion_id, a.status])).toEqual([['sign_in.early', 'failed']]);
+    expect(assertions[0].message).toMatch(/variable "seen" has no value/);
   });
 });
 

@@ -134,7 +134,11 @@ describe('a scenario calling a subscenario (#446)', () => {
     fs.copyFileSync(CONFIG_FIXTURE, path.join(ws, 'config.json'));
   });
 
-  const call = (id) => ({ id, action: 'run_scenario', subscenario: 'login', description: 'Sign in' });
+  // SUB's required input is passed (#448), so a call is clean unless a test
+  // says otherwise.
+  const call = (id, extra = { with: { email: 'qa@example.com' } }) => ({
+    id, action: 'run_scenario', subscenario: 'login', description: 'Sign in', ...extra,
+  });
   const caller = (calls) => {
     const base = JSON.parse(fs.readFileSync(VALID_SCENARIO, 'utf8'));
     return {
@@ -151,6 +155,22 @@ describe('a scenario calling a subscenario (#446)', () => {
     const r = runCli(['validate', write('checkout.json', caller([call('first_user'), call('second_user')])), '--strict'], dir);
     expect(r.status).toBe(0);
     expect(JSON.parse(r.stdout)).toEqual({ ok: true, data: { valid: true }, schema_version: SCHEMA_VERSION });
+  });
+
+  test('a call that leaves a required input unset: missing_input, and --strict fails (#448)', () => {
+    fs.writeFileSync(subFile(), JSON.stringify(SUB));
+    const file = write('checkout.json', caller([call('sign_in', {})]));
+    const r = runCli(['validate', file], dir);
+    expect(r.status).toBe(0);
+    const env = JSON.parse(r.stdout);
+    expect(env.data.warnings).toEqual([{
+      code: 'missing_input', action: 'run_scenario', path: expect.stringMatching(/^steps\[\d+\]$/), step_id: 'sign_in',
+      message: 'call "sign_in" to subscenario "login" does not pass required input "email"; add it to "with"',
+    }]);
+    expect(env.hint).toBe('1 call(s) leave a required input unset — see data.warnings');
+    const strict = runCli(['validate', file, '--strict'], dir);
+    expect(strict.status).toBe(3);
+    expect(JSON.parse(strict.stdout).data.warnings.map((w) => w.code)).toEqual(['missing_input']);
   });
 
   test('an unknown subscenario fails, naming the call step and the file', () => {
