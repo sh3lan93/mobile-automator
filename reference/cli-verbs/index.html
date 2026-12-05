@@ -2107,7 +2107,7 @@ mauto<span class="w"> </span><span class="nb">type</span><span class="w"> </span
 </tr>
 <tr>
 <td><code>mauto result export --run-id &lt;id&gt; [--run-id &lt;id&gt;…] --format junit\|html [--out &lt;path&gt;]</code></td>
-<td>Render finalized result files as a report; read-only. <code>junit</code> is JUnit XML for a CI test reporter; <code>html</code> is one self-contained HTML page for a person to open (see <a href="#result-export-and-html">The HTML report</a>). Returns <code>{format, path, suites, tests, failures, skipped}</code>, with the document in <code>data.xml</code> (junit) or <code>data.html</code> (html) when <code>--out</code> is omitted. Every assertion and every step is a test case, so <code>tests</code> counts both; a <code>needs_agent</code> assertion or step and a skipped step are <code>&lt;skipped&gt;</code> test cases, not failures. The counts are the same for both formats. See <a href="#result-export-and-junit"><code>result export</code> and JUnit</a> for the mapping</td>
+<td>Render finalized result files as a report; read-only. <code>junit</code> is JUnit XML for a CI test reporter; <code>html</code> is one self-contained HTML page for a person to open (see <a href="#result-export-and-html">The HTML report</a>). Returns <code>{format, path, suites, tests, failures, skipped}</code>, with the document in <code>data.xml</code> (junit) or <code>data.html</code> (html) when <code>--out</code> is omitted. Every assertion and every step is a test case, so <code>tests</code> counts both; a <code>needs_agent</code> assertion or step, a skipped step, and a step or assertion whose status the schema does not know are <code>&lt;skipped&gt;</code> test cases, not failures. The counts are the same for both formats. See <a href="#result-export-and-junit"><code>result export</code> and JUnit</a> for the mapping</td>
 </tr>
 </tbody>
 </table>
@@ -2236,7 +2236,7 @@ mauto<span class="w"> </span><span class="nb">type</span><span class="w"> </span
 <tbody>
 <tr>
 <td>Each entry of <code>assertion_results</code></td>
-<td>A <code>&lt;testcase&gt;</code> named by its <code>assertion_id</code>. <code>failed</code> carries a <code>&lt;failure&gt;</code>, <code>needs_agent</code> a <code>&lt;skipped&gt;</code>. Its <code>&lt;properties&gt;</code> hold <code>step_id</code>, <code>type</code> and <code>similarity_score</code> when recorded. An assertion has no duration, so no <code>time</code></td>
+<td>A <code>&lt;testcase&gt;</code> named by its <code>assertion_id</code>. <code>failed</code> carries a <code>&lt;failure&gt;</code>; <code>needs_agent</code>, and a status the schema does not know, a <code>&lt;skipped&gt;</code> whose message says which. Its <code>&lt;properties&gt;</code> hold <code>step_id</code>, <code>type</code> and <code>similarity_score</code> when recorded. An assertion has no duration, so no <code>time</code></td>
 </tr>
 <tr>
 <td>Each entry of <code>steps_executed</code></td>
