@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="mauto" tests="4" failures="0" skipped="0" errors="0" time="12.5">
+  <testsuite name="login_flow" tests="4" failures="0" skipped="0" errors="0" time="12.5" timestamp="2026-10-27T10:00:00.000Z">
+    <properties>
+      <property name="run_id" value="run_20261027_100000"/>
+      <property name="status" value="passed"/>
+      <property name="metadata.app_version" value="1.4.0"/>
+      <property name="metadata.device_model" value="Pixel 8"/>
+      <property name="metadata.api_level" value="36"/>
+      <property name="metadata.environment" value="staging"/>
+      <property name="metadata.timestamp" value="2026-10-27T10:00:00.000Z"/>
+    </properties>
+    <testcase name="assert_home_visible" classname="login_flow"/>
+    <testcase name="assert_greeting" classname="login_flow"/>
+    <testcase name="step: launch" classname="login_flow">
+      <properties>
+        <property name="retried" value="false"/>
+        <property name="retry_count" value="0"/>
+      </properties>
+    </testcase>
+    <testcase name="step: tap_login" classname="login_flow">
+      <properties>
+        <property name="retried" value="false"/>
+        <property name="retry_count" value="0"/>
+      </properties>
+    </testcase>
+  </testsuite>
+</testsuites>

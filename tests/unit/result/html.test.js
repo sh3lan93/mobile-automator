@@ -16,6 +16,7 @@ const HOSTILE = fixture('hostile-strings');
 const NOTHING_RECORDED = fixture('failed-nothing-recorded');
 const INCOMPLETE = fixture('incomplete');
 const RICH = fixture('rich');
+const CALL = fixture('call');
 const ALL = [PASSED, FAILED, HOSTILE, NOTHING_RECORDED, INCOMPLETE, RICH];
 
 const clone = (value) => JSON.parse(JSON.stringify(value));
@@ -55,8 +56,8 @@ describe('toHtml — document', () => {
   });
 
   test.each([
-    ['each fixture alone', ALL.map((r) => [r])],
-    ['all fixtures together', [ALL]],
+    ['each fixture alone', [...ALL, CALL].map((r) => [r])],
+    ['all fixtures together', [[...ALL, CALL]]],
   ])('counts equal toJUnit\'s for the same results (%s)', (_label, inputs) => {
     for (const results of inputs) {
       const { html, ...counts } = toHtml(results);
@@ -311,5 +312,127 @@ describe('toHtml — escaping (hostile-strings fixture)', () => {
     const classes = new Set([...html.matchAll(/class="([^"]*)"/g)].flatMap((m) => m[1].split(' ')));
     for (const cls of classes) expect(cls).toMatch(/^[a-z][a-z-]*$/);
     expect([...classes].some((c) => c.includes('script') || c.includes('onerror'))).toBe(false);
+  });
+});
+
+// A subscenario call (#454): its step row holds the call's inner steps as a
+// <details> group, open when the call failed or is pending.
+describe('toHtml — subscenario calls (#454)', () => {
+  const entry = (step_id, status = 'passed', extra = {}) => ({ step_id, status, screenshot: null, error_message: null, ...extra });
+  const withCall = (call, status = 'failed') => ({ ...clone(CALL), status, steps_executed: [call], assertion_results: [] });
+  // The <details> groups of a document, outermost first, each to its end.
+  const groupsOf = (html) => [...html.matchAll(/<details( open)?>/g)].map((m) => ({ open: Boolean(m[1]), body: html.slice(m.index) }));
+  const SHOT = 'screenshots/run_20261205_130000/sign_in.tap_submit.png';
+
+  test('a failed call: an open group of its inner steps, each with its status, error and screenshot', () => {
+    const { html } = toHtml([CALL], { images: new Map([[SHOT, { dataUri: PNG_URI }]]) });
+    const groups = groupsOf(html);
+    expect(groups).toHaveLength(1);
+    expect(groups[0].open).toBe(true);
+    const group = groups[0].body.slice(0, groups[0].body.indexOf('</details>'));
+    expect(casesOf(group).map((c) => [c.cls, c.body.match(/<code>([^<]*)<\/code>/)[1]])).toEqual([
+      ['st-passed', 'sign_in.open_login'], ['st-failed', 'sign_in.tap_submit'],
+    ]);
+    expect(group).toContain('<span class="badge st-failed">failed</span> <code>sign_in.tap_submit</code>');
+    expect(group).toContain('Submit not found');
+    expect(group).toContain(`<img src="${PNG_URI}" alt="screenshot: ${SHOT}">`);
+    // The group sits in the call's row, before the next step's.
+    expect(html.indexOf('<code>sign_in</code>')).toBeLessThan(html.indexOf('<details'));
+    expect(html.indexOf('</details>')).toBeLessThan(html.indexOf('<code>open_menu</code>'));
+  });
+
+  test('an inline sub_steps parent gets no group', () => {
+    expect(toHtml([CALL]).html).not.toContain('open_menu_inner');
+  });
+
+  test.each([
+    ['pending', { ...entry('sign_in', 'passed', { needs_agent: true }), sub_steps_executed: [entry('sign_in.judge')] }, 'incomplete', true],
+    ['error', { ...entry('sign_in', 'error'), sub_steps_executed: [entry('sign_in.tap', 'error')] }, 'error', true],
+    ['passed', { ...entry('sign_in'), sub_steps_executed: [entry('sign_in.tap')] }, 'passed', false],
+    ['skipped by optional', { ...entry('sign_in', 'skipped'), sub_steps_executed: [entry('sign_in.tap', 'failed')] }, 'passed', false],
+  ])('call %s: the group is open only when the call failed or is pending', (_label, call, status, open) => {
+    const groups = groupsOf(toHtml([withCall(call, status)]).html);
+    expect(groups.map((g) => g.open)).toEqual([open]);
+  });
+
+  test('a call inside a call: a group inside the group', () => {
+    const call = {
+      ...entry('sign_in', 'failed'),
+      sub_steps_executed: [{ ...entry('sign_in.otp', 'failed'), sub_steps_executed: [entry('sign_in.otp.type_code', 'failed')] }],
+    };
+    const { html } = toHtml([withCall(call)]);
+    expect(groupsOf(html)).toHaveLength(2);
+    expect(html.indexOf('<code>sign_in.otp</code>')).toBeLessThan(html.lastIndexOf('<details'));
+    expect(html).toContain('<code>sign_in.otp.type_code</code>');
+  });
+
+  test('inner ids, errors and statuses are escaped; an unknown inner status is never green', () => {
+    const call = {
+      ...entry('x', 'failed'),
+      sub_steps_executed: [entry('x.<img src=y onerror=alert(1)>', '<b>', { error_message: '<script>alert(1)</script>' })],
+    };
+    const { html } = toHtml([withCall(call)]);
+    expect(html).not.toMatch(/<(img|script|b)[\s>]/i);
+    expect(html).toContain('<code>x.&lt;img src=y onerror=alert(1)&gt;</code>');
+    expect(html).toContain('<span class="badge st-unknown">unrecognised: &lt;b&gt;</span>');
+    expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
+  });
+
+  test('a call inside inline sub_steps: its group sits in the top-level step\'s row, named by the call', () => {
+    const login = { ...entry('login', 'failed'), sub_steps_executed: [entry('login.open'), entry('login.tap', 'failed', { screenshot: 'login.png' })] };
+    const step = { ...entry('checkout', 'failed'), sub_steps_executed: [entry('pay'), { ...entry('confirm', 'failed'), sub_steps_executed: [login] }] };
+    const { html } = toHtml([withCall(step)], { images: new Map([['login.png', { dataUri: PNG_URI }]]) });
+    const groups = groupsOf(html);
+    expect(groups.map((g) => g.open)).toEqual([true]);
+    expect(html).toContain('<details open><summary>login: inner steps (2)</summary>');
+    expect(html).toContain('<code>login.tap</code>');
+    expect(html).toContain(`<img src="${PNG_URI}" alt="screenshot: login.png">`);
+    // The inline entries around the call are not listed.
+    expect(html).not.toContain('<code>pay</code>');
+    expect(html).not.toContain('<code>confirm</code>');
+    expect(html.indexOf('<code>checkout</code>')).toBeLessThan(html.indexOf('<details'));
+  });
+
+  test('an inner step is coloured and labelled by its outcome, as a top-level step is (#464)', () => {
+    const call = {
+      ...entry('x', 'failed'),
+      sub_steps_executed: [entry('x.a', 'PASSED'), { step_id: 'x.b' }, entry('x.d', 'passed', { needs_agent: true }), entry('x.c', 'error')],
+    };
+    const { html } = toHtml([withCall(call)]);
+    expect(html).toContain('<span class="badge st-unknown">unrecognised: PASSED</span> <code>x.a</code>');
+    expect(html).toContain('<span class="badge st-unknown">unrecognised: undefined</span> <code>x.b</code>');
+    expect(html).toContain('<span class="badge st-pending">pending</span> <code>x.d</code>');
+    expect(html).toContain('<span class="badge st-failed">error</span> <code>x.c</code>');
+    expect(html).not.toContain('<span class="badge st-passed">');
+  });
+
+  // The review repro: a failed call c whose call c.d passed and whose step
+  // c.e failed. c's group is open; c.d's, inside it, is closed and named.
+  test('a passed call inside a failed call: its own group is closed, named like any call not the step', () => {
+    const cd = { ...entry('c.d'), sub_steps_executed: [entry('c.d.x')] };
+    const call = { ...entry('c', 'failed'), sub_steps_executed: [cd, entry('c.e', 'failed')] };
+    const { html } = toHtml([withCall(call)]);
+    expect(groupsOf(html).map((g) => g.open)).toEqual([true, false]);
+    expect(html).toContain('<details open><summary>inner steps (2)</summary>');
+    expect(html).toContain('<details><summary>c.d: inner steps (1)</summary>');
+  });
+
+  test('a failed call inside a failed call: both groups open, the inner one named', () => {
+    const cd = { ...entry('c.d', 'failed'), sub_steps_executed: [entry('c.d.x', 'failed')] };
+    const { html } = toHtml([withCall({ ...entry('c', 'failed'), sub_steps_executed: [entry('c.a'), cd] })]);
+    expect(groupsOf(html).map((g) => g.open)).toEqual([true, true]);
+    expect(html).toContain('<details open><summary>c.d: inner steps (1)</summary>');
+  });
+
+  test('a call inside inline sub_steps that the step did not stop in: a closed group', () => {
+    const login = { ...entry('login'), sub_steps_executed: [entry('login.open')] };
+    const step = { ...entry('checkout', 'failed'), sub_steps_executed: [login, entry('pay', 'failed')] };
+    expect(groupsOf(toHtml([withCall(step)]).html).map((g) => g.open)).toEqual([false]);
+  });
+
+  test('the document stays inert: no script, the same CSP', () => {
+    const { html } = toHtml([CALL]);
+    expect(html).not.toMatch(/<script/i);
+    expect(html).toContain(`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'">`);
   });
 });

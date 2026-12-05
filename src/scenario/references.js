@@ -217,6 +217,7 @@ function assertionReferences(scenario, index) {
 
 module.exports = {
   SCOPE_SEPARATOR,
+  scopeOf,
   REFERENCE_CODES,
   referenceIndex,
   stepReferences,

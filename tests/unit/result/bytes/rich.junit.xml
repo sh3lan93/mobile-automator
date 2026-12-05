@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="mauto" tests="9" failures="3" skipped="3" errors="0" time="42.25">
+  <testsuite name="checkout_rich" tests="9" failures="3" skipped="3" errors="0" time="42.25" timestamp="2026-12-05T09:00:00.000Z" file="scenarios/checkout_rich.json">
+    <properties>
+      <property name="run_id" value="run_20261205_090000"/>
+      <property name="status" value="failed"/>
+      <property name="metadata.app_version" value="2.3.0"/>
+      <property name="metadata.device_model" value="Pixel 9"/>
+      <property name="metadata.api_level" value="36"/>
+      <property name="metadata.environment" value="staging"/>
+      <property name="metadata.timestamp" value="2026-12-05T09:00:00.000Z"/>
+      <property name="tags" value="smoke,checkout"/>
+    </properties>
+    <testcase name="assert_cart_count" classname="checkout_rich" file="scenarios/checkout_rich.json">
+      <properties>
+        <property name="step_id" value="open_cart"/>
+        <property name="type" value="element_text"/>
+      </properties>
+    </testcase>
+    <testcase name="assert_cart_looks" classname="checkout_rich" file="scenarios/checkout_rich.json">
+      <properties>
+        <property name="step_id" value="open_cart"/>
+        <property name="type" value="screenshot_match"/>
+        <property name="similarity_score" value="0.91"/>
+      </properties>
+      <failure message="Screenshot differs from the reference" type="screenshot_match_failed">expected: similarity &gt;= 0.98
+actual: similarity 0.91</failure>
+      <system-out>[[ATTACHMENT|screenshots/run_20261205_090000/assert_cart_looks.png]]
+[[ATTACHMENT|references/checkout_rich/assert_cart_looks.android.png]]
+[[ATTACHMENT|screenshots/run_20261205_090000/assert_cart_looks.diff.png]]</system-out>
+    </testcase>
+    <testcase name="assert_theme" classname="checkout_rich" file="scenarios/checkout_rich.json">
+      <properties>
+        <property name="step_id" value="confirm_look"/>
+        <property name="type" value="visual_state"/>
+      </properties>
+      <skipped message="assert_theme needs agent judgment (visual_state)"/>
+    </testcase>
+    <testcase name="step: launch" classname="checkout_rich" file="scenarios/checkout_rich.json" time="1.5">
+      <properties>
+        <property name="retried" value="false"/>
+        <property name="retry_count" value="0"/>
+      </properties>
+    </testcase>
+    <testcase name="step: open_cart" classname="checkout_rich" file="scenarios/checkout_rich.json" time="2.25">
+      <properties>
+        <property name="retried" value="true"/>
+        <property name="retry_count" value="2"/>
+      </properties>
+      <system-out>observation: Cart badge animated twice
+observation (type: flakiness, step: open_cart): Step open_cart passed after 3 attempts</system-out>
+    </testcase>
+    <testcase name="step: apply_coupon" classname="checkout_rich" file="scenarios/checkout_rich.json" time="0">
+      <properties>
+        <property name="retried" value="false"/>
+        <property name="retry_count" value="0"/>
+      </properties>
+      <skipped message="step apply_coupon was skipped"/>
+    </testcase>
+    <testcase name="step: confirm_look" classname="checkout_rich" file="scenarios/checkout_rich.json" time="0.3">
+      <properties>
+        <property name="retried" value="false"/>
+        <property name="retry_count" value="0"/>
+      </properties>
+      <skipped message="step confirm_look needs agent judgment"/>
+    </testcase>
+    <testcase name="step: tap_pay" classname="checkout_rich" file="scenarios/checkout_rich.json" time="10">
+      <properties>
+        <property name="retried" value="true"/>
+        <property name="retry_count" value="1"/>
+      </properties>
+      <failure message="Pay button not found" type="step_failed">Pay button not found
+screenshot: screenshots/run_20261205_090000/tap_pay.png</failure>
+      <system-out>[[ATTACHMENT|screenshots/run_20261205_090000/tap_pay.png]]
+crash (id: crash-0001, process: com.example.shop, step: tap_pay, timestamp: 2026-12-05 09:00:31, detected_at: 2026-12-05T09:00:32.000Z, report: crashes/crash-0001.txt)
+Fatal Exception: java.lang.IllegalStateException
+  at com.example.shop.Pay.onClick(Pay.kt:42)</system-out>
+    </testcase>
+    <testcase name="step: read_receipt" classname="checkout_rich" file="scenarios/checkout_rich.json" time="0.012">
+      <properties>
+        <property name="retried" value="false"/>
+        <property name="retry_count" value="0"/>
+      </properties>
+      <failure message="device disconnected" type="step_error">device disconnected
+screenshot: screenshots/run_20261205_090000/read_receipt.png</failure>
+      <system-out>[[ATTACHMENT|screenshots/run_20261205_090000/read_receipt.png]]</system-out>
+    </testcase>
+    <system-out>crash (id: crash-0002, process: com.example.helper, timestamp: 2026-12-05 09:00:40, detected_at: 2026-12-05T09:00:41.000Z, report: crashes/crash-0002.txt)
+ANR in com.example.helper
+observation (type: state_context): Device was in dark mode
+observation (type: regression, step: never_recorded): Receipt screen used to load in 2s</system-out>
+  </testsuite>
+</testsuites>

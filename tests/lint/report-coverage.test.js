@@ -51,7 +51,7 @@ const RENDERERS = {
       metadata: {},
       step: {
         condition_evaluated: 'why a conditional step ran or not; the skipped testcase already says it did not run',
-        sub_steps_executed: 'top-level steps only (#436 decision 1); a failed sub-step fails its parent, which is rendered',
+        sub_steps_executed: 'an inline step\'s sub-steps are not testcases (#436 decision 1): a failed sub-step fails its parent, which is rendered; a subscenario call\'s inner step it stopped at is (#454, the call fixture)',
       },
       assertion: {
         mechanical: 'provenance of the verdict, not the verdict; read it from the result file',
@@ -83,7 +83,7 @@ const RENDERERS = {
       },
       metadata: {},
       step: {
-        sub_steps_executed: 'top-level steps only (#436 decision 1); a failed sub-step fails its parent, which is rendered',
+        sub_steps_executed: 'an inline step\'s sub-steps are not shown (#436 decision 1): a failed sub-step fails its parent, which is rendered; a subscenario call\'s inner steps are (#454, the call fixture)',
       },
       assertion: {},
       observation: {},

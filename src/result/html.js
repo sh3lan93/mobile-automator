@@ -25,6 +25,16 @@
 // the crashes and observations no step claimed. Several runs get a summary
 // table on top linking to `#run-<index>`.
 //
+// A subscenario call (report-context's `tree`, #454), the top-level step
+// itself or one inside its inline sub-steps, holds its inner steps in the
+// top-level step's row as a <details> group, each inner step with its
+// outcome's badge, error and screenshot, and an inner step with entries of
+// its own (a call inside the call) as a group inside the group. Every group
+// is open when the run stopped under its own node (report-context's
+// `stopped`), closed otherwise, and a call's group is named by the call
+// unless the call is the row's step. Inline sub-steps outside a call are not
+// shown, and a run without a call renders exactly as before.
+//
 // Safety, structurally: every value from a result passes through escapeHtml
 // (unsafe characters stripped, `& < > " '` escaped) and lands only in text or
 // in a quoted alt; nothing from a result becomes a tag, an attribute name, a
@@ -42,7 +52,7 @@
 //     -> { html, suites, tests, failures, skipped }
 
 const {
-  ASSERTION_IMAGE_FIELDS, METADATA_KEYS, STEP_IMAGE_FIELDS, classifyRun, imagesOf, printable, printablePairs, seconds,
+  ASSERTION_IMAGE_FIELDS, METADATA_KEYS, STEP_IMAGE_FIELDS, callNodes, classifyRun, imagesOf, printable, printablePairs, seconds,
   stepTime, stripUnsafeChars, tagsOf,
 } = require('./report-context');
 const { isPlainObject } = require('../util/is-plain-object');
@@ -186,7 +196,39 @@ const outcomeMessage = (outcome) => (outcome.verdict && printable(outcome.messag
   ? `<p class="note"><span class="note-label">${escapeHtml(outcome.verdict === 'failure' ? 'failure' : outcome.kind)}</span>: ${escapeHtml(outcome.message)}</p>`
   : '');
 
-function stepHtml({ step, outcome, notes }, images) {
+// The title of a group: a call's names the call, unless the call is the
+// step whose row holds it.
+const INNER_TITLE = 'inner steps';
+const titleOf = (node) => (node.isCall ? `${node.entry.step_id}: ${INNER_TITLE}` : INNER_TITLE);
+
+// The entries of a tree node (report-context's stepTree) as a <details> group
+// titled `title`, open when the run stopped under the node, each entry as a
+// case coloured and labelled by its outcome as a top-level step is (only
+// `passed` is green, #464), with its error, its screenshot and, when it has
+// entries of its own, its own group, open and titled by its own flags.
+function groupOf(node, images, title) {
+  const steps = node.inner.map((n) => caseHtml({
+    cls: statusClass(n.outcome.kind),
+    label: outcomeLabel(n.outcome, n.entry.status),
+    name: n.entry.step_id,
+    duration: null,
+    facts: '',
+    message: text(n.entry.error_message) ? `<p class="note"><span class="note-label">error</span>: ${text(n.entry.error_message)}</p>` : '',
+    extra: [
+      shots(imagesOf(n.entry, STEP_IMAGE_FIELDS).map(({ file, caption }) => image(images, file, caption))),
+      n.inner.length ? groupOf(n, images, titleOf(n)) : '',
+    ].join(''),
+  }));
+  return `<details${node.stopped ? ' open' : ''}><summary>${escapeHtml(`${title} (${node.inner.length})`)}</summary><ol class="cases">${steps.join('')}</ol></details>`;
+}
+
+// The groups in a top-level step's row: the step's own when it is a call,
+// else one per call in its inline sub-steps, named by the call.
+const callGroups = (tree, images) => (tree.isCall
+  ? [groupOf(tree, images, INNER_TITLE)]
+  : callNodes(tree).map((c) => groupOf(c, images, titleOf(c))));
+
+function stepHtml({ step, outcome, notes, tree }, images) {
   return caseHtml({
     cls: statusClass(outcome.kind),
     label: outcomeLabel(outcome, step.status),
@@ -202,6 +244,7 @@ function stepHtml({ step, outcome, notes }, images) {
       text(step.observations) ? `<p class="note"><span class="note-label">observation</span>: ${text(step.observations)}</p>` : '',
       ...notes.map(noteHtml),
       shots(imagesOf(step, STEP_IMAGE_FIELDS).map(({ file, caption }) => image(images, file, caption))),
+      ...callGroups(tree, images),
     ].join(''),
   });
 }

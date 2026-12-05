@@ -15,12 +15,42 @@
 //
 //   classifyRun(result) -> {
 //     name,        scenario_id, else run_id
-//     steps:       [{ step, outcome, notes }]   one per top-level step object
+//     steps:       [{ step, outcome, notes, tree, innerCases }]
+//                  one per top-level step object
 //     assertions:  [{ assertion, outcome }]     one per assertion object
 //     fallback:    null | { kind, verdict, message, detail }
 //     rest:        [{ kind: 'crash' | 'observation', entry }] no step claimed
-//     counts:      { tests, failures, skipped }
+//     counts:      { tests, failures, skipped, inner }
 //   }
+//
+// A subscenario call (#447, #454) is one step record whose
+// `sub_steps_executed` hold the subscenario's steps under their expanded ids,
+// `<call id>.<inner id>` (src/scenario/expand.js). No result field says a
+// step is a call: an entry is one when an entry under it is in its scope
+// (isCallEntry, through references.js's scopeOf: an id's scope is everything
+// before its last `.`). An authored id cannot contain the separator, so an
+// inline `sub_steps` parent is never a call, and a result without a call
+// classifies exactly as before. A call can be the top-level step itself or
+// any entry in its inline `sub_steps_executed`, at any depth.
+//
+// Each step gets its `tree`, built once (stepTree): every node is
+// { entry, outcome, isCall, stopped, inner }, the step at the root and its
+// entries under it at every depth. `outcome` is the entry read as a
+// top-level step is (stepOutcome), `isCall` says the entry is a call, and
+// `stopped` says the step's run ended at or under it: the root when the step
+// failed or is pending, then the entry that stopped each stopped node
+// (outcome.js's stoppedSubStep: the last one, src/run/tree.js). Every entry
+// inside a call is an inner step, a call inside it included; callNodes are
+// the outermost calls of a tree.
+// `innerCases` is [] or, for a step that stopped inside a call, one case:
+// the deepest stopped node, as { step: its entry, call: id of the innermost
+// call on the stopped path, outcome: the step's own }. An inner entry
+// records neither `needs_agent` nor a duration, and the step's kind is what
+// that entry did (src/run/actions/call.js, src/run/tree.js). A step that
+// passed or was skipped, `optional` over a failing inner step included,
+// stopped nowhere and adds none, so an inner entry never turns a run red.
+// Inner cases are counted with the others, and `counts.inner` says how many
+// there are.
 //
 // An outcome is { kind, verdict, message }. `kind` is what happened, for a
 // report to show: passed, failed, error, pending (needs_agent), skipped, or
@@ -32,8 +62,9 @@
 const { METADATA_FIELDS } = require('./metadata');
 const {
   isErroredStep, isFailingAssertion, isFailingStep, isPassedAssertion, isPassedStep, isPendingAssertion, isPendingStep,
-  isSkippedStep,
+  isSkippedStep, stoppedSubStep,
 } = require('./outcome');
+const { scopeOf } = require('../scenario/references');
 const { asArray } = require('../util/as-array');
 const { isPlainObject } = require('../util/is-plain-object');
 
@@ -80,9 +111,46 @@ const ASSERTION_IMAGE_FIELDS = Object.freeze([
 // [{ file, caption }], one per field, `file` as written (it may be anything).
 const imagesOf = (entry, fields) => fields.map(([field, caption]) => ({ file: entry[field], caption }));
 
-// Every image a step or an assertion of `result` names, steps first.
+// Whether `entry` (a step record or one of its entries) is a subscenario
+// call: an entry under it has an id inside its own (see the header).
+// The root scope is '', so an id that is not a non-empty string is never a
+// call (it would claim every root-scope entry).
+function isCallEntry(entry) {
+  if (typeof entry.step_id !== 'string' || entry.step_id === '') return false;
+  return objectsOf(entry.sub_steps_executed).some((e) => scopeOf(e.step_id) === entry.step_id);
+}
+
+// A step that failed or is pending stopped somewhere; any other did not.
+const halts = (outcome) => outcome.verdict === FAILURE || outcome.kind === STEP_KINDS.pending;
+
+// `entry` and its entries as tree nodes (see the header), `stopped` saying
+// whether the run stopped at or under it.
+function nodeOf(entry, stopped) {
+  const sub = stopped ? stoppedSubStep(entry) : null;
+  return {
+    entry,
+    outcome: stepOutcome(entry),
+    isCall: isCallEntry(entry),
+    stopped,
+    inner: objectsOf(entry.sub_steps_executed).map((e) => nodeOf(e, sub !== null && e === sub.stopped)),
+  };
+}
+
+// A top-level step's tree: the one walk over its entries.
+const stepTree = (step) => nodeOf(step, halts(stepOutcome(step)));
+
+// The outermost call nodes of a tree, its root included (a call inside a
+// call is in the outer one's tree).
+const callNodes = (node) => (node.isCall ? [node] : node.inner.flatMap(callNodes));
+
+// Every entry under the nodes `nodes`, depth first.
+const entriesUnder = (nodes) => nodes.flatMap(({ entry, inner }) => [entry, ...entriesUnder(inner)]);
+
+// Every image a step or an assertion of `result` names, steps first, each
+// step's own before those of the inner steps of the calls in it.
 const resultImages = (result) => [
-  ...objectsOf(result.steps_executed).flatMap((step) => imagesOf(step, STEP_IMAGE_FIELDS)),
+  ...objectsOf(result.steps_executed).flatMap((step) => [step, ...entriesUnder(callNodes(stepTree(step)).flatMap((c) => c.inner))])
+    .flatMap((step) => imagesOf(step, STEP_IMAGE_FIELDS)),
   ...objectsOf(result.assertion_results).flatMap((assertion) => imagesOf(assertion, ASSERTION_IMAGE_FIELDS)),
 ];
 
@@ -207,15 +275,37 @@ function runNotes(result, stepIds) {
   };
 }
 
+// The stopped nodes from `node` down: it, then its stopped entry, and so on.
+const stoppedPath = (node) => {
+  const next = node.inner.find((n) => n.stopped);
+  return next ? [node, ...stoppedPath(next)] : [node];
+};
+
+// A step's inner cases (see the header): the deepest stopped node, under the
+// innermost call on the stopped path, when there is one.
+function innerCasesOf(tree) {
+  if (!tree.stopped) return [];
+  const path = stoppedPath(tree);
+  const calls = path.filter((n) => n.isCall);
+  if (!calls.length) return [];
+  return [{ step: path[path.length - 1].entry, call: calls[calls.length - 1].entry.step_id, outcome: tree.outcome }];
+}
+
+function classifiedStep(step, notes) {
+  const tree = stepTree(step);
+  return { step, outcome: tree.outcome, notes: notes.forStep(step.step_id), tree, innerCases: innerCasesOf(tree) };
+}
+
 function classifyRun(result) {
   const stepObjects = objectsOf(result.steps_executed);
   const notes = runNotes(result, new Set(stepObjects.map((step) => step.step_id)));
-  const steps = stepObjects.map((step) => ({ step, outcome: stepOutcome(step), notes: notes.forStep(step.step_id) }));
+  const steps = stepObjects.map((step) => classifiedStep(step, notes));
   const assertions = objectsOf(result.assertion_results).map((assertion) => ({
     assertion,
     outcome: assertionOutcome(assertion),
   }));
-  const outcomes = [...assertions, ...steps].map((c) => c.outcome);
+  const innerCases = steps.flatMap((s) => s.innerCases);
+  const outcomes = [...assertions, ...steps, ...innerCases].map((c) => c.outcome);
   const fallback = runStatusFallback(result, outcomes);
   const all = fallback ? [...outcomes, fallback] : outcomes;
   return {
@@ -228,6 +318,7 @@ function classifyRun(result) {
       tests: all.length,
       failures: all.filter((o) => o.verdict === FAILURE).length,
       skipped: all.filter((o) => o.verdict === SKIPPED).length,
+      inner: innerCases.length,
     },
   };
 }
@@ -241,6 +332,9 @@ module.exports = {
   STEP_IMAGE_FIELDS,
   ASSERTION_IMAGE_FIELDS,
   imagesOf,
+  isCallEntry,
+  stepTree,
+  callNodes,
   resultImages,
   seconds,
   stepTime,
