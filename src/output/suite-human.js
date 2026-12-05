@@ -8,26 +8,18 @@
 // never comes through here.
 
 const { neutraliseControls } = require('./neutralise');
+const { scenarioOutcome, outcomeWords, totalsSentence } = require('../run/suite/summary');
 
 const secondsOf = (value) => `${Math.round((Number(value) || 0) * 10) / 10}s`;
 
-// A scenario's row label: a run the engine timed out on was not judged
-// (#387), whatever status its result was recorded with.
-function labelOf({ status, error_kind: kind }) {
-  if (kind === 'timeout') return 'no verdict';
-  if (status === 'not_run') return 'not run';
-  return status;
-}
+// A scenario's row label: what it came to (scenarioOutcome), in words.
+const labelOf = (scenario) => outcomeWords(scenarioOutcome(scenario));
 
 function renderSuiteHuman(envelope) {
   const d = envelope.data;
-  const t = d.totals;
   const lines = [];
   if (!envelope.ok && envelope.error) lines.push(`error [${envelope.error.kind}]: ${envelope.error.message}`);
-  lines.push(
-    `suite ${d.status} in ${secondsOf(d.duration_seconds)}: ${t.scenarios} scenarios, ${t.passed} passed, ${t.failed} failed, ` +
-      `${t.incomplete} incomplete, ${t.no_verdict} no verdict, ${t.not_run} not run`
-  );
+  lines.push(`suite ${d.status} in ${secondsOf(d.duration_seconds)}: ${totalsSentence(d.totals)}`);
   const width = Math.max(...d.scenarios.map((s) => labelOf(s).length));
   for (const s of d.scenarios) {
     const where = s.run_id ? `${s.run_id}  ${s.result_path}` : s.file;

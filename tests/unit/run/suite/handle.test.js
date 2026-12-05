@@ -98,6 +98,7 @@ test('by default the suite goes on after a failed and an incomplete scenario; fa
   expect(exitCodeFor(r.exitKind)).toBe(6);
   expect(r.envelope.error.kind).toBe('test_failed');
   expect(r.envelope.data.totals).toEqual({ scenarios: 3, passed: 1, failed: 1, incomplete: 1, no_verdict: 0, not_run: 0 });
+  expect(r.envelope.error.message).toBe('suite failed: 3 scenarios, 1 passed, 1 failed, 1 incomplete, 0 no verdict, 0 not run');
 });
 
 test('an incomplete scenario alone ends the suite incomplete (exit 7)', async () => {

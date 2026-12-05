@@ -29,17 +29,9 @@ const { resultFile } = require('../../result/store');
 const { nextFreeRunId } = require('../run-id');
 const { NO_TRACE } = require('../trace');
 const { replayAndFinalize, writeReports, reportWriteFailure } = require('../handle');
-const { NOT_RUN, suiteData, suiteExitKind } = require('./summary');
+const { NOT_RUN, suiteData, suiteExitKind, totalsSentence } = require('./summary');
 
 const roundMs = (seconds) => Math.round(seconds * 1000) / 1000;
-
-function suiteMessage(data) {
-  const t = data.totals;
-  const parts = [
-    `${t.failed} failed`, `${t.no_verdict} no verdict`, `${t.incomplete} incomplete`, `${t.passed} passed`, `${t.not_run} not run`,
-  ];
-  return `suite ${data.status}: ${parts.join(', ')} (${t.scenarios} scenarios)`;
-}
 
 // `deps` are replayAndFinalize's (bridge, stores, finalizeRun, clock, ...)
 // plus: `makeTrace(runId)` (each scenario's run trace), `now()` (the clock run
@@ -103,7 +95,7 @@ async function handleSuite(deps, input) {
   const exitKind = suiteExitKind(scenarios);
   if (exitKind === 'ok') return { envelope: ok(data, hints.length ? hints.join(' ') : null), exitKind, runOutcome: true };
   const hint = [...hints, 'See data.scenarios; each result_path is that scenario\'s result file.'].join(' ');
-  return { envelope: fail(exitKind, suiteMessage(data), hint, data), exitKind, runOutcome: true };
+  return { envelope: fail(exitKind, `suite ${data.status}: ${totalsSentence(data.totals)}`, hint, data), exitKind, runOutcome: true };
 }
 
 module.exports = { handleSuite };

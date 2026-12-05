@@ -34,35 +34,45 @@ const NOT_RUN = 'not_run';
 // make the suite green. `ok` (0) when none applies.
 const KIND_PRECEDENCE = Object.freeze(['test_failed', 'timeout', 'incomplete']);
 
-// The suite status (and the totals bucket) each exit kind reads as.
-const STATUS_BY_KIND = Object.freeze({
-  ok: 'passed', test_failed: 'failed', timeout: 'no_verdict', incomplete: 'incomplete',
-});
+// The outcome each of those kinds reads as: a totals key, a suite status and,
+// in words, a --human row label.
+const OUTCOME_BY_KIND = Object.freeze({ test_failed: 'failed', timeout: 'no_verdict', incomplete: 'incomplete' });
 
-const statusOf = (kind) => ownValue(STATUS_BY_KIND, kind);
-
-// A scenario's kind, folded into the combination: null (passed, or not run)
-// is `ok`, and a kind the combination does not know fails closed, as an app
-// failure, so a CI job never reads green for a run that was not.
-function knownKind(errorKind) {
-  if (errorKind == null) return 'ok';
-  return KIND_PRECEDENCE.includes(errorKind) ? errorKind : 'test_failed';
+// What one scenario came to, the one place it is derived (#438): passed |
+// failed | incomplete | no_verdict | not_run. Read from `error_kind`, never
+// from `status`, which stays the result file's (a run the engine timed out on
+// is recorded `failed` or `error`, and had no verdict, #387). A kind this does
+// not know fails closed, as `failed`, so a CI job never reads green for a run
+// that was not.
+function scenarioOutcome({ status, error_kind: kind }) {
+  if (status === NOT_RUN) return NOT_RUN;
+  if (kind == null) return 'passed';
+  return ownValue(OUTCOME_BY_KIND, kind) || 'failed';
 }
 
-// The exit kind a suite ends with: the strongest of its scenarios' kinds.
+// The exit kind a suite ends with: the strongest of its scenarios' outcomes.
 function suiteExitKind(scenarios) {
-  const kinds = new Set(scenarios.map((s) => knownKind(s.error_kind)));
-  return KIND_PRECEDENCE.find((kind) => kinds.has(kind)) || 'ok';
+  const outcomes = new Set(scenarios.map(scenarioOutcome));
+  return KIND_PRECEDENCE.find((kind) => outcomes.has(ownValue(OUTCOME_BY_KIND, kind))) || 'ok';
 }
+
+// The suite's status: its exit kind's outcome, `passed` for `ok`.
+const suiteStatusOf = (kind) => ownValue(OUTCOME_BY_KIND, kind, 'passed');
 
 function totalsOf(scenarios) {
   const totals = Object.fromEntries(TOTALS_KEYS.map((key) => [key, 0]));
   totals.scenarios = scenarios.length;
-  for (const s of scenarios) {
-    if (s.status === NOT_RUN) totals.not_run += 1;
-    else totals[statusOf(knownKind(s.error_kind))] += 1;
-  }
+  for (const s of scenarios) totals[scenarioOutcome(s)] += 1;
   return totals;
+}
+
+// An outcome in words: `no verdict`, `not run`.
+const outcomeWords = (outcome) => outcome.replace('_', ' ');
+
+// The totals as one sentence, for the envelope's message and the --human
+// summary: "5 scenarios, 1 passed, 1 failed, 1 incomplete, 1 no verdict, 1 not run".
+function totalsSentence(totals) {
+  return TOTALS_KEYS.map((key) => `${totals[key]} ${outcomeWords(key)}`).join(', ');
 }
 
 const pick = (object, keys) => Object.fromEntries(keys.map((key) => [key, object[key] ?? null]));
@@ -72,7 +82,7 @@ const pick = (object, keys) => Object.fromEntries(keys.map((key) => [key, object
 // under its `option` (src/result/reports.js), else null.
 function suiteData(scenarios, facts) {
   const fields = {
-    status: statusOf(suiteExitKind(scenarios)),
+    status: suiteStatusOf(suiteExitKind(scenarios)),
     duration_seconds: Number(facts.durationSeconds) || 0,
     totals: totalsOf(scenarios),
     scenarios: scenarios.map((s) => pick(s, SCENARIO_KEYS)),
@@ -81,4 +91,6 @@ function suiteData(scenarios, facts) {
   return pick(fields, SUITE_DATA_KEYS);
 }
 
-module.exports = { SUITE_DATA_KEYS, NOT_RUN, suiteData, suiteExitKind };
+module.exports = {
+  SUITE_DATA_KEYS, NOT_RUN, suiteData, suiteExitKind, scenarioOutcome, outcomeWords, totalsSentence,
+};

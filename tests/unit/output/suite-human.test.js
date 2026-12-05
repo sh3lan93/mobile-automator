@@ -32,6 +32,11 @@ test('a stopped suite: the error, the totals, one row per scenario, the report a
   ]);
 });
 
+test('a row reads the scenario\'s outcome, not its result status: an unknown kind fails closed', () => {
+  const odd = data({ scenarios: [{ ...data().scenarios[0], status: 'passed', error_kind: 'environment' }] });
+  expect(renderSuiteHuman(ok(odd)).split('\n')[1]).toBe('  failed  a  run_1  r/run_1.json');
+});
+
 test('a passing suite has no error line', () => {
   const text = renderSuiteHuman(ok(data({ status: 'passed', scenarios: [data().scenarios[0]] })));
   expect(text).toMatch(/^suite passed in /);
