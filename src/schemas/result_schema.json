@@ -70,7 +70,7 @@
     },
     "captured_variables": {
       "type": "object",
-      "description": "Variables captured during test execution via capture_value steps. Keys are variable names declared in the scenario's 'variables' block.",
+      "description": "Variables captured during test execution via capture_value steps. Keys are variable names declared in the scenario's 'variables' block; a value captured inside a subscenario call is keyed '<call step id>.<name>'.",
       "additionalProperties": {
         "type": ["string", "number", "boolean", "null"]
       }

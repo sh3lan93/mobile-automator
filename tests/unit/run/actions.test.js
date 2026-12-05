@@ -504,15 +504,30 @@ describe('capture_value', () => {
 
   test('stores the text in ctx.variables and the store', async () => {
     const b = makeFakeBridge({ elements: [[el('Total: 5')]] });
-    const ctx = ctxFor(b, { scenario: { scenario_id: 'd', variables: { total: { type: 'string', description: 'x' } } } });
+    const ctx = ctxFor(b, { declaredVariables: { total: 'string' } });
     await captureValue(step, ctx);
     expect(ctx.variables.total).toBe('Total: 5');
     expect(ctx.store.captureVariable).toHaveBeenCalledWith('total', 'Total: 5');
   });
 
+  test('inside a subscenario call, records the name qualified by the call (#448)', async () => {
+    const b = makeFakeBridge({ elements: [[el('Total: 5')]] });
+    const ctx = ctxFor(b, { declaredVariables: { total: 'string' }, scope: 'sign_in' });
+    await captureValue(step, ctx);
+    expect(ctx.variables.total).toBe('Total: 5');
+    expect(ctx.store.captureVariable).toHaveBeenCalledWith('sign_in.total', 'Total: 5');
+  });
+
+  test('reads its scope\'s declarations, not the scenario\'s variables block', async () => {
+    const b = makeFakeBridge({ elements: [[el('Total')]] });
+    const ctx = ctxFor(b, { scenario: { scenario_id: 'd', variables: { total: { type: 'string', description: 'x' } } } });
+    const err = await captureValue(step, ctx).catch((e) => e);
+    expect(err.message).toBe('capture_value step captures to undeclared variable "total"');
+  });
+
   test('falls back to the accessibility label', async () => {
     const b = makeFakeBridge({ elements: [[el(null, { accessibility_label: 'Total label' })]] });
-    const ctx = ctxFor(b, { scenario: { scenario_id: 'd', variables: { total: {} } } });
+    const ctx = ctxFor(b, { declaredVariables: { total: 'string' } });
     await captureValue(step, ctx);
     expect(ctx.variables.total).toBe('Total label');
   });

@@ -56,6 +56,11 @@ function scopeOf(id) {
   return at === -1 ? '' : id.slice(0, at);
 }
 
+// The id of `id` inside `scope` (the root, '', leaves it as it is): how an
+// expanded step id is formed (expand.js) and how a capture inside a call is
+// recorded (src/run/actions/capture.js, #448).
+const scopedName = (scope, id) => (scope ? `${scope}${SCOPE_SEPARATOR}${id}` : id);
+
 // The names a step or assertion in `scope` may read: name -> declared type.
 const readableIn = (index, scope) => index.variables.get(scope) || new Map();
 
@@ -291,6 +296,7 @@ function assertionReferences(scenario, index) {
 
 module.exports = {
   SCOPE_SEPARATOR,
+  scopedName,
   REFERENCE_CODES,
   referenceIndex,
   stepReferences,
