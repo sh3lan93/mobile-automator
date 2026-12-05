@@ -222,6 +222,26 @@ describe('a scenario calling a subscenario (#446)', () => {
     expect(JSON.parse(own.stdout).data).toEqual({ valid: true, kind: 'subscenario' });
   });
 
+  // `--expanded` (#452): the document as mauto run executes it, nested calls
+  // prefixed again; without the flag the envelope is the bare one above.
+  test('validate --expanded returns the expanded scenario, nested ids prefixed again (#452)', () => {
+    nesting();
+    const file = write('checkout.json', caller([call('sign_in')]));
+    const r = runCli(['validate', file, '--expanded', '--strict'], dir);
+    expect(r.status).toBe(0);
+    const env = JSON.parse(r.stdout);
+    expect(Object.keys(env.data)).toEqual(['valid', 'scenario']);
+    const signIn = env.data.scenario.steps.find((s) => s.id === 'sign_in');
+    expect(signIn.sub_steps.map((s) => s.id)).toEqual(['sign_in.tap_sign_in', 'sign_in.read_name', 'sign_in.verify']);
+    expect(signIn.sub_steps[2].sub_steps.map((s) => s.id)).toEqual(['sign_in.verify.type_code']);
+    expect(signIn.expansion).toBeDefined();
+    expect(env.data.scenario.assertions.map((a) => a.id)).toEqual(['signed_in', 'sign_in.shown']);
+
+    const own = JSON.parse(runCli(['validate', subFile(), '--expanded'], dir).stdout);
+    expect(own.data.kind).toBe('subscenario');
+    expect(own.data.subscenario.steps.find((s) => s.id === 'verify').sub_steps.map((s) => s.id)).toEqual(['verify.type_code']);
+  });
+
   test('a cycle fails validation, naming the chain, through the scenario and on its own (#450)', () => {
     nesting([{ id: 'again', action: 'run_scenario', subscenario: 'login', with: { email: 'x' }, description: 'Again' }]);
     const r = runCli(['validate', write('checkout.json', caller([call('sign_in')]))], dir);

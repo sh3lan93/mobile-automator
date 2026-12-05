@@ -369,6 +369,82 @@ describe('cli handlers', () => {
       expect(envelope.error.kind).toBe('invalid_input');
     });
 
+    // `--expanded` (#452): data also carries the loaded document under its
+    // kind's key, the object loadValidatable produced; without it the
+    // envelope is unchanged.
+    describe('expanded (#452)', () => {
+      const { createValidators } = require('../../src/scenario/validator');
+      const { loadValidatable } = require('../../src/scenario/load');
+      const SUB = {
+        $schema_version: '2.2',
+        subscenario_id: 'login',
+        inputs: { email: { type: 'string' } },
+        steps: [{ id: 'tap_sign_in', action: 'tap', target: 'Sign in', description: 'Open' }],
+        assertions: [{ id: 'shown', after_step: 'tap_sign_in', type: 'element_exists', description: 'x' }],
+      };
+      const workspace = () => {
+        const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-expanded-')));
+        fs.mkdirSync(path.join(root, '.mobile-automator', 'subscenarios'), { recursive: true });
+        fs.writeFileSync(path.join(root, '.mobile-automator', 'subscenarios', 'login.json'), JSON.stringify(SUB));
+        return root;
+      };
+      const caller = () => {
+        const s = validScenario();
+        s.$schema_version = '2.2';
+        s.steps.push({ id: 'sign_in', action: 'run_scenario', subscenario: 'login', with: { email: 'a' }, description: 'Sign in' });
+        return s;
+      };
+
+      test('a scenario: data.scenario is the loaded, expanded document', () => {
+        const root = workspace();
+        const file = path.join(root, 'checkout.json');
+        fs.writeFileSync(file, JSON.stringify(caller()));
+        const validators = createValidators();
+        const { envelope, exitKind } = handleValidate({ validators, projectRoot: root }, file, { expanded: true });
+        expect(exitKind).toBe('ok');
+        expect(envelope.data).toEqual({
+          valid: true,
+          scenario: loadValidatable(validators, file, { projectRoot: root }).scenario,
+        });
+        const call = envelope.data.scenario.steps.find((st) => st.id === 'sign_in');
+        expect(call.sub_steps.map((st) => st.id)).toEqual(['sign_in.tap_sign_in']);
+        expect(envelope.data.scenario.assertions.map((a) => a.id)).toEqual(['login_visible', 'sign_in.shown']);
+        fs.rmSync(root, { recursive: true, force: true });
+      });
+
+      test('a subscenario: data.subscenario, beside kind', () => {
+        const root = workspace();
+        const file = path.join(root, '.mobile-automator', 'subscenarios', 'login.json');
+        const { envelope } = handleValidate({ validators: createValidators(), projectRoot: root }, file, { expanded: true });
+        expect(envelope.data).toEqual({ valid: true, kind: 'subscenario', subscenario: SUB });
+        fs.rmSync(root, { recursive: true, force: true });
+      });
+
+      test('without the flag the envelope is unchanged', () => {
+        const root = workspace();
+        const file = path.join(root, 'checkout.json');
+        fs.writeFileSync(file, JSON.stringify(caller()));
+        const { envelope } = handleValidate({ validators: createValidators(), projectRoot: root }, file, {});
+        expect(envelope).toEqual(handleValidate({ validators: createValidators(), projectRoot: root }, file).envelope);
+        expect(envelope.data).toEqual({ valid: true });
+        fs.rmSync(root, { recursive: true, force: true });
+      });
+
+      test('a failure carries no document, and --strict still fails', () => {
+        const s = validScenario();
+        s.steps.push({ id: 'wipe', action: 'clear_app_data', target_package: 'com.example.app', description: 'Clear' });
+        const file = writeTmp('strict.json', JSON.stringify(s));
+        const { envelope, exitKind } = handleValidate(
+          { validators: createValidators(), projectRoot: path.dirname(file) }, file, { expanded: true, strict: true }
+        );
+        expect(exitKind).toBe('invalid_input');
+        expect(envelope.data).not.toHaveProperty('scenario');
+        const warned = handleValidate({ validators: createValidators(), projectRoot: path.dirname(file) }, file, { expanded: true });
+        expect(warned.envelope.data.warnings.map((w) => w.code)).toContain('unsupported_action');
+        expect(warned.envelope.data.scenario).toEqual(s);
+      });
+    });
+
     test('missing file -> invalid_input fail', () => {
       const validator = new ScenarioValidator({ schemaPath: SCHEMA_PATH });
       const { envelope, exitKind } = handleValidate(
