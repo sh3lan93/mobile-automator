@@ -1,6 +1,15 @@
 {% extends "base.html" %}
 
 {% block extrahead %}
+  <!-- Discovery files. The sitemap link matters here: this is a GitHub Pages
+       project site, so the `Sitemap:` line in /mobile-automator/robots.txt is
+       never read — crawlers fetch the host root (sh3lan93.github.io/robots.txt),
+       which this site does not control. llms.txt and llms-full.txt are linked
+       from every page because agents reach them by following a link, not by
+       guessing the path. -->
+  <link rel="sitemap" type="application/xml" href="{{ config.site_url }}sitemap.xml">
+  <link rel="alternate" type="text/plain" title="llms.txt" href="{{ config.site_url }}llms.txt">
+  <link rel="alternate" type="text/plain" title="llms-full.txt" href="{{ config.site_url }}llms-full.txt">
   {% if page %}
   <!-- Open Graph -->
   <meta property="og:type" content="{% if page.file.src_path == 'index.md' %}website{% else %}article{% endif %}" />
@@ -25,8 +34,12 @@
   <meta name="twitter:image" content="{{ config.site_url }}assets/og-card.png" />
   <meta name="twitter:image:alt" content="mobile-automator: AI-driven mobile QA automation." />
 
-  {% if page.meta.get('git_revision_date_localized') %}
-  <meta property="article:modified_time" content="{{ page.meta.git_revision_date_localized }}" />
+  {# `git_revision_date_localized` is the rendered <span> the theme shows, so
+     it put raw HTML in a meta attribute. The plugin also exposes span-free
+     variants as `<name>_raw_<type>`; `iso_date` is the ISO 8601 one. #}
+  {% set modified_iso = page.meta.get('git_revision_date_localized_raw_iso_date') %}
+  {% if modified_iso %}
+  <meta property="article:modified_time" content="{{ modified_iso }}" />
   {% endif %}
   {% endif %}
 {% endblock %}

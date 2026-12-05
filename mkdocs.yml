@@ -68,6 +68,15 @@ extra:
     - icon: fontawesome/brands/npm
       link: https://www.npmjs.com/package/mobile-automator
       name: mobile-automator on npm
+    # Machine-readable indexes, in every page's footer. Absolute URLs on
+    # purpose: a relative `llms.txt` would resolve against the page it is
+    # rendered on (/vs/maestro/llms.txt) and 404.
+    - icon: fontawesome/solid/file-lines
+      link: https://sh3lan93.github.io/mobile-automator/llms.txt
+      name: llms.txt - documentation index for AI agents
+    - icon: fontawesome/solid/file-code
+      link: https://sh3lan93.github.io/mobile-automator/llms-full.txt
+      name: llms-full.txt - full documentation text for AI agents
   generator: false
 
 extra_css:

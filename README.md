@@ -114,6 +114,7 @@ Both commands work without an agent. Exit codes: `0` passed, `6` a test failed, 
 ## Learn more
 
 - [Documentation](https://sh3lan93.github.io/mobile-automator/): guides, concepts and FAQ
+- [llms.txt](https://sh3lan93.github.io/mobile-automator/llms.txt) and [llms-full.txt](https://sh3lan93.github.io/mobile-automator/llms-full.txt): the docs as machine-readable indexes, for agents
 - [Command reference](https://sh3lan93.github.io/mobile-automator/reference/cli-verbs/), or `mauto <command> --help`
 - [Example on a real app](showcase-app/README.md#walkthrough): a Compose Multiplatform app whose UI checks are all JSON scenarios
 - [Stability promise](https://sh3lan93.github.io/mobile-automator/reference/stability/): what stays compatible within a major version
