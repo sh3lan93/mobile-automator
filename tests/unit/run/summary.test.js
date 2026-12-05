@@ -6,7 +6,10 @@
 
 const path = require('path');
 
-const { runData, withReportPaths, RUN_DATA_KEYS } = require('../../../src/run/summary');
+const {
+  runData, withReportPaths, RUN_DATA_KEYS, STEP_BUCKETS, ASSERTION_BUCKETS,
+} = require('../../../src/run/summary');
+const { STEP_KINDS, ASSERTION_KINDS } = require('../../../src/result/report-context');
 
 const ROOT = path.join(path.sep, 'tmp', 'proj');
 
@@ -162,22 +165,11 @@ test('a non-object assertion entry stays in the total and fails closed as failed
   expect(assertions).toEqual({ total: 3, passed: 1, failed: 2, skipped: 0, needs_agent: 0 });
 });
 
-// A kind the classifier gains must be placed in a count table on purpose: an
-// unmapped kind throws rather than falling into some bucket.
+// A kind the classifier gains must be placed in a count table on purpose: each
+// table maps exactly the kinds report-context.js says its outcome can return.
 test.each([
-  ['steps_executed', 'stepOutcome', /no step count for outcome kind "novel"/],
-  ['assertion_results', 'assertionOutcome', /no assertion count for outcome kind "novel"/],
-])('an outcome kind missing from the %s table throws', (field, fn, message) => {
-  jest.isolateModules(() => {
-    jest.doMock('../../../src/result/report-context', () => ({
-      ...jest.requireActual('../../../src/result/report-context'),
-      [fn]: () => ({ kind: 'novel', verdict: null, message: null }),
-    }));
-    const { runData: isolated } = require('../../../src/run/summary');
-    expect(() => isolated(result({ [field]: [{ step_id: 's1', assertion_id: 'a1', status: 'passed' }] }), {
-      projectRoot: ROOT,
-      resultFile: path.join(ROOT, 'r.json'),
-    })).toThrow(message);
-  });
-  jest.dontMock('../../../src/result/report-context');
+  ['step', STEP_BUCKETS, STEP_KINDS],
+  ['assertion', ASSERTION_BUCKETS, ASSERTION_KINDS],
+])('the %s count table maps exactly the classifier\'s kinds', (what, table, kinds) => {
+  expect(Object.keys(table).sort()).toEqual(Object.values(kinds).sort());
 });

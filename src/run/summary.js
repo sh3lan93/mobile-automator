@@ -29,8 +29,9 @@ const RUN_DATA_KEYS = Object.freeze([
 // non-object entry (null, a string), which the reports drop since they cannot
 // read it, stays in the total and fails closed: error for a step, failed for an
 // assertion, so a CI job never sees a green number the run did not earn.
-// A kind missing from its table throws: a kind the classifier gains must be
-// placed here deliberately, never silently miscounted.
+// Each table's keys are exactly report-context.js's STEP_KINDS /
+// ASSERTION_KINDS (pinned by tests/unit/run/summary.test.js), so a kind the
+// classifier gains fails the build until it is placed here deliberately.
 // Each table also lays out its counts: `total`, then its distinct buckets in
 // entry order, so the frozen key order is set here and nowhere else.
 const STEP_BUCKETS = Object.freeze({
@@ -48,19 +49,12 @@ const ASSERTION_BUCKETS = Object.freeze({
   pending: 'needs_agent',
 });
 
-function bucketOf(table, kind, what) {
-  if (!Object.hasOwn(table, kind)) {
-    throw new Error(`run summary: no ${what} count for outcome kind ${JSON.stringify(kind)}`);
-  }
-  return table[kind];
-}
-
 // A partition of `entries`: one bucket each, so the buckets sum to the total.
-function partition(entries, { table, outcome, malformed, what }) {
+function partition(entries, { table, outcome, malformed }) {
   const counts = { total: entries.length };
   for (const bucket of Object.values(table)) counts[bucket] = 0;
   for (const entry of entries) {
-    const bucket = isPlainObject(entry) ? bucketOf(table, outcome(entry).kind, what) : malformed;
+    const bucket = isPlainObject(entry) ? table[outcome(entry).kind] : malformed;
     counts[bucket] += 1;
   }
   return counts;
@@ -70,14 +64,12 @@ const stepCounts = (steps) => partition(steps, {
   table: STEP_BUCKETS,
   outcome: stepOutcome,
   malformed: 'error',
-  what: 'step',
 });
 
 const assertionCounts = (assertions) => partition(assertions, {
   table: ASSERTION_BUCKETS,
   outcome: assertionOutcome,
   malformed: 'failed',
-  what: 'assertion',
 });
 
 // Each report's data key: its path under its `option` in `paths`, else null.
@@ -116,4 +108,4 @@ function withReportPaths(data, paths) {
   return layOut({ ...data, ...reportFields(paths) });
 }
 
-module.exports = { runData, withReportPaths, RUN_DATA_KEYS };
+module.exports = { runData, withReportPaths, RUN_DATA_KEYS, STEP_BUCKETS, ASSERTION_BUCKETS };

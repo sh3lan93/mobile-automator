@@ -7,7 +7,7 @@
 const path = require('path');
 
 const {
-  classifyRun, stepOutcome, assertionOutcome, runStatusFallback, runNotes, tagsOf, runName, printable, seconds, stepTime,
+  classifyRun, stepOutcome, assertionOutcome, STEP_KINDS, ASSERTION_KINDS, runStatusFallback, runNotes, tagsOf, runName, printable, seconds, stepTime,
   stripUnsafeChars,
 } = require('../../../src/result/report-context');
 
@@ -15,8 +15,11 @@ const fixture = (name) => require(path.join(__dirname, 'fixtures', `${name}.json
 const RICH = fixture('rich');
 const INCOMPLETE = fixture('incomplete');
 
+// Each table reaches every kind its outcome exports, and only those.
+const kindsReached = (cases) => [...new Set(cases.map(([, kind]) => kind))].sort();
+
 describe('stepOutcome', () => {
-  test.each([
+  const cases = [
     [{ step_id: 's', status: 'passed' }, 'passed', null],
     [{ step_id: 's', status: 'failed', error_message: 'boom' }, 'failed', 'failure'],
     [{ step_id: 's', status: 'error' }, 'error', 'failure'],
@@ -24,8 +27,13 @@ describe('stepOutcome', () => {
     [{ step_id: 's', status: 'passed', needs_agent: true }, 'pending', 'skipped'],
     [{ step_id: 's', status: 'PASSED' }, 'unrecognised', 'skipped'],
     [{ step_id: 's' }, 'unrecognised', 'skipped'],
-  ])('%j is %s, counted %s', (step, kind, verdict) => {
+  ];
+  test.each(cases)('%j is %s, counted %s', (step, kind, verdict) => {
     expect(stepOutcome(step)).toMatchObject({ kind, verdict });
+  });
+
+  test('the cases reach every exported STEP_KINDS kind', () => {
+    expect(kindsReached(cases)).toEqual(Object.values(STEP_KINDS).sort());
   });
 
   test('a failing step is a failure even when it also needs an agent', () => {
@@ -40,14 +48,19 @@ describe('stepOutcome', () => {
 });
 
 describe('assertionOutcome', () => {
-  test.each([
+  const cases = [
     [{ assertion_id: 'a', status: 'passed' }, 'passed', null],
     [{ assertion_id: 'a', status: 'failed' }, 'failed', 'failure'],
     [{ assertion_id: 'a', status: 'needs_agent', type: 'visual_state' }, 'pending', 'skipped'],
     // Never passed: counted skipped, like a step's (#464).
     [{ assertion_id: 'a', status: 'odd' }, 'unrecognised', 'skipped'],
-  ])('%j is %s, counted %s', (assertion, kind, verdict) => {
+  ];
+  test.each(cases)('%j is %s, counted %s', (assertion, kind, verdict) => {
     expect(assertionOutcome(assertion)).toMatchObject({ kind, verdict });
+  });
+
+  test('the cases reach every exported ASSERTION_KINDS kind', () => {
+    expect(kindsReached(cases)).toEqual(Object.values(ASSERTION_KINDS).sort());
   });
 
   test('a pending assertion names its type', () => {
