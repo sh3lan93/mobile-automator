@@ -378,6 +378,27 @@ describe('toHtml — subscenario calls (#454)', () => {
     expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
   });
 
+  test('a call inside inline sub_steps: its group sits in the top-level step\'s row, named by the call', () => {
+    const login = { ...entry('login', 'failed'), sub_steps_executed: [entry('login.open'), entry('login.tap', 'failed', { screenshot: 'login.png' })] };
+    const step = { ...entry('checkout', 'failed'), sub_steps_executed: [entry('pay'), { ...entry('confirm', 'failed'), sub_steps_executed: [login] }] };
+    const { html } = toHtml([withCall(step)], { images: new Map([['login.png', { dataUri: PNG_URI }]]) });
+    const groups = groupsOf(html);
+    expect(groups.map((g) => g.open)).toEqual([true]);
+    expect(html).toContain('<details open><summary>login: inner steps (2)</summary>');
+    expect(html).toContain('<code>login.tap</code>');
+    expect(html).toContain(`<img src="${PNG_URI}" alt="screenshot: login.png">`);
+    // The inline entries around the call are not listed.
+    expect(html).not.toContain('<code>pay</code>');
+    expect(html).not.toContain('<code>confirm</code>');
+    expect(html.indexOf('<code>checkout</code>')).toBeLessThan(html.indexOf('<details'));
+  });
+
+  test('a call inside inline sub_steps that the step did not stop in: a closed group', () => {
+    const login = { ...entry('login'), sub_steps_executed: [entry('login.open')] };
+    const step = { ...entry('checkout', 'failed'), sub_steps_executed: [login, entry('pay', 'failed')] };
+    expect(groupsOf(toHtml([withCall(step)]).html).map((g) => g.open)).toEqual([false]);
+  });
+
   test('the document stays inert: no script, the same CSP', () => {
     const { html } = toHtml([CALL]);
     expect(html).not.toMatch(/<script/i);

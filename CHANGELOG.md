@@ -77,14 +77,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   [#443](https://github.com/sh3lan93/mobile-automator/issues/443), slice
   S10, [#454](https://github.com/sh3lan93/mobile-automator/issues/454)). A
   step is read as a call when its `sub_steps_executed` hold ids under its
-  own (`sign_in.…`); no result field is added. In JUnit, a call that failed
-  or is pending is followed by one more test case, for the inner step it
-  stopped at: `step: sign_in.tap_submit`, a `call` property naming the
-  call, the call's own `<failure>` or `<skipped>`, and the inner step's
-  error and screenshot attachment. A passed or skipped call adds none, so
-  an inner step never turns a green run red. The HTML report lists a call's
-  inner steps in its row as a collapsible group, open when the call failed
-  or is pending, each with its status, error and embedded screenshot. The
+  own (`sign_in.…`), whether it is a top-level step or sits in a step's
+  inline `sub_steps` at any depth; no result field is added. In JUnit, a
+  step that failed or is pending inside a call is followed by one more test
+  case, for the inner step it stopped at: `step: sign_in.tap_submit`, a
+  `call` property naming the innermost call, the step's own `<failure>` or
+  `<skipped>`, and the inner step's error and screenshot attachment. A
+  passed or skipped step adds none, so an inner step never turns a green
+  run red. The HTML report lists each call's inner steps in its top-level
+  step's row as a collapsible group, open when the run stopped inside that
+  call, each with its status, error and embedded screenshot. The
   extra test case counts in both reports' `tests`, `failures` and
   `skipped`, so their totals can exceed the `mauto run` envelope's (which
   is unchanged and counts the call as one step) by one per such call. The

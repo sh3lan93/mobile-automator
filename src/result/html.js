@@ -25,13 +25,14 @@
 // the crashes and observations no step claimed. Several runs get a summary
 // table on top linking to `#run-<index>`.
 //
-// A subscenario call (report-context's `inner`, #454) holds its inner steps
-// in its row as a <details> group, each inner step with its recorded status,
-// error and screenshot, and a call inside it as a group inside the group.
-// The group is open when the call failed or is pending (when report-context
-// gives it an inner case, which the totals count), closed otherwise. An
-// inline step's `sub_steps_executed` are not shown, and a run without a call
-// renders exactly as before.
+// A subscenario call (report-context's `calls`, #454), the top-level step
+// itself or one inside its inline sub-steps, holds its inner steps in the
+// top-level step's row as a <details> group, named by the call when it is
+// not the step itself, each inner step with its recorded status, error and
+// screenshot, and a call inside it as a group inside the group. The group is
+// open when the step's run stopped inside the call (report-context's
+// `stopped`), closed otherwise. Inline sub-steps outside a call are not
+// shown, and a run without a call renders exactly as before.
 //
 // Safety, structurally: every value from a result passes through escapeHtml
 // (unsafe characters stripped, `& < > " '` escaped) and lands only in text or
@@ -197,7 +198,7 @@ const outcomeMessage = (outcome) => (outcome.verdict && printable(outcome.messag
 // A call's inner steps (report-context's tree) as a <details> group, open or
 // closed, each inner step as a case with its recorded status, its error, its
 // screenshot and, for a call inside the call, its own group.
-function innerGroup(tree, images, open) {
+function innerGroup(tree, images, open, title = 'inner steps') {
   const steps = tree.map(({ entry, inner }) => caseHtml({
     cls: statusClass(entry.status),
     label: statusLabel(entry),
@@ -210,10 +211,16 @@ function innerGroup(tree, images, open) {
       inner.length ? innerGroup(inner, images, open) : '',
     ].join(''),
   }));
-  return `<details${open ? ' open' : ''}><summary>${escapeHtml(`inner steps (${tree.length})`)}</summary><ol class="cases">${steps.join('')}</ol></details>`;
+  return `<details${open ? ' open' : ''}><summary>${escapeHtml(`${title} (${tree.length})`)}</summary><ol class="cases">${steps.join('')}</ol></details>`;
 }
 
-function stepHtml({ step, outcome, notes, inner, innerCases }, images) {
+// A call's group in a top-level step's row: named by the call unless it is
+// the step itself.
+const callGroup = (step, { call, inner, stopped }, images) => innerGroup(
+  inner, images, stopped, call === step ? undefined : `${call.step_id}: inner steps`
+);
+
+function stepHtml({ step, outcome, notes, calls }, images) {
   return caseHtml({
     cls: statusClass(outcome.kind),
     label: outcomeLabel(outcome, step.status),
@@ -229,7 +236,7 @@ function stepHtml({ step, outcome, notes, inner, innerCases }, images) {
       text(step.observations) ? `<p class="note"><span class="note-label">observation</span>: ${text(step.observations)}</p>` : '',
       ...notes.map(noteHtml),
       shots(imagesOf(step, STEP_IMAGE_FIELDS).map(({ file, caption }) => image(images, file, caption))),
-      inner.length ? innerGroup(inner, images, innerCases.length > 0) : '',
+      ...calls.map((c) => callGroup(step, c, images)),
     ].join(''),
   });
 }

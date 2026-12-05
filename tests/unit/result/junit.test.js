@@ -681,6 +681,15 @@ describe('toJUnit — subscenario calls (#454)', () => {
     expect(casesOf(suite).map((c) => c.attrs.name)).toEqual(['step: sign_in']);
   });
 
+  test('a call inside inline sub_steps: the inner case follows the top-level step, under that call', () => {
+    const login = { ...entry('login', 'failed'), sub_steps_executed: [entry('login.tap', 'failed', { error_message: 'no' })] };
+    const step = { ...entry('checkout', 'failed', { error_message: 'sub-step login: no' }), sub_steps_executed: [entry('pay'), login] };
+    const [suite] = suitesOf(toJUnit([withCall(step)]).xml);
+    expect(casesOf(suite).map((c) => c.attrs.name)).toEqual(['step: checkout', 'step: login.tap']);
+    expect(propertiesOf(caseNamed(suite, 'step: login.tap'))).toEqual({ call: 'login' });
+    expect(child(caseNamed(suite, 'step: login.tap'), 'failure').attrs.message).toBe('sub-step login: no');
+  });
+
   test.each(Object.entries(FIXTURES))('fixture %s: the suite counts are its testcases', (_name, result) => {
     const [suite] = suitesOf(toJUnit([result]).xml);
     const cases = casesOf(suite);

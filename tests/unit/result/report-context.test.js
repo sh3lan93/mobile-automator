@@ -8,7 +8,7 @@ const path = require('path');
 
 const {
   classifyRun, stepOutcome, assertionOutcome, STEP_KINDS, ASSERTION_KINDS, runStatusFallback, runNotes, tagsOf, runName, printable, seconds, stepTime,
-  stripUnsafeChars, isCallEntry, innerOf, resultImages,
+  stripUnsafeChars, isCallEntry, callsIn, resultImages,
 } = require('../../../src/result/report-context');
 
 const fixture = (name) => require(path.join(__dirname, 'fixtures', `${name}.json`));
@@ -148,17 +148,17 @@ const callStep = (status, entries, extra = {}) => ({ ...entry('sign_in', status,
 const LOGIN = [entry('sign_in.open_login'), entry('sign_in.tap_submit', 'failed', { error_message: 'Submit not found' })];
 const runOf = (...steps) => ({ run_id: 'r', status: 'failed', steps_executed: steps, assertion_results: [] });
 
-describe('isCallEntry and innerOf (#454)', () => {
+describe('isCallEntry and callsIn (#454)', () => {
   test('a step with entries under its own id is a call; its entries are its inner tree', () => {
     const step = callStep('failed', LOGIN);
     expect(isCallEntry(step)).toBe(true);
-    expect(innerOf(step)).toEqual([{ entry: LOGIN[0], inner: [] }, { entry: LOGIN[1], inner: [] }]);
+    expect(callsIn(step)).toEqual([{ call: step, inner: [{ entry: LOGIN[0], inner: [] }, { entry: LOGIN[1], inner: [] }] }]);
   });
 
   test('an inline sub_steps parent (plain ids) is not a call and has no inner tree', () => {
     const step = { ...entry('open_menu'), sub_steps_executed: [entry('open_menu_inner')] };
     expect(isCallEntry(step)).toBe(false);
-    expect(innerOf(step)).toEqual([]);
+    expect(callsIn(step)).toEqual([]);
   });
 
   test('an id that only starts with the call id, without the separator, is not inside it', () => {
@@ -173,11 +173,19 @@ describe('isCallEntry and innerOf (#454)', () => {
     expect(isCallEntry(step)).toBe(false);
   });
 
-  test('a call inside a call: every entry, at any depth, is an inner step', () => {
+  test('a call inside a call: every entry, at any depth, is an inner step of the outer call', () => {
     const nested = { ...entry('sign_in.otp', 'failed'), sub_steps_executed: [entry('sign_in.otp.type_code', 'failed')] };
     const step = callStep('failed', [entry('sign_in.open_login'), nested]);
     expect(isCallEntry(nested)).toBe(true);
-    expect(innerOf(step)[1]).toEqual({ entry: nested, inner: [{ entry: nested.sub_steps_executed[0], inner: [] }] });
+    expect(callsIn(step)).toHaveLength(1);
+    expect(callsIn(step)[0].inner[1]).toEqual({ entry: nested, inner: [{ entry: nested.sub_steps_executed[0], inner: [] }] });
+  });
+
+  test('a call inside inline sub_steps, at any depth, is found; inline entries around it are not inner steps', () => {
+    const login = { ...entry('login', 'failed'), sub_steps_executed: [entry('login.tap', 'failed')] };
+    const step = { ...entry('checkout', 'failed'), sub_steps_executed: [entry('pay'), { ...entry('confirm', 'failed'), sub_steps_executed: [login] }] };
+    expect(isCallEntry(step)).toBe(false);
+    expect(callsIn(step)).toEqual([{ call: login, inner: [{ entry: login.sub_steps_executed[0], inner: [] }] }]);
   });
 });
 
@@ -185,11 +193,12 @@ describe('classifyRun — subscenario calls (#454)', () => {
   test('the call fixture: one inner case, the inner step the call stopped at, with the call\'s outcome', () => {
     const run = classifyRun(CALL);
     const [launch, signIn, openMenu] = run.steps;
-    expect(launch.inner).toEqual([]);
+    expect(launch.calls).toEqual([]);
     expect(launch.innerCases).toEqual([]);
-    expect(openMenu.inner).toEqual([]);
+    expect(openMenu.calls).toEqual([]);
     expect(openMenu.innerCases).toEqual([]);
-    expect(signIn.inner.map((n) => n.entry.step_id)).toEqual(['sign_in.open_login', 'sign_in.tap_submit']);
+    expect(signIn.calls.map((c) => [c.call.step_id, c.stopped])).toEqual([['sign_in', true]]);
+    expect(signIn.calls[0].inner.map((n) => n.entry.step_id)).toEqual(['sign_in.open_login', 'sign_in.tap_submit']);
     expect(signIn.innerCases).toEqual([{ step: CALL.steps_executed[1].sub_steps_executed[1], call: 'sign_in', outcome: signIn.outcome }]);
     expect(run.counts).toEqual({ tests: 6, failures: 3, skipped: 0, inner: 1 });
   });
@@ -222,10 +231,43 @@ describe('classifyRun — subscenario calls (#454)', () => {
     expect(run.counts).toMatchObject({ tests: 1, failures: 0, skipped: step.status === 'passed' ? 0 : 1, inner: 0 });
   });
 
-  test('a call that stopped inside a call inside it: the case is the deepest entry', () => {
+  test('a call that stopped inside a call inside it: the case is the deepest entry, under the innermost call', () => {
     const deepest = entry('sign_in.otp.type_code', 'failed');
     const step = callStep('failed', [entry('sign_in.open_login'), { ...entry('sign_in.otp', 'failed'), sub_steps_executed: [entry('sign_in.otp.read'), deepest] }]);
-    expect(classifyRun(runOf(step)).steps[0].innerCases.map((c) => c.step)).toEqual([deepest]);
+    expect(classifyRun(runOf(step)).steps[0].innerCases.map((c) => [c.step, c.call])).toEqual([[deepest, 'sign_in.otp']]);
+  });
+
+  // A call inside inline sub_steps: the step is not a call, but the call is
+  // found, and a failure through it is its inner case.
+  const login = (status, last) => ({ ...entry('login', status), sub_steps_executed: [entry('login.open'), entry('login.tap', last)] });
+  const group = (status, subs) => ({ ...entry('checkout', status), sub_steps_executed: subs });
+
+  test('a failed step that stopped in a call inside its inline sub_steps: one case, under that call', () => {
+    const call = login('failed', 'failed');
+    const step = group('failed', [entry('pay'), { ...entry('confirm', 'failed'), sub_steps_executed: [call] }]);
+    const run = classifyRun(runOf(step));
+    expect(run.steps[0].calls.map((c) => [c.call.step_id, c.stopped])).toEqual([['login', true]]);
+    expect(run.steps[0].innerCases).toEqual([{ step: call.sub_steps_executed[1], call: 'login', outcome: run.steps[0].outcome }]);
+    expect(run.counts).toMatchObject({ tests: 2, failures: 2, inner: 1 });
+  });
+
+  test('a failed step that stopped after a call that passed: the call is shown, not stopped, and adds no case', () => {
+    const step = group('failed', [login('passed', 'passed'), entry('pay', 'failed')]);
+    const run = classifyRun(runOf(step));
+    expect(run.steps[0].calls.map((c) => [c.call.step_id, c.stopped])).toEqual([['login', false]]);
+    expect(run.steps[0].innerCases).toEqual([]);
+  });
+
+  test('a passed step with a call in its sub_steps: shown, not stopped, no case', () => {
+    const run = classifyRun({ ...runOf(group('passed', [login('passed', 'passed')])), status: 'passed' });
+    expect(run.steps[0].calls.map((c) => c.stopped)).toEqual([false]);
+    expect(run.counts).toMatchObject({ tests: 1, failures: 0, inner: 0 });
+  });
+
+  test('resultImages names the screenshots inside a call in inline sub_steps, not the inline ones', () => {
+    const call = { ...entry('login', 'failed'), sub_steps_executed: [entry('login.tap', 'failed', { screenshot: 'login.png' })] };
+    const step = group('failed', [entry('pay', 'passed', { screenshot: 'pay.png' }), call]);
+    expect(resultImages(runOf(step)).map(({ file }) => file)).toEqual([null, 'login.png']);
   });
 
   test('resultImages names the screenshots of a call\'s inner steps, right after the call\'s own', () => {

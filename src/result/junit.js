@@ -39,13 +39,14 @@
 //                             testcase whose step_id they name (the first one,
 //                             for a step recorded twice); the rest in the
 //                             suite's <system-out>
-//   a subscenario call that failed or is pending (report-context's inner
-//   case, #454)            -> right after the call's testcase, <testcase
-//                             name="step: <inner id>"> for the inner step it
-//                             stopped at (its expanded id names the call
-//                             chain): property call=<call id>, the call's
-//                             <failure> / <skipped>, the inner step's own
-//                             error and screenshot attachment. Inner
+//   a step that failed or is pending and stopped inside a subscenario call
+//   (the step itself or one in its inline sub-steps; report-context's inner
+//   case, #454)            -> right after the step's testcase, <testcase
+//                             name="step: <inner id>"> for the deepest entry
+//                             it stopped at (its expanded id names the call
+//                             chain): property call=<innermost call id>, the
+//                             step's <failure> / <skipped>, the inner step's
+//                             own error and screenshot attachment. Inner
 //                             assertions are assertion testcases already,
 //                             named by their expanded ids.
 //
