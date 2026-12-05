@@ -88,21 +88,7 @@ Memory files are read-modify-written safely so concurrent sessions and interrupt
 
 ## How the Agent Uses Memory
 
-```mermaid
-graph LR
-    A["Agent starts<br/>generate / execute"] -->|reads| B["mauto memory show"]
-    B --> C["Agent does the work<br/>drives mauto verbs"]
-    C -->|learns durable fact| D["mauto memory add<br/>app-knowledge / preferences"]
-    C -->|execute only| E["mauto result finalize"]
-    E -->|auto-harvests observations| F["run-history.md"]
-
-    style A fill:#1a1a2e,stroke:#10B981,color:#fff
-    style B fill:#1a1a2e,stroke:#10B981,color:#fff
-    style C fill:#1a1a2e,stroke:#10B981,color:#fff
-    style D fill:#1a1a2e,stroke:#10B981,color:#fff
-    style E fill:#1a1a2e,stroke:#10B981,color:#fff
-    style F fill:#1a1a2e,stroke:#10B981,color:#fff
-```
+![Memory flow: the agent starts a generate or execute run, reads prior memory with mauto memory show, drives mauto verbs, then either records a durable fact with mauto memory add or, on execute, finalizes the result so observations are auto-harvested into run-history.md.](../assets/memory-flow.webp){ width="826" loading="lazy" decoding="async" }
 
 The [Generate guide](../guides/generate.md) and [Execute guide](../guides/execute.md) both instruct the agent to consult memory before starting and to record durable app-knowledge or preferences it discovers. On the execute side, `run-history` is maintained for you: each `result finalize` harvests the run's observations into the rolling per-scenario aggregate.
 

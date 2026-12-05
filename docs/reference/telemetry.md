@@ -1,3 +1,8 @@
+---
+title: "Telemetry & Privacy"
+description: "What mauto telemetry collects, field by field, and what it never sends. Nothing leaves your machine unless you run mauto telemetry enable."
+---
+
 # Telemetry & Privacy
 
 `mauto` collects **nothing** unless you turn telemetry on. This page describes

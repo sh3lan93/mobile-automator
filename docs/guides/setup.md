@@ -1,71 +1,29 @@
 ---
-description: "Set up mobile-automator with the mauto CLI - install, init your agent, scaffold the workspace, choose a mode, and analyze your project into config.json."
+title: "Setup Guide"
+description: "How the mauto setup verb scaffolds the workspace and how the setup workflow analyzes your project into config.json, with modes and flags."
 ---
 
 # Setup Guide
 
-Setup is your entry point to mobile-automator. You install the host-agnostic `mauto` CLI, wire it into your AI agent, scaffold the `.mobile-automator/` workspace, and let your agent analyze the project into `.mobile-automator/config.json` — so later test generation and execution are tailored to your app.
+Setup has two halves. The `mauto setup` verb is mechanical: it scaffolds the `.mobile-automator/` workspace and writes a starter `config.json`. The setup workflow (`mauto guide setup`) is the valuable half: your agent inspects the project, confirms what it finds with you, and persists project knowledge with `mauto config set`. This page covers the verb's flags and behaviour and the analysis step. For the full install → init → setup → device → generate → execute ladder, see [Quick Start](../getting-started/quick-start.md).
 
-**Key benefit**: You set up once per project, and everything needed for intelligent test generation and execution is configured.
+## At a glance
 
-## Quick Start
-
-```bash
-# 1. Install the CLI
-npm i -g mobile-automator
-
-# 2. Wire mauto into your agent (installs native Agent Skills + slash-commands/rules + .mcp.json)
-cd /path/to/your/mobile-app
-mauto init --agent claude        # or: cursor | gemini | copilot | agents | all
-
-# 3. Scaffold the workspace + config.json
-mauto setup                      # add --mode agnostic for cross-platform apps
-
-# 4. Confirm a device is reachable
-mauto devices
-```
-
-After this, your agent analyzes the project and persists what it learns to `.mobile-automator/config.json`.
-
----
-
-## Step 1: Install `mauto`
-
-`mauto` is a host-agnostic CLI usable by any AI agent. Install it from npm:
+Run once per mobile project:
 
 ```bash
 npm i -g mobile-automator
-```
-
-This exposes the `mauto` (and `mobile-automator`) commands on your PATH. The mobile-mcp engine that drives the device is pinned as a dependency and resolved from `node_modules` — nothing is fetched at runtime.
-
-To run a one-off verb without a global install, use `npx mobile-automator <verb>`. To run unreleased changes, clone the repo and `npm install && npm link` instead.
-
----
-
-## Step 2: Wire `mauto` into your agent
-
-Run `mauto init` once per project to install the per-host integration:
-
-```bash
 cd /path/to/your/mobile-app
-mauto init --agent claude
+mauto init --agent claude      # or: cursor | gemini | copilot | agents | all
+mauto setup                    # add --mode agnostic for cross-platform apps
+mauto devices                  # confirm a device is reachable
 ```
 
-`--agent` accepts `claude`, `cursor`, `gemini`, `copilot`, `agents`, or `all`. Init installs a native Agent Skill for the host plus the right invocation surface:
-
-| Host | What init installs | How you invoke a workflow |
-|---|---|---|
-| Claude Code | Agent Skill + hyphen slash-commands + `.mcp.json` | `/mobile-automator-generate`, `/mobile-automator-execute` |
-| Cursor | Agent Skill + project rule + `.mcp.json` | Ask in plain language (the rule routes it) |
-| Gemini CLI | Agent Skill in `.gemini/skills/` | `mauto guide <topic>` |
-| Any other agent | — | `mauto mcp`, or `mauto bootstrap` + `mauto guide <topic>` |
-
-For any agent, the underlying contract is the same: the agent reads `mauto guide generate` / `mauto guide execute` and drives the device through `mauto` verbs.
+`init` wires the CLI into your agent and is covered in the [installation guide](../getting-started/installation.md). `setup` and the project analysis are below.
 
 ---
 
-## Step 3: Scaffold the workspace with `mauto setup`
+## Scaffold the workspace with `mauto setup`
 
 `mauto setup` is a CLI verb (not an interactive wizard). It is mechanical and idempotent — it creates the workspace tree and a starter config, and re-running never clobbers existing config fields:
 
@@ -115,24 +73,7 @@ Agnostic mode maps OS gestures to semantic actions — `press_back`, `dismiss_ke
 
 ---
 
-## Step 4: Confirm a device
-
-```bash
-mauto devices
-```
-
-This lists connected devices/simulators (id, name, platform, state). Optionally pin one so later verbs don't need a `--device` flag:
-
-```bash
-mauto devices use <id>     # persist a selection
-mauto devices clear        # remove the selection
-```
-
-A zero-device result is valid (it exits cleanly with an empty list) — connect a device or start a simulator and re-run.
-
----
-
-## Step 5: Analyze the project into `config.json`
+## Analyze the project into `config.json`
 
 Scaffolding is the mechanical half. The valuable half is **project analysis**: your agent inspects the codebase, infers each fact, confirms anything uncertain with you, and persists every finding with `mauto config set <key> <value>`. Read a value back with `mauto config get <key>`.
 
@@ -258,18 +199,6 @@ Configs that predate the `mode` field are treated as `platform-aware`.
 
 ## Troubleshooting
 
-### `mauto: command not found`
-
-**Problem:** The CLI isn't on your PATH.
-
-**Solution:** Re-run `npm i -g mobile-automator` (or `npm install && npm link` inside a source checkout), and check that npm's global bin directory — `$(npm prefix -g)/bin` — is on your PATH. Confirm with `mauto devices`.
-
-### No devices listed
-
-**Problem:** `mauto devices` shows an empty list.
-
-**Solution:** Connect a physical device or start a simulator/emulator, then re-run `mauto devices`. Pin one with `mauto devices use <id>` so later verbs don't need `--device`.
-
 ### Platform detection inconclusive
 
 **Problem:** The agent can't determine your project's platform.
@@ -299,15 +228,16 @@ Configs that predate the `mode` field are treated as `platform-aware`.
 Once setup and analysis are complete:
 
 1. **Review configuration**: `.mobile-automator/config.json`
-2. **Generate your first test**: `/mobile-automator-generate` (or `mauto guide generate`)
-3. **Execute the test**: `/mobile-automator-execute` (or `mauto guide execute`)
+2. **Generate your first test**: follow the [Generate Guide](generate.md)
 
-See the [Generate Guide](generate.md) for next steps.
+For the complete install-to-result walkthrough, use [Quick Start](../getting-started/quick-start.md).
 
 ---
 
 ## See Also
 
+- [Quick Start](../getting-started/quick-start.md) — The canonical end-to-end walkthrough
+- [Installation](../getting-started/installation.md) — Installing `mauto` and wiring it into an agent
 - [Generate Guide](generate.md) — Next step after setup
-- [Architecture: Layered Architecture](../concepts/three-tier-design.md) — How setup fits in the overall system
+- [Architecture Overview](../concepts/architecture.md) — How setup fits in the overall system
 - [FAQ: Setup Issues](../faq.md#setup-installation)

@@ -37,15 +37,31 @@ jobs:
         run: |
           pip install -r requirements.txt
 
+      - name: Sync changelog
+        run: |
+          # docs/changelog.md is a hand-maintained copy that silently fell eight
+          # months behind: it stopped at 0.10.0 while CHANGELOG.md reached 1.1.0
+          # and package.json read 1.2.0-rc.1, so the published page told readers
+          # the tool was a pre-1.0 release. Generate it from the source of truth
+          # on every build instead, rewriting repo-relative links to GitHub URLs
+          # so `mkdocs build --strict` stays clean.
+          python scripts/build_changelog_page.py
+
       - name: Build documentation
         run: |
           mkdocs build
 
-      - name: Add robots.txt and sitemap
+      - name: Add robots.txt and llms.txt
         run: |
           # Copy robots.txt to built site directory
           cp docs/robots.txt site/robots.txt
           echo "✓ robots.txt copied to site directory"
+
+          # llms.txt: a curated index for AI agents, which are this tool's
+          # primary distribution channel. Generated rather than hand-written so
+          # it lists exactly the pages that shipped.
+          python scripts/build_llms_txt.py site
+          echo "✓ llms.txt generated"
 
       - name: Deploy to GitHub Pages
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'

@@ -28,6 +28,10 @@ Thumbs.db
 # Test artifacts
 testscenarios/
 screenshots/
+# ...except the docs' own published screenshots, which are content. Without
+# this negation `screenshots/` silently drops docs/assets/screenshots/*.png and
+# the walkthrough page ships with broken images.
+!docs/assets/screenshots/
 
 # Product Documentation
 product-documentation/
@@ -58,3 +62,7 @@ sample-app/android/local.properties
 # Case-study workspace (#374): `mauto setup` writes its config, session and
 # replay output here; only the committed scenarios under scenarios/ matter.
 case-study/notesnook/.mobile-automator/
+
+# Python bytecode from the mkdocs hooks (scripts/mkdocs_hooks/)
+__pycache__/
+*.pyc
