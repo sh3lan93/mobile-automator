@@ -75,6 +75,9 @@ jobs:
       # The newest available iPhone on the newest iOS runtime. The same text as
       # showcase-replay.yml's iOS job, which is written to be copied whole and
       # so cannot call a shared script; the guard's rule j pins the two equal.
+      # It boots one simulator, and the leg depends on that: with the app
+      # running on two booted simulators, the engine lists the other one's
+      # screen (mobilecli#629).
       - name: Boot an iPhone simulator and install the app
         run: |
           UDID="$(xcrun simctl list -j devices available | jq -er '
