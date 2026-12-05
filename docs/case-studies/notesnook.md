@@ -1,15 +1,43 @@
 ---
-description: "Agent-free mauto run on an app we do not control: 11 scenarios against the Notesnook Android release, 5 runs on each device engine, with pass rate, flakiness, timing and every failure explained."
+title: "React Native test automation: a Notesnook case study"
+description: "React Native test automation on a real encrypted notes app: 11 agent-free scenarios, 55/55 runs passed on the default engine, 0 flaky, every failure explained."
 ---
 
-# Case study: Notesnook
+# React Native test automation: testing Notesnook with mauto
 
-This case study replays a suite of mauto scenarios against a real app that
-this project did not write and does not control, and reports how it went:
-pass rate, flakiness, time, what it took to author, and every failure with
-its cause. It is part of the 1.0 readiness gate
+React Native test automation usually means working around a WebView and a
+framework no test fixture anticipated. This case study runs mauto against
+Notesnook — an open-source, end-to-end encrypted React Native notes app that
+this project did not write and does not control — and reports the result:
+**11 scenarios, 5 runs each, 100% pass (55/55 scenario runs) on the default
+`mobilecli` engine, agent-free, with 0 flaky scenarios**, against the pinned, unmodified
+Notesnook 3.4.18 APK. The legacy engine passed 20/55 (36.4%). Every timing,
+failure and limit below is published primary data.
+
+It is part of the 1.0 readiness gate
 ([#267](https://github.com/sh3lan93/mobile-automator/issues/267)), tracked in
 [#374](https://github.com/sh3lan93/mobile-automator/issues/374).
+
+## What this means for your React Native app
+
+- **React Native is testable without instrumenting the app.** Every target in
+  this suite is on-screen text or an accessibility label: no testID, no view
+  id, no rebuilt or instrumented APK. The binary a user installs is the one
+  under test.
+- **The device engine decides the ceiling, not the framework.** The same 11
+  scenarios, the same app and the same emulator profile passed 55/55 on
+  `mobilecli` and 20/55 on `legacy`, and all 35 legacy failures are one missing
+  primitive. If a suite authors around a known engine gap, measure both
+  engines instead of blaming React Native.
+- **A WebView is partially observable.** Plain text in Notesnook's editor is
+  readable; formatting is not. Budget for whatever your app renders outside
+  native widgets.
+- **Authoring is bounded.** One 25-minute exploration pass plus 5 to 25 minutes
+  per scenario produced the suite in under two hours, because the assertions
+  are mechanical rather than agent-judged.
+- **Check the limits before generalising.** These numbers come from one release
+  build on one API 36 x86_64 emulator profile, not from a fleet of real
+  devices.
 
 ## The app
 

@@ -9,11 +9,31 @@ site_dir: site
 use_directory_urls: true
 strict: false
 
+# Keep engineering records in the repo but out of the published site.
+# docs/plans/ is historical (tests/lint/docs-corpus.js treats it as such) and
+# docs/references/ is an unlinked skill-template copy. Neither belongs in the
+# sitemap: together they were 50 of 80 indexable URLs and 204k of the site's
+# 270k indexed words. `exclude_docs` is gitignore-style, relative to docs_dir.
+exclude_docs: |
+  plans/
+  references/
+  superpowers/
+  zoom-out-gaps.md
+  # docs/overrides is the theme's custom_dir, but it lives inside docs_dir, so
+  # MkDocs would also publish the raw Jinja sources as static files
+  # (site/overrides/main.html, site/overrides/partials/logo.html). The theme
+  # still reads them through custom_dir; this only stops the copies.
+  overrides/
+
 theme:
   name: material
   logo: assets/logo.svg
   favicon: assets/favicon.png
   custom_dir: docs/overrides
+  # Self-hosted variable fonts (docs/assets/fonts/). `font: false` stops
+  # mkdocs-material emitting the render-blocking fonts.googleapis.com request,
+  # which cost ~1.1s of mobile LCP. @font-face lives in stylesheets/extra.css.
+  font: false
   palette:
     - media: "(prefers-color-scheme: light)"
       scheme: default
@@ -40,9 +60,15 @@ theme:
     - content.code.annotate
 
 extra:
+  author: Mobile QA Skills Contributors
   social:
     - icon: fontawesome/brands/github
       link: https://github.com/sh3lan93/mobile-automator
+      name: mobile-automator on GitHub
+    - icon: fontawesome/brands/npm
+      link: https://www.npmjs.com/package/mobile-automator
+      name: mobile-automator on npm
+  generator: false
 
 extra_css:
   - stylesheets/extra.css
@@ -50,15 +76,26 @@ extra_css:
 plugins:
   - search:
       lang: en
+  # Visible "last updated" dates. Freshness is a trust signal for both readers
+  # and the systems that rank and cite these pages; without it every page reads
+  # as undated. Requires a full git history, which docs.yml already fetches.
+  - git-revision-date-localized:
+      enable_creation_date: false
+      type: date
+      fallback_to_build_date: true
+
+# Emits SoftwareApplication / FAQPage / TechArticle / BreadcrumbList JSON-LD.
+# Generated from the content and package.json so it cannot drift; see the file.
+hooks:
+  - scripts/mkdocs_hooks/structured_data.py
 
 markdown_extensions:
   - admonition
+  # Required for the `{ width= height= fetchpriority= }` attribute syntax used on
+  # the diagram images, so they carry intrinsic dimensions and do not shift layout.
+  - attr_list
   - pymdownx.details
-  - pymdownx.superfences:
-      custom_fences:
-        - name: mermaid
-          class: mermaid
-          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.superfences
   - pymdownx.tabbed
   - pymdownx.highlight
   - pymdownx.inlinehilite
@@ -72,10 +109,19 @@ nav:
       - Getting Started: getting-started/index.md
       - Installation: getting-started/installation.md
       - Quick Start: getting-started/quick-start.md
+      - Claude Code: claude-code-mobile-testing.md
+  - Use Cases:
+      - How AI agents test mobile apps: how-ai-agents-test-mobile-apps.md
+      - React Native: react-native-test-automation.md
+      - Flutter: flutter-test-automation.md
+      - Mobile MCP server: mobile-mcp.md
+      - CI with GitHub Actions: ci/github-actions.md
+  - Comparisons:
+      - mauto vs Maestro: vs/maestro.md
+      - mauto vs Appium: vs/appium.md
   - Core Concepts:
       - Core Concepts: concepts/index.md
       - Architecture: concepts/architecture.md
-      - Layered Architecture: concepts/three-tier-design.md
       - How Skills Work: concepts/skills.md
       - Cross-Session Memory: concepts/memory.md
   - Guides:
@@ -95,6 +141,7 @@ nav:
       - iOS Support & Verification: reference/ios-verification.md
   - Examples:
       - Example Scenarios: examples/index.md
+      - Sample App Walkthrough: examples/sample-app-walkthrough.md
       - Showcase App: examples/showcase.md
       - Android Examples: examples/android.md
       - iOS Examples: examples/ios.md

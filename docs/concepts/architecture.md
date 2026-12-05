@@ -1,4 +1,5 @@
 ---
+title: "Architecture Overview"
 description: "Architecture overview of mobile-automator - the agent (brain), the mauto CLI verbs, and the mobile-mcp automation engine it wraps."
 ---
 
@@ -7,6 +8,40 @@ description: "Architecture overview of mobile-automator - the agent (brain), the
 mobile-automator is a **host-agnostic `mauto` CLI** for AI-driven mobile QA automation. Any AI agent drives a real device or emulator through `mauto` verbs; the agent pulls its reasoning on demand via `mauto guide`. The CLI never reasons for the agent and the agent never touches the device directly — each does what it is best at.
 
 ## The contract
+
+```
+┌─────────────────────────────────────┐
+│  Layer 1: Agent (brain)             │
+│  Decides what to do, reads guidance │
+│  any AI host: Claude, Cursor, …     │
+└──────────────┬──────────────────────┘
+               │
+      Resolves elements, judges
+      assertions, assembles scenarios,
+      pulls reasoning via mauto guide
+               │
+┌──────────────▼──────────────────────┐
+│  Layer 2: mauto verbs               │
+│  Deterministic actions + asserts    │
+│  uniform {ok,data,error,hint,…}     │
+└──────────────┬──────────────────────┘
+               │
+      One mechanical action per verb,
+      wraps the engine behind a single
+      persistent session daemon
+               │
+┌──────────────▼──────────────────────┐
+│  Layer 3: mobile-mcp engine         │
+│  Device primitives (internal)       │
+│  wrapped by mauto, never agent-faced│
+└─────────────────────────────────────┘
+               │
+      Device control,
+      screenshot capture,
+      element inspection
+```
+
+The contract is always the same:
 
 ```
 agent (brain) → mauto verbs → mobile-mcp engine → device
@@ -26,7 +61,14 @@ Any AI agent (Claude Code, Cursor, Gemini CLI, Copilot, and more) drives the wor
 - `mauto bootstrap` — verb map + invariants
 - `mauto schema <scenario|result|config|subscenario>` — the JSON schemas
 
-`mauto init --agent <host>` installs native Agent Skills per host so the agent knows when to pull each guide.
+`mauto init --agent <host>` installs native Agent Skills per host so the agent knows when to pull each guide. In Claude Code these arrive as the hyphen slash-commands `/mobile-automator-generate` and `/mobile-automator-execute`.
+
+The layer owns the judgment that genuinely needs an LLM:
+
+1. **Element resolution** — turn "the Login button" into a concrete element using `mauto elements`
+2. **Visual judgment** — decide whether a screen fulfills its purpose
+3. **Scenario assembly** — compose JSON scenarios, then `mauto validate <file>`
+4. **Result authoring** — drive `mauto result add-step` / `mauto result finalize`
 
 ### The `mauto` verbs
 
@@ -40,19 +82,27 @@ The deterministic surface the agent drives. Every verb emits `{ok,data,error,hin
 - **Device session:** `session start|status|end`; `devices`, `devices use <id>`, `devices clear`
 - **Memory:** `memory show`, `memory add`, `memory forget` — the cross-session learning subsystem (see [Memory](memory.md) and the [CLI Verbs reference](../reference/cli-verbs.md))
 
+A deterministic CLI is what makes this surface reusable:
+
+- **Testable** — each verb is a small unit with a predictable JSON contract
+- **Host-agnostic** — any agent drives the same verbs; only the thin Agent Skill differs per host
+- **Single device session** — device verbs reuse one persistent mobile-mcp daemon, so state survives across calls
+
 ### The mobile-mcp engine
 
 `mobile-mcp` is bundled as a pinned dependency and spawned from `node_modules` — never fetched at runtime. It is the internal engine, not an agent-facing API. It provides the cross-platform device primitives that `mauto` verbs are built on:
 
-- Device enumeration
-- App launch and control
-- Screen interaction (tap, swipe, type, scroll)
+- Device enumeration and screen size
+- App launch, install, uninstall, force-stop
+- Screen interaction (tap, swipe, type, scroll, double-tap, long-press)
 - Screenshot capture
 - Element detection and inspection
 - Button press (back, home, volume)
 - URL opening and orientation control
 
-`src/device/` wraps this engine via one persistent session daemon so device state survives across verb invocations.
+`src/device/` wraps this engine via one persistent session daemon so device state survives across verb invocations. Because the engine handles the platform mechanics, the same verb works on Android and iOS, and adding a platform only requires updating mobile-mcp.
+
+`mobile-mcp` is pinned in `package.json` (`@mobilenext/mobile-mcp`) and resolved from `node_modules` at runtime (see `src/device/mobile-mcp-client.js`). It provides 20+ automation primitives across all supported platforms — but they are an implementation detail of `mauto`, not something the agent calls.
 
 ## Data Flow
 
@@ -80,6 +130,39 @@ mauto result finalize → .mobile-automator/results/
 ```
 
 On `mauto result finalize`, the **memory subsystem** (`src/memory/`) auto-harvests typed observations into a cross-session `.mobile-automator/memory/` store, so the agent gets smarter about *this* app over time. The agent can also author durable app-knowledge and preferences directly via `mauto memory add` / `mauto memory forget`. See [Memory](memory.md).
+
+## Communication Patterns
+
+### Agent ↔ mauto
+
+**Via**: process invocation of `mauto` verbs
+
+- The agent invokes a verb with arguments
+- The verb performs one deterministic action or assertion
+- The verb returns the uniform JSON envelope `{ok,data,error,hint,schema_version}`
+- The agent reads the envelope and decides the next step
+
+### mauto ↔ mobile-mcp
+
+**Via**: a single persistent mobile-mcp session daemon
+
+- A device verb calls into the engine through `src/device/`
+- The daemon executes via adb/xcrun/platform CLI
+- The engine returns its result (screenshot bytes, elements list, etc.)
+- The verb wraps that result in the JSON envelope for the agent
+
+## State Management
+
+**Config**: stored in `.mobile-automator/config.json` during setup
+- Read by `mauto` verbs and used to interpolate guide content at emit time
+- Includes project knowledge, platform, environments, and the selected `mode`
+
+**Scenarios**: stored as JSON files in `.mobile-automator/scenarios/`
+- Assembled by the agent (validated with `mauto validate`)
+- Replayed unattended by `mauto run`, or step-by-step by the agent during execution
+
+**Results**: stored as JSON files in `.mobile-automator/results/`
+- Finalized via `mauto result add-step` / `mauto result finalize`; `mauto run` writes the mechanical parts itself
 
 ## File Structure
 
@@ -112,10 +195,6 @@ src/
     ├── scenario_schema.json               # v2.1
     └── result_schema.json
 ```
-
-## mobile-mcp Integration
-
-`mobile-mcp` is pinned in `package.json` (`@mobilenext/mobile-mcp`) and resolved from `node_modules` at runtime (see `src/device/mobile-mcp-client.js`). It is spawned as a single persistent session daemon and never fetched ad hoc. This provides 20+ automation primitives that work across all supported platforms — but they are an implementation detail of `mauto`, not something the agent calls.
 
 ## Key Design Decisions
 
@@ -158,6 +237,22 @@ All tests live in the `.mobile-automator/` directory, completely separate from y
 - Different projects can have different test suites
 - Easy to delete or regenerate tests without impacting code
 - Clear separation between app and test infrastructure
+
+## Extensibility
+
+### Adding a verb or guide topic
+
+To extend the CLI:
+
+1. Register the verb handler in `src/cli.js`
+2. For a new guide topic, add `src/guide/content/<topic>.aware.md` and `<topic>.agnostic.md`
+3. Register the topic in `src/guide/emitter.js`, `src/mcp/prompts.js`, and `src/init/adapters.js`
+4. For a topic exposed as a skill, add `src/guide/content/<topic>.invariants.md` and register it in `src/init/skill-meta.js` + `src/init/skill-renderer.js`
+5. Extend the lint guards in `tests/lint/`
+
+### Adding a new engine primitive
+
+mobile-mcp is pinned outside this project. To pick up a newer engine, bump the `@mobilenext/mobile-mcp` pin in `package.json`; `mauto` verbs resolve it from `node_modules` at runtime.
 
 ## Architecture in Practice
 
@@ -244,6 +339,7 @@ Here's exactly what happens when you generate and execute a login test:
 
 ## Next Steps
 
-- [Brain/Hands Layering Deep Dive](three-tier-design.md) — Detailed breakdown of each layer
 - [How Skills Work](skills.md) — How native Agent Skills and guide content fit together
+- [Cross-Session Memory](memory.md) — How the agent remembers what it learns about your app
 - [Setup Guide](../guides/setup.md) — Walkthrough of the setup workflow
+- [Generate Guide](../guides/generate.md) — How test generation works

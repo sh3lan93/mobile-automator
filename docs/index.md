@@ -1,11 +1,15 @@
 ---
-title: "AI-driven mobile QA automation"
-description: "Intelligent mobile QA automation for any AI coding agent. The host-agnostic mauto CLI auto-generates test scenarios and runs AI-powered assertions on devices."
+title: "AI mobile test automation for any coding agent"
+description: "AI mobile test automation for any coding agent. The host-agnostic mauto CLI generates test scenarios and runs them on real Android and iOS devices."
 ---
 
-# mobile-automator
+# AI mobile test automation, driven by your coding agent
 
-Turn **any** AI coding agent into a mobile QA engineer. The host-agnostic `mauto` CLI lets your agent analyze your mobile app, auto-generate test scenarios, and execute them with AI-powered assertions — driving a real device or emulator through [mobile-mcp](https://github.com/mobile-next/mobile-mcp).
+**mobile-automator** is an open-source, host-agnostic `mauto` CLI that turns any AI coding agent into a mobile QA engineer. Your agent analyzes the app, writes structured test scenarios, and runs them against a real device or emulator through [mobile-mcp](https://github.com/mobile-next/mobile-mcp).
+
+```bash
+npm i -g mobile-automator
+```
 
 ## Why mobile-automator?
 
@@ -15,7 +19,7 @@ Testing mobile apps manually is **tedious and error-prone**. Cross-platform test
 
 - **Learns your app**: Auto-detects platform, architecture, build system, and business domain
 - **Generates tests**: Creates realistic test scenarios from natural language descriptions
-- **Executes intelligently**: Runs tests with AI vision that understands your app, not just pixel matching
+- **Asserts two ways**: The CLI decides mechanical assertions and screenshot diffs itself; your agent judges the rest, so a green run means something specific
 - **Stays focused**: Works only within your test project—no modifications to your source code
 
 ## Key Features
@@ -27,7 +31,7 @@ Testing mobile apps manually is **tedious and error-prone**. Cross-platform test
 - **Schema**: 20 action types, 27 assertion types, and advanced retry/condition logic
 - **Result Observations**: Captures flakiness, regressions, and state context for smarter debugging
 - **Cross-Session Memory**: The agent remembers app-knowledge, preferences, and run-history across sessions ([`mauto memory`](concepts/memory.md))
-- **Semantic Vision**: AI-powered visual assertions that tolerate cosmetic changes
+- **Semantic Targets**: Assertions match on visible text, role and coordinates, so cosmetic changes do not break a run
 - **Portable Targets**: Visible text + role + coordinates, never brittle resource-ids
 
 ## Quick Start
@@ -77,7 +81,7 @@ Run scenarios on the connected device. In **Claude Code**:
 /mobile-automator-execute
 ```
 
-Tests execute with AI vision and capture observations (flakiness, regressions, etc.).
+Tests execute against the device and capture observations (flakiness, regressions, etc.). Mechanical assertions are decided by `mauto`; agent-judged ones are left for your agent to rule on.
 
 ### 6. View Results
 
@@ -91,25 +95,10 @@ Results include step details, assertion outcomes, captured variables, and observ
 
 ## How It Works
 
-```mermaid
-graph TD
-    A["<b>Your AI Agent</b><br/>(brain)<br/>resolves targets, judges<br/>assertions, assembles scenarios"]
-    B["<b>mauto verbs</b><br/>(hands)<br/>tap · type · swipe · assert<br/><i>uniform JSON envelope</i>"]
-    C["<b>mobile-mcp</b><br/><i>device automation engine</i>"]
-    D["<b>Device / Emulator</b>"]
-
-    A -->|drives| B
-    B -->|wraps| C
-    C -->|controls| D
-
-    style A fill:#1a1a2e,stroke:#10B981,color:#fff
-    style B fill:#1a1a2e,stroke:#10B981,color:#fff
-    style C fill:#1a1a2e,stroke:#10B981,color:#fff
-    style D fill:#1a1a2e,stroke:#10B981,color:#fff
-```
+![The agent drives mauto verbs, which wrap mobile-mcp, which controls the device or emulator. No agent is special: the contract is verbs plus JSON, so anything that can run a shell command or speak MCP can drive the same tool.](assets/architecture.webp){ width="1000" height="326" decoding="async" fetchpriority="high" }
 
 **Why this design?** Clear separation:
-- **The agent** makes decisions: which target, whether an assertion passed, how to assemble a scenario
+- **The agent** makes decisions: which target, whether an agent-judged assertion passed, how to assemble a scenario
 - **`mauto` verbs** perform deterministic, scriptable actions and emit `{ok, data, error, hint, schema_version}`
 - **mobile-mcp** provides platform-agnostic device automation
 
@@ -118,7 +107,7 @@ Because the contract is just verbs + JSON, **no agent is special** — any agent
 ## Supported Platforms
 
 - ✅ **Android** (native, Kotlin, Java)
-- ✅ **iOS** (native, Swift, Objective-C)
+- ✅ **iOS** (native, Swift, Objective-C) — simulators verified in CI; real iOS devices are **not yet verified** ([what is and isn't covered](reference/ios-verification.md))
 - ✅ **Flutter**
 - ✅ **React Native**
 - ✅ **Kotlin Multiplatform** (KMP)
@@ -134,12 +123,25 @@ Because the contract is just verbs + JSON, **no agent is special** — any agent
 - **Persistent Device Session**: One warm mobile-mcp daemon behind `mauto session` and `mauto devices` keeps device state across verbs
 - **Built-in Schemas**: Scenario and result schemas available via `mauto schema scenario` / `mauto schema result`
 
+## Proof: tested on an app we don't control
+
+[Notesnook](https://notesnook.com/) is a real, shipped, end-to-end encrypted React Native notes app. We pinned its release APK, modified nothing, instrumented nothing, and ran 11 scenarios against it five times each with no agent in the loop:
+
+| Engine | Scenario runs passed | Flaky |
+|---|---|---|
+| `mobilecli` (default) | **55 / 55 (100%)** | 0 |
+| `legacy` | 20 / 55 (36.4%) | 0 |
+
+Every one of the 35 legacy failures had a single cause, and we filed it. [Read the full case study](case-studies/notesnook.md) — dispatch IDs, per-scenario p90 timings, the first run that reported 14.5% because the faults were in our own harness, and the limits.
+
 ## Next Steps
 
 - [Quick Start Guide](getting-started/quick-start.md) — Get up and running in 5 minutes
+- [Claude Code mobile testing](claude-code-mobile-testing.md) — The full walkthrough for Claude Code
 - [Core Concepts](concepts/architecture.md) — Understand the architecture
-- [Setup Guide](guides/setup.md) — Detailed setup workflow documentation
-- [Examples](examples/android.md) — Real-world examples for Android and iOS
+- [Examples](examples/index.md) — Real-world scenarios for Android and iOS
+- [Sample app walkthrough](examples/sample-app-walkthrough.md) — A real run, screenshot by screenshot
+- [Running tests in CI](ci/github-actions.md) — GitHub Actions recipe for agent-free replay
 
 ## Support
 
