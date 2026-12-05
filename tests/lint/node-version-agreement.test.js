@@ -19,9 +19,9 @@
 
 const fs = require('fs');
 const path = require('path');
-const yaml = require('js-yaml');
 
 const { REPO_ROOT, shippingDocs } = require('./docs-corpus');
+const { loadWorkflow, allWorkflows } = require('./workflow-guard');
 const pkg = require('../../package.json');
 
 // --- Derived truth (never hardcode this) ----------------------------------
@@ -97,16 +97,8 @@ function nodeClaims(text) {
 
 // --- Workflow helpers -------------------------------------------------------
 
-const WORKFLOW_DIR = path.join(REPO_ROOT, '.github', 'workflows');
+const TEST_WORKFLOW = '.github/workflows/test.yml';
 const MATRIX_REF = '${{ matrix.node-version }}';
-
-function loadWorkflow(name) {
-  return yaml.load(fs.readFileSync(path.join(WORKFLOW_DIR, name), 'utf8'));
-}
-
-function workflowFiles() {
-  return fs.readdirSync(WORKFLOW_DIR).filter((f) => f.endsWith('.yml') || f.endsWith('.yaml'));
-}
 
 function setupNodeVersions(workflow) {
   const found = [];
@@ -177,7 +169,7 @@ describe('Node support range — structural agreement', () => {
   });
 
   test('test.yml runs every job under a node-version matrix whose minimum is the floor', () => {
-    const jobs = Object.entries(loadWorkflow('test.yml').jobs || {});
+    const jobs = Object.entries(loadWorkflow(TEST_WORKFLOW).jobs || {});
     expect(jobs.length).toBeGreaterThan(0);
 
     // Collected rather than asserted inline: a job that fails must not hide the
@@ -222,8 +214,7 @@ describe('Node support range — structural agreement', () => {
 
   test('every literal node-version across all workflows is at or above the floor', () => {
     const violations = [];
-    for (const file of workflowFiles()) {
-      const wf = loadWorkflow(file);
+    for (const { file, wf } of allWorkflows()) {
       if (!wf || typeof wf !== 'object' || !wf.jobs) continue;
       for (const { job, version } of setupNodeVersions(wf)) {
         if (version.includes('${{')) continue; // matrix reference, checked above

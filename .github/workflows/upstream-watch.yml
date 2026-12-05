@@ -1,0 +1,54 @@
+name: Upstream Watch
+
+# Opens an issue here when an upstream issue one of our workarounds exists for
+# closes (#405), so each workaround is removed on purpose instead of outliving
+# its bug. The tracked issues, each with its workaround and exit condition,
+# are listed in .github/upstream-watch.json; scripts/upstream-watch.js reads
+# their state and opens or updates an `upstream-watch` issue for a closed one.
+#
+# Weekly and on demand only: never on a pull request or a push, and never a
+# required check, so an upstream fix (or a GitHub outage) cannot block a merge.
+# The `dry_run` input prints the plan and writes nothing.
+#
+# Token: the default GITHUB_TOKEN, with issues: write to open the issue and
+# create the label. Nothing it does needs to start another workflow.
+#
+# Guard: tests/lint/upstream-watch-workflow.test.js pins the triggers, the
+# permissions, the token and the step; tests/lint/upstream-citations.test.js
+# ties the list to the upstream citations in the code.
+
+on:
+  schedule:
+    - cron: '41 5 * * 1' # Mondays 05:41 UTC
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Print the plan and write nothing
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: upstream-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    name: Upstream watch
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: Check tracked upstream issues
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
+        run: node scripts/upstream-watch.js $DRY_RUN

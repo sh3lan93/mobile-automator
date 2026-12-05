@@ -1,5 +1,8 @@
 'use strict';
 
+const { pathSegmentRefusal } = require('../util/path-segment');
+const { hasControlChars } = require('../output/neutralise');
+
 // Agnostic crash-report model, in the shape of device-model.js / element-model.js.
 //
 // It exists because the engine's payload is not mauto's contract. mobile-mcp's
@@ -111,22 +114,93 @@ function crashTimestampMs(crash) {
 // evidence of "no crash": an iOS simulator on a macOS 27 host (mobilecli#539).
 const MOBILECLI_ISSUE_539 = 'https://github.com/mobile-next/mobilecli/issues/539';
 
-// Thrown by DeviceBridge#listCrashes when the engine's answer cannot be trusted.
-// Typed (in the shape of device-resolver.js's DeviceResolutionError) so the
-// failure probe can record it as the expected condition it is rather than as a
-// broken engine, and so the `crash` verb maps it onto the `device` envelope.
-class CrashListUnverifiableError extends Error {
-  constructor() {
-    super(
-      'The device engine cannot confirm the absence of crashes on an iOS simulator: it reports none even after a crash.'
-    );
-    this.name = 'CrashListUnverifiableError';
+// The crash status is unknown because of an expected engine limitation, not a
+// broken engine. Typed (in the shape of device-resolver.js's
+// DeviceResolutionError) so the failure probe records every such case at info
+// under its own `probeEvent` with ONE branch, and so the `crash` verb maps it
+// onto the `device` envelope through err.kind / err.hint. The option is spelled
+// `event` so tests/lint/telemetry-vocab-drift.test.js finds each name here.
+// A new "could not check" case is a new subclass, not a new probe branch.
+class CrashStatusUnknownError extends Error {
+  constructor(message, { name, code, event, hint }) {
+    super(message);
+    this.name = name;
     this.kind = 'device';
-    this.code = 'crash_list_unverifiable';
-    this.hint =
-      `On an iOS simulator an empty crash list is not evidence that the app did not crash (upstream bug ${MOBILECLI_ISSUE_539}). ` +
-      'Treat the crash status as unknown, and check that the app is still running by other means (e.g. `mauto elements` or a screenshot).';
+    this.code = code;
+    this.probeEvent = event;
+    this.hint = hint;
   }
 }
 
-module.exports = { normalizeCrashes, crashTimestampMs, CrashListUnverifiableError };
+// Thrown by DeviceBridge#listCrashes when the engine's answer cannot be trusted.
+class CrashListUnverifiableError extends CrashStatusUnknownError {
+  constructor() {
+    super(
+      'The device engine cannot confirm the absence of crashes on an iOS simulator: it reports none even after a crash.',
+      {
+        name: 'CrashListUnverifiableError',
+        code: 'crash_list_unverifiable',
+        event: 'crash.probe_unverifiable',
+        hint:
+          `On an iOS simulator an empty crash list is not evidence that the app did not crash (upstream bug ${MOBILECLI_ISSUE_539}). ` +
+          'Treat the crash status as unknown, and check that the app is still running by other means (e.g. `mauto elements` or a screenshot).',
+      }
+    );
+  }
+}
+
+// The engine's crash tools could not find the device at all (#423). Under the
+// legacy engine an Android emulator is named by its adb serial (`emulator-5554`),
+// but the engine reads crash reports through a tool that names it by AVD name,
+// so it answers `device not found`. Like CrashListUnverifiableError this is an
+// expected engine limitation, not a broken engine: callers treat it as "could
+// not check" (crash status unknown). `engineMessage` keeps the engine's own text.
+class CrashListUnavailableError extends CrashStatusUnknownError {
+  constructor(deviceId, engineMessage) {
+    super(
+      deviceId
+        ? `The device engine's crash tools cannot find device "${deviceId}".`
+        : "The device engine's crash tools cannot find this device.",
+      {
+        name: 'CrashListUnavailableError',
+        code: 'crash_list_unavailable',
+        event: 'crash.probe_unavailable',
+        hint:
+          'On the legacy engine an Android emulator is named by its adb serial, which the crash-report tool does not recognise, so the crash status is unknown. ' +
+          'To read crash reports, switch engines with `mauto config set engine mobilecli` (and unset `MOBILEMCP_LEGACY_ROBOT` if exported: it overrides the config).',
+      }
+    );
+    this.deviceId = deviceId || null;
+    this.engineMessage = engineMessage;
+  }
+}
+
+// Why a crash id cannot be a report name, or null when it can (#371).
+// `crash get` forwards an agent-supplied id to the engine, which on an iOS
+// simulator reads the report by that name from ~/Library/Logs/DiagnosticReports.
+// Defence in depth: the engine may already refuse these, but mauto does not
+// rely on a transitively-versioned binary for it. An id must be one path
+// segment: no separator, no `.`/`..`, no control character, no leading dash
+// (the engine's own CLI would read it as a flag), and at most 255 UTF-8 bytes
+// (the usual file-name limit). Spaces, `:`, `.`, `_` and non-ASCII letters are
+// all in real report names, so they pass.
+const CRASH_ID_MAX_BYTES = 255;
+
+function crashIdRefusal(id) {
+  if (typeof id !== 'string') return 'not a string';
+  if (hasControlChars(id)) return 'contains a control character';
+  const notSegment = pathSegmentRefusal(id);
+  if (notSegment) return notSegment;
+  if (id.startsWith('-')) return 'starts with a dash';
+  if (Buffer.byteLength(id, 'utf8') > CRASH_ID_MAX_BYTES) return `longer than ${CRASH_ID_MAX_BYTES} bytes`;
+  return null;
+}
+
+module.exports = {
+  normalizeCrashes,
+  crashTimestampMs,
+  crashIdRefusal,
+  CrashStatusUnknownError,
+  CrashListUnverifiableError,
+  CrashListUnavailableError,
+};

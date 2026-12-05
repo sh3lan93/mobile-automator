@@ -37,6 +37,7 @@ Run Result
 ├─ Observations Array (regression/flakiness/state context insights)
 ├─ Captured Variables (values extracted via capture_value steps)
 ├─ Executor (who produced the result, from which scenario file)
+├─ Tags (the scenario's tags, when a scenario was named)
 └─ Summary (human-readable overall result)
 ```
 
@@ -60,6 +61,7 @@ Run Result
 | `assertion_results` | array | Yes | Array of assertion verdicts with expected vs. actual values |
 | `observations` | array | Yes | Array of intelligent observations (regression, flakiness, state context) |
 | `executor` | object | No | Who produced the result and from what scenario file (see [executor Object](#executor-object)) |
+| `tags` | array of strings | No | The scenario's [`tags`](schema.md), copied at finalize: `mauto run` takes them from the scenario it replays, `mauto result finalize --scenario <path>` from the scenario it checks the run against. Absent when no scenario was named or it declares no tags. The first tags recorded for a run are kept by a later finalize. The JUnit report renders them as the suite's `tags` property |
 | `summary` | string | Yes | Human-readable overall summary of the result |
 
 ### Run status
@@ -158,6 +160,7 @@ Each assertion result object captures whether an assertion passed or failed:
 | `message` | string | Yes | Human-readable result description |
 | `reference_screenshot` | string \| null | No | Path to the reference screenshot (the baseline) a `screenshot_match` assertion compared against, from `--reference-screenshot` |
 | `actual_screenshot` | string \| null | No | Path to the stable screenshot captured for a `screenshot_match` assertion, from `--actual-screenshot` |
+| `diff_screenshot` | string \| null | No | Path to the diff image a `screenshot_match` comparison wrote, from `--diff-screenshot`. Absent when no diff image was written (no pixel differed, no reference, a size mismatch) and in result files written before it existed |
 | `similarity_score` | number \| null | No | `screenshot_match` similarity, `1 − differing pixels / compared pixels` (0.0 to 1.0, where 1.0 is identical). Written by the pixel comparator, never estimated by an agent: `mauto assert screenshot_match` reports it and its hint passes it as `--similarity-score` |
 
 ### observations[] Array Items

@@ -194,6 +194,10 @@
             "type": ["string", "null"],
             "description": "Path to screenshot captured during execution"
           },
+          "diff_screenshot": {
+            "type": ["string", "null"],
+            "description": "Path to the diff image a screenshot_match comparison wrote (absent when none was written)"
+          },
           "similarity_score": {
             "type": ["number", "null"],
             "minimum": 0.0,
@@ -299,6 +303,11 @@
         "scenario_sha256": { "type": ["string", "null"], "description": "Hex SHA-256 of that scenario file's bytes" },
         "mode": { "type": ["string", "null"], "description": "Workspace mode (platform-aware | platform-agnostic)" }
       }
+    },
+    "tags": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "The scenario's `tags` (the scenario schema defines what a tag may be), copied at finalize from the scenario the run was replayed (`mauto run`) or checked against (`mauto result finalize --scenario`). Absent when no scenario was named or it declares no tags."
     },
     "summary": {
       "type": "string",

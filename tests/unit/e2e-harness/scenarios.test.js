@@ -14,6 +14,9 @@ const { resolveTarget } = require('../../../src/run/resolve');
 const { ACTION_CATALOG } = require('../../../src/device/action-catalog');
 const { homeElements, moreElements } = require('./fixtures');
 
+// The screen the probe fixtures were captured on; a run always passes it.
+const SIZE = { width: 1280, height: 2856 };
+
 const SCENARIOS = path.join(__dirname, '..', '..', '..', 'sample-app', 'scenarios');
 const GOLDEN_DIR = path.join(SCENARIOS, 'golden');
 const load = (name) => JSON.parse(fs.readFileSync(path.join(SCENARIOS, name), 'utf8'));
@@ -79,13 +82,13 @@ describe('smoke_nav against the probe screens', () => {
   const target = (id) => sc.steps.find((s) => s.id === id).target;
 
   test('"Home" alone would hit the leaked "Home & Kitchen" tile (#251), which is why the Home tab is targeted by its tab label', () => {
-    expect(resolveTarget(moreElements(), 'Home', evaluator).element.text).toBe('Home & Kitchen');
-    expect(resolveTarget(moreElements(), target('tap_home'), evaluator).element.accessibility_label).toMatch(/^Home\nTab 1 of 3/);
+    expect(resolveTarget(moreElements(), 'Home', evaluator, { screenSize: SIZE }).element.text).toBe('Home & Kitchen');
+    expect(resolveTarget(moreElements(), target('tap_home'), evaluator, { screenSize: SIZE }).element.accessibility_label).toMatch(/^Home\nTab 1 of 3/);
   });
 
   test('"More" from Home and "Categories" from More resolve to their nav items', () => {
-    expect(resolveTarget(homeElements(), target('tap_more'), evaluator).element.accessibility_label).toMatch(/^More\nTab 3 of 3/);
-    expect(resolveTarget(moreElements(), target('tap_categories'), evaluator).element.accessibility_label).toMatch(/^Categories\nTab 2 of 3/);
+    expect(resolveTarget(homeElements(), target('tap_more'), evaluator, { screenSize: SIZE }).element.accessibility_label).toMatch(/^More\nTab 3 of 3/);
+    expect(resolveTarget(moreElements(), target('tap_categories'), evaluator, { screenSize: SIZE }).element.accessibility_label).toMatch(/^Categories\nTab 2 of 3/);
   });
 
   test('the header assertions discriminate the active tab', () => {

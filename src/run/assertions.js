@@ -19,7 +19,7 @@ const { isTypedRefusal } = require('../output/typed-refusal');
 async function referenceVerdict(resolved, ctx) {
   const { projectRoot, scenario, runId, settings } = ctx;
   const input = toEvaluatorInput(resolved);
-  const { verdict } = await decideReferenceScreenshot({
+  const verdict = await decideReferenceScreenshot({
     bridge: ctx.bridge,
     clock: ctx.clock,
     settings,

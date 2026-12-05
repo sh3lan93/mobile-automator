@@ -179,7 +179,10 @@ function verifyApplied(after, policy) {
   return problems;
 }
 
-/** Run gh with args as an array (never a shell string). Returns stdout. */
+/**
+ * Run gh with args as an array (never a shell string). Returns stdout.
+ * The repo's one gh runner: scripts/upstream-watch.js calls it too.
+ */
 function gh(spawn, args, input) {
   const res = spawn('gh', args, {
     encoding: 'utf8',
@@ -193,13 +196,21 @@ function gh(spawn, args, input) {
   return res.stdout || '';
 }
 
-function getRuleset(spawn, endpoint) {
-  const out = gh(spawn, ['api', endpoint]);
+/**
+ * gh, with its stdout parsed as JSON — the repo's one "gh api → JSON" reader,
+ * shared with scripts/upstream-watch.js. Throws a named error on non-JSON.
+ */
+function ghJson(spawn, args, input) {
+  const out = gh(spawn, args, input);
   try {
     return JSON.parse(out);
   } catch {
-    throw new Error(`gh api ${endpoint} did not return JSON: ${out.slice(0, 200)}`);
+    throw new Error(`gh ${args.join(' ')} did not return JSON: ${out.slice(0, 200)}`);
   }
+}
+
+function getRuleset(spawn, endpoint) {
+  return ghJson(spawn, ['api', endpoint]);
 }
 
 function main({
@@ -245,4 +256,4 @@ function main({
 
 if (require.main === module) process.exitCode = main();
 
-module.exports = { loadPolicy, buildRuleset, verifyApplied, main };
+module.exports = { loadPolicy, buildRuleset, verifyApplied, main, gh, ghJson };

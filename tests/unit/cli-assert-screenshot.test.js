@@ -65,6 +65,24 @@ test('a different screen is test_failed with the similarity and the diff image',
   expect(fs.existsSync(path.join(root, r.envelope.data.diff_screenshot))).toBe(true);
   expect(r.envelope.hint).toContain('--pass false');
   expect(r.envelope.hint).toContain('--similarity-score 0.75');
+  // #458: the hint records the diff image too, so the result file names it.
+  expect(r.envelope.hint).toContain(`--diff-screenshot "${r.envelope.data.diff_screenshot}"`);
+});
+
+test('the failed-comparison command the hint prints records the diff image', async () => {
+  writePng(refFile(), solidPng(20, 20, WHITE));
+  const bridge = makeFakeBridge({ screenshots: [quadrantPng(20, 20, WHITE, { quadrant: 'tl', rgba: BLACK })] });
+  const { data } = (await assertShot(bridge, { reference: 'ref/home.png' })).envelope;
+  const recorded = handleResultAddAssertion(
+    { resultStoreFactory: (args) => new ResultStore(args), projectRoot: root },
+    {
+      runId: 'run_20261115_120000', stepId: 's1', type: 'screenshot_match', pass: 'false', message: 'differs',
+      referenceScreenshot: data.reference_screenshot, actualScreenshot: data.actual_screenshot,
+      diffScreenshot: data.diff_screenshot, similarityScore: String(data.similarity_score),
+    }
+  );
+  expect(recorded.exitKind).toBe('ok');
+  expect(recorded.envelope.data.assertion.diff_screenshot).toBe(data.diff_screenshot);
 });
 
 test('--tolerance and --mask decide too', async () => {

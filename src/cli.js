@@ -22,21 +22,21 @@ const {
   parseRunStatus, parseStepStatus,
 } = require('./result/flags');
 const { finalizeAgainstScenario } = require('./result/finalize-against-scenario');
-const { toJUnit } = require('./result/junit');
+const { REPORT_FORMATS, reportFor } = require('./result/reports');
 const { atomicOutputWrite } = require('./util/atomic');
 const { MemoryStore } = require('./memory/store');
 const { FILES: MEMORY_FILES, AGENT_KINDS } = require('./memory/paths');
 const { validateEntryText, MAX_ENTRY_LEN } = require('./memory/entries');
 const configManager = require('./config/manager');
 const { coerceValue } = require('./config/coerce');
-const { validateAt } = require('./config/schema');
+const { validateAt, subschemaAt, defaultAt } = require('./config/schema');
 const { scaffold } = require('./setup/scaffold');
 const guideEmitter = require('./guide/emitter');
 const { ADAPTERS } = require('./init/adapters');
 const { inspectHosts, ADVISORY_FS_CODES } = require('./init/host-plan');
 const { renderStaleNotice, installedBefore, refreshHint } = require('./init/stale-notice');
 const { doctorReport } = require('./init/doctor');
-const { isSemanticAction, pressSemantic } = require('./device/semantic-press');
+const { isSemanticAction, pressSemantic, oneShotWait } = require('./device/semantic-press');
 const connection = require('./device/connection');
 const { isSupportedHost, unsupportedHostError } = require('./device/host-support');
 const { record } = require('./observe/recorder');
@@ -45,24 +45,31 @@ const { runTracePath } = require('./observe/paths');
 const { readTrace, deriveRun, pruneRunTraces } = require('./observe/trace');
 const { readSessionId } = require('./device/session-handle');
 const { captureOnFailure } = require('./observe/failure-capture');
-const { crashTimestampMs } = require('./device/crash-model');
+const { crashTimestampMs, crashIdRefusal } = require('./device/crash-model');
 const { probeCrashes } = require('./device/failure-probe');
+const { UIAUTOMATION_HELD_HINT } = require('./device/engine-hints');
 const { DEFAULT_LONG_PRESS_MS } = require('./device/bridge');
 const observeTelemetry = require('./observe/telemetry');
 const observeSpool = require('./observe/spool');
 const observeTransport = require('./observe/transport');
 const { makeFlusher } = require('./observe/flush');
-const { prepareRun } = require('./run/prepare');
+const { prepareRun, prepareRunOptions } = require('./run/prepare');
+const { addReportOptions, reportValues } = require('./run/report-options');
 const { handleRun } = require('./run/handle');
 const { lookUpDevice } = require('./run/device');
 const { renderRunHuman } = require('./output/run-human');
+const { renderSuiteHuman } = require('./output/suite-human');
+const { selectScenarios } = require('./run/suite/select');
+const { handleSuite } = require('./run/suite/handle');
+const { renderElementsHuman } = require('./output/elements-human');
 const { neutraliseControls } = require('./output/neutralise');
-const { realClock } = require('./run/clock');
+const { realClock } = require('./util/clock');
 const { handleAssertReference } = require('./run/assert-reference');
 const { makeRunTrace } = require('./run/trace');
 const { parsePositiveInt } = require('./util/parse-positive-int');
 const { findWorkspaceRoot, foundRoot: foundRootOf, workspaceFailure } = require('./workspace/discover');
 const { UnsafePathError, userDest } = require('./workspace/safe-fs');
+const { ownValue, ForbiddenSegmentError } = require('./util/own-key');
 const { crashOutTarget, writeCrashReport } = require('./workspace/output-roots');
 
 // Commander throws (via exitOverride) for two very different reasons, and the
@@ -134,30 +141,49 @@ function usageLine(cmd) {
   return `Usage: ${names.join(' ')} ${usage}`.trim();
 }
 
-// A sentence for a registered flag that arrived in one argument with the text
-// after it (`"--device Pixel_9_Pro"`), or null (#390). Commander holds such a
-// token as a leftover in `cmd.args` and reports it as unknown, or reports the
-// required option it should have been as missing.
+// A Command that remembers what its parse left over as unknown. Commander merges
+// that list with the operands in `cmd.args` and drops a `--` that comes before
+// any unknown flag, so `cmd.args` cannot tell a flag from a literal; the two
+// lists can (#401). A dash-prefixed token is an operand only after a dropped
+// `--`, and once a flag is unknown, commander keeps the literal `--` in `unknown`.
+// `parseOptions` is public in commander's typings; what this relies on is that
+// commander's own parser calls it.
+class LeftoverCommand extends Command {
+  createCommand(name) {
+    return new LeftoverCommand(name);
+  }
+
+  parseOptions(argv) {
+    const parsed = super.parseOptions(argv);
+    this.unknownLeftovers = parsed.unknown;
+    return parsed;
+  }
+}
+
+// A sentence for the first registered flag that arrived in one argument with
+// the text after it (`"--device Pixel_9_Pro"`), or null (#390). Commander leaves
+// such a token over and reports it as unknown, or reports the required option it
+// should have been as missing. Other leftovers, such as an unrelated unknown
+// flag, can come before it (#400). Text after `--` is never a flag (#401).
 function joinedFlagHint(cmd) {
-  const token = cmd.args.find((arg) => arg.length > 1 && arg.startsWith('-'));
-  const [, flag] = (token && token.match(/^(\S+)\s/)) || [];
-  if (!flag) return null;
+  const leftovers = cmd.unknownLeftovers || [];
+  const separator = leftovers.indexOf('--');
+  const flags = separator === -1 ? leftovers : leftovers.slice(0, separator);
 
-  // `cmd.args` also holds operands passed after `--`, with the separator
-  // dropped. Those are text, not flags, so the token must occur before it.
-  let root = cmd;
-  while (root.parent) root = root.parent;
-  const separator = root.rawArgs.indexOf('--');
-  if (separator !== -1 && !root.rawArgs.slice(0, separator).includes(token)) return null;
+  for (const token of flags) {
+    const [, flag] = token.match(/^(-\S*)\s/) || [];
+    if (!flag) continue;
 
-  let option;
-  for (let c = cmd; c && !option; c = c.parent) option = c.options.find((o) => o.is(flag));
-  if (!option) return null;
+    let option;
+    for (let c = cmd; c && !option; c = c.parent) option = c.options.find((o) => o.is(flag));
+    if (!option) continue;
 
-  const remedy = option.required || option.optional
-    ? `pass \`${flag}\` and its value separately`
-    : `\`${flag}\` takes no value, so pass each word as its own argument`;
-  return `\`${token}\` arrived as one argument; ${remedy} (zsh does not split unquoted variables).`;
+    const remedy = option.required || option.optional
+      ? `pass \`${flag}\` and its value separately`
+      : `\`${flag}\` takes no value, so pass each word as its own argument`;
+    return `\`${token}\` arrived as one argument; ${remedy} (zsh does not split unquoted variables).`;
+  }
+  return null;
 }
 
 // The only two commander codes a joined flag causes. Any other failure has
@@ -232,7 +258,7 @@ function toEnvelope(err) {
 async function handleElements({ deviceBridge }) {
   try {
     const elements = await deviceBridge.listElements();
-    return { envelope: ok(elements), exitKind: 'ok' };
+    return { envelope: ok(elements), exitKind: 'ok', renderHuman: renderElementsHuman };
   } catch (err) {
     return {
       envelope: fail(
@@ -529,7 +555,7 @@ async function handleSwipe({ deviceBridge }, direction) {
   }
 }
 
-async function handlePress({ deviceBridge }, button) {
+async function handlePress({ deviceBridge, clock }, button) {
   const b = String(button || '');
   if (!b) {
     return {
@@ -542,9 +568,11 @@ async function handlePress({ deviceBridge }, button) {
   // resolution is a hard error, never a bogus token forwarded to mobile-mcp.
   if (isSemanticAction(b)) {
     try {
-      const { platform, mechanism } = await pressSemantic(deviceBridge, b);
+      // `resolved` is { platform, mechanism, verified }: `verified` says
+      // whether the action saw its effect on screen (#439).
+      const resolved = await pressSemantic(deviceBridge, b, { wait: oneShotWait(clock) });
       return {
-        envelope: ok({ pressed: b, resolved: { platform, mechanism } }),
+        envelope: ok({ pressed: b, resolved }),
         exitKind: 'ok',
       };
     } catch (err) {
@@ -747,6 +775,7 @@ function handleResultAddAssertion({ resultStoreFactory, projectRoot }, opts) {
     // The store records these only when supplied (it skips null/undefined).
     reference_screenshot: opts.referenceScreenshot,
     actual_screenshot: opts.actualScreenshot,
+    diff_screenshot: opts.diffScreenshot,
     similarity_score: similarity.value,
   });
   return { envelope: ok({ run_id: runId, assertion: entry }, storeHint(store)), exitKind: 'ok' };
@@ -830,7 +859,7 @@ function measureRun({ projectRoot, runId, reported }) {
 // with the callers.
 function finalizeRun(
   { resultStoreFactory, memoryStoreFactory, projectRoot },
-  { runId, scenarioId, status, duration, metadata, summary, executor, scenario }
+  { runId, scenarioId, status, duration, metadata, summary, executor, scenario, tags }
 ) {
   // Measure BEFORE constructing the store: the trace is read-only here, and
   // deriving first keeps the store's lock window as small as it already is.
@@ -856,6 +885,8 @@ function finalizeRun(
     // The loaded scenario, from `result finalize --scenario` only (#335): the
     // store reads the declared entries never recorded under its lock.
     scenario,
+    // The scenario's tags (#436); the store keeps the first ones it saw.
+    tags,
   });
 
   // Retention, at the only moment a run is known to be over and the only place
@@ -919,10 +950,6 @@ function handleResultFinalize({ resultStoreFactory, memoryStoreFactory, projectR
   );
 }
 
-// Formats `mauto result export --format` accepts. The only one, junit, is
-// rendered by toJUnit (src/result/junit.js).
-const REPORT_FORMATS = Object.freeze(['junit']);
-
 // `mauto result export` (#274): render finalized result files as a CI report.
 // Read-only by contract — tests/lint/result-coverage.test.js exempts it from
 // the capability catalog on that basis and checks the results directory is
@@ -949,10 +976,12 @@ function handleResultExport({ projectRoot, cwd = process.cwd() }, opts = {}) {
     results.push(result);
   }
 
-  const { xml, ...counts } = toJUnit(results);
+  // What it renders, by format: src/result/reports.js.
+  const report = reportFor(opts.format);
+  const { document, counts } = report.render(projectRoot, results);
 
   if (!opts.out) {
-    return { envelope: ok({ format: opts.format, path: null, ...counts, xml }), exitKind: 'ok' };
+    return { envelope: ok({ format: opts.format, path: null, ...counts, [report.documentKey]: document }), exitKind: 'ok' };
   }
 
   // A path the user chose: the workspace rules when it lands in
@@ -961,7 +990,7 @@ function handleResultExport({ projectRoot, cwd = process.cwd() }, opts = {}) {
   // project.
   const outPath = path.resolve(cwd, opts.out);
   try {
-    atomicOutputWrite(projectRoot, outPath, xml);
+    atomicOutputWrite(projectRoot, outPath, document);
   } catch (err) {
     // Only a filesystem error is this write's failure. Anything else (a
     // refused path, a bug) propagates to the envelope boundary (toEnvelope),
@@ -1018,7 +1047,7 @@ function handleSetup({ projectRoot, workspace, env = process.env }, opts = {}) {
   // No --mode stays undefined, never defaulted here: only scaffold knows
   // whether config.json already exists, and the default is for a new
   // workspace only (#333).
-  const mode = opts.mode === undefined ? undefined : MODE_ALIASES[String(opts.mode)];
+  const mode = opts.mode === undefined ? undefined : ownValue(MODE_ALIASES, String(opts.mode));
   if (opts.mode !== undefined && !mode) {
     return {
       envelope: fail('invalid_input', `unknown mode "${opts.mode}"`, 'Use --mode aware or --mode agnostic.'),
@@ -1073,15 +1102,56 @@ function handleSetup({ projectRoot, workspace, env = process.env }, opts = {}) {
   };
 }
 
-function handleConfigGet({ projectRoot }, key) {
+// A config key naming `__proto__`, `constructor` or `prototype` as any segment
+// is refused (#342). The refusal is pathSegments' own: every config reader,
+// coercer and writer splits the key through it, which throws before anything
+// is read, coerced or written. Here it only becomes the `invalid_input`
+// envelope, for `config get`, `config set` and `config unset` alike.
+function refusingForbiddenKey(handler) {
+  return (ctx, key, ...rest) => {
+    try {
+      return handler(ctx, key, ...rest);
+    } catch (err) {
+      if (!(err instanceof ForbiddenSegmentError)) throw err;
+      return {
+        envelope: fail(
+          'invalid_input',
+          `invalid config key "${key}": ${err.message}`,
+          '`__proto__`, `constructor` and `prototype` are not config keys'
+        ),
+        exitKind: 'invalid_input',
+      };
+    }
+  };
+}
+
+const handleConfigGet = refusingForbiddenKey(({ projectRoot }, key) => {
   const value = configManager.get(projectRoot, key);
   return { envelope: ok({ key, value }), exitKind: 'ok' };
+});
+
+// Keys whose writes have side effects beyond the config file, declared once:
+// `config set` and `config unset` both dispatch through this table and fall
+// back to a plain configManager write for every other key. Each owner takes
+// (ctx, key, value) to set and (ctx, key, declared) to unset, and returns the
+// verb's result.
+const CONFIG_KEY_OWNERS = {
+  engine: { set: setEngine, unset: unsetEngine },
+  'telemetry.enabled': { set: setTelemetryKey, unset: unsetTelemetryKey },
+};
+
+// The owner of a write to `key`: the key's own, or, for a parent object whose
+// write replaces or removes an owned key (`telemetry` holds
+// `telemetry.enabled`), that key's. Otherwise null.
+function configKeyOwner(key) {
+  const owned = Object.keys(CONFIG_KEY_OWNERS).find((k) => k === key || k.startsWith(`${key}.`));
+  return ownValue(CONFIG_KEY_OWNERS, owned, null);
 }
 
 // Coerce the raw CLI string into the type config_schema.json declares for this
 // key, then validate that one key before writing. Per-key (not whole-document)
 // so unrelated pre-existing drift never blocks an otherwise-valid write.
-function handleConfigSet({ projectRoot, env = process.env, store = selectionStore }, key, rawValue) {
+const handleConfigSet = refusingForbiddenKey(({ projectRoot, env = process.env, store = selectionStore }, key, rawValue) => {
   const value = coerceValue(key, rawValue);
   const { valid, errors } = validateAt(key, value);
   if (!valid) {
@@ -1094,53 +1164,103 @@ function handleConfigSet({ projectRoot, env = process.env, store = selectionStor
       exitKind: 'invalid_input',
     };
   }
-  if (key === 'engine') return setEngine({ projectRoot, env, store }, value);
-  if (key === 'telemetry.enabled') return setTelemetryKey({ projectRoot, env }, value);
+  const owner = configKeyOwner(key);
+  if (owner) return owner.set({ projectRoot, env, store }, key, value);
   configManager.set(projectRoot, key, value);
   return { envelope: ok({ key, value }, null), exitKind: 'ok' };
+});
+
+// The engine in effect for this workspace: the stored key when it names an
+// engine, else the default. Read before a write that may change it.
+function effectiveEngine(projectRoot) {
+  const engineModule = require('./device/engine');
+  const stored = configManager.get(projectRoot, 'engine');
+  return engineModule.isEngine(stored) ? stored : engineModule.DEFAULT_ENGINE;
 }
 
 // #251: switching the engine invalidates device ids — the default robot lists
 // Android emulators by AVD name, the legacy one by adb serial — so a persisted
 // `devices use` selection is cleared rather than left to fail every verb. The
 // session is NOT ended here: the next device verb restarts a daemon running
-// the stale engine on its own. Setting the effective value again (a missing
-// key is the default) is a plain write with no side effects.
-function setEngine({ projectRoot, env, store }, value) {
-  const engineModule = require('./device/engine');
-  const stored = configManager.get(projectRoot, 'engine');
-  const previous = engineModule.isEngine(stored) ? stored : engineModule.DEFAULT_ENGINE;
-  configManager.set(projectRoot, 'engine', value);
-  if (value === previous) return { envelope: ok({ key: 'engine', value }), exitKind: 'ok' };
-
+// the stale engine on its own. Writing the effective value again (a missing
+// key is the default) has no side effects.
+//
+// Called after every write that can change the engine: `config set engine`
+// and `config unset engine` (#426), which switches to the default. Returns
+// null when the effective engine did not change, else the fields and hint the
+// envelope reports about the switch.
+function engineSwitchEffects({ projectRoot, env, store }, previous, next) {
+  if (next === previous) return null;
   const cleared = store.read(projectRoot) != null;
   store.clear(projectRoot);
   // The engine that will actually run: an exported MOBILEMCP_LEGACY_ROBOT
-  // beats the key, so promising a restart onto `value` would be a lie.
-  const resolved = engineModule.resolveEngine({ config: { engine: value }, env });
+  // beats the key, so promising a restart onto `next` would be a lie.
+  const resolved = require('./device/engine').resolveEngine({ config: { engine: next }, env });
   const overridden = resolved.source === 'env';
   const hints = [
     overridden
       ? `MOBILEMCP_LEGACY_ROBOT is exported in this environment and overrides the engine key — the ${resolved.engine} engine keeps running until you unset it.`
-      : `Engine switched from ${previous} to ${value}; the next device verb restarts the session on it.`,
+      : `Engine switched from ${previous} to ${next}; the next device verb restarts the session on it.`,
     'Device ids differ between engines (Android emulators: AVD name on mobilecli, adb serial on legacy) — ' +
       (cleared
         ? 'the persisted device selection was cleared; run `mauto devices`, then `mauto devices use <id>` to pin one again.'
         : 'if you pin a device, take its id from `mauto devices`, then `mauto devices use <id>`.'),
   ];
   if (resolved.engine === 'legacy') {
-    hints.push(
-      'On Android, if a verb then fails with a uiautomator error, a leftover mobilecli DeviceServer is holding ' +
-        'UiAutomation: run `adb shell pkill -f com.mobilenext.mobilecli.DeviceServer` (upstream mobilecli#470).'
-    );
+    // Upstream mobilecli#470: the default engine's DeviceServer can still hold
+    // UiAutomation. The remedy text lives once, in engine-hints (#422).
+    hints.push(`On Android, if a verb then fails with a uiautomator or "reading 'node'" error: ${UIAUTOMATION_HELD_HINT}`);
   }
-  return {
-    envelope: ok(
-      { key: 'engine', value, previous, device_selection_cleared: cleared },
-      hints.join(' ')
-    ),
-    exitKind: 'ok',
-  };
+  return { data: { previous, device_selection_cleared: cleared }, hint: hints.join(' ') };
+}
+
+function setEngine(ctx, key, value) {
+  const previous = effectiveEngine(ctx.projectRoot);
+  configManager.set(ctx.projectRoot, key, value);
+  const effects = engineSwitchEffects(ctx, previous, value);
+  return { envelope: ok({ key, value, ...effects?.data }, effects?.hint), exitKind: 'ok' };
+}
+
+// The hint naming what a removed key now reads as; null when nothing was
+// removed or the schema names no default.
+function unsetFallbackHint(key, removed, fallback) {
+  if (!removed || fallback === null) return null;
+  const shown = typeof fallback === 'string' ? fallback : JSON.stringify(fallback);
+  return `\`${key}\` now reads as its default, ${shown}.`;
+}
+
+// `mauto config unset <key>` (#426): remove a dotted-path key. An absent key
+// is a no-op (removed: false; the file is not rewritten). `declared` says
+// whether config_schema.json knows the key, `default` what it now reads as
+// (null when the schema names none). Keys in CONFIG_KEY_OWNERS go through the
+// same owners their `config set` does.
+const handleConfigUnset = refusingForbiddenKey(({ projectRoot, env = process.env, store = selectionStore }, key) => {
+  const declared = subschemaAt(key) != null;
+  const owner = configKeyOwner(key);
+  if (owner) return owner.unset({ projectRoot, env, store }, key, declared);
+  return unsetResult(key, configManager.unset(projectRoot, key), declared, defaultAt(key));
+});
+
+// The `config unset` envelope; `effects` is an owner's extra { data, hint }.
+function unsetResult(key, removed, declared, fallback, effects = null) {
+  const hint = [unsetFallbackHint(key, removed, fallback), effects?.hint].filter(Boolean).join(' ');
+  return { envelope: ok({ key, removed, declared, default: fallback, ...effects?.data }, hint), exitKind: 'ok' };
+}
+
+// Unsetting the engine is switching to the default one, so it has
+// setEngine's effects: the same clearing and hints when the effective engine
+// changes, none when it does not.
+function unsetEngine(ctx, key, declared) {
+  const fallback = require('./device/engine').DEFAULT_ENGINE;
+  const previous = effectiveEngine(ctx.projectRoot);
+  const removed = configManager.unset(ctx.projectRoot, key);
+  return unsetResult(key, removed, declared, fallback, engineSwitchEffects(ctx, previous, fallback));
+}
+
+// `telemetry.enabled` or its parent `telemetry`: removed through the module
+// that owns the telemetry decision, so the cached decision is dropped with it.
+function unsetTelemetryKey({ projectRoot }, key, declared) {
+  return unsetResult(key, observeTelemetry.unsetConfigOptIn(projectRoot, key), declared, defaultAt(key));
 }
 
 // --- Slice 5: telemetry consent surface -----------------------------------
@@ -1217,10 +1337,13 @@ function handleTelemetryDisable({ projectRoot, env = process.env }) {
 const CONFIG_OPT_IN_HINT =
   'This changes only the project config; it records no consent. Telemetry stays off on this machine unless `mauto telemetry enable` has recorded your consent, outside the repository.';
 
-function setTelemetryKey({ projectRoot }, value) {
-  observeTelemetry.setConfigOptIn(projectRoot, value);
-  const hint = value === true ? CONFIG_OPT_IN_HINT : null;
-  return { envelope: ok({ key: 'telemetry.enabled', value }, hint), exitKind: 'ok' };
+// `key` is `telemetry.enabled`, or its parent `telemetry` with an object
+// value that may carry the opt-in.
+function setTelemetryKey({ projectRoot }, key, value) {
+  observeTelemetry.setConfigOptIn(projectRoot, value, key);
+  const optIn = key === 'telemetry.enabled' ? value : value?.enabled;
+  const hint = optIn === true ? CONFIG_OPT_IN_HINT : null;
+  return { envelope: ok({ key, value }, hint), exitKind: 'ok' };
 }
 
 // The explicit escape hatch. This is the ONE verb allowed a network round trip,
@@ -1314,7 +1437,7 @@ function handleBootstrap({ emitter = guideEmitter } = {}) {
 // RAW markdown on success; fail envelope only when --kind is unknown.
 function handleMemoryShow({ memoryStoreFactory, projectRoot }, opts = {}) {
   const kind = opts.kind;
-  if (kind && !Object.prototype.hasOwnProperty.call(MEMORY_FILES, kind)) {
+  if (kind && !Object.hasOwn(MEMORY_FILES, kind)) {
     return {
       envelope: fail(
         'invalid_input',
@@ -1456,7 +1579,7 @@ function handleInit({ projectRoot, adapters = ADAPTERS, inspect = inspectHosts }
       exitKind: 'partial',
     };
   }
-  const adapter = adapters[agent];
+  const adapter = ownValue(adapters, agent);
   if (!adapter) {
     return {
       envelope: fail(
@@ -1543,7 +1666,7 @@ async function handleSessionStart(
   }
 
   if (await connection.isSessionAlive(projectRoot, { client })) {
-    // A live daemon is already pinned to whatever device it was started with.
+    // A live daemon keeps the pin it was started with, or its having none.
     // Echoing back the *requested* device without comparing the handle pin is
     // how #148 lied to the agent: `session start --device B` against a daemon
     // pinned to A reported already_running:true, device:B while every verb
@@ -1555,8 +1678,12 @@ async function handleSessionStart(
       return {
         envelope: fail(
           'device',
-          `a device session is already running, pinned to ${pinned || 'auto'} — not ${device}`,
-          `Run \`mauto session end\` first, then \`mauto session start --device ${device}\` to repin. Omit --device to reuse the running session.`,
+          pinned
+            ? `a device session is already running, pinned to ${pinned} — not ${device}`
+            : `a device session is already running and is not pinned to a device, so it cannot be started pinned to ${device}`,
+          pinned
+            ? `Run \`mauto session end\` first, then \`mauto session start --device ${device}\` to repin. Omit --device to reuse the running session.`
+            : `Omit --device to reuse the running session; a verb can name the device (\`--device ${device}\`). To pin the session, run \`mauto session end\` first, then \`mauto session start --device ${device}\`.`,
           { started: false, already_running: true, pinned, requested: device }
         ),
         exitKind: 'device',
@@ -1647,13 +1774,14 @@ async function handleSessionEnd(
   const { endSession } = require('./device/session-end');
   const { outcome, pid } = await endSession(projectRoot, { client, ...end });
   const logHint = connection.daemonLogHint(projectRoot);
-  if (Object.prototype.hasOwnProperty.call(SESSION_END_FAILURE_HINTS, outcome)) {
+  const failureHint = ownValue(SESSION_END_FAILURE_HINTS, outcome);
+  if (failureHint) {
     const pidFile = require('./device/session-paths').pidFilePath(projectRoot);
     return {
       envelope: fail(
         'device',
         `device session daemon pid ${pid} did not exit`,
-        `${SESSION_END_FAILURE_HINTS[outcome](pid, pidFile)} ${logHint}`,
+        `${failureHint(pid, pidFile)} ${logHint}`,
         { stopped: false, already_stopped: false, pid }
       ),
       exitKind: 'device',
@@ -1750,9 +1878,10 @@ async function handleDevicesClear({
   const previous = store.read(projectRoot);
   store.clear(projectRoot);
   // Clearing selection.json only forgets the *persisted* choice; a running
-  // daemon keeps serving the device it was started with (its handle pin is
-  // the truth, and rewriting the handle would lie between file and reality).
-  // Surface that so the agent knows `mauto session end` is required to switch.
+  // daemon keeps the pin it was started with (its handle pin is the truth, and
+  // rewriting the handle would lie between file and reality). Surface that so
+  // the agent knows `mauto session end` is required to switch; an unpinned one
+  // serves whatever device a verb names (#396).
   const alive = await isAlive(projectRoot);
   if (!alive) {
     return { envelope: ok({ cleared: previous || null }), exitKind: 'ok' };
@@ -1762,7 +1891,9 @@ async function handleDevicesClear({
   return {
     envelope: ok(
       { cleared: previous || null, daemon_still_pinned: pinned },
-      `a running device session is still pinned to ${pinned || 'auto'} — run \`mauto session end\` to switch devices`
+      pinned
+        ? `a running device session is still pinned to ${pinned} — run \`mauto session end\` to switch devices`
+        : 'the running device session is not pinned to a device — a verb can name one with `--device <id>`'
     ),
     exitKind: 'ok',
   };
@@ -1884,6 +2015,23 @@ function crashWriteFailure(given, err) {
 // passed through to that module untouched (its host facts, which it
 // defaults; tests inject them).
 async function handleCrashGet({ deviceBridge, projectRoot, cwd = process.cwd(), outRootsHost }, id, opts = {}) {
+  // The id reaches the engine, which reads a report by that name from a
+  // directory (#371); refuse anything that is not one report name before
+  // --out is checked or the device is asked. The id is quoted and its control
+  // characters escaped, so the message cannot drive a terminal.
+  const refusal = crashIdRefusal(id);
+  if (refusal) {
+    const shown = neutraliseControls(JSON.stringify(String(id)));
+    return {
+      envelope: fail(
+        'invalid_input',
+        `crash id ${shown} is not a report name: ${refusal}`,
+        'Pass an id exactly as `mauto crash list` reports it.'
+      ),
+      exitKind: 'invalid_input',
+    };
+  }
+
   let target = null;
   if (opts.out) {
     try {
@@ -1944,6 +2092,10 @@ function realDeviceBridge(args) {
 // The metadata flags `mauto run` and `mauto result finalize` share.
 const APP_VERSION_OPTION = ['--app-version <v>', 'app version under test'];
 const ENVIRONMENT_OPTION = ['--environment <v>', "target environment (e.g. 'staging')"];
+// The replay options `mauto run` and `mauto suite` (#438) share.
+const TIMEOUT_MS_OPTION = ['--timeout-ms <ms>', 'cap, in milliseconds, on how long any one step waits (a positive integer)'];
+const UPDATE_REFERENCES_OPTION = ['--update-references', 'record each screenshot_match capture as its reference image instead of comparing'];
+const JUDGE_OPTION = ['--judge <who>', 'who decides the assertions only an agent can judge (accepted: none)', 'none'];
 
 function buildProgram(deps = {}) {
   const {
@@ -1998,7 +2150,7 @@ function buildProgram(deps = {}) {
     clock = realClock,
   } = deps;
 
-  const program = new Command();
+  const program = new LeftoverCommand();
   program
     .name('mauto')
     .description('Platform-agnostic mobile automation CLI')
@@ -2226,53 +2378,99 @@ function buildProgram(deps = {}) {
   const withBridge = (explicitDevice, fn) =>
     connectBridge(resolveVerbDevice(explicitDevice), fn);
 
+  // What `mauto run` and `mauto suite` share once every refusal is made: one
+  // bridge, one device lookup (its failure is the verb's), then `fn(replayDeps,
+  // shared)` with the replay deps replayAndFinalize takes (src/run/handle.js)
+  // and the input the device and the flags resolve to. The device id is
+  // resolved here, not inside the bridge, so the executor records the device
+  // the run connected to (null: mobile-mcp auto-selected one).
+  const withReplayDevice = (opts, fn) => {
+    const deviceId = resolveVerbDevice(opts.device);
+    return connectBridge(deviceId, async (bridge) => {
+      const { device, failure } = await lookUpDevice(bridge);
+      if (failure) return failure;
+      return fn(
+        { bridge, resultStoreFactory, memoryStoreFactory, projectRoot, finalizeRun, clock, cwd },
+        {
+          deviceId, device, updateReferences: opts.updateReferences === true,
+          appVersion: opts.appVersion, environment: opts.environment,
+        }
+      );
+    });
+  };
+
   // `mauto run <scenario>` (replay R1, #278; graduated in #284). prepareRun
   // (src/run/prepare.js) makes every refusal before connectBridge, so none
-  // touches a device.
-  program
+  // touches a device. Its report options (--junit, --html) and their values
+  // come from the report registry (src/run/report-options.js).
+  addReportOptions(program
     .command('run <scenario>')
     .description('Replay a scenario unattended and finalize its result')
     .option('--device <id>', 'target device id')
     .option('--run-id <id>', 'run identifier (run_YYYYMMDD_HHMMSS); minted when omitted')
-    .option('--timeout-ms <ms>', 'cap, in milliseconds, on how long any one step waits (a positive integer)')
-    .option('--update-references', 'record each screenshot_match capture as its reference image instead of comparing')
-    .option('--judge <who>', 'who decides the assertions only an agent can judge (accepted: none)', 'none')
-    .option('--junit <path>', 'also write the run as a JUnit XML report to this file (its directory must exist)')
+    .option(...TIMEOUT_MS_OPTION)
+    .option(...UPDATE_REFERENCES_OPTION)
+    .option(...JUDGE_OPTION))
     .option(...APP_VERSION_OPTION)
     .option(...ENVIRONMENT_OPTION)
     .action(withEnvelope(requireWorkspace(async (file, opts) => {
       const prepared = prepareRun({
         validator, projectRoot, file: path.resolve(cwd, file), runId: opts.runId, timeoutMs: opts.timeoutMs, judge: opts.judge,
-        junit: opts.junit, cwd, env: process.env,
+        reports: reportValues(opts), cwd, env: process.env,
       });
       if (prepared.failure) return emit(prepared.failure, humanFlag());
       // The preAction hook saw only the flag and the environment; this covers
       // a minted id, so verb.end lands in the same trace as the run's stamps.
       emitters.setRunId(prepared.runId);
-      // Resolved here, not inside withBridge, so the executor records the
-      // device the run connected to (null: mobile-mcp auto-selected one).
-      const deviceId = resolveVerbDevice(opts.device);
       // Every envelope handleRun returns carries the run's frozen data, so
       // each one renders as the run summary under --human. A refusal above, a
       // connect or device-lookup failure or a thrown error take the generic
       // render.
-      return connectBridge(deviceId, async (bridge) => {
-        const { device, failure } = await lookUpDevice(bridge);
-        if (failure) return failure;
-        return {
-          ...(await handleRun(
-            {
-              bridge, resultStoreFactory, memoryStoreFactory, projectRoot, finalizeRun, clock, cwd,
-              trace: makeRunTrace({ projectRoot, runId: prepared.runId }),
-            },
-            {
-              ...prepared, deviceId, device, updateReferences: opts.updateReferences === true,
-              appVersion: opts.appVersion, environment: opts.environment,
-            }
-          )),
-          renderHuman: renderRunHuman,
-        };
+      return withReplayDevice(opts, async (replayDeps, shared) => ({
+        ...(await handleRun(
+          { ...replayDeps, trace: makeRunTrace({ projectRoot, runId: prepared.runId }) },
+          { ...prepared, ...shared }
+        )),
+        renderHuman: renderRunHuman,
+      }));
+    })));
+
+  // `mauto suite <path...>` (#438): several scenarios, one invocation, one
+  // merged report per format. Every refusal comes before connectBridge: the
+  // options (prepareRunOptions, as `mauto run` checks them), then the
+  // selection, every scenario loaded strict (selectScenarios). One bridge and
+  // one device lookup for the whole suite; each scenario its own run id and
+  // run trace (handleSuite, src/run/suite/handle.js).
+  addReportOptions(program
+    .command('suite <paths...>')
+    .description('Replay several scenarios (files or directories) in one invocation, with one merged report')
+    .option('--include-tags <tags>', 'run only the scenarios carrying any of these comma-separated tags')
+    .option('--exclude-tags <tags>', 'skip the scenarios carrying any of these comma-separated tags (wins over --include-tags)')
+    .option('--fail-fast', 'stop after the first failed scenario; the rest are not run')
+    .option('--device <id>', 'target device id')
+    .option(...TIMEOUT_MS_OPTION)
+    .option(...UPDATE_REFERENCES_OPTION)
+    .option(...JUDGE_OPTION))
+    .option(...APP_VERSION_OPTION)
+    .option(...ENVIRONMENT_OPTION)
+    .action(withEnvelope(requireWorkspace(async (paths, opts) => {
+      const options = prepareRunOptions({
+        projectRoot, timeoutMs: opts.timeoutMs, judge: opts.judge, reports: reportValues(opts), cwd, verb: 'suite',
       });
+      if (options.failure) return emit(options.failure, humanFlag());
+      const selection = selectScenarios({
+        validator, projectRoot, cwd, paths, includeTags: opts.includeTags, excludeTags: opts.excludeTags,
+      });
+      if (selection.failure) return emit(selection.failure, humanFlag());
+      // Every envelope handleSuite returns carries the suite's frozen data, so
+      // each one renders as the suite summary under --human.
+      return withReplayDevice(opts, async (replayDeps, shared) => ({
+        ...(await handleSuite(
+          { ...replayDeps, makeTrace: (runId) => makeRunTrace({ projectRoot, runId }) },
+          { ...options, selected: selection.selected, ...shared, failFast: opts.failFast === true }
+        )),
+        renderHuman: renderSuiteHuman,
+      }));
     })));
 
   program
@@ -2299,7 +2497,7 @@ function buildProgram(deps = {}) {
     .command('press <button>')
     .description('Press a system/hardware button (BACK, HOME, ENTER, ...)')
     .option('--device <id>', 'target device id')
-    .action(withEnvelope((button, opts) => withBridge(opts.device, (bridge) => handlePress({ deviceBridge: bridge }, button))));
+    .action(withEnvelope((button, opts) => withBridge(opts.device, (bridge) => handlePress({ deviceBridge: bridge, clock }, button))));
 
   program
     .command('long-press')
@@ -2440,6 +2638,7 @@ function buildProgram(deps = {}) {
     .option('--actual <v>', 'observed value')
     .option('--reference-screenshot <path>', 'screenshot_match: the reference image compared against')
     .option('--actual-screenshot <path>', 'screenshot_match: the screenshot captured for it')
+    .option('--diff-screenshot <path>', 'screenshot_match: the diff image the comparison wrote')
     .option('--similarity-score <n>', 'screenshot_match: the similarity measured (0..1)')
     .action(withEnvelope(requireWorkspace((opts) => {
       const r = handleResultAddAssertion(
@@ -2457,6 +2656,7 @@ function buildProgram(deps = {}) {
           actual: opts.actual,
           referenceScreenshot: opts.referenceScreenshot,
           actualScreenshot: opts.actualScreenshot,
+          diffScreenshot: opts.diffScreenshot,
           similarityScore: opts.similarityScore,
         }
       );
@@ -2528,7 +2728,7 @@ function buildProgram(deps = {}) {
     .description('Render finalized result files as a CI report (read-only)')
     .requiredOption('--run-id <id>', 'run to export; repeatable', collect, [])
     .requiredOption('--format <f>', REPORT_FORMATS.join(' | '))
-    .option('--out <path>', 'write the report here instead of returning it in data.xml')
+    .option('--out <path>', 'write the report here instead of returning it in data.xml (junit) or data.html (html)')
     .action(withEnvelope(requireWorkspace((opts) => {
       const r = handleResultExport(
         { projectRoot, cwd },
@@ -2570,6 +2770,10 @@ function buildProgram(deps = {}) {
     .command('set <key> <value>')
     .description('Set a dotted-path config value (coerced to its declared type per `mauto schema config`)')
     .action(withEnvelope(requireWorkspace((key, value) => emit(handleConfigSet({ projectRoot }, key, value), humanFlag()))));
+  config
+    .command('unset <key>')
+    .description('Remove a dotted-path config key (it then reads as its schema default, if any)')
+    .action(withEnvelope(requireWorkspace((key) => emit(handleConfigUnset({ projectRoot }, key), humanFlag()))));
 
   program
     .command('guide <topic>')
@@ -3031,6 +3235,7 @@ module.exports = {
   handleSetup,
   handleConfigGet,
   handleConfigSet,
+  handleConfigUnset,
   handleGuide,
   handleSchema,
   handleBootstrap,

@@ -7,13 +7,16 @@
 // token with a config-derived value so the agent reads concrete, project-specific
 // prose. A token with no backing config value falls back to a clear "not
 // configured" note — guaranteeing NO `{{` survives, which the guide lint guards
-// enforce.
+// enforce. A key set to an empty list renders `none` (configured, not unset), and
+// a template `.` right after a value that already ends a sentence is dropped so
+// the prose never reads `..` (#424).
 //
 // PLACEHOLDER_KEYS maps each placeholder name to the config lookup(s) used to
 // resolve it. It is exported so the execute port (slice 5) reuses the
 // same contract instead of re-deriving it.
 
 const configManager = require('../config/manager');
+const { ownValue } = require('../util/own-key');
 
 // How an UNSET placeholder renders has to fit the sentence it lands in. A
 // single context-blind string cannot: the 13 placeholder sites in the aware
@@ -49,7 +52,7 @@ function fallbackFor(spec) {
 // the flat agnostic shape (top-level keys) or the nested aware shape written by
 // setup (app.*, knowledge.*) — we probe both so one map serves every shape.
 //
-// `join: true`  -> array values are rendered as a comma-joined list.
+// Array values are always rendered as a comma-joined list.
 // `prefix`      -> rendered as `${prefix}${value}` when a value is present
 //                  (used by automation_extras / additional_resources, which in
 //                  the original prose are inline tails like ", plus adb").
@@ -59,7 +62,6 @@ const PLACEHOLDER_KEYS = {
   loading_indicators: { keys: ['loading_indicators', 'knowledge.loading_indicators'] },
   protected_directories: {
     keys: ['protected_directories', 'knowledge.protected_directories'],
-    join: true,
   },
   // `optional: true` -> renders as nothing when unset (see FALLBACK above).
   additional_resources: {
@@ -80,13 +82,12 @@ const PLACEHOLDER_KEYS = {
     keys: ['automation_extras', 'knowledge.automation_extras'],
     optional: true,
   },
-  environments: { keys: ['environments'], join: true },
+  environments: { keys: ['environments'] },
 
   // ---- agnostic only ----
   business_domain: { keys: ['business_domain', 'knowledge.business_domain'] },
   business_critical_paths: {
     keys: ['business_critical_paths', 'knowledge.business_critical_paths'],
-    join: true,
   },
 };
 
@@ -101,12 +102,17 @@ function firstDefined(projectRoot, keys) {
   return undefined;
 }
 
+// A key set to an empty list is configured ("none of these"), not unset: it
+// renders EMPTY_LIST rather than the "not configured" fallback (#424). An
+// optional slot still renders nothing — there is nothing to add.
+const EMPTY_LIST = 'none';
+
 function renderValue(value, spec) {
   if (value === undefined) return undefined;
   let out;
   if (Array.isArray(value)) {
-    if (value.length === 0) return undefined;
-    out = spec.join ? value.join(', ') : value.join(', ');
+    if (value.length === 0) return spec.optional ? '' : EMPTY_LIST;
+    out = value.join(', ');
   } else {
     out = String(value);
   }
@@ -118,14 +124,21 @@ function renderValue(value, spec) {
 // Replaces every {{token}} in `template`. Known placeholders resolve from config
 // (per PLACEHOLDER_KEYS); known-but-unset and entirely unknown tokens both fall
 // back to FALLBACK, so the returned string never contains `{{`.
+//
+// A config value that is itself a sentence ("A rich-text editor.") lands in
+// prose that already ends the sentence after the token, rendering `editor..`.
+// So when the template has a `.` right after the token and the configured value
+// already ends with `.`, `?` or `!`, that template `.` is consumed (#424).
+// Fallback text never consumes it.
 function interpolate(template, { projectRoot, mode } = {}) {
   // `mode` is accepted for symmetry with emitGuide and future per-mode tweaks;
   // resolution today is mode-agnostic (the candidate-key probing covers both).
   void mode;
-  return String(template).replace(/\{\{\s*([a-zA-Z0-9_.]+)\s*\}\}/g, (_, name) => {
-    const spec = PLACEHOLDER_KEYS[name];
+  return String(template).replace(/\{\{\s*([a-zA-Z0-9_.]+)\s*\}\}(\.?)/g, (_, name, period) => {
+    const spec = ownValue(PLACEHOLDER_KEYS, name);
     const rendered = spec ? renderValue(firstDefined(projectRoot, spec.keys), spec) : undefined;
-    return rendered === undefined ? fallbackFor(spec) : rendered;
+    if (rendered === undefined) return `${fallbackFor(spec)}${period}`;
+    return /[.?!]$/.test(rendered) ? rendered : `${rendered}${period}`;
   });
 }
 

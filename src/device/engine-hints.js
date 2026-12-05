@@ -85,6 +85,19 @@ const BACKSPACE_HINT =
   'workspace uses with `mauto config get engine` and switch with `mauto config set engine mobilecli`; an exported ' +
   'MOBILEMCP_LEGACY_ROBOT overrides that key.';
 
+// #422 (upstream mobilecli#470, only partly fixed): on Android the
+// default engine's on-device DeviceServer holds the single UiAutomation
+// connection, and the detached host `mobilecli daemon` keeps it alive after the
+// session ends. The legacy robot's element listing then fails with this exact
+// TypeError. Matched exactly: any other "(reading 'node')" is a different bug.
+// setEngine (src/cli.js) reuses this text when switching to the legacy engine.
+const UIAUTOMATION_HELD = /Cannot read properties of undefined \(reading 'node'\)/;
+const UIAUTOMATION_HELD_HINT =
+  "A leftover mobilecli DeviceServer from a default-engine session is holding Android's UiAutomation. Release it " +
+  "by stopping the host daemon with `pkill -f 'mobilecli.* daemon'` (the DeviceServer then exits on its own), or " +
+  'on the device with `adb shell pkill -f com.mobilenext.mobilecli.DeviceServer`, or wait 30 minutes for its ' +
+  'idle timeout; then retry (upstream mobilecli#470).';
+
 function engineHint(message, { mobilecliVersion = resolveMobilecliVersion } = {}) {
   try {
     if (typeof message !== 'string' || !message) return null;
@@ -94,10 +107,11 @@ function engineHint(message, { mobilecliVersion = resolveMobilecliVersion } = {}
     if (notFound) return deviceNotFoundHint(notFound[1]);
     if (/not in the list of allowed directories/.test(message)) return OUTSIDE_ALLOWED_DIRS_HINT;
     if (BACKSPACE_REFUSED.test(message)) return BACKSPACE_HINT;
+    if (UIAUTOMATION_HELD.test(message)) return UIAUTOMATION_HELD_HINT;
     return null;
   } catch {
     return null;
   }
 }
 
-module.exports = { engineHint };
+module.exports = { engineHint, resolveMobilecliVersion, UIAUTOMATION_HELD_HINT };

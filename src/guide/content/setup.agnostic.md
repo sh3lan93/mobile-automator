@@ -14,6 +14,17 @@ mauto config set <key> <value>
 
 For list-valued keys (`environments`, `protected_directories`, `business_critical_paths`), pass a comma-separated value — it is stored as a JSON list. A JSON array is accepted too. Run `mauto schema config` to see the declared type of any key. Confirm uncertain values with the user before persisting; when a value truly cannot be inferred, ask the user directly and persist their answer.
 
+## Prebuilt app only (no source)
+
+If the project has only a built app artifact and no source, the file-reading steps below have nothing to read. Learn the app from the device instead:
+
+1. Ask the user for the app identifier and persist it as section 1 describes.
+2. Install and launch the app: `mauto install <path>`, then `mauto launch <appId>`.
+3. Move through its main screens and read each with `mauto elements` to infer the business domain, the business-critical paths and how loading appears. Confirm each with the user before persisting it.
+4. There is no source to protect, so persist an empty list: `mauto config set protected_directories "[]"`.
+
+Ask the user for anything nothing on the device proves, and leave a value unset when neither the app nor the user can supply it.
+
 ## 1. Project basics
 
 - **Project name** — auto-detect from `package.json` `name`, `pubspec.yaml` `name`, the root build file's project name, or the directory basename. Confirm with the user, then persist: `mauto config set project_name <name>`.

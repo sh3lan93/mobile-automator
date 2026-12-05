@@ -52,7 +52,7 @@ describe('pressSemantic', () => {
 
   test('resolves press_back on android to the BACK button and reports the mechanism', async () => {
     const bridge = fakeBridge('android');
-    await expect(pressSemantic(bridge, 'press_back')).resolves.toEqual({ platform: 'android', mechanism: 'button:BACK' });
+    await expect(pressSemantic(bridge, 'press_back')).resolves.toEqual({ platform: 'android', mechanism: 'button:BACK', verified: false });
     expect(bridge.calls).toEqual([['pressButton', 'BACK']]);
   });
 
@@ -65,6 +65,23 @@ describe('pressSemantic', () => {
     } finally {
       spy.mockRestore();
     }
+  });
+
+  // `verified` is the resolver's word on whether it saw the effect (#439):
+  // every action carries it, passed on as given.
+  test.each([true, false])('passes verified: %s through from the resolver', async (verified) => {
+    const spy = jest.spyOn(IOSResolver.prototype, 'dismissKeyboard').mockResolvedValue({ mechanism: 'button:ENTER', verified });
+    try {
+      await expect(pressSemantic(fakeBridge('ios'), 'dismiss_keyboard'))
+        .resolves.toEqual({ platform: 'ios', mechanism: 'button:ENTER', verified });
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  test('hands its wait to the resolver', async () => {
+    const wait = async () => ({ done: true });
+    expect(selectResolver('ios', {}, wait).wait).toBe(wait);
   });
 
   test('hard-fails on an unsupported platform without touching the device', async () => {

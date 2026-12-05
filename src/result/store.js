@@ -129,6 +129,17 @@ function mergeExecutor(existing, incoming) {
   return existing;
 }
 
+// The scenario tags a finalize writes (#436): the same rule as mergeExecutor,
+// for the same reason. The first non-empty list is kept, since the tags
+// belong to the scenario the run's first finalize named and the CLI refuses a
+// later scenario whose hash differs; a later finalize only adds them when none
+// was recorded. Anything but a list with a string in it records nothing.
+function mergeTags(existing, incoming) {
+  if (existing) return existing;
+  const tags = Array.isArray(incoming) ? incoming.filter((tag) => typeof tag === 'string') : [];
+  return tags.length > 0 ? tags : null;
+}
+
 class ResultStore {
   constructor({ runId, scenarioId, projectRoot, metadata } = {}) {
     if (!projectRoot) throw new Error('ResultStore requires a projectRoot');
@@ -181,6 +192,7 @@ class ResultStore {
     this._capturedVariables = loaded.captured_variables || {};
     this._crashes = loaded.crashes || [];
     this._executor = loaded.executor || null;
+    this._tags = mergeTags(null, loaded.tags);
     this._metadata = recordedMetadata(loaded.metadata);
     if (!this.scenarioId && loaded.scenario_id) this.scenarioId = loaded.scenario_id;
   }
@@ -273,6 +285,7 @@ class ResultStore {
     // A re-opened finalized run (an agent deciding its pending assertions)
     // must not lose who produced it, or on what (#389).
     if (this._executor) snapshot.executor = this._executor;
+    if (this._tags) snapshot.tags = this._tags;
     if (this._metadata) snapshot.metadata = this._metadata;
     this._atomicWrite(JSON.stringify(snapshot, null, 2));
   }
@@ -373,7 +386,7 @@ class ResultStore {
   // decided verdicts for one id.
   addAssertion({
     step_id, assertion_id, type, status, pass, message, expected = null, actual = null, mechanical, judge,
-    reference_screenshot = null, actual_screenshot = null, similarity_score = null,
+    reference_screenshot = null, actual_screenshot = null, diff_screenshot = null, similarity_score = null,
   } = {}) {
     return this._withLock(() => {
       this._refreshFromDisk();
@@ -394,6 +407,7 @@ class ResultStore {
       // every other assertion's record is unchanged.
       if (reference_screenshot != null) entry.reference_screenshot = String(reference_screenshot);
       if (actual_screenshot != null) entry.actual_screenshot = String(actual_screenshot);
+      if (diff_screenshot != null) entry.diff_screenshot = String(diff_screenshot);
       if (similarity_score != null) entry.similarity_score = Number(similarity_score);
 
       upsertPending(this._assertions, entry, {
@@ -492,7 +506,7 @@ class ResultStore {
   // before anything changes, and throws StatusRefusedError for one greener
   // than they derive — so a step recorded concurrently can never be finalized
   // under a better status than its own records allow.
-  finalize({ status, durationSeconds = 0, summary, metadata, measurements, executor, scenario } = {}) {
+  finalize({ status, durationSeconds = 0, summary, metadata, measurements, executor, scenario, tags } = {}) {
     return this._withLock(() => {
       this._refreshFromDisk();
 
@@ -537,6 +551,12 @@ class ResultStore {
       // file it always wrote.
       this._executor = mergeExecutor(this._executor, executor);
       if (this._executor) result.executor = this._executor;
+
+      // The scenario's tags (#436). Absent unless a finalize named a scenario
+      // that declares some, so a run without one writes the file it always
+      // wrote.
+      this._tags = mergeTags(this._tags, tags);
+      if (this._tags) result.tags = this._tags;
 
       // Additive and OMITTED when absent: a result file from a run with no
       // trace must stay shaped exactly as 0.24.0 wrote it, so finalize never

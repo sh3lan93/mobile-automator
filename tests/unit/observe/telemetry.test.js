@@ -216,6 +216,27 @@ describe('telemetry control surface', () => {
       .toEqual({ enabled: false, reason: 'not_configured' });
   });
 
+  // #426: `mauto config unset telemetry.enabled` removes the config key only,
+  // and like every write through this module drops the cached decision.
+  it('unsetConfigOptIn removes the key, keeps the consent record, and invalidates the cached decision', () => {
+    const root = workspace({ ...ON, project_name: 'Demo' });
+    const env = tokenEnv();
+    grantLocalConsent(root, env);
+    // Frozen clock: only the write can end the cached decision, not its age.
+    jest.useFakeTimers();
+    try {
+      expect(telemetry.decideForProject(root, env)).toEqual({ enabled: true, reason: 'enabled' });
+      expect(telemetry.unsetConfigOptIn(root)).toBe(true);
+      expect(telemetry.decideForProject(root, env)).toEqual({ enabled: false, reason: 'not_configured' });
+    } finally {
+      jest.useRealTimers();
+    }
+    const cfg = JSON.parse(fs.readFileSync(path.join(root, '.mobile-automator', 'config.json'), 'utf8'));
+    expect(cfg).toEqual({ telemetry: {}, project_name: 'Demo' });
+    expect(consent.hasLocalConsent(root, { env })).toBe(true);
+    expect(telemetry.unsetConfigOptIn(root)).toBe(false);
+  });
+
   it('records both the config key and the local consent on enable, and withdraws both on disable', () => {
     const root = workspace();
     const other = workspace();

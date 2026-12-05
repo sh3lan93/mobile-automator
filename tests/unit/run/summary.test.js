@@ -6,13 +6,16 @@
 
 const path = require('path');
 
-const { runData, RUN_DATA_KEYS } = require('../../../src/run/summary');
+const {
+  runData, withReportPaths, RUN_DATA_KEYS, STEP_BUCKETS, ASSERTION_BUCKETS,
+} = require('../../../src/run/summary');
+const { STEP_KINDS, ASSERTION_KINDS } = require('../../../src/result/report-context');
 
 const ROOT = path.join(path.sep, 'tmp', 'proj');
 
 const KEYS = [
   'run_id', 'scenario_id', 'status', 'result_path', 'duration_seconds', 'steps', 'assertions',
-  'failed_step', 'failures', 'pending', 'junit_path', 'executor',
+  'failed_step', 'failures', 'pending', 'junit_path', 'html_path', 'executor',
 ];
 
 function result(over = {}) {
@@ -57,7 +60,7 @@ test('measurements is not part of the envelope data', () => {
   expect(build()).not.toHaveProperty('measurements');
 });
 
-test('carries the run facts, the result path relative to the root, and junit_path null by default', () => {
+test('carries the run facts, the result path relative to the root, and junit_path and html_path null by default', () => {
   expect(build()).toMatchObject({
     run_id: 'run_20261115_120000',
     scenario_id: 'demo',
@@ -68,24 +71,43 @@ test('carries the run facts, the result path relative to the root, and junit_pat
     failures: ['step s2 (tap): not found'],
     pending: [{ assertion_id: 'a3', step_id: 's1', type: 'visual_state' }],
     junit_path: null,
+    html_path: null,
     executor: { kind: 'runner' },
   });
 });
 
-test('junit_path is the path given', () => {
-  expect(build(result(), { junitPath: '/abs/report.xml' }).junit_path).toBe('/abs/report.xml');
+test('runData names no report: a report path among its facts is ignored (withReportPaths names them)', () => {
+  const d = build(result(), { junitPath: '/abs/report.xml', htmlPath: '/abs/report.html' });
+  expect(d.junit_path).toBeNull();
+  expect(d.html_path).toBeNull();
+});
+
+test('withReportPaths: junit_path is the path given', () => {
+  expect(withReportPaths(build(), { junitPath: '/abs/report.xml' }).junit_path).toBe('/abs/report.xml');
+});
+
+test('withReportPaths: html_path is the path given (#437)', () => {
+  expect(withReportPaths(build(), { htmlPath: '/abs/report.html' }).html_path).toBe('/abs/report.html');
+});
+
+test('withReportPaths keeps RUN_DATA_KEYS order and nulls a report not written', () => {
+  const d = withReportPaths(build(), { junitPath: '/abs/report.xml' });
+  expect(Object.keys(d)).toEqual([...RUN_DATA_KEYS]);
+  expect(d.html_path).toBeNull();
 });
 
 test('steps partition steps_executed; a needs_agent step counts only under needs_agent', () => {
   const { steps } = build();
   expect(steps).toEqual({ total: 6, passed: 2, failed: 1, error: 1, skipped: 1, needs_agent: 1 });
+  expect(Object.keys(steps)).toEqual(['total', 'passed', 'failed', 'error', 'skipped', 'needs_agent']);
   expect(steps.passed + steps.failed + steps.error + steps.skipped + steps.needs_agent).toBe(steps.total);
 });
 
 test('assertions partition assertion_results', () => {
   const { assertions } = build();
-  expect(assertions).toEqual({ total: 3, passed: 1, failed: 1, needs_agent: 1 });
-  expect(assertions.passed + assertions.failed + assertions.needs_agent).toBe(assertions.total);
+  expect(assertions).toEqual({ total: 3, passed: 1, failed: 1, skipped: 0, needs_agent: 1 });
+  expect(Object.keys(assertions)).toEqual(['total', 'passed', 'failed', 'skipped', 'needs_agent']);
+  expect(assertions.passed + assertions.failed + assertions.skipped + assertions.needs_agent).toBe(assertions.total);
 });
 
 test('an empty run counts zero everywhere, and defaults the absent fields', () => {
@@ -94,28 +116,29 @@ test('an empty run counts zero everywhere, and defaults the absent fields', () =
     failures: undefined,
   });
   expect(d.steps).toEqual({ total: 0, passed: 0, failed: 0, error: 0, skipped: 0, needs_agent: 0 });
-  expect(d.assertions).toEqual({ total: 0, passed: 0, failed: 0, needs_agent: 0 });
+  expect(d.assertions).toEqual({ total: 0, passed: 0, failed: 0, skipped: 0, needs_agent: 0 });
   expect(d.duration_seconds).toBe(0);
   expect(d.failed_step).toBeNull();
   expect(d.failures).toEqual([]);
 });
 
-// Fail closed: a CI job reads these counts, so a status this code does not
-// recognise must never be counted as passed.
-test('an unrecognised step status counts as error, and the partition still sums', () => {
+// Only `passed` reads green. A status mauto does not recognise counts skipped,
+// as in the JUnit and HTML reports (#470); a malformed non-object entry, which
+// the reports cannot read, fails closed: error for a step, failed for an
+// assertion.
+test('an unrecognised or missing step status counts as skipped, as in the reports (#470)', () => {
   const { steps } = build(result({
     steps_executed: [
       { step_id: 's1', status: 'passed' },
       { step_id: 's2', status: 'weird' },
       { step_id: 's3' },
-      null,
     ],
   }));
-  expect(steps).toEqual({ total: 4, passed: 1, failed: 0, error: 3, skipped: 0, needs_agent: 0 });
+  expect(steps).toEqual({ total: 3, passed: 1, failed: 0, error: 0, skipped: 2, needs_agent: 0 });
   expect(steps.passed + steps.failed + steps.error + steps.skipped + steps.needs_agent).toBe(steps.total);
 });
 
-test('an unrecognised assertion status counts as failed, and the partition still sums', () => {
+test('an unrecognised or missing assertion status counts as skipped, as in the reports (#470)', () => {
   const { assertions } = build(result({
     assertion_results: [
       { assertion_id: 'a1', status: 'passed' },
@@ -123,6 +146,30 @@ test('an unrecognised assertion status counts as failed, and the partition still
       { assertion_id: 'a3' },
     ],
   }));
-  expect(assertions).toEqual({ total: 3, passed: 1, failed: 2, needs_agent: 0 });
-  expect(assertions.passed + assertions.failed + assertions.needs_agent).toBe(assertions.total);
+  expect(assertions).toEqual({ total: 3, passed: 1, failed: 0, skipped: 2, needs_agent: 0 });
+  expect(assertions.passed + assertions.failed + assertions.skipped + assertions.needs_agent).toBe(assertions.total);
+});
+
+test('a failed step flagged needs_agent counts as failed, as in the reports (#470)', () => {
+  const { steps } = build(result({ steps_executed: [{ step_id: 's1', status: 'failed', needs_agent: true }] }));
+  expect(steps).toEqual({ total: 1, passed: 0, failed: 1, error: 0, skipped: 0, needs_agent: 0 });
+});
+
+test('a non-object step entry stays in the total and fails closed as error', () => {
+  const { steps } = build(result({ steps_executed: [{ step_id: 's1', status: 'passed' }, null, 'x', 7, ['passed']] }));
+  expect(steps).toEqual({ total: 5, passed: 1, failed: 0, error: 4, skipped: 0, needs_agent: 0 });
+});
+
+test('a non-object assertion entry stays in the total and fails closed as failed', () => {
+  const { assertions } = build(result({ assertion_results: [{ assertion_id: 'a1', status: 'passed' }, null, 'x'] }));
+  expect(assertions).toEqual({ total: 3, passed: 1, failed: 2, skipped: 0, needs_agent: 0 });
+});
+
+// A kind the classifier gains must be placed in a count table on purpose: each
+// table maps exactly the kinds report-context.js says its outcome can return.
+test.each([
+  ['step', STEP_BUCKETS, STEP_KINDS],
+  ['assertion', ASSERTION_BUCKETS, ASSERTION_KINDS],
+])('the %s count table maps exactly the classifier\'s kinds', (what, table, kinds) => {
+  expect(Object.keys(table).sort()).toEqual(Object.values(kinds).sort());
 });

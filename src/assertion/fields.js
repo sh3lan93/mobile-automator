@@ -10,6 +10,8 @@
 // `mauto assert` and `mauto run` evaluating in-process cannot build different
 // evaluator inputs from the same scenario assertion.
 
+const { ownValue } = require('../util/own-key');
+
 // Which scenario field carries the expected value for each mechanical type,
 // per the execute guide's assertion table. `--expected` is the one flag
 // `mauto assert` reads it from.
@@ -28,7 +30,7 @@ const EXPECTED_FIELD = Object.freeze({
 //   flag      the `mauto assert` flag, without `--` (also commander's option key)
 //   input     the evaluator input key
 //   coerce    how the evaluator wants the flag's string value, when not as-is
-const EXPECTED = Object.freeze({ scenario: (a) => EXPECTED_FIELD[a.type], flag: 'expected', input: 'expected' });
+const EXPECTED = Object.freeze({ scenario: (a) => ownValue(EXPECTED_FIELD, a.type), flag: 'expected', input: 'expected' });
 const FIELDS = Object.freeze([
   Object.freeze({ scenario: 'element_description', flag: 'target', input: 'target' }),
   EXPECTED,

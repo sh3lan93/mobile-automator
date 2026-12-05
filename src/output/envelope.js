@@ -4,6 +4,7 @@
 // Every command prints exactly one envelope on stdout.
 
 const { neutraliseControls } = require('./neutralise');
+const { ownValue } = require('../util/own-key');
 
 const SCHEMA_VERSION = '2.1';
 
@@ -77,10 +78,7 @@ function fail(kind, message, hint = null, data = undefined) {
 }
 
 function exitCodeFor(kind) {
-  if (Object.prototype.hasOwnProperty.call(KIND_TO_CODE, kind)) {
-    return KIND_TO_CODE[kind];
-  }
-  return 1;
+  return ownValue(KIND_TO_CODE, kind, 1);
 }
 
 function render(envelope, { human = false } = {}) {

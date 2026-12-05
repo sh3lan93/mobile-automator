@@ -118,7 +118,7 @@ See [Cross-Session Memory](memory.md) for how these reads and writes persist acr
   "mode": "platform-aware",
   "tags": ["authentication", "critical"],
   "metadata": {
-    "app_version": "1.0.0",
+    "app_version": "2.4.1",
     "environment": "staging"
   },
   "steps": [

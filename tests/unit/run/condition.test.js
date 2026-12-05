@@ -9,6 +9,7 @@ function env(extra = {}) {
     platform: async () => 'android',
     orientation: async () => 'portrait',
     elements: async () => [el('Sample Shop'), el('Accept')],
+    screenSize: async () => ({ width: 1280, height: 2856 }),
     variables: { count: '42', flag: 'true', label: 'Pro' },
     statusOf: (id) => ({ dismiss: 'skipped', login: 'passed' })[id],
     evaluator,
@@ -97,6 +98,26 @@ describe('evaluateCondition truth table', () => {
 
     test('a condition naming no element is a fatal scenario error', async () => {
       await expect(run({ type: 'element_visible' })).rejects.toMatchObject({ fatal: true });
+    });
+
+    // #421: an element the engine lists off-screen is not visible.
+    describe('only on-screen elements count', () => {
+      const off = el('Accept', { bounds: [1328, 561, 2513, 621] });
+      const on = el('Accept', { bounds: [40, 561, 1240, 621] });
+
+      test('an off-screen-only match is not visible', async () => {
+        await expect(run({ type: 'element_visible', element_description: 'Accept' }, { elements: async () => [off] })).resolves.toBe(false);
+        await expect(run({ type: 'element_visible', element_description: 'Accept', value: false }, { elements: async () => [off] })).resolves.toBe(true);
+      });
+
+      test('an on-screen copy listed after an off-screen one is visible', async () => {
+        await expect(run({ type: 'element_visible', element_description: 'Accept' }, { elements: async () => [off, on] })).resolves.toBe(true);
+      });
+
+      test('a device error reading the screen size propagates', async () => {
+        const boom = new Error('no size');
+        await expect(run({ type: 'element_visible', element_description: 'Accept' }, { screenSize: async () => { throw boom; } })).rejects.toBe(boom);
+      });
     });
   });
 

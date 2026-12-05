@@ -3,8 +3,8 @@
   "scenario_id": "smoke_nav",
   "name": "Bottom-nav smoke",
   "description": "Launches Sample Shop and switches between all three bottom-nav tabs by driving the shipped mauto CLI (launch, elements, tap, assert). Targets are on-screen strings only. Each tab is proven active by the app-bar header, which the matcher finds before the nav label: the header text equals the tab name only on that tab. The Home tab is targeted by its tab semantics label 'Tab 1 of 3' rather than 'Home', because 'Home & Kitchen' (a Categories tile, onstage on Categories and leaked offstage on every other tab by #251) is listed before the nav item and would be tapped instead.",
-  "platform": "android",
-  "app_package": "io.github.sh3lan93.mobile_automator.sample_shop",
+  "platform": "cross-platform",
+  "app_package": "io.github.sh3lan93.mobileautomator.sampleShop",
   "mode": "platform-agnostic",
   "metadata": {
     "app_version": "debug",

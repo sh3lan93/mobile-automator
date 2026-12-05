@@ -779,6 +779,10 @@ async function startDaemon({
     // there instead of paying a socket round trip (src/device/session-handle.js).
     session_id: sessionId,
     device: device || null,
+    // A call that names a device is driven on that device, or refused when it is
+    // not our pin (mobile-mcp-client.js makeCall). Daemons before #396 did
+    // neither (session-handle.js handleServesNamedDevice).
+    per_call_device: true,
     engine,
     engine_source: engineSource,
     // What a client waits by (session-handle.js sessionTimeoutScale). Nothing

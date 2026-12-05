@@ -7,6 +7,8 @@
 
 const path = require('path');
 const { normalizeConfig } = require('./coerce');
+const { getPath, setPath, deletePath } = require('./dotted-path');
+const { defaultAt } = require('./schema');
 const { workspaceDir } = require('../workspace/layout');
 const { readWorkspaceFile } = require('../workspace/safe-fs');
 const { atomicWorkspaceWrite } = require('../util/atomic');
@@ -28,8 +30,9 @@ function load(projectRoot) {
 
 // The mode of a workspace that never chose one: what `mauto setup` writes into
 // a NEW config when no --mode is given, and what a config predating the field
-// is read as. One constant, so the two cannot disagree.
-const DEFAULT_MODE = 'platform-aware';
+// is read as. Read from the schema's `default` for `mode` (#426), so the
+// scaffold, the read side and `mauto config unset mode` share one source.
+const DEFAULT_MODE = defaultAt('mode');
 
 // Default to platform-aware for null/empty/legacy configs.
 function resolveMode(cfg) {
@@ -53,27 +56,15 @@ function set(projectRoot, key, value) {
   return cfg;
 }
 
-function getPath(obj, key) {
-  const parts = String(key).split('.');
-  let cur = obj;
-  for (const part of parts) {
-    if (cur == null || typeof cur !== 'object') return undefined;
-    cur = cur[part];
-  }
-  return cur;
+// Remove the dotted path (#426). Returns whether a key was removed. Writes back
+// exactly like set() — only when something was removed: an absent key (or no
+// config at all) leaves the file, or its absence, untouched.
+function unset(projectRoot, key) {
+  const cfg = load(projectRoot);
+  if (cfg == null) return false;
+  if (!deletePath(cfg, key)) return false;
+  atomicWorkspaceWrite(projectRoot, configPath(projectRoot), JSON.stringify(cfg, null, 2) + '\n');
+  return true;
 }
 
-function setPath(obj, key, value) {
-  const parts = String(key).split('.');
-  let cur = obj;
-  for (let i = 0; i < parts.length - 1; i++) {
-    const part = parts[i];
-    if (cur[part] == null || typeof cur[part] !== 'object') {
-      cur[part] = {};
-    }
-    cur = cur[part];
-  }
-  cur[parts[parts.length - 1]] = value;
-}
-
-module.exports = { load, resolveMode, get, set, configPath, DEFAULT_MODE };
+module.exports = { load, resolveMode, get, set, unset, configPath, DEFAULT_MODE };

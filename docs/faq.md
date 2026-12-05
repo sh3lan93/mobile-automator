@@ -361,7 +361,7 @@ Results saved to: `.mobile-automator/results/<run_id>.json`
 2. **Verify app state** — Ensure app is in expected state before executing
 3. **Check the target** — Verify you're using the element's visible text/role
 4. **Increase timeout** — Slow devices may need longer waits
-5. **Check the device engine** — If `mauto elements` misses a text field's label or lists content from a tab that is not showing (common with Flutter on Android), run `mauto config set engine legacy`. It hides inactive-tab content on every Android version tested, but recovers text-field labels only on recent Android versions (verified on Android 16 / API 36; not on API 33) ([#251](https://github.com/sh3lan93/mobile-automator/issues/251))
+5. **Check the device engine** — If `mauto elements` misses a text field's label or lists content from a tab that is not showing (common with Flutter on Android), run `mauto config set engine legacy`. It hides inactive-tab content on every Android version tested, but recovers text-field labels only from Android 16 / API 36; not on API 35 or older (measured on API 33, 34 and 35) ([#251](https://github.com/sh3lan93/mobile-automator/issues/251))
 6. **Look at the screen** — Run `mauto screenshot <path>` to see what's actually on screen. To catch the screen changing later, pin it with a `screenshot_match` assertion against a reference screenshot (record the baseline once with `mauto assert screenshot_match --reference <path> --update-references`):
    ```json
    {
@@ -514,12 +514,22 @@ mauto devices
 # Refuse a scenario that cannot replay unattended, before any device work
 mauto validate --strict "$SCENARIO"
 
-# --junit does not create the report directory
+# --junit and --html do not create the report directory
 mkdir -p reports
 
 # Replay the scenario; the exit code is the verdict
-mauto run "$SCENARIO" --junit reports/login_flow.xml
+mauto run "$SCENARIO" --junit reports/login_flow.xml --html reports/login_flow.html
 ```
+
+To run several scenarios in one job, use `mauto suite`. It takes scenario files and directories (a directory contributes its top-level `*.json` files, sorted by name), runs them one after another, and writes one merged report per format:
+
+```bash
+# Every scenario tagged smoke, except those tagged flaky; one JUnit and one HTML report
+mauto suite .mobile-automator/scenarios --include-tags smoke --exclude-tags flaky \
+  --junit reports/suite.xml --html reports/suite.html
+```
+
+The suite exits with the strongest outcome among its scenarios: `6` if any failed, else `2` if any timed out, else `7` if any is incomplete, else `0`. It goes on after a failed scenario unless you pass `--fail-fast`, and it stops after a timeout; the scenarios it never started are `not_run` in `data.scenarios`. See [`suite` selection, policy and exit codes](reference/cli-verbs.md#suite).
 
 The recipe assumes the `.mobile-automator/` workspace (`config.json` and `scenarios/`) is committed to your repository, so CI needs neither `mauto init` nor `mauto setup`. `mauto run` fails with an `environment` error when it finds no workspace.
 
@@ -533,22 +543,25 @@ The recipe assumes the `.mobile-automator/` workspace (`config.json` and `scenar
 | `2` | `timeout`: the device engine did not answer in time and nothing else failed. Not a verdict about your app. (`2` is also `device`: no device could be driven) | Job fails; run the scenario again, or on a slow runner set [`MAUTO_TIMEOUT_SCALE`](reference/cli-verbs.md#slow-hosts) |
 | anything else | A tool, device, input or environment error, not a verdict about your app (see [error kinds and exit codes](reference/cli-verbs.md#error-kinds-and-exit-codes)) | Job fails |
 
-No separate status parsing is needed: the result file and the JUnit report are written for exit `0`, `6` and `7` alike, and for an engine timeout (`2`) once the first step started. The JSON envelope on stdout carries the same summary (`data.status`, `data.failures`, `data.pending`). After a timeout `data.status` reads `error` or `failed`, so tell it apart by the exit code or `error.kind`.
+No separate status parsing is needed: the result file and the reports are written for exit `0`, `6` and `7` alike, and for an engine timeout (`2`) once the first step started. The JSON envelope on stdout carries the same summary (`data.status`, `data.failures`, `data.pending`). After a timeout `data.status` reads `error` or `failed`, so tell it apart by the exit code or `error.kind`.
 
 **Keeping a CI scenario deterministic:** a scenario whose assertions are all [mechanical types](reference/assertions.md#mechanical-vs-agent-judged-assertions) never ends `incomplete`. Agent-judged types (for example `visual_state` or `toast_visible`) are left `needs_agent`, which ends the run `incomplete`; keep them out of CI scenarios, or run those scenarios through your agent instead. `screenshot_match` is deterministic once its baseline exists: record it locally with `mauto run <scenario> --update-references` when the screen is known to be correct, and commit the images under `.mobile-automator/screenshots/reference/`. Workspaces created by `mauto setup` 0.40.3 or later track `screenshots/reference/` and still ignore the rest of `screenshots/`. For an older workspace, re-run `mauto setup`: it upgrades a `.gitignore` you never edited and keeps the workspace's mode (since 0.40.10; on earlier versions pass the mode you use, `--mode <aware|agnostic>`). If you edited that file, replace `screenshots/` with `screenshots/*` and `!screenshots/reference/` yourself.
 
 **CI/CD tips:**
 - Boot an emulator/simulator (or connect a device) and install your app before `mauto run`
-- Run one `mauto run` per scenario, each with its own `--junit` file
-- Point your CI's JUnit reporter at the report; an assertion left `needs_agent` appears there as a `<skipped>` test case
+- Run one `mauto run` per scenario, each with its own `--junit` and `--html` files, or one `mauto suite` for several scenarios with one merged report
+- Point your CI's JUnit reporter at the report: every assertion and every step is a test case with its duration, and an assertion left `needs_agent` or a step that was skipped appears as a `<skipped>` test case
+- Failure screenshots are attached: a failed step's screenshot and a failed `screenshot_match`'s actual, reference and diff images are `[[ATTACHMENT|<path>]]` lines in the test case's `<system-out>`, which GitLab, Jenkins (JUnit Attachments plugin) and Allure read. The paths are the ones in the result file, so archive `.mobile-automator/screenshots/` with the report
+- The HTML report is for a person: open it from the build's artifacts to see every step and assertion, with the screenshots embedded in the file, so it needs nothing else archived beside it. An assertion left `needs_agent` shows as pending, never as passed. See [the HTML report](reference/cli-verbs.md#result-export-and-html)
+- A scenario's [`tags`](reference/schema.md) are the suite's `tags` property (for example `smoke,p0`); use a tag to map a scenario to a case id in your test management tool
 - Archive `.mobile-automator/results/` and the reports as CI artifacts, also when the run fails
 - Leave `--human` off: the default JSON envelope is machine-readable
 - Pass `--app-version` and `--environment` to record them in the result and the JUnit report; the device model and OS level are recorded for you
-- To re-render a JUnit report from result files that already exist, use `mauto result export --run-id <id> --format junit --out <path>`
+- To re-render a report from result files that already exist, use `mauto result export --run-id <id> --format junit --out <path>` (or `--format html`)
 
 ### Can I use mobile-automator with GitHub Actions?
 
-**Answer:** Yes. This Android job boots an emulator, installs your app, replays one scenario with `mauto run`, and uploads the reports whether the run passed or not. Replace the build step and the APK path with your own:
+**Answer:** Yes. This Android job boots an emulator, installs your app, replays one scenario with `mauto run`, and uploads the JUnit and HTML reports whether the run passed or not. Replace the build step and the APK path with your own:
 
 ```yaml
 name: Mobile Tests
@@ -594,7 +607,7 @@ jobs:
           script: |
             adb install app/build/outputs/apk/debug/app-debug.apk
             mauto validate --strict .mobile-automator/scenarios/login_flow.json
-            mauto run .mobile-automator/scenarios/login_flow.json --junit reports/login_flow.xml
+            mauto run .mobile-automator/scenarios/login_flow.json --junit reports/login_flow.xml --html reports/login_flow.html
 
       - name: Upload reports and results
         if: always()
@@ -711,7 +724,7 @@ mauto devices               # list connected devices/simulators
 mauto devices use <id>      # pin the intended one (mauto devices clear to unpin)
 ```
 
-Device precedence is: explicit `--device <id>` > persisted selection (`mauto devices use`) > auto-selected lone device. If you have several devices attached and haven't pinned one, pin it to avoid the daemon acting on the wrong target. `session end` reports `stopped: true` only once the daemon process is gone; a daemon stuck in teardown is terminated and reported with `forced: true`.
+Device precedence is: explicit `--device <id>` > persisted selection (`mauto devices use`) > auto-selected lone device. If you have several devices attached, name one: with none named, a verb on an unpinned session fails rather than guess. A session that is not pinned serves whichever device a verb names; one pinned to another device does not, and the verb runs on its own one-shot connection ([details](reference/cli-verbs.md#device-session-verbs)). `session end` reports `stopped: true` only once the daemon process is gone; a daemon stuck in teardown is terminated and reported with `forced: true`.
 
 ### App Installation Failures
 

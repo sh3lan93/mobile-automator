@@ -9,7 +9,18 @@ const {
   JUDGES,
   RUN_STATUSES,
   parseRunStatus,
+  parseStepStatus,
+  stepStatus,
 } = require('../../../src/result/flags');
+
+// #342: Object.prototype keys are unknown values, not inherited members.
+describe('prototype keys are unknown (#342)', () => {
+  test.each(['constructor', '__proto__', 'toString'])('%j', (raw) => {
+    expect(parseStepStatus(raw).error).toMatch(/unknown --status/);
+    expect(() => stepStatus(raw)).toThrow(/unknown step status "/);
+    expect(parseAssertionVerdict(raw).error).toMatch(/--pass must be/);
+  });
+});
 
 describe('parseObservation', () => {
   test('splits <type>:<message>', () => {
