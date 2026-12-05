@@ -20,12 +20,36 @@
 
 ## How it works
 
-```
-   Your agent  ──runs──▶  mauto commands  ──wrap──▶  mobile-mcp  ──▶  device
-   (decides what to do)   (does it, returns JSON)
+**1. Write a test with an agent.** The agent decides what to tap, type and check. `mauto` carries it out and returns the result as JSON. The agent reads workflow instructions on demand with `mauto guide`.
+
+```mermaid
+sequenceDiagram
+    actor You
+    participant Agent as AI agent
+    participant mauto
+    participant Device as Device (via mobile-mcp)
+    You->>Agent: Describe a flow in plain language
+    Agent->>mauto: mauto guide generate
+    mauto-->>Agent: Workflow instructions
+    loop Each step
+        Agent->>mauto: elements, tap, type, assert
+        mauto->>Device: Run the action
+        Device-->>mauto: Screen state
+        mauto-->>Agent: Result as JSON
+    end
+    Note over Agent: Saves .mobile-automator/scenarios/name.json
+    Agent->>mauto: mauto validate
+    mauto-->>Agent: Scenario is valid
 ```
 
-The agent decides what to tap, type and check. `mauto` carries it out and returns the result as JSON. The agent reads workflow instructions on demand with `mauto guide <topic>`.
+**2. Replay it without an agent.** The saved scenario replays on Android or iOS, locally or in CI.
+
+```mermaid
+flowchart LR
+    S[Scenario JSON] --> R[mauto run / mauto suite]
+    R --> D[Android or iOS device]
+    R --> O[Exit code, result JSON,<br/>JUnit and HTML reports]
+```
 
 ## Requirements
 
@@ -90,6 +114,7 @@ Both commands work without an agent. Exit codes: `0` passed, `6` a test failed, 
 ## Learn more
 
 - [Documentation](https://sh3lan93.github.io/mobile-automator/): guides, concepts and FAQ
+- [llms.txt](https://sh3lan93.github.io/mobile-automator/llms.txt) and [llms-full.txt](https://sh3lan93.github.io/mobile-automator/llms-full.txt): the docs as machine-readable indexes, for agents
 - [Command reference](https://sh3lan93.github.io/mobile-automator/reference/cli-verbs/), or `mauto <command> --help`
 - [Example on a real app](showcase-app/README.md#walkthrough): a Compose Multiplatform app whose UI checks are all JSON scenarios
 - [Stability promise](https://sh3lan93.github.io/mobile-automator/reference/stability/): what stays compatible within a major version

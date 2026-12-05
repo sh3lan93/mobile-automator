@@ -98,6 +98,23 @@ behind the package.
   reads a caller variable nothing captured fails the call; on a skipped call
   that input is left without a value.
 
+### 📝 Docs
+
+- **The docs site is discoverable by AI agents and crawlers.** `llms.txt` and
+  `llms-full.txt` now publish absolute URLs; the homepage entry was
+  root-relative (`/`), which on a GitHub Pages project site resolves to the
+  host root and 404s. Every page links both files from its `<head>` and its
+  footer, and the sitemap is linked from `<head>` too: the `Sitemap:` line in
+  `/mobile-automator/robots.txt` is never read, because crawlers fetch the host
+  root (`sh3lan93.github.io/robots.txt`), which a project page does not
+  control. `dateModified` in the `TechArticle` JSON-LD and
+  `article:modified_time` are ISO 8601 instead of the rendered `<span>` the
+  date plugin emits. The `llms.txt` index also drops the changelog and
+  contributing pages and follows its documented priority order: stripping the
+  base path left paths without a leading slash, so `SKIP_SUFFIXES` and
+  `PRIORITY` never matched and the index silently fell back to alphabetical
+  with navigation chrome still in it. No CLI, schema or runtime change.
+
 ## [1.1.0]
 
 ### 🔄 Changed
