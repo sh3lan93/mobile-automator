@@ -124,6 +124,29 @@ describe('toHtml — a run', () => {
     expect(caseNamed(run, 'apply_coupon').cls).toBe('st-skipped');
   });
 
+  // #451: one fact row, each subscenario with its hash.
+  test('the executor\'s subscenarios are one row; malformed entries are left out, no list shows no row', () => {
+    const subs = RICH.executor.subscenarios;
+    const [run] = runsOf(toHtml([RICH]).html);
+    expect(run).toContain(
+      `<dt>executor subscenarios</dt><dd>${subs.map((s) => `${s.subscenario_id} ${s.sha256}`).join(', ')}</dd>`
+    );
+
+    const malformed = clone(RICH);
+    malformed.executor.subscenarios = [null, 'login', { subscenario_id: 'x' }, { subscenario_id: 1, sha256: 'y' }, subs[1], ['z']];
+    expect(runsOf(toHtml([malformed]).html)[0]).toContain(`<dt>executor subscenarios</dt><dd>cart ${subs[1].sha256}</dd>`);
+
+    for (const value of [undefined, 'login', {}, [], [{ subscenario_id: 'x' }]]) {
+      const other = clone(RICH);
+      other.executor.subscenarios = value;
+      expect(runsOf(toHtml([other]).html)[0]).not.toContain('executor subscenarios');
+    }
+
+    const hostile = clone(RICH);
+    hostile.executor.subscenarios = [{ subscenario_id: '<img src=x>', sha256: '"' }];
+    expect(runsOf(toHtml([hostile]).html)[0]).toContain('<dd>&lt;img src=x&gt; &quot;</dd>');
+  });
+
   test('crashes and observations: a step\'s own beside it, the rest in their own sections', () => {
     const [run] = runsOf(toHtml([RICH]).html);
     const tapPay = caseNamed(run, 'tap_pay').body;

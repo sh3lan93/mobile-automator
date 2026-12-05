@@ -10,7 +10,19 @@ const { readUserFile } = require('../workspace/safe-fs');
 const { findReplayWarnings, summarize } = require('./replayability');
 const { findSubscenarioWarnings, summarizeSubscenarioWarnings } = require('./subscenario-checks');
 const { subscenarioPath, idRefusal, SUBSCENARIOS_DIRNAME } = require('./subscenario-store');
-const { expandCalls } = require('./expand');
+const { expandCalls, subscenariosUsed } = require('./expand');
+
+// A loaded document's sha256 (#451): its file's hash when it reaches no
+// subscenario, else the hex SHA-256 of the file's hash together with every
+// reached subscenario's id and hash (subscenariosUsed), so editing a reached
+// subscenario changes the hash of every scenario that reaches it, and editing
+// one it does not reach changes nothing. A subscenario's own hash is made the
+// same way, so it covers whatever it reaches in turn.
+function combinedSha256(fileSha256, expanded) {
+  const subscenarios = subscenariosUsed(expanded);
+  if (subscenarios.length === 0) return fileSha256;
+  return crypto.createHash('sha256').update(JSON.stringify({ scenario: fileSha256, subscenarios })).digest('hex');
+}
 
 // Read, hash and parse a JSON file: the prefix every file kind's loader
 // shares. Returns `{ doc, sha256 }` or `{ failure: { envelope, exitKind } }`.
@@ -97,8 +109,10 @@ const KINDS = {
 // one validated on its own starts a chain. Returns `{ kind, [kind],
 // sha256, warnings, hint }` or `{ failure }`: `[kind]` is the EXPANDED
 // document (the same object as `doc` when it has no call), the one every
-// finding's ids and paths refer to; `sha256` is still the authored file's
-// hash; hint is null when there are no warnings.
+// finding's ids and paths refer to; `sha256` is combinedSha256's: the
+// authored file's hash when the document reaches no subscenario, else one
+// that also covers every subscenario it reaches; hint is null when there are
+// no warnings.
 function checkDoc(spec, validator, doc, sha256, file, opts, read) {
   const result = validator.validate(doc);
   if (!result.valid) {
@@ -118,7 +132,9 @@ function checkDoc(spec, validator, doc, sha256, file, opts, read) {
   const { expanded } = expansion;
 
   const warnings = spec.findWarnings(expanded);
-  const loaded = { kind: spec.kind, [spec.kind]: expanded, sha256, warnings, hint: null };
+  const loaded = {
+    kind: spec.kind, [spec.kind]: expanded, sha256: combinedSha256(sha256, expanded), warnings, hint: null,
+  };
   if (warnings.length === 0) return loaded;
   const { blocking, hint } = spec.summarize(warnings);
   if (spec.failsOnBlocking(opts) && blocking.length > 0) {
@@ -148,8 +164,10 @@ function loadFile(file, opts, pick) {
 // the warnings' ids and paths refer to it. Shared by `validate`
 // (through loadValidatable), `mauto run` (which refuses before any device
 // work) and `result finalize --scenario`. `sha256` is the hex SHA-256 of the
-// bytes read — the one place a scenario is hashed, so the runner and
-// finalize can never disagree on what "the same scenario" means (#275).
+// bytes read, combined with the hash of every subscenario the scenario
+// reaches when it reaches any (combinedSha256, #451) — the one place a
+// scenario is hashed, so the runner and finalize can never disagree on what
+// "the same scenario" means (#275).
 // `strict` fails on blocking replayability findings instead of warning.
 // `validators` is `{ scenario, subscenario }`, as for loadValidatable: the
 // subscenario validator checks each subscenario a call reaches (#446).

@@ -284,7 +284,7 @@ describe('loadScenario expands calls (#446)', () => {
     expect(callStep.expansion).toMatchObject({ subscenario_id: 'login' });
     expect(callStep.sub_steps.map((s) => s.id)).toEqual(['sign_in.tap_sign_in', 'sign_in.maybe_consent', 'sign_in.read_name']);
     expect(r.scenario.assertions.map((a) => a.id)).toContain('sign_in.name_shown');
-    // sha256 is still the hash of the authored file.
+    // sha256 covers the file and the subscenario it reaches (#451).
     expect(r.sha256).toMatch(/^[0-9a-f]{64}$/);
   });
 

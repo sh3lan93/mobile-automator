@@ -157,6 +157,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ids. Inline `sub_steps` are still not listed, and a result with no call
   renders byte for byte as before.
 
+- **A result records which subscenarios its scenario reached** (subscenarios
+  PRD [#443](https://github.com/sh3lan93/mobile-automator/issues/443), slice
+  S7, [#451](https://github.com/sh3lan93/mobile-automator/issues/451)). The
+  hash `mauto run` and `result finalize --scenario` record as
+  `executor.scenario_sha256` now covers every subscenario the scenario
+  reaches, so editing one changes the hash and finalizing an earlier run
+  against the edited files is refused; editing a subscenario it does not
+  reach changes nothing. A scenario with no call hashes as its file's bytes,
+  exactly as before. The new optional `executor.subscenarios` lists each
+  reached subscenario once, `{ subscenario_id, sha256 }`, and is absent when
+  the scenario calls none, so such a result is shaped as before. The
+  refusal names what changed: `the scenario changed since the run:
+  subscenario "login" changed` (or `added`, `removed`, or `the scenario file
+  changed`), with the same in `data.changed`. The HTML report shows the list
+  as an `executor subscenarios` row; JUnit leaves it out, as it does the
+  scenario hash.
+
 ### 📝 Docs
 
 - **The docs site is discoverable by AI agents and crawlers.** `llms.txt` and
@@ -173,6 +190,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   base path left paths without a leading slash, so `SKIP_SUFFIXES` and
   `PRIORITY` never matched and the index silently fell back to alphabetical
   with navigation chrome still in it. No CLI, schema or runtime change.
+- **Google Search Console ownership is verified by file.** A github.io project
+  page cannot use DNS verification, so `docs/google2ed9cdb33900f756.html` is
+  published verbatim at the property root. Google matches the file's name and
+  bytes, so it must not be renamed, reformatted or given a trailing newline.
+  No CLI, schema or runtime change.
 
 ## [1.1.0]
 
