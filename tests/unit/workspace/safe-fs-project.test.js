@@ -12,6 +12,9 @@ const {
   UnsafePathError,
   readProjectFile,
   createProjectFile,
+  removeProjectFile,
+  removeProjectDirIfEmpty,
+  safePreviousWorkspaceDir,
 } = require('../../../src/workspace/safe-fs');
 const {
   makeSafeFsFixture,
@@ -216,6 +219,117 @@ describe('createProjectFile', () => {
     const err = expectUnsafe(() => createProjectFile(root, p, {}, { fs: foreignFs(['fstatSync']) }), 'foreign_owner');
     expect(err.scope).toBe('path');
     expect(err.hint).toMatch(/^Files glight writes must belong/);
+  });
+});
+
+// #488: `glight migrate` removes the host files 1.x `init` generated, and the
+// skill folders they leave empty.
+describe('removeProjectFile', () => {
+  it('removes a project file and reports it', () => {
+    const file = path.join(root, '.claude', 'commands', 'old.md');
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, 'x');
+    expect(removeProjectFile(root, file)).toBe(true);
+    expect(fs.existsSync(file)).toBe(false);
+  });
+
+  it('is false for an absent file and an absent parent dir', () => {
+    expect(removeProjectFile(root, path.join(root, 'nope.md'))).toBe(false);
+    expect(removeProjectFile(root, path.join(root, 'no', 'such', 'nope.md'))).toBe(false);
+  });
+
+  it('refuses a symlinked parent dir (symlink) in the path scope, deleting nothing through it', () => {
+    fs.symlinkSync(outside, path.join(root, '.claude'));
+    const before = snapshot(outside);
+    const err = expectUnsafe(() => removeProjectFile(root, path.join(root, '.claude', 'secret.txt')), 'symlink');
+    expect(err.scope).toBe('path');
+    expect(snapshot(outside)).toEqual(before);
+  });
+
+  it('removes a symlink leaf itself, never its target', () => {
+    fs.symlinkSync(canaryFile, path.join(root, 'link.md'));
+    expect(removeProjectFile(root, path.join(root, 'link.md'))).toBe(true);
+    expect(fs.readFileSync(canaryFile, 'utf8')).toBe(CANARY);
+  });
+
+  it('refuses a path outside the project (escape)', () => {
+    expectUnsafe(() => removeProjectFile(root, canaryFile), 'escape');
+    expect(fs.readFileSync(canaryFile, 'utf8')).toBe(CANARY);
+  });
+});
+
+describe('removeProjectDirIfEmpty', () => {
+  it('removes an empty directory and reports it', () => {
+    const dir = path.join(root, '.claude', 'skills', 'old');
+    fs.mkdirSync(dir, { recursive: true });
+    expect(removeProjectDirIfEmpty(root, dir)).toBe(true);
+    expect(fs.existsSync(dir)).toBe(false);
+    expect(fs.existsSync(path.dirname(dir))).toBe(true);
+  });
+
+  it('keeps a directory that still holds something, and is false for an absent one', () => {
+    const dir = path.join(root, '.claude', 'skills', 'old');
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'notes.md'), 'mine');
+    expect(removeProjectDirIfEmpty(root, dir)).toBe(false);
+    expect(fs.readFileSync(path.join(dir, 'notes.md'), 'utf8')).toBe('mine');
+    expect(removeProjectDirIfEmpty(root, path.join(root, 'nope'))).toBe(false);
+  });
+
+  it('never removes a link to a directory, or the directory behind it', () => {
+    const empty = path.join(outside, 'empty');
+    fs.mkdirSync(empty);
+    fs.symlinkSync(empty, path.join(root, 'linked'));
+    expect(removeProjectDirIfEmpty(root, path.join(root, 'linked'))).toBe(false);
+    expect(fs.existsSync(empty)).toBe(true);
+    expect(fs.lstatSync(path.join(root, 'linked')).isSymbolicLink()).toBe(true);
+  });
+
+  it('refuses a symlinked parent dir (symlink)', () => {
+    fs.mkdirSync(path.join(outside, 'empty'));
+    fs.symlinkSync(outside, path.join(root, '.claude'));
+    expectUnsafe(() => removeProjectDirIfEmpty(root, path.join(root, '.claude', 'empty')), 'symlink');
+    expect(fs.existsSync(path.join(outside, 'empty'))).toBe(true);
+  });
+});
+
+// #488: the vetting `glight migrate` runs on a 1.x workspace folder before it
+// renames it. The same walk and directory rule as safeDir, bounded by the
+// previous folder instead of the current one.
+describe('safePreviousWorkspaceDir', () => {
+  const previous = () => path.join(root, '.mobile-automator');
+
+  it('returns the realpath of a real directory of ours', () => {
+    fs.mkdirSync(previous());
+    expect(safePreviousWorkspaceDir(root)).toBe(fs.realpathSync(previous()));
+  });
+
+  it('refuses a symlink (symlink), worded for the workspace', () => {
+    fs.symlinkSync(outside, previous());
+    const err = expectUnsafe(() => safePreviousWorkspaceDir(root), 'symlink');
+    expect(err.scope).toBe('workspace');
+    expect(err.message).toContain(previous());
+    expect(err.message).not.toContain(outside);
+  });
+
+  it('refuses a regular file (not_directory)', () => {
+    fs.writeFileSync(previous(), 'x');
+    expectUnsafe(() => safePreviousWorkspaceDir(root), 'not_directory');
+  });
+
+  it('refuses a directory another user owns (foreign_owner)', () => {
+    fs.mkdirSync(previous());
+    expectUnsafe(() => safePreviousWorkspaceDir(root, { fs: foreignAt(previous()) }), 'foreign_owner');
+  });
+
+  it('refuses a world-writable directory (world_writable)', () => {
+    fs.mkdirSync(previous());
+    fs.chmodSync(previous(), 0o777);
+    expectUnsafe(() => safePreviousWorkspaceDir(root), 'world_writable');
+  });
+
+  it('throws ENOENT, not a refusal, when there is none', () => {
+    expect(() => safePreviousWorkspaceDir(root)).toThrow(expect.objectContaining({ code: 'ENOENT' }));
   });
 });
 
