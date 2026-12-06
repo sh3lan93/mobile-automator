@@ -240,6 +240,17 @@ describe('doctorReport: 1.x leftovers (#489)', () => {
     expect(snapshot(root)).toEqual(before);
   });
 
+  test('1.x host files and no current ones: migrate writes them, so the hint does not also name init', () => {
+    const root = project();
+    write(root, path.join('.claude', 'skills', 'mobile-automator-setup', 'SKILL.md'), 'from 1.x\n');
+
+    const { data, hint } = doctor(root);
+
+    expect(data.initialised).toBe(false);
+    expect(hint).toContain('run `glight migrate`');
+    expect(hint).not.toContain('glight init');
+  });
+
   test('a dangling link under a 1.x name is still a leftover', () => {
     const root = project();
     const rel = path.join('.gemini', 'skills', 'mobile-automator-generate', 'SKILL.md');

@@ -74,13 +74,18 @@ function hostsOf(files) {
   return HOSTS.filter((agent) => previousHostPlan(agent).files.some((rel) => files.includes(rel)));
 }
 
-// `glight migrate` needs a workspace to run in, current or 1.x. Without one
-// it refuses, so the fix is then the two steps it would have taken.
-function hostFilesFix({ files, entries, canMigrate }) {
+// `glight migrate` needs a workspace to run in, current or 1.x; without one
+// it refuses.
+function canMigrate(workspace) {
+  return Boolean(workspace) && (workspace.kind === 'found' || workspace.kind === 'previous');
+}
+
+// Where migrate would refuse, the fix is the two steps it would have taken.
+function hostFilesFix({ files, entries, migratable }) {
   const byHand = (list) =>
     `remove the \`${PREVIOUS_MCP_SERVER.name}\` entry from ${list.map((e) => e.path).join(' and ')} by hand`;
   const steps = [];
-  if (canMigrate) {
+  if (migratable) {
     const edited = entries.filter((e) => e.edited);
     if (files.length || edited.length < entries.length) steps.push(`run ${MIGRATE}`);
     if (edited.length) {
@@ -109,12 +114,11 @@ function hostFilesCheck(projectRoot, { fs, workspace }) {
     const state = e.edited ? 'edited since 1.x wrote it' : 'as 1.x wrote it';
     parts.push(`\`${PREVIOUS_MCP_SERVER.name}\` MCP server entry in ${e.path} (${state})`);
   }
-  const canMigrate = Boolean(workspace) && (workspace.kind === 'found' || workspace.kind === 'previous');
   return warn(
     name,
     parts.join('; '),
     [...files.map((file) => ({ path: file, what: 'file' })), ...entries],
-    hostFilesFix({ files, entries, canMigrate })
+    hostFilesFix({ files, entries, migratable: canMigrate(workspace) })
   );
 }
 
@@ -170,4 +174,4 @@ function previousLeftoverChecks(projectRoot, { env = process.env, workspace = nu
   ];
 }
 
-module.exports = { previousLeftoverChecks };
+module.exports = { previousLeftoverChecks, canMigrate };

@@ -14,16 +14,14 @@
 
 const { HOSTS } = require('./host-plan');
 const { initCommands } = require('./stale-notice');
-const { previousLeftoverChecks } = require('../migrate/leftovers');
+const { previousLeftoverChecks, canMigrate } = require('../migrate/leftovers');
 
 const sentence = (text) => (text.endsWith('.') ? text : `${text}.`);
 
 // What to do about the host integration, or null.
-function hostHint({ stale, installed, previousWorkspace }) {
+function hostHint({ stale, installed, migrateFirst }) {
   if (stale.length) return initCommands(stale).map((c) => `run \`${c}\``).join('; ');
-  // In a 1.x project the first step is `glight migrate`, which writes the host
-  // files itself: sending the user to init as well would be the wrong order.
-  if (installed.length === 0 && !previousWorkspace) {
+  if (installed.length === 0 && !migrateFirst) {
     return `no host integration found — run \`glight init --agent <host>\` (${HOSTS.join(' | ')} | all)`;
   }
   return null;
@@ -47,7 +45,12 @@ function doctorReport({ projectRoot, inspect, env = process.env, workspace = nul
     checks,
   };
 
-  const host = hostHint({ stale, installed, previousWorkspace });
+  // In a 1.x project, and wherever `glight migrate` will replace 1.x host
+  // files, migrate is the first step and it writes the host files itself:
+  // sending the user to init as well would be the wrong order.
+  const hostLeftovers = checks.some((c) => c.name === 'previous_host_files' && c.status === 'warn');
+  const migrateFirst = previousWorkspace || (hostLeftovers && canMigrate(workspace));
+  const host = hostHint({ stale, installed, migrateFirst });
   const leftovers = checks.filter((c) => c.status === 'warn').map((c) => `${c.message}: ${c.fix}`);
   // With no leftover the hint is the host one, word for word as before #489.
   if (leftovers.length === 0) return { data, hint: host };

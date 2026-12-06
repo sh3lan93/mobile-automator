@@ -213,7 +213,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   is also written out in the hint. With no leftover the hint is unchanged.
   In a 1.x project `doctor` now inspects the directory that holds
   `.mobile-automator/` from any directory below it, and its hint names
-  `glight migrate` instead of `glight init`. `data.checks` is additive; no
+  `glight migrate` instead of `glight init`; the same goes for a project
+  that has 1.x host files and no current ones, because `migrate` writes the
+  current files itself. `data.checks` is additive; no
   flag, `error.kind` or exit code is new, and the CLI surface baseline is
   unchanged.
 
