@@ -76,7 +76,7 @@ When you are done, run `npm unlink -g mobile-automator` to remove the global lin
 .mobile-automator/
 ├── bin/
 │   ├── mauto.js                 # entry point for `mauto` / `mobile-automator`
-│   └── mauto-session-daemon.js  # entry point for the device session daemon
+│   └── glight-session-daemon.js # entry point for the device session daemon
 ├── src/
 │   ├── cli.js                   # verb registration + handlers
 │   ├── guide/content/           # workflow prose pulled by `mauto guide <topic>`

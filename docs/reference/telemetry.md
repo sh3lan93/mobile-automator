@@ -42,8 +42,8 @@ are in place:
 1. It writes `telemetry.enabled: true` into `.mobile-automator/config.json`:
    the project allows telemetry.
 2. It records **your** consent for this project in a file outside the
-   repository: `$XDG_CONFIG_HOME/mauto/telemetry-consent.json`, or
-   `~/.config/mauto/telemetry-consent.json` when `XDG_CONFIG_HOME` is not set.
+   repository: `$XDG_CONFIG_HOME/glight/telemetry-consent.json`, or
+   `~/.config/glight/telemetry-consent.json` when `XDG_CONFIG_HOME` is not set.
    The file is keyed by the project's real path (symlinks resolved) and holds
    nothing else:
 
