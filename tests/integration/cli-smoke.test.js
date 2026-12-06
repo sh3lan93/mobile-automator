@@ -205,8 +205,68 @@ describe('cli smoke (integration)', () => {
     const r = runCli(['doctor'], { cwd: workspace });
     expect(r.status).toBe(0);
     const env = JSON.parse(r.stdout);
-    expect(env.data).toEqual({ initialised: false, hosts: [], stale: [] });
+    const { checks, ...hostData } = env.data;
+    expect(hostData).toEqual({ initialised: false, hosts: [], stale: [] });
+    expect(checks.map((c) => c.name)).toEqual([
+      'previous_workspace',
+      'previous_host_files',
+      'previous_gitignore',
+      'previous_env_vars',
+    ]);
     expect(env.hint).toMatch(/glight init --agent <host>/);
+  });
+
+  // #489: what a 1.x install left behind is reported, and never fails the verb.
+  describe('doctor reports 1.x leftovers', () => {
+    // The parent environment minus anything under the old prefix, so a
+    // developer's own shell cannot change the report.
+    const cleanEnv = (extra = {}) => ({
+      ...Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('MAUTO_'))),
+      GLIGHT_TELEMETRY: '0',
+      ...extra,
+    });
+    const statuses = (env) => Object.fromEntries(env.data.checks.map((c) => [c.name, c.status]));
+
+    test('an old-prefix variable and a leftover skill: ok, exit 0, both named with their fix', () => {
+      fs.mkdirSync(path.join(workspace, '.git'));
+      const skill = path.join('.claude', 'skills', 'mobile-automator-setup', 'SKILL.md');
+      fs.mkdirSync(path.dirname(path.join(workspace, skill)), { recursive: true });
+      fs.writeFileSync(path.join(workspace, skill), 'from 1.x\n');
+
+      const r = runCli(['doctor'], { cwd: workspace, env: cleanEnv({ MAUTO_TIMEOUT_SCALE: '2' }) });
+
+      expect(r.status).toBe(0);
+      const env = JSON.parse(r.stdout);
+      expect(env.ok).toBe(true);
+      expect(statuses(env)).toEqual({
+        previous_workspace: 'pass',
+        previous_host_files: 'warn',
+        previous_gitignore: 'pass',
+        previous_env_vars: 'warn',
+      });
+      expect(env.hint).toContain(skill);
+      expect(env.hint).toContain('MAUTO_TIMEOUT_SCALE (now GLIGHT_TIMEOUT_SCALE)');
+    });
+
+    test('in a 1.x workspace: ok, exit 0, and the hint names migrate', () => {
+      fs.mkdirSync(path.join(workspace, '.git'));
+      fs.mkdirSync(path.join(workspace, '.mobile-automator'));
+      fs.writeFileSync(path.join(workspace, '.mobile-automator', 'config.json'), '{}\n');
+
+      const r = runCli(['doctor'], { cwd: workspace, env: cleanEnv() });
+
+      expect(r.status).toBe(0);
+      const env = JSON.parse(r.stdout);
+      expect(env.ok).toBe(true);
+      expect(statuses(env).previous_workspace).toBe('warn');
+      expect(env.hint).toContain('glight migrate');
+    });
+
+    test('a clean project in a clean environment: every check passes', () => {
+      fs.mkdirSync(path.join(workspace, '.git'));
+      const r = runCli(['doctor'], { cwd: workspace, env: cleanEnv() });
+      expect(new Set(Object.values(statuses(JSON.parse(r.stdout))))).toEqual(new Set(['pass']));
+    });
   });
 
   test('config get mode reads the workspace config value', () => {

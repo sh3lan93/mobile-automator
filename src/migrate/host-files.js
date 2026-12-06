@@ -88,4 +88,4 @@ function migrateHostFiles(projectRoot, { adapters = ADAPTERS, fs = realFs } = {}
   return report;
 }
 
-module.exports = { migrateHostFiles };
+module.exports = { migrateHostFiles, lexists };
