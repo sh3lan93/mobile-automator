@@ -54,6 +54,6 @@ The repository's `showcase-replay.yml` workflow replays every shipped scenario o
 
 ## Next Steps
 
-- [Full Reel Tracker walkthrough](https://github.com/sh3lan93/mobile-automator/blob/main/showcase-app/README.md#walkthrough) — clone, key, build, replay, and record
+- [Full Reel Tracker walkthrough](https://github.com/sh3lan93/glight/blob/main/showcase-app/README.md#walkthrough) — clone, key, build, replay, and record
 - [Android Examples](android.md) — Android-specific scenario patterns
 - [iOS Examples](ios.md) — iOS-specific scenario patterns

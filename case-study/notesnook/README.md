@@ -1,7 +1,7 @@
 # Notesnook case study (#374)
 
 This directory holds the real-app case study for issue
-[#374](https://github.com/sh3lan93/mobile-automator/issues/374): agent-free
+[#374](https://github.com/sh3lan93/glight/issues/374): agent-free
 `mauto run` replaying a suite of scenarios against an Android app we did not
 write and do not control, measuring pass rate, flakiness and time on both
 device engines.

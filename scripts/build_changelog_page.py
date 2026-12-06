@@ -24,7 +24,7 @@ import re
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 SOURCE = os.path.join(REPO_ROOT, "CHANGELOG.md")
 TARGET = os.path.join(REPO_ROOT, "docs", "changelog.md")
-BLOB = "https://github.com/sh3lan93/mobile-automator/blob/main"
+BLOB = "https://github.com/sh3lan93/glight/blob/main"
 
 # `[text](target)` — target is captured so it can be rewritten or dropped.
 LINK_RE = re.compile(r"\[([^\]]+)\]\(([^)\s]+)([^)]*)\)")

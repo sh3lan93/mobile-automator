@@ -3,7 +3,7 @@
   "name": "main-branch",
   "target": "branch",
   "source_type": "Repository",
-  "source": "sh3lan93/mobile-automator",
+  "source": "sh3lan93/glight",
   "enforcement": "active",
   "conditions": {
     "ref_name": {

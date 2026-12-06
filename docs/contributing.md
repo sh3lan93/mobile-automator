@@ -39,13 +39,13 @@ Before contributing, ensure you have:
 
 ```bash
 # Fork the repository on GitHub
-gh repo fork sh3lan93/mobile-automator --clone
+gh repo fork sh3lan93/glight --clone
 
 # Navigate to directory
-cd mobile-automator
+cd glight
 
 # Add upstream remote
-git remote add upstream https://github.com/sh3lan93/mobile-automator.git
+git remote add upstream https://github.com/sh3lan93/glight.git
 ```
 
 ---
@@ -592,8 +592,8 @@ Help test new features:
 
 ```bash
 # 1. Fork and clone
-gh repo fork sh3lan93/mobile-automator --clone
-cd mobile-automator
+gh repo fork sh3lan93/glight --clone
+cd glight
 
 # 2. Install deps and link the CLI
 npm install
@@ -615,7 +615,7 @@ glight setup
 glight guide generate
 
 # 6. Commit
-cd /path/to/mobile-automator
+cd /path/to/glight
 git add -A
 git commit -m "feat: add custom assertion type"
 
@@ -641,8 +641,8 @@ gh pr merge 42
 
 ### Getting Help
 
-- **Questions** → [GitHub Issues](https://github.com/sh3lan93/mobile-automator/issues)
-- **Issues** → [GitHub Issues](https://github.com/sh3lan93/mobile-automator/issues)
+- **Questions** → [GitHub Issues](https://github.com/sh3lan93/glight/issues)
+- **Issues** → [GitHub Issues](https://github.com/sh3lan93/glight/issues)
 - **Ideas** → Share in Discussions
 - **Feedback** → Welcome all suggestions
 

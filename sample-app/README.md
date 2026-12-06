@@ -1,6 +1,6 @@
 # Sample Shop
 
-A deterministic Flutter e-commerce **fixture** for the Greenlight CLI. It is **not** a user-facing product — it exists so contributors and CI can drive `glight` end-to-end against a stable target. See PRD: https://github.com/sh3lan93/mobile-automator/issues/44
+A deterministic Flutter e-commerce **fixture** for the Greenlight CLI. It is **not** a user-facing product — it exists so contributors and CI can drive `glight` end-to-end against a stable target. See PRD: https://github.com/sh3lan93/glight/issues/44
 
 ## Which app is for what
 
@@ -37,7 +37,7 @@ The harness executes no step and resolves no target itself. A launch that succee
 
 Scenarios:
 
-- `smoke_nav` — switches between the three bottom-nav tabs and checks each tab's app-bar header. The Home tab is targeted by its tab label `Tab 1 of 3`, because on the default engine `Home` first matches the leaked "Home & Kitchen" tile ([#251](https://github.com/sh3lan93/mobile-automator/issues/251)).
+- `smoke_nav` — switches between the three bottom-nav tabs and checks each tab's app-bar header. The Home tab is targeted by its tab label `Tab 1 of 3`, because on the default engine `Home` first matches the leaked "Home & Kitchen" tile ([#251](https://github.com/sh3lan93/glight/issues/251)).
 - `golden_search_empty` — searches for a query with no matches on More. Its result is normalized (steps and their statuses, plus `needs_agent`; assertions with their status, step, type, `mechanical` and who judged them; no run ids, timings, device data, executor block, screenshot paths, similarity scores or messages) and compared with `scenarios/golden/golden_search_empty.result.json`. Which scenarios get a golden is declared by the scenario's `golden` tag, not a naming convention: a tagged scenario without its fixture fails the job, and so does a fixture for an untagged one.
 
 ### Known failures (xfail / xpass)
@@ -61,7 +61,7 @@ A scenario can also be FLAKY. With `E2E_RETRIES=1`, a scenario whose `glight run
 A failure other than the pinned one is never excused, and a missing or mismatched golden fixture fails the job on its own, whatever the classification. The current entries:
 
 - `golden_search_empty` on Android, `mobilecli` engine, until #251 is fixed: the default engine drops the "Search products" field's label, so `tap_search` cannot resolve. On the legacy engine the label is there from API 36 (the CI level), so the same scenario must PASS and match its golden — run it locally on an API 35 or older emulator and it fails on the legacy leg too.
-- `smoke_nav` on iOS, `mobilecli` engine, with the app built on the pinned Flutter 3.35.6 ([#415](https://github.com/sh3lan93/mobile-automator/issues/415)): the assertions `home_tab_active`, `more_tab_active` and `categories_tab_active` fail, because the app-bar title is missing from the element list and each tab label is merged with its hint.
+- `smoke_nav` on iOS, `mobilecli` engine, with the app built on the pinned Flutter 3.35.6 ([#415](https://github.com/sh3lan93/glight/issues/415)): the assertions `home_tab_active`, `more_tab_active` and `categories_tab_active` fail, because the app-bar title is missing from the element list and each tab label is merged with its hint.
 
 ### Running it locally
 
@@ -91,7 +91,7 @@ E2E_ENGINE=legacy GLIGHT_BIN=$(command -v glight) node sample-app/scripts/run-e2
 
 ### iOS
 
-The same harness also runs on an iPhone simulator in `.github/workflows/sample-app-e2e-ios.yml`: weekly, on demand, and on pull requests that touch `sample-app/` or that workflow. It is not a required check. It runs on the `mobilecli` engine only, because the legacy engine does not drive iOS simulators. The app id is `io.github.sh3lan93.mobileautomator.sampleShop` on both platforms, so the same scenarios launch on both. What iOS verification covers and what it does not: [iOS Support and Verification](https://sh3lan93.github.io/mobile-automator/reference/ios-verification/).
+The same harness also runs on an iPhone simulator in `.github/workflows/sample-app-e2e-ios.yml`: weekly, on demand, and on pull requests that touch `sample-app/` or that workflow. It is not a required check. It runs on the `mobilecli` engine only, because the legacy engine does not drive iOS simulators. The app id is `io.github.sh3lan93.mobileautomator.sampleShop` on both platforms, so the same scenarios launch on both. What iOS verification covers and what it does not: [iOS Support and Verification](https://sh3lan93.github.io/glight/reference/ios-verification/).
 
 To run it locally you need macOS with Xcode and CocoaPods. Build the app for the simulator, boot an iPhone simulator, and install the app on it:
 
@@ -107,8 +107,8 @@ Then, from the repo root, run the harness as for Android (the packed tarball wor
 GLIGHT_BIN=$(command -v glight) node sample-app/scripts/run-e2e.mjs
 ```
 
-Leave `E2E_ENGINE` unset or set it to `mobilecli`. On the simulator the runs report `ios`, so the iOS entries apply ([#415](https://github.com/sh3lan93/mobile-automator/issues/415)): `smoke_nav` is an XFAIL when exactly its listed assertions fail, and `golden_search_empty` must PASS: the Android-only #251 entry does not apply, so a failure at `tap_search` is a plain FAIL.
+Leave `E2E_ENGINE` unset or set it to `mobilecli`. On the simulator the runs report `ios`, so the iOS entries apply ([#415](https://github.com/sh3lan93/glight/issues/415)): `smoke_nav` is an XFAIL when exactly its listed assertions fail, and `golden_search_empty` must PASS: the Android-only #251 entry does not apply, so a failure at `tap_search` is a plain FAIL.
 
-Build the app with the pinned Flutter 3.35.6 (`.fvmrc`), as CI does. These two results are reversed when the app is built with Flutter 3.47.7: `smoke_nav` passes and `golden_search_empty` fails at `tap_search`, because the engine then lists the text fields without their labels ([#440](https://github.com/sh3lan93/mobile-automator/issues/440), upstream [mobilecli#534](https://github.com/mobile-next/mobilecli/issues/534#issuecomment-7422819546); the table is in [iOS Support and Verification](https://sh3lan93.github.io/mobile-automator/reference/ios-verification/#results-depend-on-the-apps-flutter-version)). Run it with one simulator booted: with the app running on two, the engine lists the other simulator's screen ([mobilecli#629](https://github.com/mobile-next/mobilecli/issues/629)).
+Build the app with the pinned Flutter 3.35.6 (`.fvmrc`), as CI does. These two results are reversed when the app is built with Flutter 3.47.7: `smoke_nav` passes and `golden_search_empty` fails at `tap_search`, because the engine then lists the text fields without their labels ([#440](https://github.com/sh3lan93/glight/issues/440), upstream [mobilecli#534](https://github.com/mobile-next/mobilecli/issues/534#issuecomment-7422819546); the table is in [iOS Support and Verification](https://sh3lan93.github.io/glight/reference/ios-verification/#results-depend-on-the-apps-flutter-version)). Run it with one simulator booted: with the app running on two, the engine lists the other simulator's screen ([mobilecli#629](https://github.com/mobile-next/mobilecli/issues/629)).
 
 The harness logic lives in `scripts/lib/` (CommonJS, unit-tested under `tests/unit/e2e-harness/`); `scripts/` has no `package.json` and no dependencies of its own.

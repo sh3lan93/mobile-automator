@@ -27,7 +27,7 @@ takes a `device` id, which `glight` injects for you.
 | `swipe`           | `glight swipe`           | `mobile_swipe_on_screen`                     | Swipe in a direction (up, down, left, right) |
 | `press_button`    | `glight press <button>`  | `mobile_press_button`                        | Press hardware/system buttons (back, home) |
 | `wait`            | (use delay/polling)     | (use delay/polling)                          | Wait for a condition or duration |
-| `open_url`        | `glight open-url`        | `mobile_open_url`                            | Open a URL of any scheme, deep links included — Greenlight sets `MOBILEMCP_ALLOW_UNSAFE_URLS=1` for its engine; `=0` restores http(s)-only ([#212](https://github.com/sh3lan93/mobile-automator/issues/212)) |
+| `open_url`        | `glight open-url`        | `mobile_open_url`                            | Open a URL of any scheme, deep links included — Greenlight sets `MOBILEMCP_ALLOW_UNSAFE_URLS=1` for its engine; `=0` restores http(s)-only ([#212](https://github.com/sh3lan93/glight/issues/212)) |
 | (screenshot)      | `glight screenshot`      | `mobile_save_screenshot`                     | Save a screenshot to a file for verification |
 | (find element)    | `glight elements`        | `mobile_list_elements_on_screen`             | List all interactive elements on screen (called with `format: "json"` — since 1.0.5 the engine defaults to a text format) |
 

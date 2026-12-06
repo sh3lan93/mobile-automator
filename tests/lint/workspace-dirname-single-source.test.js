@@ -101,7 +101,7 @@ describe('workspace directory has a single source', () => {
     expect(offendingLines("'glight'", LITERAL)).toEqual([]);
     expect(offendingLines("'inside .glight/.'", LITERAL)).toEqual([]);
     expect(offendingLines("'glight-execute'", LITERAL)).toEqual([]);
-    expect(offendingLines("'https://github.com/sh3lan93/mobile-automator'", LITERAL)).toEqual([]);
+    expect(offendingLines("'https://github.com/sh3lan93/glight'", LITERAL)).toEqual([]);
     expect(offendingLines('// mobile-automator/ tree', LITERAL)).toEqual([]);
     expect(offendingLines("/* 'mobile-automator' */", LITERAL)).toEqual([]);
     expect(offendingLines('workspaceDir(root)', LITERAL)).toEqual([]);
@@ -119,7 +119,7 @@ describe('workspace directory has a single source', () => {
     expect(offendingLines("path.join(root, '.mobile-automator')", PREVIOUS_NAME)).toHaveLength(1);
     expect(offendingLines("'move .mobile-automator/ by hand'", PREVIOUS_NAME)).toHaveLength(1);
     expect(offendingLines('// a .mobile-automator/ workspace', PREVIOUS_NAME)).toEqual([]);
-    expect(offendingLines("'https://github.com/sh3lan93/mobile-automator'", PREVIOUS_NAME)).toEqual([]);
+    expect(offendingLines("'https://github.com/sh3lan93/glight'", PREVIOUS_NAME)).toEqual([]);
     expect(offendingLines('previousWorkspaceDir(root)', PREVIOUS_NAME)).toEqual([]);
   });
 

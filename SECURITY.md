@@ -17,7 +17,7 @@ repository (checked 2026-12-05), so there is no private Security-tab form to
 use yet. Report through this route instead:
 
 1. Open a short issue at
-   [github.com/sh3lan93/mobile-automator/issues](https://github.com/sh3lan93/mobile-automator/issues/new)
+   [github.com/sh3lan93/glight/issues](https://github.com/sh3lan93/glight/issues/new)
    saying only that you have a security report and asking the maintainers for a
    private channel. Do not include the vulnerability, proof-of-concept code,
    logs, screenshots or device/app data in that issue.

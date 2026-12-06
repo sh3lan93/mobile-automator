@@ -40,7 +40,7 @@ Flutter version changes what the device engine can read. On an iOS simulator, me
 | Flutter 3.35.6 (the CI pin) | exit `6`: three tab assertions fail | exit `0` | listed |
 | Flutter 3.47.7 | exit `0` | exit `6` at `tap_search` | missing |
 
-The engine reads the two builds differently. On the Flutter 3.35.6 build it lists the iOS accessibility tree: text fields carry labels, the app-bar title is missing, and each tab label is merged with its hint. On the Flutter 3.47.7 build it lists Flutter's render tree, where an element with a Flutter semantics identifier may be listed with no label at all. That is the same class of label loss tracked as [#251](https://github.com/sh3lan93/mobile-automator/issues/251) on Android and [#440](https://github.com/sh3lan93/mobile-automator/issues/440) on iOS.
+The engine reads the two builds differently. On the Flutter 3.35.6 build it lists the iOS accessibility tree: text fields carry labels, the app-bar title is missing, and each tab label is merged with its hint. On the Flutter 3.47.7 build it lists Flutter's render tree, where an element with a Flutter semantics identifier may be listed with no label at all. That is the same class of label loss tracked as [#251](https://github.com/sh3lan93/glight/issues/251) on Android and [#440](https://github.com/sh3lan93/glight/issues/440) on iOS.
 
 Practical consequence: do not assume a text field is targetable by its hint on a Flutter build. Check `glight elements` on the actual build and Flutter version you ship. If the field is listed without a label, tap it by coordinates with `glight tap --at <x,y>` and type. On Android, the legacy engine recovers text-field labels only from Android 16 / API 36; it does not help on API 35 or older.
 
@@ -129,7 +129,7 @@ glight validate --strict .glight/scenarios/smoke_nav.json
 
 Two target choices are worth explaining:
 
-- The Home tab is targeted as `Tab 1 of 3`, not `Home`. On the default engine, the Categories tile "Home & Kitchen" is listed before the nav item and would be tapped instead. This is the hidden-tab content issue [#251](https://github.com/sh3lan93/mobile-automator/issues/251).
+- The Home tab is targeted as `Tab 1 of 3`, not `Home`. On the default engine, the Categories tile "Home & Kitchen" is listed before the nav item and would be tapped instead. This is the hidden-tab content issue [#251](https://github.com/sh3lan93/glight/issues/251).
 - The assertions use `element_text` on the app-bar header, not on the nav label. The nav label reads `More\nTab 3 of 3`, so exact match on "More" only succeeds on the header. That is also why the iOS run on Flutter 3.35.6 fails all three tab assertions in the full scenario: the header is missing and the labels are merged.
 
 ### Replay
@@ -140,7 +140,7 @@ glight run .glight/scenarios/smoke_nav.json --junit reports/smoke_nav.xml
 
 On Android with the pinned build, the run reaches the device and reports the actual result. On an iOS simulator, expect the known three failures on Flutter 3.35.6; that is a documented xfail in `sample-app/scenarios/golden/known-failures.json`, not a reason to change the scenario.
 
-The second shipped scenario, `golden_search_empty`, searches for a query with no matches on the More tab. It passes on the pinned Flutter 3.35.6 iOS build and fails at `tap_search` on Flutter 3.47.7 because the search field loses its label. On Android with the default engine it also fails at `tap_search` until [#251](https://github.com/sh3lan93/mobile-automator/issues/251) is fixed; on the legacy engine it passes from API 36.
+The second shipped scenario, `golden_search_empty`, searches for a query with no matches on the More tab. It passes on the pinned Flutter 3.35.6 iOS build and fails at `tap_search` on Flutter 3.47.7 because the search field loses its label. On Android with the default engine it also fails at `tap_search` until [#251](https://github.com/sh3lan93/glight/issues/251) is fixed; on the legacy engine it passes from API 36.
 
 ## CI for Flutter
 
@@ -160,7 +160,7 @@ Keep the suite agent-free with mechanical assertions and `screenshot_match` base
 
 ## Flutter-specific limits
 
-**Text-field labels can disappear.** The default engine can drop them on Android ([#251](https://github.com/sh3lan93/mobile-automator/issues/251)) and on iOS simulators with recent Flutter ([#440](https://github.com/sh3lan93/mobile-automator/issues/440)). The legacy engine does not drive iOS simulators and recovers Android labels only from API 36. Workaround: target by coordinates, or add an accessibility label and verify it in `glight elements`.
+**Text-field labels can disappear.** The default engine can drop them on Android ([#251](https://github.com/sh3lan93/glight/issues/251)) and on iOS simulators with recent Flutter ([#440](https://github.com/sh3lan93/glight/issues/440)). The legacy engine does not drive iOS simulators and recovers Android labels only from API 36. Workaround: target by coordinates, or add an accessibility label and verify it in `glight elements`.
 
 **The keyboard is not in the element list.** On Flutter, `glight press dismiss_keyboard` resolves on iOS by pressing ENTER, and its `resolved.verified` is `false` because there are no keyboard keys to observe. A multi-line field treats ENTER as a newline; tap an app control that closes it instead.
 

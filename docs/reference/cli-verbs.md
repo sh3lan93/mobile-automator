@@ -67,11 +67,11 @@ These verbs drive the screen. Each accepts `--device <id>` to target a specific 
 | `glight terminate <appId>` | Stop a running app by package/bundle id **(new in 0.34.0)** |
 | `glight install <path>` | Install an app from a local `.apk` / `.app` / `.ipa` **(new in 0.21.0)** |
 | `glight uninstall <appId>` | Uninstall an app by id **(new in 0.21.0)** |
-| `glight open-url <url>` | Open a URL on the device — web (`https://…`) or deep link (`myapp://…`). To restore the engine's http(s)-only guard, `export MOBILEMCP_ALLOW_UNSAFE_URLS=0` and run `glight session end` ([#212](https://github.com/sh3lan93/mobile-automator/issues/212)) **(new in 0.21.0)** |
+| `glight open-url <url>` | Open a URL on the device — web (`https://…`) or deep link (`myapp://…`). To restore the engine's http(s)-only guard, `export MOBILEMCP_ALLOW_UNSAFE_URLS=0` and run `glight session end` ([#212](https://github.com/sh3lan93/glight/issues/212)) **(new in 0.21.0)** |
 | `glight orientation <portrait\|landscape>` | Set device orientation **(new in 0.21.0)** |
 
 !!! note "`elements --human` lists every element (since 0.43.10)"
-    With `--human`, `glight elements` prints one line per element instead of a count: its index, type (`-` when unknown), text in quotes, `label="…"`, bounds and center. Text and label are left out when the element has none, and quotes or newlines inside them are escaped so each element stays on one line ([#425](https://github.com/sh3lan93/mobile-automator/issues/425)).
+    With `--human`, `glight elements` prints one line per element instead of a count: its index, type (`-` when unknown), text in quotes, `label="…"`, bounds and center. Text and label are left out when the element has none, and quotes or newlines inside them are escaped so each element stays on one line ([#425](https://github.com/sh3lan93/glight/issues/425)).
 
     ```text
     $ glight elements --human
@@ -85,7 +85,7 @@ These verbs drive the screen. Each accepts `--device <id>` to target a specific 
     Seven device verbs were added in **v0.21.0**: `long-press`, `double-tap`, `launch`, `install`, `uninstall`, `open-url`, and `orientation`.
 
 !!! note "`launch` cold-starts by default (0.34.0)"
-    `glight launch <appId>` stops the app, then launches it, so a scenario's `launch_app` step starts on the app's initial screen even when a previous run left the app open ([#255](https://github.com/sh3lan93/mobile-automator/issues/255)). It resets the screen, not app data — use the `app_state: "fresh_install"` precondition for that.
+    `glight launch <appId>` stops the app, then launches it, so a scenario's `launch_app` step starts on the app's initial screen even when a previous run left the app open ([#255](https://github.com/sh3lan93/glight/issues/255)). It resets the screen, not app data — use the `app_state: "fresh_install"` precondition for that.
 
     - Default result: `{"launched": "<appId>", "cold": true}`. An app that is not running is simply started.
     - If the app cannot be stopped, the launch fails with a `device` error whose hint suggests `--resume`; nothing is launched.
@@ -127,7 +127,7 @@ glight press clear_text
 glight type "new text"
 ```
 
-It returns ok only after it has read the field back as empty, whether or not it had text. When no focused text field is visible it sends nothing and fails with a `device` error. See [clear_text fails](https://github.com/sh3lan93/mobile-automator/blob/main/TROUBLESHOOTING.md#-clear_text-fails) for the known limits.
+It returns ok only after it has read the field back as empty, whether or not it had text. When no focused text field is visible it sends nothing and fails with a `device` error. See [clear_text fails](https://github.com/sh3lan93/glight/blob/main/TROUBLESHOOTING.md#-clear_text-fails) for the known limits.
 
 ---
 

@@ -5,12 +5,12 @@ Features and improvements currently on the radar for Greenlight.
 ---
 
 > **1.0 has shipped.** The 1.0 readiness gate,
-> [#267](https://github.com/sh3lan93/mobile-automator/issues/267), is closed, and
+> [#267](https://github.com/sh3lan93/glight/issues/267), is closed, and
 > [the stability promise](docs/reference/stability.md) says what 1.x keeps
 > stable. Current work: subscenarios
-> ([#443](https://github.com/sh3lan93/mobile-automator/issues/443)). The gate before it,
-> [`production-ready`](https://github.com/sh3lan93/mobile-automator/milestone/4)
-> ([#168](https://github.com/sh3lan93/mobile-automator/issues/168)), is complete:
+> ([#443](https://github.com/sh3lan93/glight/issues/443)). The gate before it,
+> [`production-ready`](https://github.com/sh3lan93/glight/milestone/4)
+> ([#168](https://github.com/sh3lan93/glight/issues/168)), is complete:
 > the package is published on npm and every release is gated.
 
 ### Testing Features
@@ -66,7 +66,7 @@ Features and improvements currently on the radar for Greenlight.
 
 ## 🤝 Contributing
 
-Have a feature request? [Open an issue](https://github.com/sh3lan93/mobile-automator/issues) or submit a PR!
+Have a feature request? [Open an issue](https://github.com/sh3lan93/glight/issues) or submit a PR!
 
 **Note:** This roadmap is subject to change based on community feedback and project priorities.
 

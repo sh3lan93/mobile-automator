@@ -20,8 +20,8 @@ names and paths on this page are shown as they were run; in 2.0 the command is
 `glight` ([upgrade guide](../guides/upgrade-to-2.md)).
 
 It is part of the 1.0 readiness gate
-([#267](https://github.com/sh3lan93/mobile-automator/issues/267)), tracked in
-[#374](https://github.com/sh3lan93/mobile-automator/issues/374).
+([#267](https://github.com/sh3lan93/glight/issues/267)), tracked in
+[#374](https://github.com/sh3lan93/glight/issues/374).
 
 ## What this means for your React Native app
 
@@ -56,7 +56,7 @@ downloaded from the project's GitHub releases and checked against a pinned
 SHA-256. Nothing in the app was modified, rebuilt or instrumented, and the
 scenarios use only on-screen text and accessibility labels, never Android
 view ids. Everything is in
-[`case-study/notesnook/`](https://github.com/sh3lan93/mobile-automator/tree/main/case-study/notesnook).
+[`case-study/notesnook/`](https://github.com/sh3lan93/glight/tree/main/case-study/notesnook).
 
 ## The suite
 
@@ -88,7 +88,7 @@ an agent.
   and `mauto guide generate` as an agent would, driving the app only through
   `mauto` verbs, and checked with `mauto validate --strict`. Every manual
   correction between the first draft and the committed file is in the
-  [authoring log](https://github.com/sh3lan93/mobile-automator/blob/main/case-study/notesnook/authoring-log.md).
+  [authoring log](https://github.com/sh3lan93/glight/blob/main/case-study/notesnook/authoring-log.md).
 - **Replay:** agent-free `mauto run --junit`, through the same replay script
   as the showcase app, with **retries off**: a retry would turn a flake into a
   pass, and the flake rate is what this measures.
@@ -100,16 +100,16 @@ an agent.
   `executor.mauto_version`. The published numbers were measured with
   `mobile-automator` 0.43.6.
 - **Workflow:**
-  [`case-study-notesnook.yml`](https://github.com/sh3lan93/mobile-automator/blob/main/.github/workflows/case-study-notesnook.yml),
+  [`case-study-notesnook.yml`](https://github.com/sh3lan93/glight/blob/main/.github/workflows/case-study-notesnook.yml),
   dispatch only, never a required check. An `aggregate` job folds the 10 runs
   into the tables below.
 
 ## Results
 
 From dispatch
-[47255638700](https://github.com/sh3lan93/mobile-automator/actions/runs/47255638700)
+[47255638700](https://github.com/sh3lan93/glight/actions/runs/47255638700)
 (2026-12-04). The raw tables are committed in
-[`results/47255638700/`](https://github.com/sh3lan93/mobile-automator/tree/main/case-study/notesnook/results/47255638700).
+[`results/47255638700/`](https://github.com/sh3lan93/glight/tree/main/case-study/notesnook/results/47255638700).
 
 | Engine | Scenario runs passed | Flaky scenarios | Suite wall-clock, median (min–max) |
 |---|---|---|---|
@@ -121,9 +121,9 @@ in all 5 runs.
 
 **Reproduced from `main`.** The published dispatch ran from the pull
 request's branch. A later dispatch on `main`
-([47258814705](https://github.com/sh3lan93/mobile-automator/actions/runs/47258814705),
+([47258814705](https://github.com/sh3lan93/glight/actions/runs/47258814705),
 same release, tables in
-[`results/47258814705/`](https://github.com/sh3lan93/mobile-automator/tree/main/case-study/notesnook/results/47258814705))
+[`results/47258814705/`](https://github.com/sh3lan93/glight/tree/main/case-study/notesnook/results/47258814705))
 gave the same outcome for every scenario in every run: mobilecli 55/55,
 legacy 20/55 with the same 35 `clear_text` failures, nothing flaky. Only
 timings moved: the suite median was 217 s on mobilecli (published 203 s) and
@@ -160,7 +160,7 @@ the 7 scenarios that names a note fails at its first `clear_text` step with
 `Button "BACKSPACE" is not supported`. Notesnook pre-fills a new note's title
 with `Note <date> <time>`, so naming a note means clearing that text first.
 The legacy robot has no delete key on Android; this is the known limit
-recorded in [#378](https://github.com/sh3lan93/mobile-automator/issues/378),
+recorded in [#378](https://github.com/sh3lan93/glight/issues/378),
 the failure carries its hint, and the default engine is not affected.
 
 **No failure on mobilecli.**
@@ -168,7 +168,7 @@ the failure carries its hint, and the default engine is not affected.
 ### What the first dispatch found
 
 The published numbers come from the third dispatch. The first
-([47252065802](https://github.com/sh3lan93/mobile-automator/actions/runs/47252065802),
+([47252065802](https://github.com/sh3lan93/glight/actions/runs/47252065802),
 on `main`) reported mobilecli at 14.5% and legacy at 21.8%. Both faults were in
 this case study's own harness, not in Greenlight or the app:
 
@@ -177,7 +177,7 @@ this case study's own harness, not in Greenlight or the app:
   first minute, and its dialog then covers the app; every scenario of those
   runs failed at its first wait, with the dialog's text in the failure
   message. The workflow now runs
-  [`ci/settle-emulator.sh`](https://github.com/sh3lan93/mobile-automator/blob/main/case-study/notesnook/ci/settle-emulator.sh)
+  [`ci/settle-emulator.sh`](https://github.com/sh3lan93/glight/blob/main/case-study/notesnook/ci/settle-emulator.sh)
   before installing the app: it turns error dialogs off, answers "Wait" on
   any dialog already up, and waits until some other window (in practice the
   launcher) holds focus. In the two later dispatches it answered such a
@@ -190,11 +190,11 @@ this case study's own harness, not in Greenlight or the app:
   title before the tap fixed it.
 
 The second dispatch
-([47254423282](https://github.com/sh3lan93/mobile-automator/actions/runs/47254423282))
+([47254423282](https://github.com/sh3lan93/glight/actions/runs/47254423282))
 gave the same results as the published one, but one mobilecli run was
 cancelled mid-replay from outside the workflow, so it is kept as a record and
 not published. The
-[results index](https://github.com/sh3lan93/mobile-automator/blob/main/case-study/notesnook/results/README.md)
+[results index](https://github.com/sh3lan93/glight/blob/main/case-study/notesnook/results/README.md)
 lists every dispatch.
 
 ## Authoring effort
@@ -213,7 +213,7 @@ the log's per-scenario estimates. Most corrections were shared by every scenario
 - **Tool gaps:** see below.
 
 The full list, scenario by scenario, is in the
-[authoring log](https://github.com/sh3lan93/mobile-automator/blob/main/case-study/notesnook/authoring-log.md#shared-corrections-apply-to-every-scenario).
+[authoring log](https://github.com/sh3lan93/glight/blob/main/case-study/notesnook/authoring-log.md#shared-corrections-apply-to-every-scenario).
 
 ## Tool defects found
 
@@ -221,12 +221,12 @@ Each was filed while authoring:
 
 | Issue | Defect |
 |---|---|
-| [#421](https://github.com/sh3lan93/mobile-automator/issues/421) | On mobilecli, off-screen elements (the closed note editor) count as visible and can be chosen as tap targets; the scenarios work around it by targeting a list row's full accessibility label. Fixed since 0.43.7, after these measurements |
-| [#422](https://github.com/sh3lan93/mobile-automator/issues/422) | The `reading 'node'` error after switching to the legacy engine gets a generic hint instead of the known remedy |
-| [#423](https://github.com/sh3lan93/mobile-automator/issues/423) | On legacy, every failing step logs a crash-probe warning |
-| [#424](https://github.com/sh3lan93/mobile-automator/issues/424) | The generate guide renders some placeholders badly, and its auto-assertion rule produces scenarios `mauto run` cannot finish unattended |
-| [#425](https://github.com/sh3lan93/mobile-automator/issues/425) | `mauto elements --human` prints only a count |
-| [#426](https://github.com/sh3lan93/mobile-automator/issues/426) | There is no `mauto config unset` |
+| [#421](https://github.com/sh3lan93/glight/issues/421) | On mobilecli, off-screen elements (the closed note editor) count as visible and can be chosen as tap targets; the scenarios work around it by targeting a list row's full accessibility label. Fixed since 0.43.7, after these measurements |
+| [#422](https://github.com/sh3lan93/glight/issues/422) | The `reading 'node'` error after switching to the legacy engine gets a generic hint instead of the known remedy |
+| [#423](https://github.com/sh3lan93/glight/issues/423) | On legacy, every failing step logs a crash-probe warning |
+| [#424](https://github.com/sh3lan93/glight/issues/424) | The generate guide renders some placeholders badly, and its auto-assertion rule produces scenarios `mauto run` cannot finish unattended |
+| [#425](https://github.com/sh3lan93/glight/issues/425) | `mauto elements --human` prints only a count |
+| [#426](https://github.com/sh3lan93/glight/issues/426) | There is no `mauto config unset` |
 
 The CI dispatches found no further Greenlight defects: every failure above has a
 cause outside Greenlight or is the known #378 limit.
@@ -239,7 +239,7 @@ cause outside Greenlight or is the known #378 limit.
   title), but formatting has no observable state, so no scenario checks rich
   text.
 - **Text-field placeholders are not listed** on mobilecli (as on Flutter,
-  [#251](https://github.com/sh3lan93/mobile-automator/issues/251)), so a
+  [#251](https://github.com/sh3lan93/glight/issues/251)), so a
   field is reachable only once it has text or focus.
 - **No toggle state and no focus information** in the element list, so
   scenarios wait for an outcome rather than checking a switch or a cursor.
@@ -253,7 +253,7 @@ cause outside Greenlight or is the known #378 limit.
 
 Locally, with an Android emulator running, follow the steps in the case
 study's
-[README](https://github.com/sh3lan93/mobile-automator/blob/main/case-study/notesnook/README.md#reproduce-locally).
+[README](https://github.com/sh3lan93/glight/blob/main/case-study/notesnook/README.md#reproduce-locally).
 In CI, dispatch the workflow:
 
 ```bash

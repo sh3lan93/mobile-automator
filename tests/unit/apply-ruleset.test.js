@@ -11,7 +11,7 @@ const LIVE = JSON.parse(
 const CHECKS = ['Test (Node 22)', 'ESLint', 'Verify version is bumped'];
 
 const policy = (over = {}) => ({
-  repo: 'sh3lan93/mobile-automator',
+  repo: 'sh3lan93/glight',
   ruleset_id: 13197042,
   enforcement: 'active',
   integration_id: 15368,
@@ -48,7 +48,7 @@ describe('loadPolicy', () => {
   });
 
   test.each([
-    ['repo not owner/name', { repo: 'mobile-automator' }, /"repo"/],
+    ['repo not owner/name', { repo: 'glight' }, /"repo"/],
     ['ruleset_id as a string', { ruleset_id: '13197042' }, /"ruleset_id"/],
     ['integration_id not an integer', { integration_id: 15368.5 }, /"integration_id"/],
     ['strict as a string', { strict: 'true' }, /"strict"/],
@@ -229,7 +229,7 @@ describe('main', () => {
     const out = [];
     expect(main({ argv: [], spawn, readFile, log: (l) => out.push(l) })).toBe(0);
     expect(spawn).toHaveBeenCalledTimes(1);
-    expect(spawn).toHaveBeenCalledWith('gh', ['api', 'repos/sh3lan93/mobile-automator/rulesets/13197042'], expect.any(Object));
+    expect(spawn).toHaveBeenCalledWith('gh', ['api', 'repos/sh3lan93/glight/rulesets/13197042'], expect.any(Object));
     expect(spawn.mock.calls.some(([, args]) => isPut(args))).toBe(false);
     expect(out.join('\n')).toContain(JSON.stringify(buildRuleset(preApply(), policy()), null, 2));
   });
@@ -246,9 +246,9 @@ describe('main', () => {
     expect(main({ argv: ['--apply'], spawn, readFile, log: () => {} })).toBe(0);
     const calls = spawn.mock.calls.map(([cmd, args]) => [cmd, ...args].join(' '));
     expect(calls).toEqual([
-      'gh api repos/sh3lan93/mobile-automator/rulesets/13197042',
-      'gh api --method PUT repos/sh3lan93/mobile-automator/rulesets/13197042 --input -',
-      'gh api repos/sh3lan93/mobile-automator/rulesets/13197042',
+      'gh api repos/sh3lan93/glight/rulesets/13197042',
+      'gh api --method PUT repos/sh3lan93/glight/rulesets/13197042 --input -',
+      'gh api repos/sh3lan93/glight/rulesets/13197042',
     ]);
     expect(JSON.parse(spawn.mock.calls[1][2].input)).toEqual(body);
   });

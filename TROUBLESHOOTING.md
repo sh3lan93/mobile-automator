@@ -205,12 +205,12 @@ legacy engine hides offstage tab content on every Android version tested, and
 recovers the labels from Android 16 / API 36. On API 35 or older (measured on
 API 33, 34 and 35) its uiautomator dump carries no field label either, so
 labels stay missing on both engines, though legacy still fixes the hidden-tab
-content ([#251](https://github.com/sh3lan93/mobile-automator/issues/251),
+content ([#251](https://github.com/sh3lan93/glight/issues/251),
 upstream [mobilecli#534](https://github.com/mobile-next/mobilecli/issues/534)).
 When `glight elements` shows these symptoms, switch the workspace to it — see
 the next entry. On an iOS simulator the labels can be missing too: it depends
 on the version of Flutter the app was built with (listed on
-Flutter 3.35.6, missing on Flutter 3.47.7, [#440](https://github.com/sh3lan93/mobile-automator/issues/440),
+Flutter 3.35.6, missing on Flutter 3.47.7, [#440](https://github.com/sh3lan93/glight/issues/440),
 the same upstream [mobilecli#534](https://github.com/mobile-next/mobilecli/issues/534#issuecomment-7422819546)), and
 the legacy engine does not drive simulators, so target the field by
 coordinates there. The gap on the default engine closes when the mobilecli that
@@ -256,8 +256,8 @@ check"). The failure probe logs this once per verb at info
 iOS simulators use `mobilecli` either way. If the legacy robot behaves
 correctly and the default does not, please report the difference — with the
 verb, platform and both envelopes — on a
-[new issue](https://github.com/sh3lan93/mobile-automator/issues/new) referencing
-[#199](https://github.com/sh3lan93/mobile-automator/issues/199).
+[new issue](https://github.com/sh3lan93/glight/issues/new) referencing
+[#199](https://github.com/sh3lan93/glight/issues/199).
 
 ### ❌ `Device "emulator-5554" not found` after upgrading to 0.27
 
@@ -316,14 +316,14 @@ Or wait 30 minutes.
 
 Since 0.43.8 a verb that fails with `Cannot read properties of undefined
 (reading 'node')` carries this remedy in its error hint
-([#422](https://github.com/sh3lan93/mobile-automator/issues/422)), in place of
+([#422](https://github.com/sh3lan93/glight/issues/422)), in place of
 the generic "Ensure a device or simulator is connected".
 
 ### ❌ `glight open-url myapp://…` fails with "Only http:// and https:// URLs are allowed"
 
 The device engine only accepts non-web URLs when `MOBILEMCP_ALLOW_UNSAFE_URLS=1`.
 Since 0.28.1 Greenlight sets that for the engine it spawns
-([#212](https://github.com/sh3lan93/mobile-automator/issues/212)), so deep links
+([#212](https://github.com/sh3lan93/glight/issues/212)), so deep links
 work by default. If you still see this error, `MOBILEMCP_ALLOW_UNSAFE_URLS` is
 set to something other than `1` (e.g. `0`) in the environment the session
 daemon started from. Unset it and restart the session — the variable is read
@@ -772,7 +772,7 @@ just measured. A trace from a run several sessions ago may therefore be gone.
 ## Getting More Help
 
 If you encounter an issue not listed here:
-1. Check the [GitHub Issues](https://github.com/sh3lan93/mobile-automator/issues)
+1. Check the [GitHub Issues](https://github.com/sh3lan93/glight/issues)
 2. Review the [CLAUDE.md](CLAUDE.md) for architectural details
 3. Open a new issue with:
    - Error message
