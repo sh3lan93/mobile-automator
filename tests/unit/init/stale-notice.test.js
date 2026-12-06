@@ -1,7 +1,7 @@
 'use strict';
 
-// #144 — the advisory `mauto guide` prepends when a host integration that
-// `mauto init` wrote is missing or out of date. Pure function of the
+// #144 — the advisory `glight guide` prepends when a host integration that
+// `glight init` wrote is missing or out of date. Pure function of the
 // inspectHosts() report, so these tests feed it hand-built reports.
 
 const { renderStaleNotice, initCommands, installedBefore, refreshHint } = require('../../../src/init/stale-notice');
@@ -30,8 +30,8 @@ describe('renderStaleNotice', () => {
     const out = renderStaleNotice([host('claude', { missing: 3, outdated: 3, mcp: 'current' })]);
     expect(out).toBe(
       '> **Notice — host integration out of date.** This project\'s agent integration was installed ' +
-        'by an older `mauto` and is missing or out of date: claude (3 missing, 3 outdated). ' +
-        'Tell the user to run `mauto init --agent claude` to refresh it, then continue with this guide.\n\n'
+        'by an older `glight` and is missing or out of date: claude (3 missing, 3 outdated). ' +
+        'Tell the user to run `glight init --agent claude` to refresh it, then continue with this guide.\n\n'
     );
   });
 
@@ -50,12 +50,12 @@ describe('renderStaleNotice', () => {
   test('multiple hosts: each listed, one command per host, in HOSTS order', () => {
     const out = renderStaleNotice([host('gemini', { outdated: 3 }), host('claude', { missing: 3, mcp: 'current' })]);
     expect(out).toContain('claude (3 missing), gemini (3 outdated)');
-    expect(out).toContain('run `mauto init --agent claude` and `mauto init --agent gemini`');
+    expect(out).toContain('run `glight init --agent claude` and `glight init --agent gemini`');
   });
 
   test('every host stale collapses to --agent all', () => {
     const out = renderStaleNotice(HOSTS.map((a) => host(a, { outdated: 1 })));
-    expect(out).toContain('`mauto init --agent all`');
+    expect(out).toContain('`glight init --agent all`');
     expect(out).not.toContain('--agent claude');
   });
 
@@ -79,11 +79,11 @@ describe('renderStaleNotice', () => {
 
 describe('initCommands', () => {
   test('one command per stale host, HOSTS order', () => {
-    expect(initCommands(['copilot', 'claude'])).toEqual(['mauto init --agent claude', 'mauto init --agent copilot']);
+    expect(initCommands(['copilot', 'claude'])).toEqual(['glight init --agent claude', 'glight init --agent copilot']);
   });
 
   test('all hosts → --agent all', () => {
-    expect(initCommands([...HOSTS])).toEqual(['mauto init --agent all']);
+    expect(initCommands([...HOSTS])).toEqual(['glight init --agent all']);
   });
 });
 

@@ -14,11 +14,11 @@ describe('guide emitter — real setup content', () => {
 
     it('frames the guide as project analysis that completes the already-scaffolded workspace', () => {
       expect(out).toMatch(/analy[sz]e|analysis|inspect/i);
-      expect(out).toMatch(/mauto setup/);
+      expect(out).toMatch(/glight setup/);
     });
 
-    it('persists findings via `mauto config set <key> <value>`', () => {
-      expect(out).toMatch(/mauto config set/);
+    it('persists findings via `glight config set <key> <value>`', () => {
+      expect(out).toMatch(/glight config set/);
     });
 
     it('covers the key analysis findings (project name, package, knowledge fields)', () => {
@@ -62,8 +62,8 @@ describe('guide emitter — real setup content', () => {
       out = emitGuide('setup', { mode: 'platform-agnostic' });
     });
 
-    it('persists findings via `mauto config set <key> <value>`', () => {
-      expect(out).toMatch(/mauto config set/);
+    it('persists findings via `glight config set <key> <value>`', () => {
+      expect(out).toMatch(/glight config set/);
     });
 
     it('covers the agnostic findings (project name, domain, critical paths, loading, protected dirs)', () => {
@@ -109,10 +109,10 @@ describe('setup guide — prebuilt app only (#424)', () => {
     it(`${mode} covers a project with only a built app`, () => {
       const out = emitGuide('setup', { mode });
       const body = requireSection(out, '## Prebuilt app only (no source)', `setup (${mode})`);
-      expect(body).toContain('mauto install <path>');
-      expect(body).toContain('mauto launch <appId>');
-      expect(body).toContain('mauto elements');
-      expect(body).toContain('mauto config set protected_directories "[]"');
+      expect(body).toContain('glight install <path>');
+      expect(body).toContain('glight launch <appId>');
+      expect(body).toContain('glight elements');
+      expect(body).toContain('glight config set protected_directories "[]"');
       expect(body).not.toMatch(/config unset/);
     });
   }

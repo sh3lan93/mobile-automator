@@ -79,7 +79,7 @@ describe('envelope', () => {
     });
 
     // The test-outcome codes must stay apart from every tooling code (1-5),
-    // or CI loses the ability to tell "the app is broken" from "mauto is".
+    // or CI loses the ability to tell "the app is broken" from "glight is".
     test('test_failed and incomplete do not collide with any tooling exit code', () => {
       const tooling = [1, EXIT.DEVICE, EXIT.INVALID_INPUT, EXIT.TARGET_NOT_FOUND, EXIT.ENVIRONMENT];
       expect(tooling).not.toContain(exitCodeFor('test_failed'));

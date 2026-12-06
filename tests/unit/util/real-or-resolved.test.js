@@ -8,7 +8,7 @@ const { realpathOrNull, realOrResolved } = require('../../../src/util/real-or-re
 
 describe('realOrResolved', () => {
   it('returns the realpath of an existing path reached through a link', () => {
-    const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-ror-')));
+    const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-ror-')));
     const real = path.join(dir, 'real');
     fs.mkdirSync(real);
     const link = path.join(dir, 'link');
@@ -17,13 +17,13 @@ describe('realOrResolved', () => {
   });
 
   it('falls back to the absolute path when the path does not exist', () => {
-    expect(realOrResolved('no/such/dir-mauto')).toBe(path.resolve('no/such/dir-mauto'));
+    expect(realOrResolved('no/such/dir-glight')).toBe(path.resolve('no/such/dir-glight'));
   });
 });
 
 describe('realpathOrNull', () => {
   it('returns the realpath of an existing path reached through a link', () => {
-    const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-rpn-')));
+    const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-rpn-')));
     const real = path.join(dir, 'real');
     fs.mkdirSync(real);
     const link = path.join(dir, 'link');
@@ -32,11 +32,11 @@ describe('realpathOrNull', () => {
   });
 
   it('is null when the path does not exist', () => {
-    expect(realpathOrNull('no/such/dir-mauto')).toBeNull();
+    expect(realpathOrNull('no/such/dir-glight')).toBeNull();
   });
 
   it('is null for a dangling link', () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-rpn-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-rpn-'));
     const link = path.join(dir, 'dangling');
     fs.symlinkSync(path.join(dir, 'missing'), link);
     expect(realpathOrNull(link)).toBeNull();

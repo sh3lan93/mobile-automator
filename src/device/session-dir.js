@@ -11,7 +11,7 @@
 //
 //   - .session/ is held to SESSION_DIR: 0700-tight, the owner override still
 //     applying, as anywhere in the workspace. ensureSessionDir makes it so,
-//     tightening one an older mauto created at 0755.
+//     tightening one an older glight created at 0755.
 //   - a root too deep for an in-workspace socket uses the per-user fallback
 //     (session-paths.js privateSocketDir), held to SOCKET_DIR: a real 0700
 //     directory of ours, whatever GLIGHT_TRUST_WORKSPACE_OWNER says (D-d).
@@ -44,7 +44,7 @@ const SESSION_DIR = dirPolicy({
   hints: {
     ...WORKSPACE_DIR.hints,
     not_private:
-      'Only the user running mauto may use it. Run chmod 700 <path>, or delete it and let mauto recreate it.',
+      'Only the user running glight may use it. Run chmod 700 <path>, or delete it and let glight recreate it.',
   },
   forbiddenBits: 0o077,
   modeReason: 'not_private',
@@ -54,16 +54,16 @@ const SESSION_DIR = dirPolicy({
 // owner override they offer never applies, so it has wording of its own; only
 // the reasons it can raise have a hint. The daemon prints a refusal's hint
 // under its message in daemon.log.
-const SOCKET_DIR_RECREATE = 'Remove it, and mauto recreates the directory 0700.';
+const SOCKET_DIR_RECREATE = 'Remove it, and glight recreates the directory 0700.';
 const SOCKET_DIR = dirPolicy({
   subject: 'session socket directory',
   hints: {
-    symlink: `mauto never follows a link for the session socket's directory. ${SOCKET_DIR_RECREATE}`,
+    symlink: `glight never follows a link for the session socket's directory. ${SOCKET_DIR_RECREATE}`,
     not_directory: SOCKET_DIR_RECREATE,
     foreign_owner:
-      'Another user owns it, so mauto will not trust a socket there. Remove it (its owner or root may have to), and mauto recreates it 0700.',
+      'Another user owns it, so glight will not trust a socket there. Remove it (its owner or root may have to), and glight recreates it 0700.',
     not_private:
-      "Other users could reach the device session's socket through it. Run chmod 700 <path>, or remove it and let mauto recreate it 0700.",
+      "Other users could reach the device session's socket through it. Run chmod 700 <path>, or remove it and let glight recreate it 0700.",
   },
   fallbackHint: SOCKET_DIR_RECREATE,
   trustOverride: false,
@@ -71,7 +71,7 @@ const SOCKET_DIR = dirPolicy({
   modeReason: 'not_private',
 });
 
-// Create (or tighten, from the 0755 an older mauto made) .session/ alone, and
+// Create (or tighten, from the 0755 an older glight made) .session/ alone, and
 // return only once it is proven link-free and 0700. The walk makes it 0700
 // when missing; the chmod tightens an existing one. chmod follows links, so a
 // component swapped for a link between the walk and the chmod sends the chmod
@@ -159,7 +159,7 @@ function nullOnRefusal(fn) {
 // callback or yields to the event loop, so no other JS runs inside it. What
 // `fn` does must resolve its relative names synchronously too: safe-fs's
 // *Sync calls, and net.createConnection on a Unix socket, which does its
-// connect(2) inline (libuv) before returning. And no fs call that mauto
+// connect(2) inline (libuv) before returning. And no fs call that glight
 // started earlier can be in flight in the libuv thread pool, resolving a
 // relative path against the pinned directory: src/ and bin/ use no async fs
 // API at all (guarded by tests/lint/no-async-fs.test.js).

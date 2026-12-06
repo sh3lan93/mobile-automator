@@ -73,7 +73,7 @@ describe('userPath: the workspace scope', () => {
   });
 
   it('is null for a path outside the project (an explicit /tmp/x.png)', () => {
-    const elsewhere = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-elsewhere-'));
+    const elsewhere = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-elsewhere-'));
     try {
       expect(workspacePath(root, path.join(elsewhere, 'x.png'))).toBeNull();
       expect(workspacePath(root, path.join(outside, 'x.png'))).toBeNull();
@@ -355,7 +355,7 @@ describe('userFile in the project, outside the workspace (#362)', () => {
   });
 
   it('an outside path is unchanged: a linked directory there is the user\'s call', () => {
-    const elsewhere = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-elsewhere-'));
+    const elsewhere = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-elsewhere-'));
     try {
       const link = path.join(elsewhere, 'link');
       fs.symlinkSync(outside, link);
@@ -563,7 +563,7 @@ describe('readUserFile (#363)', () => {
   });
 
   it("follows the user's own link outside the project", () => {
-    const elsewhere = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-elsewhere-'));
+    const elsewhere = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-elsewhere-'));
     try {
       const link = path.join(elsewhere, 'mine.json');
       fs.symlinkSync(canaryFile, link);

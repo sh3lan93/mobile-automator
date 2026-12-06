@@ -751,7 +751,7 @@ describe('crash tools on an engine that cannot find the device (#423)', () => {
     expect(err.name).toBe('CrashListUnavailableError');
     expect(err.deviceId).toBe('emulator-5554');
     expect(err.engineMessage).toContain('error finding device: device not found: emulator-5554');
-    expect(err.hint).toContain('mauto config set engine mobilecli');
+    expect(err.hint).toContain('glight config set engine mobilecli');
     expect(err.hint).toMatch(/legacy engine/);
     expect(err.hint).toMatch(/unknown/);
     expect(err.hint).toContain('MOBILEMCP_LEGACY_ROBOT');

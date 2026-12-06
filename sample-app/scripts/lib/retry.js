@@ -2,7 +2,7 @@
 
 // Retry-once on an engine timeout, for the real-device E2E (#404).
 //
-// On a hosted macOS runner `mauto run` sometimes fails outright with error
+// On a hosted macOS runner `glight run` sometimes fails outright with error
 // kind `timeout` (exit 2, no verdict) and then works on a re-run. With
 // E2E_RETRIES=1 the harness runs such a scenario once more, after ending the
 // session (a timed-out daemon may be wedged). Only the envelope's error kind
@@ -28,7 +28,7 @@ function isEngineTimeout(err) {
   return Boolean(error && typeof error === 'object' && error.kind === 'timeout');
 }
 
-// attempt(n) runs one `mauto run` (n = 1, 2) and returns its data or throws.
+// attempt(n) runs one `glight run` (n = 1, 2) and returns its data or throws.
 // Returns { data, firstError }: firstError is the first attempt's message when
 // the data came from the retry, else null. A retry that throws again rethrows
 // its own error with `firstError` set on it.

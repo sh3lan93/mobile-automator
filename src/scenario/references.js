@@ -27,7 +27,7 @@ const { isPlainObject } = require('../util/is-plain-object');
 // caller may anchor to the call step itself, never to a step inside it.
 //
 // Inputs (#448): a call's `with` is bound to its subscenario's inputs by
-// inputs.js's bindInputs, the binding mauto run uses, against the types of
+// inputs.js's bindInputs, the binding glight run uses, against the types of
 // the caller's scope; its problems are `missing_input`, `unknown_input`,
 // `input_type_mismatch` and, for a `with` value reading a name the caller
 // cannot, `undeclared_capture_variable` at `with.<input>`. Inside a
@@ -36,10 +36,10 @@ const { isPlainObject } = require('../util/is-plain-object');
 // always, and at the root scope only when the caller asks (`checkRootReads`,
 // which subscenario-checks.js passes for a subscenario file checked on its
 // own). A root scenario's `${name}` reads are not checked: they never were,
-// and mauto run fails one with no value as before.
+// and glight run fails one with no value as before.
 //
 // Outputs (#449): a call's `outputs` is bound to its subscenario's outputs by
-// inputs.js's bindOutputs, the binding mauto run returns them with, against
+// inputs.js's bindOutputs, the binding glight run returns them with, against
 // the types of the caller's scope; its problems are `unknown_output`,
 // `output_type_mismatch` and, for a caller variable the caller does not
 // declare, `undeclared_capture_variable` at `outputs.<output>`.

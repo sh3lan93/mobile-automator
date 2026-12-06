@@ -67,7 +67,7 @@ describe('crash get --out confines a workspace destination (#347)', () => {
   test('the same plant reached through an alias of the project root is refused the same way', async () => {
     const { root, ws, outside } = fixture(plantCrashLeaf);
     const before = snapshot(outside);
-    const alias = path.join(tmpDir('mauto-cli-alias-'), 'project');
+    const alias = path.join(tmpDir('glight-cli-alias-'), 'project');
     fs.symlinkSync(root, alias);
     const { factory } = crashFactory();
 
@@ -126,7 +126,7 @@ describe('result export --out confines a workspace destination (#347)', () => {
 
   test('an explicit path outside the project is written as before', async () => {
     const { root } = withResult();
-    const dest = path.join(tmpDir('mauto-cli-export-elsewhere-'), 'r.xml');
+    const dest = path.join(tmpDir('glight-cli-export-elsewhere-'), 'r.xml');
 
     const { calls } = await runIn(root, exportArgv(dest));
 
@@ -161,7 +161,7 @@ describe('report writers refuse a linked project directory outside the workspace
   // A finalized result, plus `reports` (in the project, not the workspace)
   // planted by `plant(root)`.
   function project(plant = () => {}) {
-    const elsewhere = tmpDir('mauto-cli-362-outside-');
+    const elsewhere = tmpDir('glight-cli-362-outside-');
     const fx = fixture((ws) => {
       fs.mkdirSync(path.join(ws, 'results'));
       fs.writeFileSync(path.join(ws, 'results', `${PASSED.run_id}.json`), JSON.stringify(PASSED, null, 2));

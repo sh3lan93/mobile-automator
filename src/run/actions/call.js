@@ -19,11 +19,11 @@
 const { FatalStepError } = require('../fatal');
 
 async function runScenarioCall(step, ctx) {
-  // Only a scenario loaded through mauto run is expanded (src/run/tree.js
+  // Only a scenario loaded through glight run is expanded (src/run/tree.js
   // runNode always supplies ctx.runSubSteps); a call that was not has no
   // steps to run, and retrying will not give it any.
   if (!step.expansion) {
-    throw new FatalStepError(`call "${step.id}" to subscenario "${step.subscenario}" was not expanded: load the scenario through mauto run`);
+    throw new FatalStepError(`call "${step.id}" to subscenario "${step.subscenario}" was not expanded: load the scenario through glight run`);
   }
   const { stopped } = await ctx.runSubSteps();
   if (stopped) throw stopped.outcome.error;

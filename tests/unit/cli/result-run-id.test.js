@@ -26,7 +26,7 @@ const { workspaceDir } = require('../../../src/workspace/layout');
 function tmpRoot() {
   // A nested project root, so a `../../` id would still land inside the temp
   // dir we inspect — never somewhere real on the machine.
-  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-run-id-'));
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-run-id-'));
   const root = path.join(base, 'a', 'project');
   fs.mkdirSync(path.join(workspaceDir(root), 'results'), { recursive: true });
   return { base, root };
@@ -77,12 +77,12 @@ const BAD_IDS = [
   ['../escape', '../escape'],
   ['../../x', '../../x'],
   ['a/b', 'a/b'],
-  ['an absolute path', '/tmp/mauto-295-abs'],
+  ['an absolute path', '/tmp/glight-295-abs'],
   ['an empty id', ''],
   ['a NUL-containing id', 'a\u0000b'],
 ];
 
-describe.each(Object.keys(VERBS))('mauto result %s --run-id gate (#295)', (verb) => {
+describe.each(Object.keys(VERBS))('glight result %s --run-id gate (#295)', (verb) => {
   test.each(BAD_IDS)('refuses %s with invalid_input and writes nothing', (_label, runId) => {
     const { base, root } = tmpRoot();
     const before = listTree(base);

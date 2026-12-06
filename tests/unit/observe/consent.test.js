@@ -45,7 +45,7 @@ describe('the per-user consent record (#348)', () => {
   const os = require('os');
   const { userConfigEnv } = require('../../helpers/user-config');
 
-  const project = () => fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-consent-'));
+  const project = () => fs.mkdtempSync(path.join(os.tmpdir(), 'glight-consent-'));
   const readRecord = (env) => JSON.parse(fs.readFileSync(consent.consentPath({ env }), 'utf8'));
   const plant = (env, text) => {
     const file = consent.consentPath({ env });
@@ -66,7 +66,7 @@ describe('the per-user consent record (#348)', () => {
   it('gives a project reached through a symlink the same key as its realpath', () => {
     const env = userConfigEnv();
     const root = project();
-    const link = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-consent-link-')), 'checkout');
+    const link = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-consent-link-')), 'checkout');
     fs.symlinkSync(root, link);
     consent.setLocalConsent(link, true, { env });
     expect(Object.keys(readRecord(env).projects)).toEqual([fs.realpathSync(root)]);
@@ -152,7 +152,7 @@ describe('the per-user consent record (#348)', () => {
   it('leaves the per-user dir 0700 and the file 0600, without touching the parent dir', () => {
     const env = userConfigEnv();
     fs.chmodSync(env.XDG_CONFIG_HOME, 0o755);
-    // An existing, looser mauto dir is tightened, not just a new one created.
+    // An existing, looser glight dir is tightened, not just a new one created.
     fs.mkdirSync(path.join(env.XDG_CONFIG_HOME, 'glight'), { mode: 0o755 });
     fs.chmodSync(path.join(env.XDG_CONFIG_HOME, 'glight'), 0o755);
     consent.setLocalConsent(project(), true, { env });
@@ -163,8 +163,8 @@ describe('the per-user consent record (#348)', () => {
   });
 
   it('lets a write failure propagate, so the verb fails visibly', () => {
-    // XDG_CONFIG_HOME names a regular file: the mauto dir cannot be created.
-    const blocker = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-consent-blk-')), 'not-a-dir');
+    // XDG_CONFIG_HOME names a regular file: the glight dir cannot be created.
+    const blocker = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-consent-blk-')), 'not-a-dir');
     fs.writeFileSync(blocker, '');
     expect(() => consent.setLocalConsent(project(), true, { env: { XDG_CONFIG_HOME: blocker } }))
       .toThrow(expect.objectContaining({ code: 'ENOTDIR' }));
@@ -174,7 +174,7 @@ describe('the per-user consent record (#348)', () => {
   // O_NOFOLLOW, a regular file owned by this user, a capped read.
   describe('the user-leaf rule', () => {
     const granted = (root) => JSON.stringify({ projects: { [fs.realpathSync(root)]: true } });
-    const elsewhere = () => fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-consent-out-'));
+    const elsewhere = () => fs.mkdtempSync(path.join(os.tmpdir(), 'glight-consent-out-'));
 
     it('reads a regular record, so every refusal below is a refusal and not a broken reader', () => {
       const env = userConfigEnv();

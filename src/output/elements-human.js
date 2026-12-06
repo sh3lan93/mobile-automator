@@ -1,6 +1,6 @@
 'use strict';
 
-// `mauto elements --human` (#425): the element list one element per line, so a
+// `glight elements --human` (#425): the element list one element per line, so a
 // person reading a terminal sees what is on screen instead of the generic
 // render's `ok: N item(s)`. src/cli.js attaches it only to handleElements'
 // success envelope; a failure takes the generic render. JSON output never

@@ -17,11 +17,11 @@ const { createProjectFile, createWorkspaceFile, openUserLeaf, userFile } = requi
 // (#345).
 //
 // Four writers, sharing the core below. Pick by who chose the path:
-//   - atomicWorkspaceWrite: mauto's own files in .mobile-automator/. The temp
+//   - atomicWorkspaceWrite: glight's own files in .mobile-automator/. The temp
 //     file is created by safe-fs's createWorkspaceFile, which walks the
 //     target's directory (symlink-free, owned by us, created when missing).
-//   - atomicProjectWrite: mauto's own files elsewhere in the project (the host
-//     files `mauto init` writes). Same walk, bounded by the project root, via
+//   - atomicProjectWrite: glight's own files elsewhere in the project (the host
+//     files `glight init` writes). Same walk, bounded by the project root, via
 //     createProjectFile (#347).
 //   - atomicOutputWrite: a path the user chose (`result export --out`,
 //     `run --junit`). safe-fs's userFile decides by scope: in the workspace
@@ -31,7 +31,7 @@ const { createProjectFile, createWorkspaceFile, openUserLeaf, userFile } = requi
 //     outside the project written unconfined (a plain recursive mkdir): an
 //     explicit path there is the user's call. There is no exported unconfined
 //     writer, so no write can skip that decision.
-//   - atomicUserLeafWrite: mauto's own file outside every project (the
+//   - atomicUserLeafWrite: glight's own file outside every project (the
 //     per-user telemetry consent record), in a directory the caller settled
 //     itself. No project root and no walk: the temp file is opened through
 //     safe-fs's openUserLeaf (O_NOFOLLOW, ours, one link), the leaf rule #359

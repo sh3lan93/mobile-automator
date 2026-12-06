@@ -49,7 +49,7 @@ describe('shouldProbe', () => {
   });
 
   it('never fires for `devices`, which also returns a bare array', () => {
-    // `mauto devices` with nothing connected returns ok:[] through the same
+    // `glight devices` with nothing connected returns ok:[] through the same
     // seam. Probing there would mean asking a device that does not exist.
     expect(shouldProbe({ envelope: okElements([]), verb: 'devices' })).toBe(false);
     expect(shouldProbe({ envelope: failEnv('device'), verb: 'devices' })).toBe(false);
@@ -58,7 +58,7 @@ describe('shouldProbe', () => {
   it('never fires for `crash`, which is itself the crash-diagnostic tool', () => {
     // A failing `crash get <bad-id>` (kind `device`) must not re-run
     // listCrashes() behind its back and staple an unrelated "the app
-    // crashed, run `mauto crash get <other-id>`" hint onto the error it is
+    // crashed, run `glight crash get <other-id>`" hint onto the error it is
     // already reporting — that produced a self-contradictory envelope.
     expect(shouldProbe({ envelope: failEnv('device'), verb: 'crash' })).toBe(false);
     expect(shouldProbe({ envelope: failEnv('timeout'), verb: 'crash' })).toBe(false);
@@ -89,7 +89,7 @@ describe('probeCrashes', () => {
     expect(envelope.data.crashes).toEqual([recent]);
     expect(envelope.hint).toContain(originalHint);
     expect(envelope.hint).toMatch(/crash/i);
-    expect(envelope.hint).toContain('mauto crash get');
+    expect(envelope.hint).toContain('glight crash get');
   });
 
   it('leaves the original failure completely intact', async () => {
@@ -279,7 +279,7 @@ describe('probeCrashes', () => {
     await probeCrashes(opts({ listCrashes: async () => [] }, { envelope, verb: 'elements' }));
     expect(envelope.data).toEqual([]);
     expect(envelope.hint).toMatch(/crash/i);
-    expect(envelope.hint).not.toMatch(/mauto crash get/);
+    expect(envelope.hint).not.toMatch(/glight crash get/);
   });
 
   it('counts a report with an unreadable timestamp as unattributed instead of dropping it (ok:false path)', async () => {
@@ -304,7 +304,7 @@ describe('probeCrashes', () => {
     // Must not read like the earned-clear "none found" hint, and must not
     // claim a crash was actually found either.
     expect(envelope.hint).not.toMatch(/none found/i);
-    expect(envelope.hint).not.toMatch(/mauto crash get/);
+    expect(envelope.hint).not.toMatch(/glight crash get/);
   });
 
   it('keeps a real in-window crash and an unattributed report distinguishable at once', async () => {
@@ -328,7 +328,7 @@ describe('probeCrashes deadline vs. an empty event loop', () => {
   // jest itself always holds handles open (its own timers/workers), so a unit
   // test inside jest cannot distinguish a ref'd timer from an unref'd one: the
   // race would resolve either way. The bug only manifests when NOTHING else is
-  // keeping the process alive — which is exactly the shape of a one-shot `mauto`
+  // keeping the process alive — which is exactly the shape of a one-shot `glight`
   // verb once connectBridge's own socket handling has already torn down. Proving
   // it requires a real, separate process with a genuinely empty event loop
   // apart from the probe's own timer.

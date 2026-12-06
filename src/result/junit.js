@@ -8,7 +8,7 @@
 // id when there is no scenario_id, any status other than `passed` reads red, a
 // missing metadata/container is empty, and non-object entries are dropped.
 // Pure: no fs, no clock, no input mutation, so the same results always render
-// to the same bytes. It is consumed by `mauto result export`.
+// to the same bytes. It is consumed by `glight result export`.
 // What failed, what is pending, which step a crash or observation belongs to
 // and when the run status itself becomes a case is report-context.js's
 // classification, shared with the HTML report (#437); this file maps it to
@@ -71,6 +71,7 @@ const {
   seconds, stepTime, stripUnsafeChars, tagsOf,
 } = require('./report-context');
 const { isPlainObject } = require('../util/is-plain-object');
+const { CLI_NAME } = require('../brand');
 
 // A character XML 1.0 forbids anywhere in a document (one is enough to make
 // the whole report unparseable) is dropped by stripUnsafeChars, before
@@ -300,7 +301,7 @@ function toJUnit(results) {
   const xml = [
     '<?xml version="1.0" encoding="UTF-8"?>',
     `<testsuites${attrs([
-      ['name', 'mauto'],
+      ['name', CLI_NAME],
       ['tests', tests],
       ['failures', failures],
       ['skipped', skipped],

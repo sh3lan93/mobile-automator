@@ -1,6 +1,6 @@
 'use strict';
 
-// The `data` of every `mauto run` envelope (replay R6, #282) — exit 0, 6 and
+// The `data` of every `glight run` envelope (replay R6, #282) — exit 0, 6 and
 // 7, the engine timeout of exit 2 (#387), and the environment failure of a
 // JUnit or HTML report write — frozen: exactly
 // RUN_DATA_KEYS, in that order. A CI job parses it, so a key is never added,
@@ -23,7 +23,7 @@ const RUN_DATA_KEYS = Object.freeze([
 
 // The counts read each entry the way the JUnit and HTML reports do: through
 // report-context.js's stepOutcome / assertionOutcome, whose `kind` maps to a
-// bucket here (#470). Only `passed` reads green; a status mauto does not
+// bucket here (#470). Only `passed` reads green; a status glight does not
 // recognise counts skipped, as in the reports; a step that is failing and
 // also flagged needs_agent counts failed, as in the reports. A malformed
 // non-object entry (null, a string), which the reports drop since they cannot

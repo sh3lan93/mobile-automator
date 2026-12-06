@@ -242,7 +242,7 @@ async function startDaemon({
   cleanStale(projectRoot, { execFile, socketPath });
 
   // Acquire an EXCLUSIVE per-workspace lock BEFORE building the connection. Two
-  // `mauto` invocations that both saw isAlive=false would otherwise both spawn a
+  // `glight` invocations that both saw isAlive=false would otherwise both spawn a
   // daemon and both call createCall (spawning mobile-mcp + grabbing the device)
   // before the loser hits EADDRINUSE. With the lock the loser fails here and
   // exits before it ever spawns a child. O_EXCL is the atomicity; safe-fs's
@@ -263,7 +263,7 @@ async function startDaemon({
       // live daemon. If no start is in progress, that daemon is stuck, and
       // `session end` is what stops it.
       const e = new Error(
-        'device session daemon already starting for this workspace (lock held); if none is starting, run `mauto session end`'
+        'device session daemon already starting for this workspace (lock held); if none is starting, run `glight session end`'
       );
       e.code = 'ELOCKED';
       throw e;

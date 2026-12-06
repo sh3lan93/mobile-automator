@@ -14,13 +14,13 @@ const { logFilePath } = require('../../src/device/session-paths');
 jest.setTimeout(60000);
 
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
-const CLI = path.join(REPO_ROOT, 'bin', 'mauto.js');
+const CLI = path.join(REPO_ROOT, 'bin', 'glight.js');
 const FIXTURE = path.join(REPO_ROOT, 'tests', 'fixtures', 'mcp-fixture-server.js');
-const ENGINE_LINE = 'mauto-fixture: engine log line';
+const ENGINE_LINE = 'glight-fixture: engine log line';
 
 let root;
 beforeEach(() => {
-  root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-oneshot-')));
+  root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-oneshot-')));
 });
 afterEach(() => {
   fs.rmSync(root, { recursive: true, force: true });
@@ -55,14 +55,14 @@ test('the engine of a one-shot logs to daemon.log, not to the verb stderr', () =
   expect(r.stdout).toBe('oneshot\n');
   expect(r.status).toBe(0);
   const log = fs.readFileSync(logFilePath(root), 'utf8');
-  expect(log).toMatch(new RegExp(`^\\n=== mauto one-shot \\S+ pid=${r.pid} ===\\n${ENGINE_LINE}\\n$`));
+  expect(log).toMatch(new RegExp(`^\\n=== glight one-shot \\S+ pid=${r.pid} ===\\n${ENGINE_LINE}\\n$`));
 });
 
 // The real CLI and the real pinned engine, with no workspace. LOG_FILE is
 // mobile-mcp's own setting: it logs there as well as to stderr, so it shows the
 // engine started and logged these lines whether or not this host has any device
 // tooling. Without it, an engine that never ran would pass this test.
-test('mauto devices with no workspace keeps the engine log off stderr', () => {
+test('glight devices with no workspace keeps the engine log off stderr', () => {
   const engineLog = path.join(root, 'engine.log');
   const cwd = path.join(root, 'cwd');
   fs.mkdirSync(path.join(cwd, '.git'), { recursive: true }); // stops discovery here

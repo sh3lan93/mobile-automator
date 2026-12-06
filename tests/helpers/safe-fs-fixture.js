@@ -28,7 +28,7 @@ const itNotRoot = REAL_UID === 0 ? it.skip : it;
 // A fresh fixture: { base, root, ws, outside, canaryFile }. Remove it with
 // removeSafeFsFixture(base).
 function makeSafeFsFixture() {
-  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-safefs-'));
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-safefs-'));
   const root = path.join(base, 'project');
   const ws = path.join(root, '.mobile-automator');
   const outside = path.join(base, 'outside');

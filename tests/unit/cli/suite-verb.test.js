@@ -1,6 +1,6 @@
 'use strict';
 
-// `mauto suite <path...>` (#438) through the real program, on a scripted fake
+// `glight suite <path...>` (#438) through the real program, on a scripted fake
 // bridge: the refusals before any device work, and a two-scenario suite (one
 // passing, one failing) that exits 6 with two result files and one JUnit
 // report holding a <testsuite> per scenario.
@@ -25,7 +25,7 @@ let root;
 beforeEach(() => {
   saved = Object.fromEntries(ENV_KEYS.map((k) => [k, process.env[k]]));
   for (const k of ENV_KEYS) delete process.env[k];
-  root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-suite-verb-'));
+  root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-suite-verb-'));
   fs.mkdirSync(path.join(root, '.mobile-automator'));
   fs.writeFileSync(path.join(root, '.mobile-automator', 'config.json'), '{}');
 });
@@ -72,7 +72,7 @@ async function suiteCli(args, { bridge = makeFakeBridge({ elements: [homeElement
     emit: (r) => emitted.push(r),
     clock: makeFakeClock(),
     platform: 'darwin',
-  }).parseAsync(['node', 'mauto', 'suite', ...args]);
+  }).parseAsync(['node', 'glight', 'suite', ...args]);
   expect(emitted).toHaveLength(1);
   return { r: emitted[0], factory, bridge };
 }
@@ -82,7 +82,7 @@ const results = () => {
   return fs.existsSync(dir) ? fs.readdirSync(dir).sort() : [];
 };
 
-describe('mauto suite — refusals before any device work', () => {
+describe('glight suite — refusals before any device work', () => {
   test('a scenario that fails its strict load refuses the whole suite, exit 3, nothing run', async () => {
     write('flows/a.json', scenario('a'));
     write('flows/b.json', '{ nope');
@@ -115,7 +115,7 @@ describe('mauto suite — refusals before any device work', () => {
     write('a.json', scenario('a'));
     const { r, factory } = await suiteCli([path.join(root, 'a.json'), '--junit', path.join(root, 'nope', 'r.xml')]);
     expect(r.exitKind).toBe('invalid_input');
-    expect(r.envelope.hint).toMatch(/mauto suite writes the report there/);
+    expect(r.envelope.hint).toMatch(/glight suite writes the report there/);
     expect(factory).not.toHaveBeenCalled();
   });
 
@@ -123,12 +123,12 @@ describe('mauto suite — refusals before any device work', () => {
     fs.rmSync(path.join(root, '.mobile-automator'), { recursive: true });
     const emitted = [];
     await buildProgram({ cwd: root, workspace: { kind: 'none', searched: [root] }, emit: (r) => emitted.push(r), platform: 'darwin' })
-      .parseAsync(['node', 'mauto', 'suite', path.join(root, 'a.json')]);
+      .parseAsync(['node', 'glight', 'suite', path.join(root, 'a.json')]);
     expect(emitted[0].exitKind).toBe('environment');
   });
 });
 
-describe('mauto suite — a suite', () => {
+describe('glight suite — a suite', () => {
   test('one passing, one failing: exit 6, two result files, one JUnit with a <testsuite> per scenario', async () => {
     write('flows/a_pass.json', scenario('a_pass'));
     write('flows/b_fail.json', scenario('b_fail', { target: 'Definitely Not On Screen' }));

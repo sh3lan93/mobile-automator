@@ -22,7 +22,7 @@ describe('doctorReport (#144)', () => {
     const { data, hint } = doctorReport({ projectRoot: '/p', inspect: () => report({}) });
     expect(data).toEqual({ initialised: false, hosts: [], stale: [] });
     expect(hint).toBe(
-      `no host integration found — run \`mauto init --agent <host>\` (${HOSTS.join(' | ')} | all)`
+      `no host integration found — run \`glight init --agent <host>\` (${HOSTS.join(' | ')} | all)`
     );
   });
 
@@ -45,7 +45,7 @@ describe('doctorReport (#144)', () => {
       inspect: () => report({ claude: { stale: true }, gemini: {} }),
     });
     expect(data.stale).toEqual(['claude']);
-    expect(hint).toBe('run `mauto init --agent claude`');
+    expect(hint).toBe('run `glight init --agent claude`');
   });
 
   test('two stale hosts → one command per host, joined with "; "', () => {
@@ -54,14 +54,14 @@ describe('doctorReport (#144)', () => {
       inspect: () => report({ copilot: { stale: true }, claude: { stale: true } }),
     });
     expect(data.stale).toEqual(['claude', 'copilot']);
-    expect(hint).toBe('run `mauto init --agent claude`; run `mauto init --agent copilot`');
+    expect(hint).toBe('run `glight init --agent claude`; run `glight init --agent copilot`');
   });
 
   test('every host stale → --agent all', () => {
     const all = Object.fromEntries(HOSTS.map((a) => [a, { stale: true }]));
     const { data, hint } = doctorReport({ projectRoot: '/p', inspect: () => report(all) });
     expect(data.stale).toEqual(HOSTS);
-    expect(hint).toBe('run `mauto init --agent all`');
+    expect(hint).toBe('run `glight init --agent all`');
   });
 
   test('inspects the given projectRoot', () => {
@@ -83,7 +83,7 @@ describe('doctorReport (#144)', () => {
   });
 
   test('a real empty dir reports nothing installed', () => {
-    const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-doctor-'));
+    const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-doctor-'));
     const { data } = doctorReport({ projectRoot, inspect: require('../../../src/init/host-plan').inspectHosts });
     expect(data).toEqual({ initialised: false, hosts: [], stale: [] });
   });
@@ -96,7 +96,7 @@ describe('doctorReport (#144)', () => {
     const env = ok(data, hint);
     expect(env.ok).toBe(true);
     expect(Object.keys(env.data).sort()).toEqual(['hosts', 'initialised', 'stale']);
-    expect(env.hint).toContain('mauto init --agent claude');
+    expect(env.hint).toContain('glight init --agent claude');
   });
 });
 
@@ -110,6 +110,6 @@ describe('doctor --human rendering (via the shared envelope renderer)', () => {
     });
     const out = render(ok(data, hint), { human: true });
     expect(out).toContain('ok: initialised, hosts, stale');
-    expect(out).toContain('hint: run `mauto init --agent claude`');
+    expect(out).toContain('hint: run `glight init --agent claude`');
   });
 });

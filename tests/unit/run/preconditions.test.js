@@ -76,6 +76,6 @@ describe('needs-agent actions', () => {
   test('an unknown precondition action gets a fatal handler', async () => {
     const err = await preconditionHandlerFor('teleport')({ id: 'p', action: 'teleport' }, ctxFor(makeFakeBridge())).catch((e) => e);
     expect(err.fatal).toBe(true);
-    expect(err.message).toBe('precondition action "teleport" is not supported by mauto run yet');
+    expect(err.message).toBe('precondition action "teleport" is not supported by glight run yet');
   });
 });

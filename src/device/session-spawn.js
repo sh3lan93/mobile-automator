@@ -95,7 +95,7 @@ async function spawnDaemon({
     try {
       marker = paths.daemonArgv(projectRoot, ensureSalt(projectRoot));
     } catch (err) {
-      log.write(`mauto: daemon not spawned: could not create the session marker salt: ${err && err.message ? err.message : err}\n`);
+      log.write(`glight: daemon not spawned: could not create the session marker salt: ${err && err.message ? err.message : err}\n`);
       return false;
     }
     const cwd = projectRoot;
@@ -121,7 +121,7 @@ async function spawnDaemon({
     if (child && typeof child.on === 'function') {
       child.on('error', (err) => {
         spawnError = err;
-        log.write(`mauto: daemon spawn failed: ${err && err.stack ? err.stack : err}\n`);
+        log.write(`glight: daemon spawn failed: ${err && err.stack ? err.stack : err}\n`);
       });
     }
 
@@ -144,7 +144,7 @@ async function spawnDaemon({
     if (child && child.pid && child.exitCode === null && child.signalCode === null) {
       const outcome = await terminate(child.pid);
       // The parent is the only witness to this kill — write it down (#163).
-      log.write(`mauto: daemon not ready after ${readyTimeoutMs}ms; terminated pid=${child.pid} (${outcome})\n`);
+      log.write(`glight: daemon not ready after ${readyTimeoutMs}ms; terminated pid=${child.pid} (${outcome})\n`);
     }
     return false;
   } finally {

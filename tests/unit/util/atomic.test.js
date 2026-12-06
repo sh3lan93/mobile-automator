@@ -23,7 +23,7 @@ const { UnsafePathError } = require('../../../src/workspace/safe-fs');
 const ORIGINAL = '# Run History\nSECRET-CANARY\n';
 
 function fixture() {
-  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-atomic-')));
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-atomic-')));
   const outside = path.join(root, 'outside');
   fs.mkdirSync(outside);
   fs.writeFileSync(path.join(outside, 'run-history.md'), ORIGINAL);
@@ -149,7 +149,7 @@ afterEach(() => {
   for (const d of made.splice(0)) fs.rmSync(d, { recursive: true, force: true });
 });
 function elsewhere() {
-  const d = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-atomic-elsewhere-')));
+  const d = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-atomic-elsewhere-')));
   made.push(d);
   return d;
 }
@@ -157,7 +157,7 @@ function elsewhere() {
 describe('atomicProjectWrite (#347)', () => {
   test('writes a project file, creating the directories below the root, with no temp file left', () => {
     const { root } = fixture();
-    const file = path.join(root, '.claude', 'skills', 'mobile-automator-execute', 'SKILL.md');
+    const file = path.join(root, '.claude', 'skills', 'glight-execute', 'SKILL.md');
     atomicProjectWrite(root, file, '---\nname: x\n---\n');
     expect(fs.readFileSync(file, 'utf8')).toBe('---\nname: x\n---\n');
     expect(fs.readdirSync(path.dirname(file))).toEqual(['SKILL.md']);
@@ -309,7 +309,7 @@ describe('tempPathFor', () => {
   });
 });
 
-// #348: mauto's own file outside every project (the per-user consent record),
+// #348: glight's own file outside every project (the per-user consent record),
 // in a directory the caller settled: no project root, the temp file opened
 // through openUserLeaf.
 describe('atomicUserLeafWrite', () => {

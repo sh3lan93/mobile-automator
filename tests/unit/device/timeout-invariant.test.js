@@ -78,7 +78,7 @@ describe('a daemon and a verb at different scales (#387)', () => {
   const pairs = SCALES.flatMap((daemon) => SCALES.map((verb) => [daemon, verb]));
 
   test.each(pairs)('daemon at %p, verb at %p', (daemon, verb) => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-invariant-'));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-invariant-'));
     fs.mkdirSync(paths.sessionDir(root), { recursive: true });
     fs.writeFileSync(paths.handlePath(root), JSON.stringify({ pid: 1, timeout_scale: daemon }));
     const scale = sessionTimeoutScale(root, { own: verb });

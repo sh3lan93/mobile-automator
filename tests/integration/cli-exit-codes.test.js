@@ -16,7 +16,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
-const CLI = path.join(REPO_ROOT, 'bin', 'mauto.js');
+const CLI = path.join(REPO_ROOT, 'bin', 'glight.js');
 const RUN_ID = 'run_20261027_120000';
 
 function childEnv() {
@@ -43,7 +43,7 @@ describe('result finalize exit codes (integration, #273)', () => {
   let root;
 
   beforeEach(() => {
-    root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-exitcodes-')));
+    root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-exitcodes-')));
     fs.mkdirSync(path.join(root, '.git'));
     const setup = runCli(['setup', '--mode', 'platform-aware'], root);
     expect(setup.status).toBe(0);
@@ -107,7 +107,7 @@ describe('derived status (#296)', () => {
   let root;
 
   beforeEach(() => {
-    root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-derived-')));
+    root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-derived-')));
     fs.mkdirSync(path.join(root, '.git'));
     const setup = runCli(['setup', '--mode', 'platform-aware'], root);
     expect(setup.status).toBe(0);
@@ -179,7 +179,7 @@ describe('derived status (#296)', () => {
   });
 });
 
-// #329: a step `mauto run` left `needs_agent` is completed with one-shot verbs.
+// #329: a step `glight run` left `needs_agent` is completed with one-shot verbs.
 // The result file is seeded through ResultStore exactly as the runner leaves
 // it (finalized, `incomplete`, executor carrying the scenario hash), then
 // finished through the REAL bin: the pending step recorded, the step after it
@@ -191,7 +191,7 @@ describe('completing a run left incomplete by a pending step (integration, #329)
   let scenarioPath;
 
   beforeEach(() => {
-    root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-pending-step-')));
+    root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-pending-step-')));
     fs.mkdirSync(path.join(root, '.git'));
     expect(runCli(['setup', '--mode', 'platform-aware'], root).status).toBe(0);
     scenarioPath = path.join(root, 'demo.json');
@@ -232,7 +232,7 @@ describe('completing a run left incomplete by a pending step (integration, #329)
     expect(r.status).toBe(7);
     const env = onlyEnvelope(r);
     expect(env.error.kind).toBe('incomplete');
-    expect(env.hint).toContain(`mauto result add-step --run-id ${RUN_ID} --step-id launch --status <pass|fail|skipped>`);
+    expect(env.hint).toContain(`glight result add-step --run-id ${RUN_ID} --step-id launch --status <pass|fail|skipped>`);
   });
 
   test('recording the pending step and the step after it lets the run pass', () => {

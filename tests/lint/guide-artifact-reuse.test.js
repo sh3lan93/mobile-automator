@@ -6,11 +6,11 @@ const TOPICS = ['execute', 'generate'];
 const MODES = ['platform-aware', 'platform-agnostic'];
 
 // #137: the pre-flight used to say "Build and install the app using
-// {{build_command}}" with no alternative, steering the agent past `mauto
-// install` — a verb that already ships and is already listed in `mauto
+// {{build_command}}" with no alternative, steering the agent past `glight
+// install` — a verb that already ships and is already listed in `glight
 // bootstrap`. Assert the install branch is present in the pre-flight itself,
 // not merely somewhere in the document: both execute guides also mention
-// `mauto install` in their action-mapping table, so a whole-document match
+// `glight install` in their action-mapping table, so a whole-document match
 // would pass even if the pre-flight were never fixed.
 function preflightSection(out) {
   const start = out.indexOf('### 1. Pre-flight');
@@ -21,7 +21,7 @@ function preflightSection(out) {
   // execute.agnostic.md additionally sandwiches a **Precondition
   // `device_actions`** markdown table between the pre-flight numbered list
   // and the next `### ` heading. That table's rows already contain
-  // `mauto install` / `mauto uninstall`. Every assertion below is `toContain`,
+  // `glight install` / `glight uninstall`. Every assertion below is `toContain`,
   // so this truncation is fail-safe: cutting before the table can only remove
   // signal (making the test fail on an unfixed pre-flight), never manufacture
   // a pass — a table match could not stand in for the fix. Cut at the first
@@ -37,8 +37,8 @@ describe('guide emitter — pre-flight reuses a prebuilt artifact', () => {
       it(`${topic} (${mode}) offers the install branch in pre-flight`, () => {
         const preflight = preflightSection(emitGuide(topic, { mode }));
         expect(preflight).toContain('**App under test.**');
-        expect(preflight).toContain('mauto install');
-        expect(preflight).toContain('mauto uninstall');
+        expect(preflight).toContain('glight install');
+        expect(preflight).toContain('glight uninstall');
       });
 
       if (mode === 'platform-aware') {
@@ -61,9 +61,9 @@ describe('guide emitter — pre-flight reuses a prebuilt artifact', () => {
         // validate has to come first: install/uninstall wipe app data.
         it(`${topic} (${mode}) validates before any device verb`, () => {
           const preflight = preflightSection(emitGuide(topic, { mode }));
-          const validateAt = preflight.indexOf('mauto validate');
+          const validateAt = preflight.indexOf('glight validate');
           expect(validateAt).toBeGreaterThan(-1);
-          for (const verb of ['mauto devices', 'mauto install', 'mauto uninstall']) {
+          for (const verb of ['glight devices', 'glight install', 'glight uninstall']) {
             const at = preflight.indexOf(verb);
             expect(at).toBeGreaterThan(-1);
             expect(validateAt).toBeLessThan(at);

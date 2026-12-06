@@ -16,7 +16,7 @@ const { REPORTS } = require('../../../../src/result/reports');
 
 let root;
 beforeEach(() => {
-  root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-suite-handle-'));
+  root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-suite-handle-'));
 });
 afterEach(() => {
   fs.rmSync(root, { recursive: true, force: true });
@@ -167,7 +167,7 @@ test('an earlier failed scenario still outranks a later no-verdict one', async (
   expect(kinds(r).map((k) => k[1])).toEqual(['failed', 'error', 'not_run']);
 });
 
-test('a thrown error propagates, as it does from mauto run', async () => {
+test('a thrown error propagates, as it does from glight run', async () => {
   const boom = new Error('bug');
   const replay = jest.fn(async (_d, input) => {
     if (input.scenario.scenario_id === 'b') throw boom;

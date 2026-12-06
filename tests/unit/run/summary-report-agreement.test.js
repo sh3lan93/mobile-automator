@@ -1,6 +1,6 @@
 'use strict';
 
-// The `mauto run` envelope's counts (src/run/summary.js) and the reports
+// The `glight run` envelope's counts (src/run/summary.js) and the reports
 // (report-context.js's classifyRun, rendered by src/result/junit.js) read the
 // same result. They must never disagree on what failed and what is skipped
 // (#470): one fixture holds an entry of every kind, steps and assertions, and

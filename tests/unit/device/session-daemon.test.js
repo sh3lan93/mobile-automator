@@ -34,7 +34,7 @@ function within(promise, ms, what) {
 }
 
 function tmpRoot() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-daemon-'));
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'glight-daemon-'));
 }
 
 // Fake createCall: records how many times it builds a connection (must be 1)
@@ -316,7 +316,7 @@ describe('session-daemon private files (#346)', () => {
   const mode = (p) => fs.lstatSync(p).mode & 0o777;
 
   function outsideDir() {
-    return fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-daemon-out-'));
+    return fs.mkdtempSync(path.join(os.tmpdir(), 'glight-daemon-out-'));
   }
 
   // The isolation every daemon suite relies on (tests/helpers/socket-deps.js):
@@ -448,7 +448,7 @@ describe('session-daemon private files (#346)', () => {
     expect(fs.existsSync(paths.handlePath(root))).toBe(false);
   });
 
-  testNotRoot('a pre-existing 0755 .session (an older mauto) is 0700 after start', async () => {
+  testNotRoot('a pre-existing 0755 .session (an older glight) is 0700 after start', async () => {
     const root = tmpRoot();
     fs.mkdirSync(paths.sessionDir(root), { recursive: true });
     fs.chmodSync(paths.sessionDir(root), 0o755);
@@ -488,7 +488,7 @@ describe('session-daemon private files (#346)', () => {
     try {
       const loser = startDaemon({ socketDeps: socketDeps(), projectRoot: root, idleMs: 0, createCall: makeFakeCreateCall().createCall });
       await expect(loser).rejects.toMatchObject({ code: 'ELOCKED' });
-      await expect(loser).rejects.toThrow(/lock held.*if none is starting, run `mauto session end`/);
+      await expect(loser).rejects.toThrow(/lock held.*if none is starting, run `glight session end`/);
     } finally {
       await winner.stop();
     }

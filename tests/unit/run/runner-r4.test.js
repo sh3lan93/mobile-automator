@@ -20,7 +20,7 @@ const step = (id, action, extra = {}) => ({ id, action, description: id, ...extr
 
 let projectRoot;
 beforeEach(() => {
-  projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-r4-'));
+  projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-r4-'));
 });
 afterEach(() => fs.rmSync(projectRoot, { recursive: true, force: true }));
 

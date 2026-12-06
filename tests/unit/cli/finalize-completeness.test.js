@@ -1,7 +1,7 @@
 'use strict';
 
 // #335: `result finalize --scenario` must not pass a run that never recorded
-// part of the scenario. The repro: `mauto run` stopped at a needs_agent step,
+// part of the scenario. The repro: `glight run` stopped at a needs_agent step,
 // the agent resolved that step and finalized without doing the rest.
 
 const crypto = require('crypto');
@@ -38,11 +38,11 @@ function invoke(fn) {
 }
 
 let n = 0;
-// What `mauto run` leaves when it stops at a needs_agent `launch`: the step
+// What `glight run` leaves when it stops at a needs_agent `launch`: the step
 // recorded pending, the run finalized incomplete with the scenario's hash.
 function pendingRun() {
   n += 1;
-  const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-complete-'));
+  const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-complete-'));
   const scenarioPath = path.join(projectRoot, 'checkout.json');
   fs.writeFileSync(scenarioPath, JSON.stringify(SCENARIO, null, 2));
   const sha = crypto.createHash('sha256').update(fs.readFileSync(scenarioPath)).digest('hex');
@@ -75,7 +75,7 @@ describe('result finalize --scenario reads unrecorded entries as incomplete (#33
     expect(f.envelope.hint).toContain(`--step-id tap --status <pass|fail|skipped>`);
     // Filled from the scenario: the step it follows and its type.
     expect(f.envelope.hint).toContain(
-      `mauto result add-assertion --run-id ${runId} --step-id tap --assertion-id bought --type element_exists --pass <true|false> --message "<why>"`
+      `glight result add-assertion --run-id ${runId} --step-id tap --assertion-id bought --type element_exists --pass <true|false> --message "<why>"`
     );
     // The file is written incomplete, and carries no `unrecorded` field: the
     // result schema is unchanged.

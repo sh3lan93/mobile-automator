@@ -25,7 +25,7 @@ const socketDeps = useSocketDeps();
 
 const roots = [];
 function tmpRoot() {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-daemon-cleanup-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-daemon-cleanup-'));
   roots.push(root);
   return root;
 }
@@ -107,7 +107,7 @@ describe('daemon bin: ownership-gated workspace cleanup', () => {
   test('a lock that is a symlink to a file holding our pid is not ours', () => {
     const root = tmpRoot();
     seedWorkspace(root, process.pid + 1);
-    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-daemon-cleanup-out-'));
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-daemon-cleanup-out-'));
     const target = path.join(outside, 'lock-target');
     fs.writeFileSync(target, `${process.pid}\n`);
     fs.unlinkSync(paths.lockPath(root));

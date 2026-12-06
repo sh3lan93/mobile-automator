@@ -20,7 +20,7 @@ const validate = (() => {
 
 let root;
 beforeEach(() => {
-  root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-store-metadata-'));
+  root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-store-metadata-'));
 });
 afterEach(() => {
   fs.rmSync(root, { recursive: true, force: true });

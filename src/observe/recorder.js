@@ -92,7 +92,7 @@ function defaultSinks(projectRoot, env, { logPath, tracePath } = {}) {
   // to a later opt-in. decideForProject caches the decision per project root
   // for at most a second (DECISION_MAX_AGE_MS in src/observe/telemetry.js): a
   // one-shot verb, whose writes land within that second, reads config.json
-  // once, and a running daemon follows `mauto telemetry enable` and `disable`
+  // once, and a running daemon follows `glight telemetry enable` and `disable`
   // alike within a second.
   sinks.push({
     name: 'spool',
@@ -160,7 +160,7 @@ function safeObserve(observe) {
 //                list is built ONCE, at construction. The consequence is worth
 //                stating: GLIGHT_LOG_LEVEL and GLIGHT_LOG_DIR are captured at
 //                construction and pinned for the caller's lifetime; for the
-//                daemon, `mauto session end` is how you change them.
+//                daemon, `glight session end` is how you change them.
 //                Telemetry consent is NOT pinned (#348): it lives in files, not
 //                the environment, and the spool sink re-checks it at most once
 //                a second (see defaultSinks), so a withdrawal reaches a running

@@ -4,7 +4,7 @@ on:
   pull_request:
     paths:
       - 'sample-app/**'
-      - 'scripts/install-packed-mauto.sh'
+      - 'scripts/install-packed-glight.sh'
       - 'src/guide/content/execute.*.md'
       - 'src/**'
       - 'bin/**'
@@ -16,11 +16,11 @@ on:
 
 jobs:
   smoke-android:
-    name: Android emulator E2E via the shipped mauto CLI (API 36, ${{ matrix.engine }} engine)
+    name: Android emulator E2E via the shipped glight CLI (API 36, ${{ matrix.engine }} engine)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # One leg per device engine (#251). The engine is applied by the harness
-    # with `mauto config set engine`, and known-failures.json entries carry the
+    # with `glight config set engine`, and known-failures.json entries carry the
     # engines they apply to, so each leg is held to its own expectations.
     strategy:
       fail-fast: false
@@ -56,15 +56,15 @@ jobs:
           cache: npm
           cache-dependency-path: package-lock.json
 
-      - name: Install mauto dependencies
+      - name: Install glight dependencies
         run: npm ci
 
       # The E2E drives the SHIPPED CLI, so it runs the packed tarball installed
       # into a fresh prefix by the repo's one pack-and-install, the script
       # scripts/pack-smoke.sh also uses.
-      - name: Pack and install the mauto tarball
+      - name: Pack and install the glight tarball
         run: |
-          GLIGHT_BIN="$(./scripts/install-packed-mauto.sh "$RUNNER_TEMP/mauto-prefix")"
+          GLIGHT_BIN="$(./scripts/install-packed-glight.sh "$RUNNER_TEMP/glight-prefix")"
           "$GLIGHT_BIN" --version
           echo "GLIGHT_BIN=$GLIGHT_BIN" >> "$GITHUB_ENV"
 

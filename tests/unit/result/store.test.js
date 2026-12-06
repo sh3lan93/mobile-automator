@@ -20,7 +20,7 @@ function ajvValidator() {
 }
 
 function tmpRoot() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-store-'));
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'glight-store-'));
 }
 
 const RUN_ID = 'run_20260614_101500';
@@ -199,7 +199,7 @@ describe('ResultStore', () => {
 
   describe('addObservation', () => {
     function freshStore() {
-      const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-obs-'));
+      const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-obs-'));
       return new ResultStore({ runId: 'run_20260804_090000', scenarioId: 'obs', projectRoot });
     }
 
@@ -245,7 +245,7 @@ describe('ResultStore', () => {
     });
 
     test('survives across store instances (one-shot CLI invocations)', () => {
-      const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-obs-'));
+      const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-obs-'));
       const runId = 'run_20260804_091500';
       new ResultStore({ runId, scenarioId: 'obs', projectRoot })
         .addObservation({ type: 'regression', step_id: 'a', message: 'first process' });
@@ -278,7 +278,7 @@ describe('ResultStore', () => {
   });
 
   describe('measurements', () => {
-    const root = () => fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-measure-'));
+    const root = () => fs.mkdtempSync(path.join(os.tmpdir(), 'glight-measure-'));
 
     const measured = (over = {}) => ({
       source: 'trace',
@@ -594,7 +594,7 @@ describe('ResultStore refuses an invalid run id before any fs call', () => {
   ];
 
   test.each(['../../../outside/v', '/../x'])('runId %j', (runId) => {
-    const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-runid-pin-'));
+    const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-runid-pin-'));
     const spies = FS_METHODS.map((m) => jest.spyOn(fs, m));
     let caught;
     try {

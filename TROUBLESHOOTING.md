@@ -102,7 +102,7 @@
   15 s, then runs one-shot, until the old daemon idles out (5 minutes) or after
   `mauto session end`, which you need to run only once.
 
-### ❌ mauto refuses to run on Windows
+### ❌ glight refuses to run on Windows
 - **At install**, npm stops with:
   ```
   npm ERR! code EBADPLATFORM

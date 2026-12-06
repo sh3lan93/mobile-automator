@@ -62,7 +62,7 @@ function subschemaAt(dottedKey) {
 
 // The schema `default` for a dotted key, or null when the key is undeclared or
 // declares no default (#426). null, never undefined, so it can stand in a JSON
-// envelope as is: it is what `mauto config unset` reports a removed key now
+// envelope as is: it is what `glight config unset` reports a removed key now
 // reads as.
 function defaultAt(dottedKey) {
   const sub = subschemaAt(dottedKey);

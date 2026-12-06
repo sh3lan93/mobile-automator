@@ -40,7 +40,7 @@ function parseEntries(md) {
 function renderEntries(kind, entries) {
   const out = [
     ownValue(HEADERS, kind) || `# ${kind}`,
-    "<!-- Managed by `mauto memory`. Edit an entry's text or delete whole bullets freely;",
+    "<!-- Managed by `glight memory`. Edit an entry's text or delete whole bullets freely;",
     '     other lines are not preserved on the next write. [asserted] = agent-claimed; verify. -->',
     '',
   ];

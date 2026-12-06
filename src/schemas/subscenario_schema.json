@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Mobile QA Subscenario",
-  "description": "Schema for a subscenario file: a reusable block of steps and assertions with typed inputs and outputs, stored as subscenarios/<subscenario_id>.json in the workspace. Steps and assertions use the scenario schema's own definitions (print it with `mauto schema scenario`); the $refs below name that schema as scenario_schema.json. A subscenario has no platform, app package, metadata or preconditions: it runs inside the scenario that calls it.",
+  "description": "Schema for a subscenario file: a reusable block of steps and assertions with typed inputs and outputs, stored as subscenarios/<subscenario_id>.json in the workspace. Steps and assertions use the scenario schema's own definitions (print it with `glight schema scenario`); the $refs below name that schema as scenario_schema.json. A subscenario has no platform, app package, metadata or preconditions: it runs inside the scenario that calls it.",
   "type": "object",
   "required": [
     "$schema_version",

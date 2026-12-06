@@ -20,7 +20,7 @@
 // outside a temp dir is a name directly under /tmp that is never created.
 //
 // Where the two differ on purpose (not tested as agreement):
-//   - The project root. Ours is the project root mauto discovered; the
+//   - The project root. Ours is the project root glight discovered; the
 //     engine's is its cwd. In production they are the same directory: the
 //     daemon spawns the engine with cwd = projectRoot (createCall in
 //     src/device/mobile-mcp-client.js). Here the chdir makes them the same.
@@ -53,12 +53,12 @@ const PLATFORM = Object.getOwnPropertyDescriptor(process, 'platform');
 
 // base/project (the project, and the engine's cwd), base/project/sub, a temp
 // dir, a home and an outside dir: all temp dirs of the real host.
-const base = tmpDir('mauto-roots-contract-');
+const base = tmpDir('glight-roots-contract-');
 const project = path.join(base, 'project');
 fs.mkdirSync(path.join(project, 'sub'), { recursive: true });
-const tmp = tmpDir('mauto-roots-contract-tmp-');
-const home = tmpDir('mauto-roots-contract-home-');
-const outside = tmpDir('mauto-roots-contract-outside-');
+const tmp = tmpDir('glight-roots-contract-tmp-');
+const home = tmpDir('glight-roots-contract-home-');
+const outside = tmpDir('glight-roots-contract-outside-');
 const innerHome = path.join(project, 'users', 'me');
 fs.mkdirSync(innerHome, { recursive: true });
 
@@ -104,7 +104,7 @@ function engineAllows(file) {
 
 // A name directly under /tmp, never created: /tmp itself exists on both
 // macOS and linux, which is all either rule looks at.
-const SLASH_TMP_FILE = path.join('/tmp', `mauto-roots-contract-${process.pid}-never-written.txt`);
+const SLASH_TMP_FILE = path.join('/tmp', `glight-roots-contract-${process.pid}-never-written.txt`);
 
 // [label, file, home], `expected` where it is the same on every host. Under
 // /tmp on darwin only: on a linux host the stubbed tmpdir keeps /tmp out.

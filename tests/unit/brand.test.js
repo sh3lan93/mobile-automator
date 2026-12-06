@@ -48,6 +48,21 @@ describe('brand', () => {
     });
   });
 
+  // #486: the package and its commands carry the brand names, and nothing else.
+  // An extra bin (an alias for a 1.x command) fails here.
+  test('package.json is named after the brand and ships exactly the two commands', () => {
+    const pkg = require('../../package.json');
+    expect(pkg.name).toBe(brand.PACKAGE_NAME);
+    expect(pkg.bin).toEqual({
+      glight: 'bin/glight.js',
+      'glight-session-daemon': 'bin/glight-session-daemon.js',
+    });
+    expect(Object.keys(pkg.bin)).toEqual([brand.CLI_NAME, brand.DAEMON_NAME]);
+    for (const file of Object.values(pkg.bin)) {
+      expect(require('fs').existsSync(require('path').join(__dirname, '..', '..', file))).toBe(true);
+    }
+  });
+
   test('the module is a leaf: it requires nothing', () => {
     const source = require('fs').readFileSync(require.resolve('../../src/brand'), 'utf8');
     expect(source).not.toMatch(/\brequire\s*\(/);

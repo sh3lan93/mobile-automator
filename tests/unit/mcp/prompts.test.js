@@ -17,7 +17,7 @@ function fakeEmitGuide(calls) {
 }
 
 function tmpRoot() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-prompts-'));
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'glight-prompts-'));
 }
 
 describe('buildPromptHandlers', () => {
@@ -106,7 +106,7 @@ describe('buildPromptHandlers', () => {
   test('defaults emitGuide to the real emitter when not injected', () => {
     const { getPrompt } = buildPromptHandlers({ projectRoot: tmpRoot() });
     const res = getPrompt('execute');
-    // Real guide content mentions the mauto CLI.
-    expect(res.messages[0].content.text).toContain('mauto');
+    // Real guide content mentions the glight CLI.
+    expect(res.messages[0].content.text).toContain('glight');
   });
 });

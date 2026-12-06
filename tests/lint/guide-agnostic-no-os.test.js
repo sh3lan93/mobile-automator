@@ -34,7 +34,7 @@ describe('guide emitter — agnostic mode names no OS', () => {
   }
 });
 
-// #144: `mauto guide` prepends a stale-integration notice to EVERY guide, in
+// #144: `glight guide` prepends a stale-integration notice to EVERY guide, in
 // either mode, so it is held to the agnostic standard too.
 describe('stale-integration notice names no OS', () => {
   it('the all-hosts-stale notice contains no OS/platform words', () => {

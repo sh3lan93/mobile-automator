@@ -2,26 +2,26 @@
 
 // Single source of truth binding every scenario-schema action to HOW it is
 // executed. Three things must agree and never drift: the schema's action
-// enums (`step.action` + `preconditions.device_actions`), the `mauto` verb
+// enums (`step.action` + `preconditions.device_actions`), the `glight` verb
 // surface (cli.js + DeviceBridge), and the execute guide's mapping table.
 // `tests/lint/action-coverage.test.js` derives its assertions from this map,
 // so an action that loses (or never had) a faithful execution path fails the
 // build instead of silently degrading at replay time.
 //
 // `resolution` declares the execution contract for each action:
-//   'verb'        — a dedicated one-shot `mauto` verb backed by a DeviceBridge
+//   'verb'        — a dedicated one-shot `glight` verb backed by a DeviceBridge
 //                   method that calls one or more mobile-mcp primitives
 //                   (`primitive` for one, `primitives` for an ordered sequence;
 //                   read either through primitivesOf).
-//   'semantic'    — invoked via `mauto press <action>`; resolved to per-platform
+//   'semantic'    — invoked via `glight press <action>`; resolved to per-platform
 //                   mechanics by src/device/semantic-press (see ACTION_METHOD).
 //   'composed'    — no dedicated verb; the agent composes it from existing verbs
-//                   (e.g. poll `mauto elements`, repeat `mauto swipe`), or
-//                   `mauto run` composes it in-process from the same bridge
+//                   (e.g. poll `glight elements`, repeat `glight swipe`), or
+//                   `glight run` composes it in-process from the same bridge
 //                   calls (src/run/actions/). The execute guide documents the
 //                   agent's composition.
-//   'unsupported' — no `mauto` verb reaches it: the engine has no primitive, or
-//                   (clear_app_data, since 1.0.15) mauto has not wired it. Not
+//   'unsupported' — no `glight` verb reaches it: the engine has no primitive, or
+//                   (clear_app_data, since 1.0.15) glight has not wired it. Not
 //                   mechanically executable; the guide must NOT promise a verb,
 //                   and the agent reports it honestly / handles it manually.
 //
@@ -106,7 +106,7 @@ const ACTION_CATALOG = {
     primitive: 'mobile_set_orientation', args: ['orientation'],
   },
 
-  // --- semantic (mauto press <action>, platform-resolved) ----------------
+  // --- semantic (glight press <action>, platform-resolved) ----------------
   press_back: { requiresTarget: false, resolution: 'semantic', verb: 'press' },
   dismiss_keyboard: { requiresTarget: false, resolution: 'semantic', verb: 'press' },
   grant_permission: { requiresTarget: false, resolution: 'semantic', verb: 'press' },
@@ -120,7 +120,7 @@ const ACTION_CATALOG = {
   wait_for_loading_complete: { requiresTarget: false, waitAction: true, resolution: 'composed' },
   capture_value: { requiresTarget: true, resolution: 'composed' },
   // A call to a subscenario (#446, schema 2.2), expanded at load time into
-  // the call step's sub_steps: `mauto run` composes it in-process by running
+  // the call step's sub_steps: `glight run` composes it in-process by running
   // them (src/run/actions/call.js, #447); the agent runs them with the
   // ordinary verbs.
   run_scenario: { requiresTarget: false, resolution: 'composed' },

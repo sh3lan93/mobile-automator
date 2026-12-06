@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuites name="mauto" tests="6" failures="3" skipped="0" errors="0" time="20">
+<testsuites name="glight" tests="6" failures="3" skipped="0" errors="0" time="20">
   <testsuite name="checkout_call" tests="6" failures="3" skipped="0" errors="0" time="20" timestamp="2026-12-05T13:00:00.000Z">
     <properties>
       <property name="run_id" value="run_20261205_130000"/>

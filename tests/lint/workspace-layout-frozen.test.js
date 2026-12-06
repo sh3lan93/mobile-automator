@@ -38,7 +38,7 @@ describe('workspace layout is frozen', () => {
   let ws;
 
   beforeEach(() => {
-    root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-layout-'));
+    root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-layout-'));
     ws = workspaceDir(root);
   });
 

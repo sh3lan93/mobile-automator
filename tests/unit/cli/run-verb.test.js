@@ -1,6 +1,6 @@
 'use strict';
 
-// `mauto run <scenario>` (replay R1, #278) through the real program:
+// `glight run <scenario>` (replay R1, #278) through the real program:
 // the pre-device refusals, and a whole run on a scripted fake bridge, asserting
 // on the envelope and on the result file the verb finalizes.
 
@@ -29,7 +29,7 @@ let root;
 beforeEach(() => {
   saved = Object.fromEntries(ENV_KEYS.map((k) => [k, process.env[k]]));
   for (const k of ENV_KEYS) delete process.env[k];
-  root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-run-verb-'));
+  root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-run-verb-'));
   // A real workspace: the file sinks (and so the run trace) write only into
   // an existing .mobile-automator/, never creating one.
   fs.mkdirSync(path.join(root, '.mobile-automator'));
@@ -91,12 +91,12 @@ async function runCli(args, { bridge = makeFakeBridge({ elements: [homeElements(
     emit: (r) => emitted.push(r),
     clock: makeFakeClock(),
     platform: 'darwin',
-  }).parseAsync(['node', 'mauto', 'run', ...args]);
+  }).parseAsync(['node', 'glight', 'run', ...args]);
   expect(emitted).toHaveLength(1);
   return { r: emitted[0], factory, bridge };
 }
 
-describe('mauto run — refusals before any device work', () => {
+describe('glight run — refusals before any device work', () => {
   test.each(['0', '-5', '1.5', 'abc', '', '1e3'])('--timeout-ms=%j is invalid_input before any device work', async (value) => {
     const { r, factory } = await runCli([writeScenario(scenario()), '--run-id', RUN_ID, `--timeout-ms=${value}`]);
     expect(r.exitKind).toBe('invalid_input');
@@ -160,7 +160,7 @@ describe('mauto run — refusals before any device work', () => {
   });
 
   test('--junit through a symlinked workspace directory is refused before any device work (#347)', async () => {
-    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-run-verb-outside-'));
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-run-verb-outside-'));
     try {
       fs.symlinkSync(outside, path.join(root, '.mobile-automator', 'reports'));
       const { r, factory, bridge } = await runCli([
@@ -183,7 +183,7 @@ describe('mauto run — refusals before any device work', () => {
   });
 
   test('--junit reports/r.xml with reports -> outside the project is refused before any device work (#362)', async () => {
-    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-run-verb-outside-'));
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-run-verb-outside-'));
     try {
       fs.symlinkSync(outside, path.join(root, 'reports'));
       const { r, factory, bridge } = await runCli([
@@ -204,7 +204,7 @@ describe('mauto run — refusals before any device work', () => {
   });
 
   test('--junit into a plain project reports/ and to an explicit path outside the project both write (#362)', async () => {
-    const elsewhere = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-run-verb-elsewhere-'));
+    const elsewhere = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-run-verb-elsewhere-'));
     try {
       fs.mkdirSync(path.join(root, 'reports'));
       const inProject = path.join(root, 'reports', 'r.xml');
@@ -222,7 +222,7 @@ describe('mauto run — refusals before any device work', () => {
   });
 
   test('a --junit file that is a link in the workspace passes the preflight and is replaced, its target unchanged (#347)', async () => {
-    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-run-verb-outside-'));
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-run-verb-outside-'));
     try {
       const target = path.join(outside, 'target.xml');
       fs.writeFileSync(target, 'CANARY');
@@ -281,7 +281,7 @@ describe('mauto run — refusals before any device work', () => {
   });
 });
 
-describe('mauto run — a run', () => {
+describe('glight run — a run', () => {
   test('a passing scenario is ok, finalizes a passed result file and measures from the run trace', async () => {
     const bridge = makeFakeBridge({ elements: [homeElements()], methods: { restartApp: slow(), tap: slow() } });
     const { r, factory } = await runCli([writeScenario(scenario()), '--run-id', RUN_ID], { bridge });
@@ -404,7 +404,7 @@ describe('mauto run — a run', () => {
         deviceBridgeFactory: async () => ({ bridge: makeFakeBridge({ elements: [homeElements()], methods }), close: async () => {} }),
         clock: makeFakeClock(),
         platform: 'darwin',
-      }).parseAsync(['node', 'mauto', 'run', writeScenario(scenario()), '--run-id', RUN_ID]);
+      }).parseAsync(['node', 'glight', 'run', writeScenario(scenario()), '--run-id', RUN_ID]);
       exits = spies[1].mock.calls;
     } finally {
       spies.forEach((s) => s.mockRestore());
@@ -447,7 +447,7 @@ describe('mauto run — a run', () => {
     expect(r.envelope.hint).toContain(`finalize --run-id ${RUN_ID}`);
   });
 
-  test('--junit writes the same report mauto result export renders, and names it (#282)', async () => {
+  test('--junit writes the same report glight result export renders, and names it (#282)', async () => {
     const out = path.join(root, 'report.xml');
     const { r } = await runCli([writeScenario(scenario()), '--run-id', RUN_ID, '--junit', out]);
     expect(r.exitKind).toBe('ok');
@@ -470,11 +470,11 @@ describe('mauto run — a run', () => {
   });
 
   // The report options come from the registry (src/run/report-options.js):
-  // every entry is a `mauto run` flag taking a path, and its value reaches
+  // every entry is a `glight run` flag taking a path, and its value reaches
   // prepareRun, comes out under the entry's option and is written and named
   // under its data key, alone.
   describe.each(REPORTS.map((r) => [r.flag, r]))('the registry drives %s (#437)', (flag, report) => {
-    test('mauto run has the flag, taking a path, with the entry\'s help text', () => {
+    test('glight run has the flag, taking a path, with the entry\'s help text', () => {
       const run = buildProgram({ projectRoot: root, emit: () => {} }).commands.find((c) => c.name() === 'run');
       const option = run.options.find((o) => o.long === flag);
       expect(option).toBeDefined();
@@ -546,7 +546,7 @@ describe('mauto run — a run', () => {
   });
 });
 
-describe('mauto run --human (#282)', () => {
+describe('glight run --human (#282)', () => {
   // What `emit(r, human)` receives, rendered the way the CLI's emitters
   // render it: a handler's own renderHuman under --human, else the generic
   // render. Exit codes come from the exit kind, as finish() maps them.
@@ -558,7 +558,7 @@ describe('mauto run --human (#282)', () => {
       emit: (r, human) => emitted.push({ r, human }),
       clock: makeFakeClock(),
       platform: 'darwin',
-    }).parseAsync(['node', 'mauto', ...args]);
+    }).parseAsync(['node', 'glight', ...args]);
     expect(emitted).toHaveLength(1);
     const [{ r, human }] = emitted;
     const text = human && typeof r.renderHuman === 'function' ? r.renderHuman(r.envelope) : render(r.envelope, { human });
@@ -603,7 +603,7 @@ describe('mauto run --human (#282)', () => {
   });
 });
 
-describe('mauto run — registration', () => {
+describe('glight run — registration', () => {
   test('is listed in --help with a plain description', () => {
     const help = buildProgram({ projectRoot: root, emit: () => {} }).helpInformation();
     expect(help).toMatch(/^\s+run \[options\] <scenario>\s+Replay a scenario unattended/m);
@@ -618,7 +618,7 @@ describe('mauto run — registration', () => {
 
 describe('an incomplete run can be completed with one-shot verbs and re-finalized (#275 exit criterion)', () => {
   // Any verb through the same program and emit seam as runCli.
-  async function mauto(args, { bridge = makeFakeBridge({ elements: [homeElements()] }) } = {}) {
+  async function glight(args, { bridge = makeFakeBridge({ elements: [homeElements()] }) } = {}) {
     const emitted = [];
     await buildProgram({
       projectRoot: root,
@@ -626,7 +626,7 @@ describe('an incomplete run can be completed with one-shot verbs and re-finalize
       emit: (r) => emitted.push(r),
       clock: makeFakeClock(),
       platform: 'darwin',
-    }).parseAsync(['node', 'mauto', ...args]);
+    }).parseAsync(['node', 'glight', ...args]);
     expect(emitted).toHaveLength(1);
     return emitted[0];
   }
@@ -640,11 +640,11 @@ describe('an incomplete run can be completed with one-shot verbs and re-finalize
     ],
   });
 
-  // `mauto run` → exit 7, then one `result add-assertion --judge agent` per
+  // `glight run` → exit 7, then one `result add-assertion --judge agent` per
   // pending id with `verdict`, then `result finalize --scenario`.
   async function runThenComplete(verdict) {
     const file = writeScenario(sc());
-    const ran = await mauto(['run', file, '--run-id', RUN_ID]);
+    const ran = await glight(['run', file, '--run-id', RUN_ID]);
     expect(ran.exitKind).toBe('incomplete');
     expect(exitCodeFor(ran.exitKind)).toBe(7);
     // Pending is not a failure.
@@ -652,7 +652,7 @@ describe('an incomplete run can be completed with one-shot verbs and re-finalize
     expect(ran.envelope.data.pending).toEqual([{ assertion_id: 'looks', step_id: 'tap_more', type: 'visual_state' }]);
 
     for (const p of ran.envelope.data.pending) {
-      const added = await mauto([
+      const added = await glight([
         'result', 'add-assertion', '--run-id', RUN_ID, '--step-id', p.step_id, '--assertion-id', p.assertion_id,
         '--type', p.type, '--pass', verdict, '--judge', 'agent', '--message', 'ok',
       ]);
@@ -661,10 +661,10 @@ describe('an incomplete run can be completed with one-shot verbs and re-finalize
 
     // Re-finalize with exactly the --scenario the hint printed: absolute, so
     // it works from any directory, and it names the file the run executed.
-    const hinted = ran.envelope.hint.split('\n').at(-1).match(/^mauto result finalize --run-id \S+ --scenario (\S+)$/)[1];
+    const hinted = ran.envelope.hint.split('\n').at(-1).match(/^glight result finalize --run-id \S+ --scenario (\S+)$/)[1];
     expect(path.isAbsolute(hinted)).toBe(true);
     expect(hinted).toBe(file);
-    const finalized = await mauto(['result', 'finalize', '--run-id', RUN_ID, '--scenario', hinted]);
+    const finalized = await glight(['result', 'finalize', '--run-id', RUN_ID, '--scenario', hinted]);
     const onDisk = JSON.parse(fs.readFileSync(path.join(root, '.mobile-automator', 'results', `${RUN_ID}.json`), 'utf8'));
     return { ran, finalized, onDisk };
   }
@@ -688,14 +688,14 @@ describe('an incomplete run can be completed with one-shot verbs and re-finalize
 
   test('run and finalize --scenario record the same scenario_path for the same file', async () => {
     const file = writeScenario(sc(), path.join('scenarios', 'demo.json'));
-    const ran = await mauto(['run', file, '--run-id', RUN_ID]);
+    const ran = await glight(['run', file, '--run-id', RUN_ID]);
     const agentRun = 'run_20261111_093001';
-    const added = await mauto([
+    const added = await glight([
       'result', 'add-assertion', '--run-id', agentRun, '--scenario-id', 'demo', '--step-id', 'tap_more',
       '--assertion-id', 'more_there', '--type', 'element_exists', '--pass', 'true',
     ]);
     expect(added.exitKind).toBe('ok');
-    const finalized = await mauto(['result', 'finalize', '--run-id', agentRun, '--scenario', file]);
+    const finalized = await glight(['result', 'finalize', '--run-id', agentRun, '--scenario', file]);
     // Incomplete: the agent run records one of the scenario's entries, and
     // the rest were never recorded (#335). The executor is written either way.
     expect(finalized.exitKind).toBe('incomplete');
@@ -714,7 +714,7 @@ describe('an incomplete run can be completed with one-shot verbs and re-finalize
 });
 
 // #281: --update-references reaches the runner, which records the baseline.
-describe('mauto run --update-references', () => {
+describe('glight run --update-references', () => {
   const { solidPng } = require('../../helpers/png');
   const shotScenario = () => scenario({
     assertions: [{ id: 'home_shot', after_step: 'tap_more', type: 'screenshot_match', description: 'd' }],

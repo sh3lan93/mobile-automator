@@ -70,13 +70,13 @@ function isZombie(
 //               the 1.x daemon name is not recognised, so a 1.x daemon left
 //               running is 'other')
 //               (and, when `projectRoot` is given, names THAT workspace)
-//   'foreign' - only with `projectRoot`: alive and a mauto daemon whose
+//   'foreign' - only with `projectRoot`: alive and a glight daemon whose
 //               command line carries a workspace marker naming ANOTHER
 //               workspace (#156) — or this one's under a salt we cannot read.
 //               Never ours to signal.
-//   'unmarked'- only with `projectRoot`: alive and a mauto daemon whose command
+//   'unmarked'- only with `projectRoot`: alive and a glight daemon whose command
 //               line carries no workspace marker at all (#237) — one started by
-//               mauto <= 0.27.x, or an editor open on the bin. Its line cannot
+//               glight <= 0.27.x, or an editor open on the bin. Its line cannot
 //               prove whose it is either way, so `session end` never signals
 //               it and reports it 'unproven' (#344, src/device/session-end.js).
 //   'other'   - alive AND its command line does NOT (recycled pid)

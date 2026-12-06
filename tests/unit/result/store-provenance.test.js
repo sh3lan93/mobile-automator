@@ -15,7 +15,7 @@ const schema = require('../../../src/schemas/result_schema.json');
 let n = 0;
 function newStore(extra = {}) {
   n += 1;
-  const projectRoot = extra.projectRoot || fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-prov-'));
+  const projectRoot = extra.projectRoot || fs.mkdtempSync(path.join(os.tmpdir(), 'glight-prov-'));
   return new ResultStore({
     runId: `run_20261111_1300${String(n).padStart(2, '0')}`,
     scenarioId: 'prov',

@@ -1,6 +1,6 @@
 'use strict';
 
-// `mauto run` must perform, or honestly hand back, every capability the
+// `glight run` must perform, or honestly hand back, every capability the
 // action catalog and the scenario schema declare (replay R3, #279). Both
 // sides are derived here, never restated: a new action or precondition in
 // the schema or the catalog fails this guard until the runner has a handler
@@ -22,7 +22,7 @@ const preconditionActions = scenarioSchema.properties.preconditions.properties.d
 const unsupported = actionsByResolution('unsupported');
 const isSupported = (a) => !unsupported.includes(a);
 
-describe('mauto run action coverage', () => {
+describe('glight run action coverage', () => {
   test('the sets under test are non-empty (the guard is not vacuous)', () => {
     expect(stepActions.filter(isSupported).length).toBeGreaterThan(0);
     expect(unsupported.length).toBeGreaterThan(0);

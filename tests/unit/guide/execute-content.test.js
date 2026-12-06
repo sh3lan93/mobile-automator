@@ -10,7 +10,7 @@ const { EXIT, exitCodeFor } = require('../../../src/output/envelope');
 const { RUN_DATA_KEYS } = require('../../../src/run/summary');
 
 function tmpProject(config) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-exec-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-exec-'));
   if (config) {
     const dir = path.join(root, '.mobile-automator');
     fs.mkdirSync(dir, { recursive: true });
@@ -38,25 +38,25 @@ describe('guide emitter — real execute content', () => {
       expect(out).toMatch(/State Detective/);
     });
 
-    it('uses the mauto verb vocabulary', () => {
-      expect(out).toMatch(/mauto elements/);
-      expect(out).toMatch(/mauto tap/);
-      expect(out).toMatch(/mauto type/);
-      expect(out).toMatch(/mauto swipe/);
-      expect(out).toMatch(/mauto press/);
-      expect(out).toMatch(/mauto screenshot/);
-      expect(out).toMatch(/mauto devices/);
-      expect(out).toMatch(/mauto assert/);
+    it('uses the glight verb vocabulary', () => {
+      expect(out).toMatch(/glight elements/);
+      expect(out).toMatch(/glight tap/);
+      expect(out).toMatch(/glight type/);
+      expect(out).toMatch(/glight swipe/);
+      expect(out).toMatch(/glight press/);
+      expect(out).toMatch(/glight screenshot/);
+      expect(out).toMatch(/glight devices/);
+      expect(out).toMatch(/glight assert/);
     });
 
-    it('uses mauto result bookkeeping verbs', () => {
-      expect(out).toMatch(/mauto result add-step/);
-      expect(out).toMatch(/mauto result finalize/);
+    it('uses glight result bookkeeping verbs', () => {
+      expect(out).toMatch(/glight result add-step/);
+      expect(out).toMatch(/glight result finalize/);
     });
 
-    it('obtains schemas via mauto schema (scenario + result)', () => {
-      expect(out).toMatch(/mauto schema scenario/);
-      expect(out).toMatch(/mauto schema result/);
+    it('obtains schemas via glight schema (scenario + result)', () => {
+      expect(out).toMatch(/glight schema scenario/);
+      expect(out).toMatch(/glight schema result/);
     });
 
     it('preserves the 27-type assertion taxonomy hallmarks', () => {
@@ -70,8 +70,8 @@ describe('guide emitter — real execute content', () => {
     it('describes the mechanical (CLI-decided) vs needs-agent (visual) split', () => {
       expect(out).toMatch(/Tier 1/);
       expect(out).toMatch(/Tier 2/);
-      // mechanical assertions go through `mauto assert` and return pass/fail JSON
-      expect(out).toMatch(/mauto assert/);
+      // mechanical assertions go through `glight assert` and return pass/fail JSON
+      expect(out).toMatch(/glight assert/);
       // Tier-2 visual checks are judged by the agent from a screenshot
       expect(out).toMatch(/needs_agent|judge|visual analysis|the agent/i);
     });
@@ -125,16 +125,16 @@ describe('guide emitter — real execute content', () => {
       expect(out).toMatch(/State Detective/);
     });
 
-    it('uses the mauto verb vocabulary', () => {
-      expect(out).toMatch(/mauto elements/);
-      expect(out).toMatch(/mauto screenshot/);
-      expect(out).toMatch(/mauto assert/);
-      expect(out).toMatch(/mauto result/);
+    it('uses the glight verb vocabulary', () => {
+      expect(out).toMatch(/glight elements/);
+      expect(out).toMatch(/glight screenshot/);
+      expect(out).toMatch(/glight assert/);
+      expect(out).toMatch(/glight result/);
     });
 
-    it('obtains schemas via mauto schema (scenario + result)', () => {
-      expect(out).toMatch(/mauto schema scenario/);
-      expect(out).toMatch(/mauto schema result/);
+    it('obtains schemas via glight schema (scenario + result)', () => {
+      expect(out).toMatch(/glight schema scenario/);
+      expect(out).toMatch(/glight schema result/);
     });
 
     it('names every semantic action', () => {
@@ -151,7 +151,7 @@ describe('guide emitter — real execute content', () => {
     it('describes the mechanical vs needs-agent split', () => {
       expect(out).toMatch(/Tier 1/);
       expect(out).toMatch(/Tier 2/);
-      expect(out).toMatch(/mauto assert/);
+      expect(out).toMatch(/glight assert/);
     });
 
     it('references capture_to / variable_name as literal backticked names', () => {
@@ -204,10 +204,10 @@ describe('execute guide — hidden workspace', () => {
 
 // Graduation (#284): the guide starts with the unattended runner and falls
 // back to per-step replay; the old recipe stays, demoted, as section 4.
-describe('execute guide — starts with mauto run', () => {
+describe('execute guide — starts with glight run', () => {
   const HEADINGS = [
     '### 1. Pre-flight',
-    '### 2. Replay with mauto run',
+    '### 2. Replay with glight run',
     '### 3. Handle needs_agent',
     '### 4. Manual per-step replay',
     '### 5. Validate Assertions (27 types)',
@@ -217,8 +217,8 @@ describe('execute guide — starts with mauto run', () => {
     describe(mode, () => {
       const out = emitGuide('execute', { mode });
 
-      it('names mauto run and needs_agent', () => {
-        expect(out).toMatch(/mauto run/);
+      it('names glight run and needs_agent', () => {
+        expect(out).toMatch(/glight run/);
         expect(out).toMatch(/needs_agent/);
       });
 
@@ -234,12 +234,12 @@ describe('execute guide — starts with mauto run', () => {
       });
 
       it('runs with the exported run id and offers the JUnit report', () => {
-        expect(out).toContain('mauto run <scenario path> --run-id $GLIGHT_RUN_ID');
+        expect(out).toContain('glight run <scenario path> --run-id $GLIGHT_RUN_ID');
         expect(out).toContain('--junit <path>');
       });
 
       it('branches on the outcomes by their real names and exit codes', () => {
-        const start = out.indexOf('### 2. Replay with mauto run');
+        const start = out.indexOf('### 2. Replay with glight run');
         const section = out.slice(start, out.indexOf('### 3. Handle needs_agent'));
         // The codes and the data keys are the runner's own (EXIT,
         // RUN_DATA_KEYS), never restated here: a renumbered exit or a new
@@ -252,7 +252,7 @@ describe('execute guide — starts with mauto run', () => {
 
       // #387: the engine did not answer, so the app was not judged.
       it('treats an engine timeout as no verdict, told apart by error.kind', () => {
-        const section = out.slice(out.indexOf('### 2. Replay with mauto run'), out.indexOf('### 3. Handle needs_agent'));
+        const section = out.slice(out.indexOf('### 2. Replay with glight run'), out.indexOf('### 3. Handle needs_agent'));
         const bullet = section.split('\n').find((l) => l.startsWith('- **`timeout`**'));
         expect(bullet).toBeDefined();
         expect(bullet).toContain('`error.kind: "timeout"`');
@@ -268,7 +268,7 @@ describe('execute guide — starts with mauto run', () => {
         const section = out.slice(start, out.indexOf('### 4. Manual per-step replay'));
         expect(section).toContain('data.pending');
         expect(section).toContain('--judge agent');
-        expect(section).toMatch(/mauto result finalize[^\n]*--scenario/);
+        expect(section).toMatch(/glight result finalize[^\n]*--scenario/);
       });
 
       // #329: a pending step is finished in the SAME run — add-step replaces
@@ -277,29 +277,29 @@ describe('execute guide — starts with mauto run', () => {
         const start = out.indexOf('**A pending step.**');
         expect(start).toBeGreaterThan(-1);
         const section = out.slice(start, out.indexOf('### 4. Manual per-step replay'));
-        expect(section).toContain('mauto result add-step --run-id <run id> --step-id <step_id> --status <pass|fail|skipped>');
+        expect(section).toContain('glight result add-step --run-id <run id> --step-id <step_id> --status <pass|fail|skipped>');
         // A condition the runner could not evaluate may not hold (#329 review).
         expect(section).toMatch(/does not hold[^\n]*`skipped`[^\n]*assertions/);
         // A pending sub-step leaves its parent pending: record the parent.
         expect(section).toMatch(/sub-step[^\n]*record the parent/);
         expect(section).toMatch(/replaces the pending one in place/);
         expect(section).toMatch(/every later step/);
-        expect(section).toMatch(/mauto result finalize[^\n]*--scenario/);
+        expect(section).toMatch(/glight result finalize[^\n]*--scenario/);
         expect(section).not.toMatch(/new run id|new `GLIGHT_RUN_ID`/);
       });
 
       it('keeps the per-step recipe as the fallback', () => {
         const section = out.slice(out.indexOf('### 4. Manual per-step replay'), out.indexOf('### 5. Validate Assertions'));
-        expect(section).toContain('mauto tap --at <x,y>');
+        expect(section).toContain('glight tap --at <x,y>');
         expect(section).toContain('#### When a step fails, find out whether the app is still alive');
         expect(section).toContain('#### When the element list looks wrong, check the engine');
       });
 
       it('prefers the runner and forbids re-judging its verdicts', () => {
         const boundaries = out.slice(out.indexOf('## Operational Boundaries'));
-        expect(boundaries).toMatch(/Prefer `mauto run`/);
+        expect(boundaries).toMatch(/Prefer `glight run`/);
         expect(boundaries).toMatch(/re-judge/i);
-        expect(out).toMatch(/one `mauto run` per scenario file/i);
+        expect(out).toMatch(/one `glight run` per scenario file/i);
       });
     });
   }
@@ -313,10 +313,10 @@ it('both guides list the same outcomes in the same words', () => {
   expect(outcomes('platform-aware')).toBe(outcomes('platform-agnostic'));
 });
 
-describe('execute invariants — start with mauto run', () => {
+describe('execute invariants — start with glight run', () => {
   it('points at the runner without flags or exit codes', () => {
     const body = fs.readFileSync(path.resolve(__dirname, '../../../src/guide/content/execute.invariants.md'), 'utf8');
-    const line = body.split('\n').find((l) => l.includes('mauto run'));
+    const line = body.split('\n').find((l) => l.includes('glight run'));
     expect(line).toBeDefined();
     expect(line).toContain('`incomplete`');
     expect(line).not.toMatch(/--[a-z]/);

@@ -1,7 +1,7 @@
 'use strict';
 
-// `mauto suite --human` (#438): the suite's envelope as a short table a person
-// reads in a CI log, as src/output/run-human.js is for `mauto run`. src/cli.js
+// `glight suite --human` (#438): the suite's envelope as a short table a person
+// reads in a CI log, as src/output/run-human.js is for `glight run`. src/cli.js
 // attaches it only to what handleSuite returns, and every such envelope carries
 // the suite's frozen data (src/run/suite/summary.js); a refusal, a connect or
 // device-lookup failure or a thrown error takes the generic render. JSON output

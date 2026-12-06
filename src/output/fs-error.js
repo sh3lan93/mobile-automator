@@ -1,6 +1,6 @@
 'use strict';
 
-// What a filesystem error is, in one place. Requires nothing of mauto's, so
+// What a filesystem error is, in one place. Requires nothing of glight's, so
 // any layer (a verb handler, a store) can ask.
 
 const os = require('os');

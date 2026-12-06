@@ -50,7 +50,7 @@ async function evaluateCondition(condition, env) {
       const property = typeof condition.property === 'string' ? condition.property.toLowerCase() : '';
       if (!DEVICE_PROPERTIES.includes(property)) {
         throw new NeedsAgentError(
-          `condition device_property "${condition.property}" cannot be evaluated by mauto run `
+          `condition device_property "${condition.property}" cannot be evaluated by glight run `
           + `(only ${DEVICE_PROPERTIES.join(' and ')} can): decide whether this step applies, then finish the run`
         );
       }

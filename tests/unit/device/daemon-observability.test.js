@@ -26,7 +26,7 @@ const { useSocketDeps } = require('../../helpers/socket-deps');
 const socketDeps = useSocketDeps();
 
 function tmpRoot() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-daemon-obs-'));
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'glight-daemon-obs-'));
 }
 
 function collector() {

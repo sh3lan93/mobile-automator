@@ -1,6 +1,6 @@
 'use strict';
 
-// Reasoning-delivery floor for the `mauto` CLI.
+// Reasoning-delivery floor for the `glight` CLI.
 //
 // emitGuide / emitSchema / emitBootstrap produce RAW content an agent injects
 // directly into its own context (markdown / JSON schema / text). They do NOT
@@ -10,7 +10,7 @@
 // These are structured STUBS in slice 3; the full prose ports land in later
 // slices. The stubs are deliberately minimal but already honour every contract
 // the lint guards enforce: no `{{placeholder}}` tokens, no leaked `mobile_*`
-// tool names (the agent drives the device only through `mauto` verbs), and in
+// tool names (the agent drives the device only through `glight` verbs), and in
 // platform-agnostic mode no OS / OS-specific tooling words — per-OS facts are
 // reached through the semantic actions, never named here.
 
@@ -37,11 +37,11 @@ const SUBSCENARIO_SCHEMA = path.resolve(__dirname, '../schemas/subscenario_schem
 
 const TOPICS = {
   generate:
-    'Author a test scenario. The agent drives `mauto elements`/`tap`/`type`/`swipe`/`press` to explore the app, then assembles a scenario JSON validated with `mauto validate` against `mauto schema scenario`.',
+    'Author a test scenario. The agent drives `glight elements`/`tap`/`type`/`swipe`/`press` to explore the app, then assembles a scenario JSON validated with `glight validate` against `glight schema scenario`.',
   execute:
-    'Run a scenario. The agent replays each step through `mauto` action verbs, evaluates checks with `mauto assert`, and records progress with `mauto result add-step` / `mauto result finalize`.',
+    'Run a scenario. The agent replays each step through `glight` action verbs, evaluates checks with `glight assert`, and records progress with `glight result add-step` / `glight result finalize`.',
   setup:
-    'Initialise the workspace. `mauto setup` scaffolds the .mobile-automator/ workspace and a config; `mauto config get/set` reads and updates it.',
+    'Initialise the workspace. `glight setup` scaffolds the .mobile-automator/ workspace and a config; `glight config get/set` reads and updates it.',
 };
 
 function emitGuide(topic, { mode = 'platform-aware', projectRoot } = {}) {
@@ -62,12 +62,12 @@ function emitGuide(topic, { mode = 'platform-aware', projectRoot } = {}) {
   lines.push('');
   lines.push(summary);
   lines.push('');
-  lines.push(`This guide directs the agent through \`mauto\` verbs for the \`${topic}\` workflow.`);
+  lines.push(`This guide directs the agent through \`glight\` verbs for the \`${topic}\` workflow.`);
 
   if (mode === 'platform-agnostic') {
     lines.push('');
     lines.push(
-      'Platform-agnostic: never rely on a specific platform. Map every OS-level gesture to one of the semantic actions, executed through `mauto press`:'
+      'Platform-agnostic: never rely on a specific platform. Map every OS-level gesture to one of the semantic actions, executed through `glight press`:'
     );
     lines.push('');
     for (const act of SEMANTIC_ACTIONS) {
@@ -88,7 +88,7 @@ const SCHEMA_FILES = {
   subscenario: SUBSCENARIO_SCHEMA,
 };
 
-// The names `mauto schema` accepts, in the order its hint lists them.
+// The names `glight schema` accepts, in the order its hint lists them.
 const SCHEMA_NAMES = Object.freeze(Object.keys(SCHEMA_FILES));
 
 function emitSchema(name) {
@@ -121,22 +121,22 @@ function emitBootstrap() {
     ['result', 'record step results and finalize a run'],
     ['setup', 'scaffold the workspace and write a config'],
     ['config', 'get/set values in the workspace config'],
-    ['doctor', 'report whether the agent integration `mauto init` installed is missing or out of date'],
+    ['doctor', 'report whether the agent integration `glight init` installed is missing or out of date'],
     ['guide', 'print the guide for a workflow topic'],
     ['schema', 'print the scenario, result, or config JSON schema'],
   ];
 
   const lines = [];
-  lines.push('# mauto bootstrap');
+  lines.push('# glight bootstrap');
   lines.push('');
   lines.push('Verb map:');
   for (const [verb, desc] of verbs) {
-    lines.push(`- \`mauto ${verb}\` — ${desc}`);
+    lines.push(`- \`glight ${verb}\` — ${desc}`);
   }
   lines.push('');
   lines.push('Invariants:');
-  lines.push('- Run `mauto guide <topic>` before first using a workflow.');
-  lines.push('- Drive the device ONLY through `mauto` verbs.');
+  lines.push('- Run `glight guide <topic>` before first using a workflow.');
+  lines.push('- Drive the device ONLY through `glight` verbs.');
   lines.push('- Platform-agnostic: never rely on a stable element id from the view hierarchy.');
   lines.push('- Every action verb returns a JSON envelope ({ ok, data } or { ok:false, error }).');
   lines.push('');

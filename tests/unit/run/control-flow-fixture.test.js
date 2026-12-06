@@ -62,7 +62,7 @@ describe('control-flow fixture', () => {
     let finalized;
 
     beforeAll(async () => {
-      projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-cf-'));
+      projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-cf-'));
       // A counter every successful tap bumps; the 4th tap (the first of `flaky`) fails.
       const state = { counter: 7 };
       bridge = makeFakeBridge({

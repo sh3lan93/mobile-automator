@@ -19,7 +19,7 @@ function crossCheck(recorded, scenario) {
     problems.push(`the run recorded scenario_id "${recorded.scenario_id}" but the scenario is "${scenario.scenario_id}"`);
   }
   const stepIds = new Set(flattenSteps(scenario).map(({ step }) => step.id));
-  // `mauto run` records each precondition device_action as `precondition_<n>`
+  // `glight run` records each precondition device_action as `precondition_<n>`
   // (1-based position in preconditions.device_actions).
   const setup = scenario.preconditions && scenario.preconditions.device_actions;
   if (Array.isArray(setup)) setup.forEach((_, i) => stepIds.add(`precondition_${i + 1}`));
@@ -96,7 +96,7 @@ function scenarioMismatch(recorded, { scenario, sha256 }) {
 // scenario. A run that stopped after its last record would otherwise derive
 // `passed` from what little it holds.
 //
-// Declared steps are `precondition_<n>` (one per device_action, as `mauto run`
+// Declared steps are `precondition_<n>` (one per device_action, as `glight run`
 // records them) then the whole step tree. A step counts as recorded when it,
 // an ancestor or a descendant has a record: the runner records only top-level
 // steps and carries their sub-steps in `sub_steps_executed`, while an agent

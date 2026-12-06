@@ -70,7 +70,7 @@ describe('crashTimestampMs', () => {
   });
 
   it('returns null for an at-or-before-epoch instant, however it is spelled', () => {
-    // No device capable of running mauto reports a crash at or before the Unix
+    // No device capable of running glight reports a crash at or before the Unix
     // epoch, so every spelling of "the engine could not determine a time" that
     // decodes to <= 0 is a sentinel, not a real instant — a wire-format detail,
     // not a fact about the crash. Concretely: a zero-value int64 epoch field

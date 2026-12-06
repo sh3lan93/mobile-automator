@@ -1,6 +1,6 @@
 'use strict';
 
-// Single source of truth for every field a mauto observability event can
+// Single source of truth for every field a glight observability event can
 // carry, and — critically — whether that field may ever cross a network.
 //
 // This mirrors src/device/action-catalog.js and src/result/capability-catalog.js:
@@ -79,7 +79,7 @@ const EVENT_FIELDS = {
   // from argv (so an unparseable invocation records no verb rather than a
   // user-supplied token), and the accepts check below rejects anything outside
   // VERB_NAMES at the wire.
-  verb: sendable(oneOf(VERB_NAMES), 'the mauto verb name; a fixed vocabulary we ship'),
+  verb: sendable(oneOf(VERB_NAMES), 'the glight verb name; a fixed vocabulary we ship'),
   ok: sendable(boolean(), 'boolean outcome'),
   // ERROR_KINDS is derived from the envelope's own taxonomy, not copied.
   error_kind: sendable(oneOf(ERROR_KINDS), 'enumerated envelope taxonomy (device|timeout|...)'),
@@ -156,7 +156,7 @@ const EVENT_FIELDS = {
 
   // --- local only: read back from the run trace on this machine ----------
   // Set by finish() from the result (src/run/handle.js) on a verb.end that
-  // reports what a whole `mauto run` came to, so src/observe/trace.js does not
+  // reports what a whole `glight run` came to, so src/observe/trace.js does not
   // count it as one more failed device call.
   run_outcome: { sends: false, why: 'boolean for the local run trace; no use to telemetry' },
 

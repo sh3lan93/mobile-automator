@@ -12,7 +12,7 @@ const path = require('path');
 const { MAX_LOG_BYTES, rotateIfLarge } = require('../../../src/util/log-rotate');
 
 function workspace() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-rotate-'));
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'glight-rotate-'));
 }
 
 describe('rotateIfLarge', () => {

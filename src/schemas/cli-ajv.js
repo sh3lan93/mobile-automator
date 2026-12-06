@@ -19,7 +19,7 @@
 
 const Ajv = require('ajv');
 
-// allErrors: true — `mauto validate` and config validation report every
+// allErrors: true — `glight validate` and config validation report every
 // problem in one pass, not just the first one they hit.
 // strict: false — result_schema.json declares `format: "date-time"` and no
 // instance here registers formats, so strict mode would turn Ajv's warning

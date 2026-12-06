@@ -1,6 +1,6 @@
 'use strict';
 
-// selectScenarios (#438): the paths and tag filters of `mauto suite`, resolved
+// selectScenarios (#438): the paths and tag filters of `glight suite`, resolved
 // to the ordered list of scenarios it runs, every one loaded strict before any
 // device work.
 
@@ -31,7 +31,7 @@ function scenario(id, tags) {
 
 let root;
 beforeEach(() => {
-  root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-suite-select-'));
+  root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-suite-select-'));
 });
 afterEach(() => {
   fs.rmSync(root, { recursive: true, force: true });

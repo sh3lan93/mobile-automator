@@ -1,7 +1,7 @@
 'use strict';
 
-// `mauto assert screenshot_match` compares against --reference (#281), through
-// the same decision `mauto run` uses: pass is ok/exit 0, a mismatch is
+// `glight assert screenshot_match` compares against --reference (#281), through
+// the same decision `glight run` uses: pass is ok/exit 0, a mismatch is
 // test_failed/exit 6, a missing baseline is ok with needs_agent, and every
 // flag problem is caught before the device is touched.
 
@@ -21,7 +21,7 @@ const BLACK = [0, 0, 0, 255];
 
 let root;
 beforeEach(() => {
-  root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-assert-shot-'));
+  root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-assert-shot-'));
 });
 afterEach(() => {
   fs.rmSync(root, { recursive: true, force: true });
@@ -46,7 +46,7 @@ test('a matching screen passes: ok, exit 0, with the comparison in data and the 
   expect(data.actual_screenshot).toMatch(/screenshots[/\\]assert[/\\]assert_\d{8}_\d{6}_[0-9a-f]{6}[/\\]actual\.png$/);
   expect(fs.existsSync(path.join(root, data.actual_screenshot))).toBe(true);
   expect(r.envelope.hint).toBe(
-    'Record it: mauto result add-assertion --run-id <run_id> --step-id <step_id> --type screenshot_match --pass true ' +
+    'Record it: glight result add-assertion --run-id <run_id> --step-id <step_id> --type screenshot_match --pass true ' +
       `--message "<why>" --reference-screenshot "${data.reference_screenshot}" --actual-screenshot "${data.actual_screenshot}" ` +
       '--similarity-score 1'
   );
@@ -121,7 +121,7 @@ test('a missing baseline is ok with needs_agent; the hint never invites judging 
   expect(hint).toBe(
     `No reference screenshot at ${data.reference_screenshot}. If the user confirms this screen is correct, ` +
       're-run with --update-references to record it; otherwise leave it pending: ' +
-      'mauto result add-assertion --run-id <run_id> --step-id <step_id> --type screenshot_match --pass pending ' +
+      'glight result add-assertion --run-id <run_id> --step-id <step_id> --type screenshot_match --pass pending ' +
       `--message "<why>" --reference-screenshot "${data.reference_screenshot}" --actual-screenshot "${data.actual_screenshot}"`
   );
   expect(fs.existsSync(refFile())).toBe(false);
@@ -167,12 +167,12 @@ test('--update-references on an unsettled screen is test_failed and records no b
 describe('refusals, before the device is touched', () => {
   const untouched = () => makeFakeBridge({ screenshots: [solidPng(4, 4)] });
 
-  test('no workspace -> environment, with a hint to run mauto setup', async () => {
+  test('no workspace -> environment, with a hint to run glight setup', async () => {
     const bridge = untouched();
     const r = await assertShot(bridge, { reference: 'ref/home.png' }, { projectRoot: null });
     expect(r.exitKind).toBe('environment');
     expect(r.envelope.error.kind).toBe('environment');
-    expect(r.envelope.hint).toContain('mauto setup');
+    expect(r.envelope.hint).toContain('glight setup');
     expect(bridge.calls).toEqual([]);
   });
 
@@ -217,7 +217,7 @@ test('argv: --reference, --tolerance, repeated --mask and --update-references re
     clock: makeFakeClock(),
   });
   await program().parseAsync([
-    'node', 'mauto', 'assert', 'screenshot_match',
+    'node', 'glight', 'assert', 'screenshot_match',
     '--reference', 'ref/home.png', '--tolerance', '0.95', '--mask', '0,0,5,5', '--mask', 'Clock', '--update-references',
   ]);
   expect(emitted).toHaveLength(1);
@@ -227,7 +227,7 @@ test('argv: --reference, --tolerance, repeated --mask and --update-references re
   // Now compare against it, masks and all.
   emitted.length = 0;
   await program().parseAsync([
-    'node', 'mauto', 'assert', 'screenshot_match', '--reference', 'ref/home.png', '--mask', '0,0,5,5', '--mask', 'Clock',
+    'node', 'glight', 'assert', 'screenshot_match', '--reference', 'ref/home.png', '--mask', '0,0,5,5', '--mask', 'Clock',
   ]);
   expect(emitted[0].exitKind).toBe('ok');
   expect(emitted[0].envelope.data.similarity_score).toBe(1);
@@ -240,7 +240,7 @@ test('argv: --reference, --tolerance, repeated --mask and --update-references re
 // never a device failure.
 describe('a planted link is refused environment (#347)', () => {
   function outsideWithCanary() {
-    const dir = tmpDir('mauto-assert-shot-outside-');
+    const dir = tmpDir('glight-assert-shot-outside-');
     fs.writeFileSync(path.join(dir, 'home.png'), CANARY);
     return dir;
   }
@@ -278,9 +278,9 @@ describe('a planted link is refused environment (#347)', () => {
 });
 
 // #363: a --reference that is a committed link is refused environment by
-// `mauto assert`, its target never decoded nor named.
+// `glight assert`, its target never decoded nor named.
 test('a linked --reference fails environment', async () => {
-  const outside = tmpDir('mauto-assert-out-');
+  const outside = tmpDir('glight-assert-out-');
   const secret = writePng(path.join(outside, 'secret.png'), solidPng(20, 20, BLACK));
   fs.mkdirSync(path.dirname(refFile()), { recursive: true });
   fs.symlinkSync(secret, refFile());

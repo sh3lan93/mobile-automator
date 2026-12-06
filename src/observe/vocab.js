@@ -49,7 +49,7 @@ const EVENT_NAMES = Object.freeze([
   'daemon.lock_conflict',
   'daemon.undeliverable',
   'daemon.handler_error',
-  // `mauto run`'s own stamps (src/cli.js RUN_TRACE_EVENTS), so a single
+  // `glight run`'s own stamps (src/cli.js RUN_TRACE_EVENTS), so a single
   // in-process run's trace spans its steps before finalize measures it.
   'run.start',
   'run.step',

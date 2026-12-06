@@ -31,21 +31,21 @@ const { ownValue } = require('../util/own-key');
 //   `the app package ((not configured …))` — the same class of malformation
 //   #143 set out to remove, in a different shape.
 //
-//   OPTIONAL slots — `the `mauto` CLI{{automation_extras}}.` and the trailing
+//   OPTIONAL slots — `the `glight` CLI{{automation_extras}}.` and the trailing
 //   `{{additional_resources}}` bullet. These are additive prose; when there is
 //   nothing to add, the correct rendering is NOTHING. A diagnostic jammed onto
-//   the preceding word (`the `mauto` CLI(not configured …).`) is strictly worse
+//   the preceding word (`the `glight` CLI(not configured …).`) is strictly worse
 //   than silence.
 const FALLBACK = 'not configured';
 
-// The fallback also used to read `set it via mauto config set <key>` with
+// The fallback also used to read `set it via glight config set <key>` with
 // `<key>` left LITERAL — so the guide told the agent to run a command with a
 // placeholder still in it, 13 times, and never named the missing key. The
 // candidate list knows the key, so name it.
 function fallbackFor(spec) {
   if (!spec) return FALLBACK; // unknown token — nothing to name
   if (spec.optional) return '';
-  return `${FALLBACK} — mauto config set ${spec.keys[0]}`;
+  return `${FALLBACK} — glight config set ${spec.keys[0]}`;
 }
 
 // Each entry lists candidate config keys, tried in order. The config may be in
@@ -76,7 +76,7 @@ const PLACEHOLDER_KEYS = {
   platform_details: { keys: ['platform_details', 'knowledge.platform_details', 'platform'] },
   build_system: { keys: ['build_system', 'knowledge.build_system'] },
   build_command: { keys: ['build_command', 'knowledge.build_command'] },
-  // An inline tail (", plus adb") appended to "the `mauto` CLI" — optional, so
+  // An inline tail (", plus adb") appended to "the `glight` CLI" — optional, so
   // an unset value ends the sentence cleanly instead of jamming a note onto it.
   automation_extras: {
     keys: ['automation_extras', 'knowledge.automation_extras'],

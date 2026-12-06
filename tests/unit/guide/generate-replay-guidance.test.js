@@ -1,7 +1,7 @@
 'use strict';
 
 // #424: the generate guide must steer an author toward scenarios that replay
-// under `mauto run` without an agent.
+// under `glight run` without an agent.
 
 const { emitGuide } = require('../../../src/guide/emitter');
 const { requireSection } = require('../../lint/markdown');
@@ -32,7 +32,7 @@ describe('generate guide — guidance for unattended replay (#424)', () => {
           expect(rule).toContain('[auto-generated]');
         });
 
-        it('says visual_state leaves a `mauto run` incomplete (exit 7)', () => {
+        it('says visual_state leaves a `glight run` incomplete (exit 7)', () => {
           expect(rule).toMatch(/visual_state/);
           expect(rule).toMatch(/incomplete/);
           expect(rule).toMatch(/exit 7/);

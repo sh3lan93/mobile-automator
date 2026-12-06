@@ -17,7 +17,7 @@ const TOKEN = { GLIGHT_TELEMETRY_TOKEN: 'phc_real' };
 const tokenEnv = (extra = {}) => userConfigEnv({ ...TOKEN, ...extra });
 
 function workspace(config) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-tel-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-tel-'));
   fs.mkdirSync(path.join(root, '.mobile-automator'), { recursive: true });
   if (config !== undefined) {
     fs.writeFileSync(
@@ -263,7 +263,7 @@ describe('telemetry control surface', () => {
       .toEqual({ enabled: false, reason: 'not_configured' });
   });
 
-  // #426: `mauto config unset telemetry.enabled` removes the config key only,
+  // #426: `glight config unset telemetry.enabled` removes the config key only,
   // and like every write through this module drops the cached decision.
   it('unsetConfigOptIn removes the key, keeps the consent record, and invalidates the cached decision', () => {
     const root = workspace({ ...ON, project_name: 'Demo' });
@@ -340,8 +340,8 @@ describe('telemetry control surface', () => {
 
   it('states the consent rules in one place, and never asks a question', () => {
     expect(telemetry.CONSENT_NOTICE).toContain('off by default');
-    expect(telemetry.CONSENT_NOTICE).toContain('mauto telemetry enable');
-    expect(telemetry.CONSENT_NOTICE).toContain('mauto telemetry status');
+    expect(telemetry.CONSENT_NOTICE).toContain('glight telemetry enable');
+    expect(telemetry.CONSENT_NOTICE).toContain('glight telemetry status');
     // A notice, not a prompt: nothing in it may read as a question to answer.
     expect(telemetry.CONSENT_NOTICE).not.toMatch(/\?/);
   });
@@ -361,7 +361,7 @@ describe('telemetry control surface', () => {
 
 describe('decideForProject: a decision cached for at most a second (#348)', () => {
   // A daemon outlives the verb that started it, so a decision cached for the
-  // life of the process would keep sending after `mauto telemetry disable`.
+  // life of the process would keep sending after `glight telemetry disable`.
   function consented() {
     const root = workspace(ON);
     const env = tokenEnv();

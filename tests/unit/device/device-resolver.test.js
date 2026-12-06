@@ -21,7 +21,7 @@ describe('resolveSingleDevice', () => {
       expect(e).toBeInstanceOf(DeviceResolutionError);
       expect(e.message).toContain('emulator-5554');
       expect(e.message).toContain('AAAA-BBBB');
-      expect(e.hint).toMatch(/mauto devices use|--device/);
+      expect(e.hint).toMatch(/glight devices use|--device/);
     }
   });
 });

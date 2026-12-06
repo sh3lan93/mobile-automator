@@ -3,7 +3,7 @@
 // Ends a device session daemon, honestly (#156).
 //
 // Its own module, not a member of connection.js, because two layers need it:
-// connection.js (the verb-facing facade `mauto session end` calls through) and
+// connection.js (the verb-facing facade `glight session end` calls through) and
 // resolve-connection.js (the connection-strategy layer, which ends a stale-
 // engine daemon before respawning it, #251). resolve-connection must not
 // require connection — connection requires IT — so the shared path lives here,
@@ -41,8 +41,8 @@ const END_BUDGET_MS = endBudgetMs(MIN_TIMEOUT_SCALE);
 //   'foreign'         - acked, but the live pid cannot be tied to this
 //                       workspace: its command line names another one —
 //                       reported, never signalled
-//   'unproven'        - the live pid is a mauto daemon whose command line names
-//                       no workspace (mauto <= 0.27.x, #237), acked or not:
+//   'unproven'        - the live pid is a glight daemon whose command line names
+//                       no workspace (glight <= 0.27.x, #237), acked or not:
 //                       nothing proves it ours, so it is never signalled (#344)
 //                       and the hint tells the user to stop it by pid. It may
 //                       still hold this workspace's lock
@@ -85,7 +85,7 @@ async function endSession(
     case 'other': // the pid was recycled: our daemon is gone
       return gone();
     case 'foreign':
-      // A mauto daemon whose command line names ANOTHER workspace (or this
+      // A glight daemon whose command line names ANOTHER workspace (or this
       // one's under a salt we cannot read): reached through a copied or
       // recycled pidfile. Never signalled. Without an ack nothing answered on
       // OUR socket, so none of ours was running. With an ack something of ours
@@ -93,8 +93,8 @@ async function endSession(
       // than killed. (Marker-less daemons arrive as 'unmarked' below, #237.)
       return report(acked ? 'foreign' : 'already_stopped');
     case 'unmarked':
-      // A mauto daemon whose command line names no workspace at all: one
-      // started by mauto <= 0.27.x (#237). A marker-less daemon is never
+      // A glight daemon whose command line names no workspace at all: one
+      // started by glight <= 0.27.x (#237). A marker-less daemon is never
       // signalled (#344): its line proves nothing, and an ack and a lock are
       // both workspace files/sockets that a committed or planted workspace can
       // forge. Nor is it proven gone, and cleanStale (which asks without a

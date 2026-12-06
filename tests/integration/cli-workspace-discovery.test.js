@@ -20,7 +20,7 @@ const { spawnSync } = require('child_process');
 const { hasLocalConsent } = require('../../src/observe/consent');
 
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
-const CLI = path.join(REPO_ROOT, 'bin', 'mauto.js');
+const CLI = path.join(REPO_ROOT, 'bin', 'glight.js');
 
 // Log settings are pinned so the file-sink assertion does not depend on the
 // ambient environment: GLIGHT_LOG_DIR would relocate the log out of the
@@ -40,7 +40,7 @@ function runCli(args, cwd) {
 const envelopeOf = (r) => JSON.parse(r.stdout.trim().split('\n').pop());
 
 function tmpProject() {
-  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-discovery-')));
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-discovery-')));
   fs.mkdirSync(path.join(root, '.git'));
   return root;
 }
@@ -180,7 +180,7 @@ describe('workspace discovery (integration, #188)', () => {
       expect(env.error.kind).toBe('environment');
       expect(env.hint).toContain(sub);
       expect(env.hint).toContain(root);
-      expect(env.hint).toMatch(/mauto setup/);
+      expect(env.hint).toMatch(/glight setup/);
     };
 
     test('config get fails honestly instead of ok:true with a missing value', () => {

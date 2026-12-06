@@ -9,7 +9,7 @@
 // closed set first. This pins that set to the primitives DeviceBridge actually
 // calls, in BOTH directions: a new bridge call that forgets the set records no
 // tool name at all (silent metric loss), and a stale entry is a lie about what
-// mauto does.
+// glight does.
 //
 // Both sides of this guard are OUR code. Its engine-side counterpart,
 // tests/integration/mobile-mcp-contract.test.js, checks the same set against

@@ -6,14 +6,14 @@
 // the line after record(), which tears down a pending socket mid-handshake —
 // so a fire-and-forget POST is not merely lossy, it is BIASED toward fast
 // machines and warm connections. Awaiting one instead adds a full RTT to every
-// `mauto tap`. So a verb appends to this file (tens of microseconds, completes
+// `glight tap`. So a verb appends to this file (tens of microseconds, completes
 // before the next statement) and something with an event loop — the daemon, or
-// `mauto telemetry flush` — does the network. An undelivered spool is not an
+// `glight telemetry flush` — does the network. An undelivered spool is not an
 // error state; it is a file the next daemon picks up.
 //
 // The line written here IS the network payload. Writing the full event and
 // redacting at flush time would put the redaction decision on the network path,
-// in a process that may be a different version of mauto than the one that wrote
+// in a process that may be a different version of glight than the one that wrote
 // the line. Redacting at SPOOL time means a device serial is never in the file
 // that gets uploaded, and makes the queue auditable: `cat` it and you have seen
 // everything that would be sent.
@@ -51,7 +51,7 @@ const { telemetryPayload, shippablePayload } = require('./event');
 const SPOOL_MAX_BYTES = 256 * 1024;
 
 // The most a reader takes in from one spool file (#348). A writer stops at
-// SPOOL_MAX_BYTES, so anything past this was not written by mauto, and a
+// SPOOL_MAX_BYTES, so anything past this was not written by glight, and a
 // planted multi-gigabyte batch must cost nothing to refuse.
 const SPOOL_READ_MAX_BYTES = 1024 * 1024;
 
@@ -61,7 +61,7 @@ const SPOOL_READ_MAX_BYTES = 1024 * 1024;
 //     the ones most likely to be newly added and thinly classified.
 //   * GLIGHT_LOG_LEVEL=silent does not disable telemetry — silencing local logs
 //     is not withdrawal of consent, and consent has an explicit control of its
-//     own (`mauto telemetry disable`, GLIGHT_TELEMETRY=0, DO_NOT_TRACK=1).
+//     own (`glight telemetry disable`, GLIGHT_TELEMETRY=0, DO_NOT_TRACK=1).
 const SPOOL_LEVEL = 'info';
 
 const CLAIM_SUFFIX = '.sending';
@@ -242,7 +242,7 @@ function remove(file, { projectRoot, env = process.env, fs = realFs, getuid } = 
   }
 }
 
-// What `mauto telemetry status` shows a user deciding whether to opt in. The
+// What `glight telemetry status` shows a user deciding whether to opt in. The
 // spool is read exactly as flush reads it, so a refused spool shows zeros
 // rather than the size of whatever a link points at (#348).
 function stats({ projectRoot, env = process.env, fs = realFs, getuid } = {}) {

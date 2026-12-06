@@ -2,7 +2,7 @@
 
 // Who produced a result and from what (#275): the `executor` block a finalize
 // records. Pure apart from reading the workspace config (for `engine` and
-// `mode`) and package.json; shared by `result finalize` and `mauto run`.
+// `mode`) and package.json; shared by `result finalize` and `glight run`.
 
 const path = require('path');
 
@@ -35,7 +35,7 @@ function recordedScenarioPath(projectRoot, absolute) {
 // `mode` as the guides resolve it (unset is platform-aware). The device fields
 // are whatever the caller connected to — null when it connected to none.
 // `scenarioPath` is absolute (or null); it is recorded per
-// recordedScenarioPath, so `mauto run` and `result finalize --scenario` record
+// recordedScenarioPath, so `glight run` and `result finalize --scenario` record
 // the same value for the same file. `scenario` is the loaded (expanded)
 // scenario, or null: `subscenarios` lists each subscenario it reaches with its
 // hash (#451), and is left out when it reaches none, so the executor of a

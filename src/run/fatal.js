@@ -1,6 +1,6 @@
 'use strict';
 
-// A step failure that retrying cannot fix: a scenario `mauto run` cannot
+// A step failure that retrying cannot fix: a scenario `glight run` cannot
 // execute (an unsupported action, a `type` step with no value), or an engine
 // that answers a successful launch with an empty screen. runStep stops the
 // retry_policy loop on any error carrying `fatal: true`.

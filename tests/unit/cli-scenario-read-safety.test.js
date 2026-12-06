@@ -87,7 +87,7 @@ describe('a scenario reached through a committed link is refused (#363)', () => 
 describe("a scenario outside the project is the user's own", () => {
   test("validate follows the user's link to it", async () => {
     const { root } = fixture(() => {});
-    const elsewhere = tmpDir('mauto-elsewhere-');
+    const elsewhere = tmpDir('glight-elsewhere-');
     try {
       fs.writeFileSync(path.join(elsewhere, 'real.json'), JSON.stringify(scenario()));
       fs.symlinkSync(path.join(elsewhere, 'real.json'), path.join(elsewhere, 'mine.json'));
@@ -106,7 +106,7 @@ describe("a scenario outside the project is the user's own", () => {
 // (from `/`, that walk refused macOS's /var link and Linux's o+w /tmp).
 describe('validate without a workspace reads the user\'s own file', () => {
   test('run from /, a scenario under the temp dir validates', async () => {
-    const elsewhere = tmpDir('mauto-noworkspace-');
+    const elsewhere = tmpDir('glight-noworkspace-');
     try {
       const file = path.join(elsewhere, 's.json');
       fs.writeFileSync(file, JSON.stringify(scenario()));
@@ -120,7 +120,7 @@ describe('validate without a workspace reads the user\'s own file', () => {
   });
 
   test("run from the directory holding it, the user's own link is followed", async () => {
-    const elsewhere = tmpDir('mauto-noworkspace-');
+    const elsewhere = tmpDir('glight-noworkspace-');
     try {
       fs.writeFileSync(path.join(elsewhere, 'real.json'), JSON.stringify(scenario()));
       fs.symlinkSync(path.join(elsewhere, 'real.json'), path.join(elsewhere, 'mine.json'));

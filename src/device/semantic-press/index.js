@@ -35,10 +35,10 @@ function selectResolver(platform, bridge, wait) {
 // platform, pick that platform's resolver, run the action's method. Returns
 // what was done, `{ platform, mechanism, verified }`: `verified` says whether
 // the action saw its effect on screen. The one implementation behind
-// `mauto press <action>` and `mauto run`; a non-semantic token or an
+// `glight press <action>` and `glight run`; a non-semantic token or an
 // unsupported platform throws SemanticResolutionError before any device input.
 // `wait(probe)` is how an action waits to see its effect: the caller's own
-// budget in `mauto run`, oneShotWait() if absent.
+// budget in `glight run`, oneShotWait() if absent.
 async function pressSemantic(bridge, action, { wait } = {}) {
   if (!isSemanticAction(action)) {
     throw new SemanticResolutionError(

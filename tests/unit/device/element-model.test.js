@@ -249,7 +249,7 @@ describe('collapseUnlabeledTwins (via normalize)', () => {
   // as matching ALL elements, so the count assertions (element_count /
   // list_item_count / list_is_empty) with NO target count the deduplicated
   // list. evaluate here is the evaluator's public surface — the exact call
-  // `mauto assert element_count` makes — so this pins the real assertion
+  // `glight assert element_count` makes — so this pins the real assertion
   // outcome, not a restatement of it.
   describe('empty-target counts after the collapse (#251)', () => {
     const { evaluate } = require('../../../src/assertion/evaluator');

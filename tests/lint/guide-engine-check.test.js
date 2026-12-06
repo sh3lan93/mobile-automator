@@ -10,7 +10,7 @@ const { headings, requireSection } = require('./markdown');
 
 const MODES = ['platform-aware', 'platform-agnostic'];
 const HEADING = 'Device engine (check once a device is connected)';
-const SWITCH = 'mauto config set engine legacy';
+const SWITCH = 'glight config set engine legacy';
 const SWITCH_BLOCK = `\`\`\`\n${SWITCH}\n\`\`\``;
 
 // The section number differs between the variants, so find it by its title.
@@ -40,13 +40,13 @@ describe('setup guide — check the element list before switching the engine', (
     it(`${mode} keeps the default and runs the check before the only switch command`, () => {
       const check = checkText(engineSection(mode));
       expect(check).toMatch(/^Leave `engine` at its default unless/);
-      expect(check).toContain('`mauto elements`');
+      expect(check).toContain('`glight elements`');
     });
 
     it(`${mode} re-runs the check after switching, and switches back when nothing improved`, () => {
       const recheck = recheckText(engineSection(mode));
-      expect(recheck).toContain('then run `mauto elements` again');
-      expect(recheck).toMatch(/If nothing improved, switch back with `mauto config set engine mobilecli`/);
+      expect(recheck).toContain('then run `glight elements` again');
+      expect(recheck).toMatch(/If nothing improved, switch back with `glight config set engine mobilecli`/);
     });
   }
 

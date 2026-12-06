@@ -10,7 +10,7 @@ const { workspaceDir } = require('../../../src/workspace/layout');
 const RUN_ID = 'run_20261027_101500';
 
 function tmpRoot() {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-read-finalized-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-read-finalized-'));
   fs.mkdirSync(path.join(workspaceDir(root), 'results'), { recursive: true });
   return root;
 }
@@ -42,7 +42,7 @@ describe('readFinalizedResult', () => {
     const { error } = readFinalizedResult(root, RUN_ID);
     expect(error.kind).toBe('invalid_input');
     expect(error.message).toMatch(/not finalized/);
-    expect(error.hint).toBe(`Run \`mauto result finalize --run-id ${RUN_ID}\` first.`);
+    expect(error.hint).toBe(`Run \`glight result finalize --run-id ${RUN_ID}\` first.`);
   });
 
   // "Finalized" is owned by the writer: whatever `ResultStore#finalize` writes

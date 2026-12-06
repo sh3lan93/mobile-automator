@@ -15,7 +15,7 @@ const { CONFIG_SCHEMA_PATH, validateAt } = require('../../../src/config/schema')
 const { coerceValue } = require('../../../src/config/coerce');
 
 function tmpRoot(config) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-engine-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-engine-'));
   if (config !== undefined) {
     fs.mkdirSync(path.join(root, '.mobile-automator'), { recursive: true });
     fs.writeFileSync(

@@ -10,7 +10,7 @@ const { solidPng, writePng } = require('../../helpers/png');
 
 let root;
 beforeEach(() => {
-  root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-report-images-'));
+  root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-report-images-'));
 });
 afterEach(() => {
   jest.restoreAllMocks();
@@ -69,7 +69,7 @@ test('a missing file is unavailable, not a throw', () => {
 });
 
 test('a link inside the project is refused, never followed', () => {
-  const secret = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-report-secret-')), 'secret.png');
+  const secret = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-report-secret-')), 'secret.png');
   writePng(secret, png);
   fs.symlinkSync(secret, path.join(root, 'linked.png'));
   const entry = loadReportImages(root, [stepResult('linked.png')]).get('linked.png');

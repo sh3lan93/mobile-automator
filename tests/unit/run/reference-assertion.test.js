@@ -23,7 +23,7 @@ let referencePath;
 let actualPath;
 let diffPath;
 beforeEach(() => {
-  root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-refassert-'));
+  root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-refassert-'));
   referencePath = path.join(root, 'ref', 'a.png');
   // The actual and its diff land under the workspace, as runArtifacts /
   // assertArtifacts put them (#347 confines them there).
@@ -161,7 +161,7 @@ describe('decideReferenceScreenshot', () => {
   // #347: the baseline directory is a predictable path a cloned repo can
   // commit as a link; recording through it would write outside the project.
   test('--update-references refuses a baseline directory planted as a link, leaving its target unchanged', async () => {
-    const outside = tmpDir('mauto-refassert-outside-');
+    const outside = tmpDir('glight-refassert-outside-');
     fs.writeFileSync(path.join(outside, 'a.png'), CANARY);
     const before = snapshot(outside);
     fs.symlinkSync(outside, path.join(root, 'ref'));
@@ -233,8 +233,8 @@ describe('masksOf / parseMaskSpec', () => {
 });
 
 describe('one input for both paths (src/assertion/fields.js)', () => {
-  // `mauto run` builds the decision's input with toEvaluatorInput(a);
-  // `mauto assert` with fromCliFlags over the flags an agent copies from
+  // `glight run` builds the decision's input with toEvaluatorInput(a);
+  // `glight assert` with fromCliFlags over the flags an agent copies from
   // toCliFlags(a). Commander keys these flags by their own name.
   const a = {
     id: 'home', type: 'screenshot_match', after_step: 's1', reference_screenshot: 'ref/a.png', tolerance: 0.7,

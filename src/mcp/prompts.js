@@ -1,15 +1,15 @@
 'use strict';
 
-// MCP prompt handlers for the `mauto mcp` server.
+// MCP prompt handlers for the `glight mcp` server.
 //
 // The workflows are exposed as USER-CONTROLLED MCP prompts (not tools — the
 // device stays behind CLI verbs). Each prompt injects the version-matched
-// `mauto guide <topic>` content as a single user message, so an agent that
+// `glight guide <topic>` content as a single user message, so an agent that
 // selects e.g. the `generate` prompt receives the exact same guidance a human
-// would get from `mauto guide generate`.
+// would get from `glight guide generate`.
 //
 // Naming scheme: prompts are named by the BARE topic (`generate`, `execute`,
-// `setup`) — identical to the `mauto guide <topic>` argument, so the
+// `setup`) — identical to the `glight guide <topic>` argument, so the
 // two surfaces stay one-to-one and self-documenting.
 
 const guideEmitter = require('../guide/emitter');
@@ -18,7 +18,7 @@ const configManager = require('../config/manager');
 const PROMPT_TOPICS = ['generate', 'execute', 'setup'];
 
 const DESCRIPTIONS = {
-  generate: 'Author a mobile test scenario by exploring the app with mauto verbs.',
+  generate: 'Author a mobile test scenario by exploring the app with glight verbs.',
   execute: 'Replay a scenario step-by-step and record the run results.',
   setup: 'Initialise the .mobile-automator/ workspace and config.',
 };

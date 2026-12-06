@@ -2,7 +2,7 @@
 
 // Pure assertion evaluator.
 //
-// The `mauto guide execute` reasoning floor splits the 27 assertion types into
+// The `glight guide execute` reasoning floor splits the 27 assertion types into
 // tiers:
 //
 //   Tier 1 — element-list-powered. These are purely MECHANICAL: a deterministic
@@ -65,7 +65,7 @@ const MECHANICAL_TYPES = new Set([
 const SCREEN_SIZE_TYPES = new Set(['element_visible', 'element_fully_visible', 'screen_title']);
 
 // The mechanical types that compare against `ctx.previous`, the screen before the
-// step they follow. `mauto run` reads that screen only for these.
+// step they follow. `glight run` reads that screen only for these.
 const PREVIOUS_SCREEN_TYPES = new Set(['text_changed']);
 
 // A title sits in the top quarter of the screen.
@@ -75,7 +75,7 @@ const TITLE_BAND = 0.25;
 // reference image (src/run/reference-assertion.js, #281) rather than over the
 // element list. Disjoint from MECHANICAL_TYPES: `evaluate()` below stays pure
 // and keeps answering needs_agent for them — the comparison needs files and a
-// device, so it lives in the runner and `mauto assert`, which branch on this
+// device, so it lives in the runner and `glight assert`, which branch on this
 // set before they reach `evaluate()`.
 const REFERENCE_SCREENSHOT_TYPES = new Set(['screenshot_match']);
 
@@ -191,7 +191,7 @@ function onScreen(e, screenSize) {
 
 // THE one place on-screen matches are computed (#421): the elements matching
 // `target` (and, given one, whose text matches `pattern`), split by onScreen,
-// in list order. The element_visible assertion, `mauto run`'s element_visible
+// in list order. The element_visible assertion, `glight run`'s element_visible
 // condition (src/run/condition.js) and its target resolution
 // (src/run/resolve.js) all call it, so they cannot disagree about what is on
 // screen. No target and no pattern: every element matches.
@@ -439,13 +439,13 @@ function evaluate(assertion = {}, ctx = {}) {
   return result(type, true, pass, message);
 }
 
-// `onScreenMatches` and `offScreenNote` are exported for `mauto run`'s
+// `onScreenMatches` and `offScreenNote` are exported for `glight run`'s
 // target resolver (src/run/resolve.js) and its element_visible condition
 // (src/run/condition.js): a run resolves targets with THIS matcher (#94), over
 // the elements `element_visible` would call visible (#421), and says what it
-// left out in the same words, so a run and `mauto assert` can never disagree
+// left out in the same words, so a run and `glight assert` can never disagree
 // about what a target string means. The real-device E2E harness had its own
-// copy of that resolver until replay R7 (#283); it now calls `mauto run`.
+// copy of that resolver until replay R7 (#283); it now calls `glight run`.
 // `matches`, `findFirst` and `textOf` serve the run's other readers
 // (loading indicators, reference-screenshot masks, capture_value).
 module.exports = {

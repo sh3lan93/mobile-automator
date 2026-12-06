@@ -34,7 +34,7 @@ const SCENARIO = {
 let n = 0;
 function setup() {
   n += 1;
-  const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-cli-prov-'));
+  const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-cli-prov-'));
   const deps = { resultStoreFactory: (o) => new ResultStore(o), projectRoot, validators };
   const runId = `run_20261111_1400${String(n).padStart(2, '0')}`;
   const file = path.join(projectRoot, '.mobile-automator', 'results', `${runId}.json`);
@@ -129,9 +129,9 @@ describe('result finalize --scenario and incomplete (#275)', () => {
     expect(f.envelope.error).toEqual({ kind: 'incomplete', message: `run ${runId} incomplete: 1 assertion(s) need agent judgment` });
     expect(f.envelope.data.status).toBe('incomplete');
     expect(f.envelope.hint).toContain(
-      `mauto result add-assertion --run-id ${runId} --step-id launch --assertion-id looks_right --type visual_state --pass <true|false> --judge agent --message "<why>"`
+      `glight result add-assertion --run-id ${runId} --step-id launch --assertion-id looks_right --type visual_state --pass <true|false> --judge agent --message "<why>"`
     );
-    expect(f.envelope.hint).toContain(`mauto result finalize --run-id ${runId} --scenario <scenario.json>`);
+    expect(f.envelope.hint).toContain(`glight result finalize --run-id ${runId} --scenario <scenario.json>`);
   });
 
   test('without --scenario: an agent executor with null scenario fields is written', () => {

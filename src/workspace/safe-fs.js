@@ -15,8 +15,8 @@
 //   - a write never goes to a leaf with a second hard link, which would be a
 //     file outside the workspace by another name.
 //
-// The rest of a checkout is just as untrusted, and mauto writes there too
-// (#347): the host files `mauto init` installs (.claude/skills/...,
+// The rest of a checkout is just as untrusted, and glight writes there too
+// (#347): the host files `glight init` installs (.claude/skills/...,
 // .mcp.json). So the same rules come in two scopes, one directory walk and one
 // leaf open between them:
 //
@@ -36,9 +36,9 @@
 //   - 'workspace': inside .mobile-automator/, the workspace rules;
 //   - 'path': inside the project root but outside the workspace
 //     (`reports/r.xml`, where a cloned repo can commit `reports` as a link to
-//     anywhere), the same rules as mauto's own host files there (#362).
+//     anywhere), the same rules as glight's own host files there (#362).
 //     userFile (result export --out, run --junit, crash get --out) and
-//     userDest (mauto screenshot <path>) apply them;
+//     userDest (glight screenshot <path>) apply them;
 //   - 'outside': anywhere else (an explicit /tmp/x.png), the user's own call.
 //
 // Each of the three is a row of SCOPES, which says what it does; a refusal's
@@ -118,16 +118,16 @@ const REASONS = {
 
 const HINTS = {
   symlink:
-    'mauto never follows links inside .mobile-automator/. Replace the link with a real directory or file inside .mobile-automator/.',
+    'glight never follows links inside .mobile-automator/. Replace the link with a real directory or file inside .mobile-automator/.',
   escape:
-    'mauto only reads and writes inside .mobile-automator/. Replace any link on the way with a real directory or file inside .mobile-automator/.',
+    'glight only reads and writes inside .mobile-automator/. Replace any link on the way with a real directory or file inside .mobile-automator/.',
   foreign_owner:
-    `Workspace files must belong to the user running mauto. Fix the ownership (chown), or set ${TRUST_OWNER_ENV}=1 if you trust this checkout (for example a CI container running as root); it skips only the owner check.`,
-  not_regular: 'Replace it with a regular file, or delete it and let mauto recreate it.',
-  not_directory: 'Replace it with a real directory, or delete it and let mauto recreate it.',
+    `Workspace files must belong to the user running glight. Fix the ownership (chown), or set ${TRUST_OWNER_ENV}=1 if you trust this checkout (for example a CI container running as root); it skips only the owner check.`,
+  not_regular: 'Replace it with a regular file, or delete it and let glight recreate it.',
+  not_directory: 'Replace it with a real directory, or delete it and let glight recreate it.',
   world_writable: 'Any user could plant files there. Remove the world-write bit, for example: chmod o-w <path>.',
-  hardlink: 'A second hard link would make mauto write to a file outside the workspace. Delete it and let mauto recreate it.',
-  too_large: 'Workspace files are small; a file this size was not written by mauto. Delete or shrink it.',
+  hardlink: 'A second hard link would make glight write to a file outside the workspace. Delete it and let glight recreate it.',
+  too_large: 'Workspace files are small; a file this size was not written by glight. Delete or shrink it.',
 };
 
 const FALLBACK_REASON = 'it is not safe to use';
@@ -174,7 +174,7 @@ const WORKSPACE_DIR = dirPolicy({
   modeReason: 'world_writable',
 });
 
-// A path outside the workspace (a host file `mauto init` writes, a file the
+// A path outside the workspace (a host file `glight init` writes, a file the
 // user named with --out): the workspace's rules, worded for the project. Only
 // the texts that would name the workspace differ; every other reason falls
 // back to the workspace ones, so both scopes read the same there.
@@ -185,14 +185,14 @@ const PROJECT_PATH = dirPolicy({
   reasons: { escape: 'it resolves outside the project directory' },
   hints: {
     ...HINTS,
-    symlink: 'mauto never writes through a symbolic link. Replace the link with a real directory or file, then re-run.',
+    symlink: 'glight never writes through a symbolic link. Replace the link with a real directory or file, then re-run.',
     escape:
-      'mauto only writes inside the project directory. Replace any link on the way with a real directory inside the project.',
+      'glight only writes inside the project directory. Replace any link on the way with a real directory inside the project.',
     foreign_owner:
-      `Files mauto writes must belong to the user running mauto. Fix the ownership (chown), or set ${TRUST_OWNER_ENV}=1 if you trust this checkout (for example a CI container running as root); it skips only the owner check.`,
+      `Files glight writes must belong to the user running glight. Fix the ownership (chown), or set ${TRUST_OWNER_ENV}=1 if you trust this checkout (for example a CI container running as root); it skips only the owner check.`,
     hardlink:
-      'A second hard link would make mauto write to another file by a different name. Delete it and let mauto recreate it.',
-    too_large: 'A file this size was not written by mauto. Delete or shrink it.',
+      'A second hard link would make glight write to another file by a different name. Delete it and let glight recreate it.',
+    too_large: 'A file this size was not written by glight. Delete or shrink it.',
   },
   fallbackHint: 'Inspect the path and replace it with a real file or directory inside the project.',
 });
@@ -219,7 +219,7 @@ const STRICT_LEAF = dirPolicy({
   hints: {
     ...PROJECT_PATH.hints,
     foreign_owner:
-      'Files mauto uses outside the checkout must belong to the user running mauto. Fix the ownership (chown), or choose a path of your own.',
+      'Files glight uses outside the checkout must belong to the user running glight. Fix the ownership (chown), or choose a path of your own.',
   },
   fallbackHint: 'Inspect the path and replace it with a regular file of your own.',
 });
@@ -235,7 +235,7 @@ const STRICT_LEAF = dirPolicy({
 // Why the rows differ: 'workspace' and 'path' are confined, walked within
 // .mobile-automator/ and the project root (#347, #362). 'outside' is the
 // user's own call: nothing is walked, and a destination is handed over
-// byte-for-byte (`mauto screenshot /tmp/x.png` keeps working), but its leaf
+// byte-for-byte (`glight screenshot /tmp/x.png` keeps working), but its leaf
 // open is still checked, under STRICT_LEAF. userDir's one caller is
 // GLIGHT_LOG_DIR, which the environment chooses, not the checkout, so only
 // the workspace row confines it (out of #362's scope); `userDirLeaf` is the
@@ -294,7 +294,7 @@ const SCOPES = Object.freeze({
 //
 // The wording comes from a policy: `policy` when the check ran under a
 // caller's own, else SCOPES[scope].policy ('workspace', the default, for a path under
-// .mobile-automator/; 'path' for any other path mauto writes). `kind`, `code`
+// .mobile-automator/; 'path' for any other path glight writes). `kind`, `code`
 // and `reason` are the same whatever the wording. A scoped entry point
 // re-words what the checks throw once, through withScope.
 class UnsafePathError extends TypedRefusal {
@@ -385,7 +385,7 @@ function lstatOrMkdir(fs, p, create, mode) {
   return fs.lstatSync(p);
 }
 
-// The leaf rules shared by every leaf mauto opens or hands to a writer: it is
+// The leaf rules shared by every leaf glight opens or hands to a writer: it is
 // ours under `policy`'s owner rule (a confined row's policy, else
 // STRICT_LEAF: see STRICT_LEAF) and, when it will be written, has exactly
 // one hard link (a second one would be a file elsewhere by another name).
@@ -702,7 +702,7 @@ function readWorkspaceFile(projectRoot, file, { maxBytes = DEFAULT_MAX_BYTES, en
 }
 
 // A workspace destination another process writes: the engine saves a
-// screenshot to a path, so mauto never holds the fd. The directory is walked
+// screenshot to a path, so glight never holds the fd. The directory is walked
 // and created like any workspace write; then the leaf is lstat'd (it is never
 // opened): absent is fine, anything there must be a regular file of ours with
 // one link. The writer's open comes after this check, but every directory on
@@ -772,7 +772,7 @@ function inProject(projectRoot, file, deps = {}) {
   return null;
 }
 
-// A project file outside the workspace (a host file `mauto init` writes:
+// A project file outside the workspace (a host file `glight init` writes:
 // .claude/skills/..., .mcp.json): the same walk, bounded by the project root
 // instead of the workspace, then the checked leaf. A refusal from either is
 // worded for the 'path' scope (by its callers, which wrap it in withScope).
@@ -890,7 +890,7 @@ function userDest(projectRoot, file, deps = {}) {
   return withScope(scope, () => destInScope(projectRoot, scope, dest, deps));
 }
 
-// A file mauto writes itself at a path the user chose: userPath's `path`,
+// A file glight writes itself at a path the user chose: userPath's `path`,
 // and `scope`, plus
 //   - `open(file, flags, mode)` for it or a sibling in the same directory (a
 //     temp file): openInScope under its row of SCOPES, a refusal worded for

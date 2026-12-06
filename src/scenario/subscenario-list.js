@@ -1,6 +1,6 @@
 'use strict';
 
-// `mauto subscenario list` (#453): what the workspace's `subscenarios/`
+// `glight subscenario list` (#453): what the workspace's `subscenarios/`
 // directory holds, read-only, so an agent writing a scenario can see what it
 // may call and how.
 //

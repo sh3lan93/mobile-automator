@@ -4,7 +4,7 @@
 //
 // #404 (1.0 gate #267): `.github/workflows/sample-app-e2e-ios.yml` runs the
 // sample-app real-device E2E (`sample-app/scripts/run-e2e.mjs`) on an iOS
-// simulator, through the shipped mauto tarball. It runs weekly, on demand and
+// simulator, through the shipped glight tarball. It runs weekly, on demand and
 // on PRs that touch the app or this leg, and it is never a required check
 // (#47 was closed over macOS cost). Because it is rarely triggered, a quietly
 // neutralised leg would read green for months — #264's `if: false` on the
@@ -22,9 +22,9 @@
 //   e. the job's check name (matrix-expanded) is in
 //      `.github/required-checks.json`.
 //   f. in this leg or the Android leg, GLIGHT_BIN does not come from
-//      `scripts/install-packed-mauto.sh` (the repo's one pack-and-install,
+//      `scripts/install-packed-glight.sh` (the repo's one pack-and-install,
 //      shared with scripts/pack-smoke.sh) before the E2E step, or a step
-//      installs mauto globally: the legs test the shipped tarball, not npm
+//      installs glight globally: the legs test the shipped tarball, not npm
 //      latest or the checkout.
 //   g. the E2E step's env does not set `E2E_ENGINE: mobilecli` (the legacy
 //      engine covers Android and real iOS devices, not simulators).
@@ -66,7 +66,7 @@ const REQUIRED_FILE = '.github/required-checks.json';
 const ANDROID_WORKFLOW = '.github/workflows/sample-app-e2e-android.yml';
 const SHOWCASE_WORKFLOW = '.github/workflows/showcase-replay.yml';
 const E2E_RUN = 'node sample-app/scripts/run-e2e.mjs';
-const INSTALL_SCRIPT = './scripts/install-packed-mauto.sh';
+const INSTALL_SCRIPT = './scripts/install-packed-glight.sh';
 const BUILD_CMD = /^\s*flutter build ios --simulator --debug\s*$/m;
 // What `flutter build ios --simulator --debug` writes, relative to its working directory.
 const BUILD_OUTPUT = 'build/ios/iphonesimulator/Runner.app';

@@ -1,10 +1,10 @@
 'use strict';
 
-// The advisory `mauto guide` prepends when a host integration that
-// `mauto init` wrote is missing or out of date (#144).
+// The advisory `glight guide` prepends when a host integration that
+// `glight init` wrote is missing or out of date (#144).
 //
 // Every surface init has ever written tells the agent to run
-// `mauto guide <topic>`, so a notice here reaches every stale workspace. It
+// `glight guide <topic>`, so a notice here reaches every stale workspace. It
 // tells the agent to TELL THE USER — init is never run on the user's behalf.
 //
 // The text is read by the agent alongside the guide, so it is held to the
@@ -21,8 +21,8 @@ function byHostOrder(a, b) {
 // the single `--agent all` when every host needs it.
 function initCommands(agents) {
   const unique = [...new Set(agents)].sort(byHostOrder);
-  if (HOSTS.every((h) => unique.includes(h))) return ['mauto init --agent all'];
-  return unique.map((a) => `mauto init --agent ${a}`);
+  if (HOSTS.every((h) => unique.includes(h))) return ['glight init --agent all'];
+  return unique.map((a) => `glight init --agent ${a}`);
 }
 
 function describeHost(h) {
@@ -76,7 +76,7 @@ function renderStaleNotice(staleHosts) {
   const commands = initCommands(hosts.map((h) => h.agent)).map((c) => `\`${c}\``);
   return (
     '> **Notice — host integration out of date.** This project\'s agent integration was installed ' +
-    'by an older `mauto` and is missing or out of date: ' +
+    'by an older `glight` and is missing or out of date: ' +
     `${hosts.map(describeHost).join(', ')}. ` +
     `Tell the user to run ${joinList(commands)} to refresh it, then continue with this guide.\n\n`
   );

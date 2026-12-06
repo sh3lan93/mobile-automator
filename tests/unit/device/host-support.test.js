@@ -48,7 +48,7 @@ describe('host-support (#165)', () => {
     const { hint } = unsupportedHostError('win32');
     expect(hint).toMatch(/WSL2/);
     expect(hint).toContain('TROUBLESHOOTING.md');
-    expect(hint).toContain('mauto refuses to run on Windows');
+    expect(hint).toContain('glight refuses to run on Windows');
   });
 
   test('a non-Windows unsupported host gets a generic hint, not a WSL2 route', () => {

@@ -1,13 +1,13 @@
 'use strict';
 
-// `mauto suite <path...>` (#438): which scenarios it runs, in which order,
+// `glight suite <path...>` (#438): which scenarios it runs, in which order,
 // decided before any device work.
 //
 // Each path is a scenario file or a directory. A directory contributes its
 // `*.json` files, top level only (a `subscenarios/` directory under it is not
 // swept in), sorted by name. Inputs keep the order given; a file named twice
 // runs once, at its first place (deduped by resolved path). Every file is
-// loaded strict through prepareScenario, the load `mauto run` makes, and any
+// loaded strict through prepareScenario, the load `glight run` makes, and any
 // refusal refuses the whole suite: a file that cannot be read cannot be
 // filtered by its tags either. Then the tag filters: --include-tags keeps a
 // scenario carrying any listed tag, --exclude-tags drops one carrying any

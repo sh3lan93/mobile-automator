@@ -8,7 +8,7 @@ const spool = require('../../../src/observe/spool');
 const { spoolPath } = require('../../../src/observe/paths');
 
 function workspace() {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-spool-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-spool-'));
   fs.mkdirSync(path.join(root, '.mobile-automator'), { recursive: true });
   return root;
 }
@@ -66,8 +66,8 @@ describe('telemetry spool', () => {
     expect(fs.existsSync(spoolPath(root, {}))).toBe(false);
   });
 
-  it('refuses to spool in a directory that never ran `mauto setup`', () => {
-    const bare = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-bare-'));
+  it('refuses to spool in a directory that never ran `glight setup`', () => {
+    const bare = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-bare-'));
     spool.write({ level: 'info', src: 'cli', event: 'verb.end', ok: true }, { projectRoot: bare, env: {} });
     expect(fs.existsSync(spoolPath(bare, {}))).toBe(false);
   });
@@ -246,7 +246,7 @@ describe('telemetry spool', () => {
 const VALID = { event: 'verb.end', verb: 'tap', ok: true };
 const VALID_LINES = `${JSON.stringify(VALID)}\n${JSON.stringify({ ...VALID, ok: false })}\n`;
 
-const outsideDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-outside-'));
+const outsideDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'glight-outside-'));
 const logsDirOf = (root) => path.dirname(spoolPath(root, {}));
 const batchPath = (root) => {
   fs.mkdirSync(logsDirOf(root), { recursive: true });
@@ -358,7 +358,7 @@ describe('the spool is read as untrusted input (#348)', () => {
   });
 
   it('under GLIGHT_LOG_DIR, the spool is the user\'s own path: written, claimed, listed and read with no workspace at all', () => {
-    const bare = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-bare-'));
+    const bare = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-bare-'));
     const env = { GLIGHT_LOG_DIR: path.join(outsideDir(), 'nested', 'logs') };
     spool.write(VALID, { projectRoot: bare, env });
     const claimed = spool.claim({ projectRoot: bare, env });

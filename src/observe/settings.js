@@ -19,7 +19,7 @@ function resolveLevels(env = process.env) {
   if (raw === 'silent') return { stderr: null, file: null };
   if (LEVELS.includes(raw)) return { stderr: raw, file: raw };
   // Unrecognised values fall back rather than throw: a typo in an env var must
-  // never break `mauto tap`.
+  // never break `glight tap`.
   return { stderr: DEFAULT_STDERR_LEVEL, file: DEFAULT_FILE_LEVEL };
 }
 

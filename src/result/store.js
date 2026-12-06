@@ -85,7 +85,7 @@ function upsertPending(list, entry, { what, id, idOf, isPending }) {
   return replaced;
 }
 
-// What the agent took over from `mauto run` when it recorded a pending step
+// What the agent took over from `glight run` when it recorded a pending step
 // (#329), kept as a typed observation because the replacement record carries
 // none of the runner's facts: why it stopped and, for a parent a sub-step
 // stopped (outcome.js's deepestStop, nested calls included),
@@ -94,7 +94,7 @@ function handoverMessage(pending, step) {
   const sub = deepestStop(pending);
   const ran = sub ? sub.ran.map((s) => s.step_id) : [];
   return (
-    `mauto run left step '${pending.step_id}' to the agent (${pending.error_message || 'needs an agent'})` +
+    `glight run left step '${pending.step_id}' to the agent (${pending.error_message || 'needs an agent'})` +
     `${ran.length ? `; it had already run sub-steps ${ran.join(', ')}` : ''}. ` +
     `The agent recorded it ${step.status}.`
   );
@@ -322,13 +322,13 @@ class ResultStore {
         observations,
         // Only a step an agent must do carries the flag (see isPendingStep).
         ...(needs_agent === true ? { needs_agent: true } : {}),
-        // Control-flow facts (#280): written only by `mauto run`, so a step
+        // Control-flow facts (#280): written only by `glight run`, so a step
         // recorded through the verbs carries none of them.
         ...(condition_evaluated !== undefined ? { condition_evaluated } : {}),
         ...(step_duration_ms !== undefined ? { step_duration_ms } : {}),
         ...(Array.isArray(sub_steps_executed) ? { sub_steps_executed } : {}),
       };
-      // A step `mauto run` left to the agent is replaced by the agent's record,
+      // A step `glight run` left to the agent is replaced by the agent's record,
       // so the run can be finished with one-shot verbs (#329).
       const replaced = upsertPending(this._steps, step, {
         what: 'step', id: step_id, idOf: (s) => s.step_id, isPending: isPendingStep,
@@ -611,12 +611,12 @@ class InvalidRunIdError extends ResultStoreRefusal {
 }
 
 // The hint per kind of entry. An assertion is made pending with
-// `--pass pending`; a step only by `mauto run`, so its hint is the run id.
+// `--pass pending`; a step only by `glight run`, so its hint is the run id.
 const ALREADY_DECIDED_HINT = {
   assertion: (id) =>
     `Record a verdict for "${id}" with --pass true|false, or use a different --assertion-id for a new pending assertion.`,
   step: (id) =>
-    `Step "${id}" was already decided in this run, so mauto run cannot leave it to the agent here. ` +
+    `Step "${id}" was already decided in this run, so glight run cannot leave it to the agent here. ` +
     'Run the scenario under a new --run-id.',
 };
 
@@ -677,13 +677,13 @@ function readFinalizedResult(projectRoot, runId) {
   const notAResult = (reason) =>
     invalid(
       `result file for ${runId} is not a finalized result: ${reason}`,
-      `Inspect ${file}; result files are written by \`mauto result finalize\`.`
+      `Inspect ${file}; result files are written by \`glight result finalize\`.`
     );
   if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
     return notAResult('(root) must be object');
   }
   if (isInProgress(parsed)) {
-    return invalid(`run ${runId} is not finalized`, `Run \`mauto result finalize --run-id ${runId}\` first.`);
+    return invalid(`run ${runId} is not finalized`, `Run \`glight result finalize --run-id ${runId}\` first.`);
   }
   if (parsed.run_id !== runId) return notAResult(`its run_id is ${JSON.stringify(parsed.run_id)}`);
   return { result: parsed };

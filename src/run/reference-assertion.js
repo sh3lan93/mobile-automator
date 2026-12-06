@@ -1,7 +1,7 @@
 'use strict';
 
 // The one decision behind a `screenshot_match` verdict (#281), shared by
-// `mauto run` (src/run/assertions.js) and `mauto assert`
+// `glight run` (src/run/assertions.js) and `glight assert`
 // (src/run/assert-reference.js). Both build its `input` through the one field
 // mapping (src/assertion/fields.js: toEvaluatorInput / fromCliFlags) and its
 // paths through ./screenshots.js (runArtifacts / assertArtifacts), then
@@ -52,7 +52,7 @@ function masksOf(masks) {
   return masks.map(maskOf);
 }
 
-// `mauto assert --mask <spec>`: four comma-separated numbers are a rect
+// `glight assert --mask <spec>`: four comma-separated numbers are a rect
 // `x,y,width,height`; anything else is an element description.
 function parseMaskSpec(spec) {
   const raw = String(spec);
@@ -97,8 +97,8 @@ async function pixelMasks(masks, { bridge, projectRoot, actualPath, findFirst })
 //     reference_screenshot, actual_screenshot, diff_screenshot, similarity_score }
 // with paths relative to `projectRoot` (similarity_score null when nothing was
 // compared, diff_screenshot null when no diff image was written). The verdict
-// is the one place the diff path travels (#458): `mauto run` stores it as is,
-// `mauto assert` prints it and hints it. Throws only on a device or file error
+// is the one place the diff path travels (#458): `glight run` stores it as is,
+// `glight assert` prints it and hints it. Throws only on a device or file error
 // (and on a bad tolerance or mask, before the device is touched).
 async function decideReferenceScreenshot({
   bridge, clock, settings, projectRoot, input, masks, paths, updateReferences = false, findFirst,

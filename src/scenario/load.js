@@ -166,7 +166,7 @@ function loadFile(file, opts, pick) {
 // `scenario` is the expanded document (checkDoc): the parsed file itself when
 // it has no call, else a copy with each call's subscenario expanded into it;
 // the warnings' ids and paths refer to it. Shared by `validate`
-// (through loadValidatable), `mauto run` (which refuses before any device
+// (through loadValidatable), `glight run` (which refuses before any device
 // work) and `result finalize --scenario`. `sha256` is the hex SHA-256 of the
 // bytes read, combined with the hash of every subscenario the scenario
 // reaches when it reaches any (combinedSha256, #451) — the one place a
@@ -243,7 +243,7 @@ function readSubscenario(validator, projectRoot, id, chain) {
     return {
       ...invalidInput(
         `no workspace: cannot resolve subscenario "${id}"`,
-        `Run mauto validate inside a workspace (a directory with .mobile-automator/config.json) that holds ${SUBSCENARIOS_DIRNAME}/${id}.json.`
+        `Run glight validate inside a workspace (a directory with .mobile-automator/config.json) that holds ${SUBSCENARIOS_DIRNAME}/${id}.json.`
       ),
       file: null,
     };

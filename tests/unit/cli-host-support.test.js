@@ -17,7 +17,7 @@ const sessionEnd = require('../../src/device/session-end');
 const FIXTURE = path.join(__dirname, '..', 'integration', 'fixtures', 'scenario-valid.json');
 
 function workspaceRoot() {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-165-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-165-'));
   fs.mkdirSync(path.join(root, '.mobile-automator'));
   fs.writeFileSync(
     path.join(root, '.mobile-automator', 'config.json'),
@@ -40,7 +40,7 @@ async function run(deps, ...args) {
     getRunId: () => null,
     getVerb: () => null,
   };
-  await buildProgram({ emitters, ...deps }).parseAsync(['node', 'mauto', ...args]);
+  await buildProgram({ emitters, ...deps }).parseAsync(['node', 'glight', ...args]);
   return calls;
 }
 

@@ -10,7 +10,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const { CI_DIR, describeIfBash, sandbox, runScript, cleanup } = require('./fake-mauto');
+const { CI_DIR, describeIfBash, sandbox, runScript, cleanup } = require('./fake-glight');
 
 const SCRIPT = path.join(CI_DIR, 'replay.sh');
 

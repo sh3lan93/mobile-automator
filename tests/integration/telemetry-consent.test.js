@@ -23,7 +23,7 @@ const spool = require('../../src/observe/spool');
 const { setLocalConsent, consentPath } = require('../../src/observe/consent');
 
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
-const CLI = path.join(REPO_ROOT, 'bin', 'mauto.js');
+const CLI = path.join(REPO_ROOT, 'bin', 'glight.js');
 
 // A fresh, empty per-user config dir; a token that cannot authenticate; a host
 // on the discard port, so even a regression could not reach a real endpoint.
@@ -47,7 +47,7 @@ const envelopeOf = (r) => JSON.parse(r.stdout.trim().split('\n').pop());
 
 // A cloned repository whose committed workspace opts in and ships a queue.
 function clonedRepo() {
-  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-consent-')));
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-consent-')));
   fs.mkdirSync(path.join(root, '.git')); // discovery stops here
   const ws = path.join(root, '.mobile-automator');
   fs.mkdirSync(path.join(ws, '.logs'), { recursive: true });
@@ -84,7 +84,7 @@ describe('a committed opt-in alone spools and sends nothing (#348, spawned)', ()
 
   beforeEach(() => {
     root = clonedRepo();
-    xdg = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-consent-xdg-'));
+    xdg = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-consent-xdg-'));
     env = childEnv(xdg);
     planted = fs.readFileSync(spoolFile(root));
     // The planted queue is shippable: these are lines flush would upload.
@@ -121,7 +121,7 @@ describe('a committed opt-in alone spools and sends nothing (#348, spawned)', ()
   });
 
   // Control arm: the consent the repository cannot write, granted the way
-  // `mauto telemetry enable` grants it. The same harness now sees a spooled
+  // `glight telemetry enable` grants it. The same harness now sees a spooled
   // line and a claimed queue, so the assertions above are able to fail.
   it('control: with this user\'s consent, the same verbs do spool and claim', () => {
     setLocalConsent(root, true, { env: { XDG_CONFIG_HOME: xdg } });

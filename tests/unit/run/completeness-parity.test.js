@@ -2,7 +2,7 @@
 
 // Runner parity for the finalize completeness rule (#335): `result finalize
 // --scenario` reads a run `incomplete` while any declared step or assertion
-// has no record (unrecordedEntries). That rule is only sound if `mauto run`
+// has no record (unrecordedEntries). That rule is only sound if `glight run`
 // itself records every step it reaches — a false condition, an optional miss,
 // an on_failure skip, sub-steps under a skipped parent — and every assertion
 // after each of them. A runner run that passes must leave nothing unrecorded.
@@ -30,7 +30,7 @@ const scenario = {
   $schema_version: '2.1',
   scenario_id: 'parity',
   name: 'Completeness parity',
-  description: 'Every way mauto run can pass a step without running it.',
+  description: 'Every way glight run can pass a step without running it.',
   platform: 'cross-platform',
   app_package: 'com.example.app',
   metadata: { app_version: 'test', environment: 'test' },
@@ -74,7 +74,7 @@ describe('runner parity with the finalize completeness rule (#335)', () => {
   let finalized;
 
   beforeAll(async () => {
-    projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-parity-'));
+    projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-parity-'));
     const bridge = makeFakeBridge({ elements: () => [el('Home'), el('Accept')] });
     store = new ResultStore({ runId: RUN_ID, scenarioId: scenario.scenario_id, projectRoot });
     await runScenario({

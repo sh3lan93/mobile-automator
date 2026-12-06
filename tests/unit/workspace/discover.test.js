@@ -17,7 +17,7 @@ const path = require('path');
 const { findWorkspaceRoot, foundRoot, noWorkspaceFailure, workspaceFailure } = require('../../../src/workspace/discover');
 
 function tmpProject({ git = 'dir' } = {}) {
-  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-discover-')));
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-discover-')));
   if (git === 'dir') fs.mkdirSync(path.join(root, '.git'));
   if (git === 'file') fs.writeFileSync(path.join(root, '.git'), 'gitdir: /elsewhere/.git/worktrees/x\n');
   return root;
@@ -246,14 +246,14 @@ describe('noWorkspaceFailure', () => {
     expect(r.envelope.error.message).not.toContain('legacy');
   });
 
-  test('is an environment failure whose hint names every searched path and `mauto setup`', () => {
+  test('is an environment failure whose hint names every searched path and `glight setup`', () => {
     const r = noWorkspaceFailure(['/p/a/b', '/p/a', '/p']);
     expect(r.exitKind).toBe('environment');
     expect(r.envelope.ok).toBe(false);
     expect(r.envelope.error.kind).toBe('environment');
     expect(r.envelope.error.message).toMatch(/\.mobile-automator/);
     for (const p of ['/p/a/b', '/p/a', '/p']) expect(r.envelope.hint).toContain(p);
-    expect(r.envelope.hint).toMatch(/mauto setup/);
+    expect(r.envelope.hint).toMatch(/glight setup/);
   });
 });
 

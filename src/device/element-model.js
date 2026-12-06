@@ -182,7 +182,7 @@ function parseElements(raw) {
   const err = new Error(`The element list could not be parsed. Engine returned: "${excerptOf(raw)}"`);
   err.hint =
     'The mobile-mcp engine likely changed its element output format (e.g. text instead of JSON). ' +
-    'Check the installed @mobilenext/mobile-mcp version matches the one mobile-automator pins.';
+    'Check the installed @mobilenext/mobile-mcp version matches the one glight-cli pins.';
   throw err;
 }
 

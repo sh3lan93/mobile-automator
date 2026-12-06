@@ -34,9 +34,9 @@ const { O_WRONLY, O_APPEND, O_CREAT } = realFs.constants;
 
 // No workspace, no file log, no spool.
 //
-// `mauto` is a CLI run from wherever the user is standing, and unconditional
+// `glight` is a CLI run from wherever the user is standing, and unconditional
 // mkdir meant every invocation in any directory silently created
-// .mobile-automator/. That is litter, and worse than litter: `mauto setup`
+// .mobile-automator/. That is litter, and worse than litter: `glight setup`
 // writes .mobile-automator/.gitignore, so a tree created by a SINK instead of
 // by setup is an un-ignored directory accumulating device serials in someone's
 // repo, ready for `git add -A`.

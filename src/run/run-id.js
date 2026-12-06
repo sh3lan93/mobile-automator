@@ -12,7 +12,7 @@ function makeRunId(date) {
 }
 
 // The first id from `date` on, a second at a time, that `isTaken` does not
-// refuse: `mauto suite` (#438) mints one per scenario, and two scenarios that
+// refuse: `glight suite` (#438) mints one per scenario, and two scenarios that
 // start in the same second, or a result file already named for that second,
 // must never share an id (a second run under an id merges into the first).
 function nextFreeRunId(date, isTaken) {

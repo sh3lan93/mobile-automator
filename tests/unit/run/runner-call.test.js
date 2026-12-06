@@ -1,6 +1,6 @@
 'use strict';
 
-// `mauto run` replays a subscenario call (#447, PRD #443 slice S3): the call
+// `glight run` replays a subscenario call (#447, PRD #443 slice S3): the call
 // step's action is running the subscenario's expanded steps, so the call's
 // condition, retry_policy and optional cover the whole subscenario, and the
 // call is recorded as one step with the inner steps nested under it. Driven
@@ -27,7 +27,7 @@ const validators = createValidators();
 
 let root;
 beforeEach(() => {
-  root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-run-call-')));
+  root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-run-call-')));
   fs.mkdirSync(path.join(root, '.mobile-automator', 'subscenarios'), { recursive: true });
   fs.copyFileSync(CONFIG_FIXTURE, path.join(root, '.mobile-automator', 'config.json'));
 });
@@ -64,7 +64,7 @@ function scenario(steps, assertions = [], extra = {}) {
 const call = (extra = {}) => step('sign_in', 'run_scenario', { subscenario: 'login', ...extra });
 
 // Write the subscenario and the caller into the workspace and load the caller
-// the way `mauto run` does (src/run/prepare.js): the expanded document.
+// the way `glight run` does (src/run/prepare.js): the expanded document.
 function load(caller, sub = subscenario()) {
   fs.writeFileSync(path.join(root, '.mobile-automator', 'subscenarios', 'login.json'), JSON.stringify(sub));
   const file = path.join(root, 'checkout.json');
@@ -297,7 +297,7 @@ describe('the call step governs the whole subscenario', () => {
     expect(r.exitKind).toBe('incomplete');
     expect(result.steps_executed.map((s) => s.step_id)).toEqual(['sign_in']);
     expect(byId.sign_in).toMatchObject({ status: 'skipped', needs_agent: true });
-    expect(byId.sign_in.error_message).toMatch(/^subscenario "login", sub-step sign_in\.tap_submit: clear_app_data cannot be run by mauto/);
+    expect(byId.sign_in.error_message).toMatch(/^subscenario "login", sub-step sign_in\.tap_submit: clear_app_data cannot be run by glight/);
   });
 
   test('an inner engine timeout records the call error and the run timeout', async () => {
@@ -326,7 +326,7 @@ describe('an error that escapes an inner step', () => {
   test('a baseline link refused under a call ends the run environment, the call tried once', async () => {
     const { UnsafePathError } = require('../../../src/workspace/safe-fs');
     const { solidPng, writePng } = require('../../helpers/png');
-    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-run-call-out-'));
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-run-call-out-'));
     const secret = writePng(path.join(outside, 'secret.png'), solidPng(20, 20, [0, 0, 0, 255]));
     // A reference is relative to the workspace (.mobile-automator/).
     const ref = path.join('screenshots', 'reference', 'login.png');
@@ -371,7 +371,7 @@ describe('an error that escapes an inner step', () => {
     expect(taps).toBe(2);
     const result = resultFile();
     expect(result.steps_executed.map((s) => [s.step_id, s.status])).toEqual([['sign_in', 'error']]);
-    expect(result.steps_executed[0].error_message).toBe('mauto run aborted: disk on fire');
+    expect(result.steps_executed[0].error_message).toBe('glight run aborted: disk on fire');
   });
 });
 
@@ -717,8 +717,8 @@ describe('agnostic mode', () => {
   });
 });
 
-// The agent path (#452): `mauto validate --expanded` hands the agent the tree
-// `mauto run` executes, so the ids it reads there, in document order, are
+// The agent path (#452): `glight validate --expanded` hands the agent the tree
+// `glight run` executes, so the ids it reads there, in document order, are
 // the ids a run records, id for id. Two calls, one nesting a third
 // subscenario.
 describe('validate --expanded names the ids a run records (#452)', () => {
@@ -800,10 +800,10 @@ describe('a call stopped inside a nested call (#452)', () => {
       ['sign_in.verify.tap_code', 'passed'], ['sign_in.verify.tap_go', 'skipped'],
     ]);
     expect(r.envelope.hint).toContain(
-      'Step sign_in stopped at its sub-step sign_in.verify.tap_go; mauto run already ran sign_in.tap_email, sign_in.verify.tap_code. ' +
+      'Step sign_in stopped at its sub-step sign_in.verify.tap_go; glight run already ran sign_in.tap_email, sign_in.verify.tap_code. ' +
       'Do sign_in.verify.tap_go and every later sub-step of sign_in, then record sign_in once (not its sub-steps):'
     );
-    expect(r.envelope.hint).toContain(`mauto result add-step --run-id ${RUN_ID} --step-id sign_in --status <pass|fail|skipped>`);
+    expect(r.envelope.hint).toContain(`glight result add-step --run-id ${RUN_ID} --step-id sign_in --status <pass|fail|skipped>`);
   });
 
   test('the agent records the call step and the rest with ordinary verbs; finalize --scenario passes', async () => {

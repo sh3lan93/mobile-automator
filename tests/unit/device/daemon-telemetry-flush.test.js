@@ -12,7 +12,7 @@ const { useSocketDeps } = require('../../helpers/socket-deps');
 const socketDeps = useSocketDeps();
 
 function workspace() {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-dflush-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-dflush-'));
   fs.mkdirSync(path.join(root, '.mobile-automator'), { recursive: true });
   return root;
 }

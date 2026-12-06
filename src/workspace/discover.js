@@ -24,7 +24,7 @@ const { WORKSPACE_DIRNAME, LEGACY_WORKSPACE_DIRNAME, workspaceDir } = require('.
 const { UnsafePathError, safeDir, openWorkspaceFile } = require('./safe-fs');
 
 // The MARKER is `.mobile-automator/config.json`, not a bare `.mobile-automator/`
-// directory: `mauto setup` always writes config.json, so a real workspace
+// directory: `glight setup` always writes config.json, so a real workspace
 // always carries it, and an unrelated directory that merely shares the name
 // does not count. (The marker used to also guard against this repository's own
 // clone folder, `mobile-automator`; that collision cannot happen with a dotted
@@ -33,7 +33,7 @@ function markerPath(dir) {
   return path.join(dir, WORKSPACE_DIRNAME, 'config.json');
 }
 
-// The pre-rename workspace marker. Only ever probed with existsSync: mauto
+// The pre-rename workspace marker. Only ever probed with existsSync: glight
 // never reads, moves or writes inside the legacy folder, it just tells the user
 // where it is so they can `mv` it themselves.
 function legacyMarkerPath(dir) {
@@ -137,7 +137,7 @@ function noWorkspaceFailure(searched) {
     envelope: fail(
       'environment',
       `no ${WORKSPACE_DIRNAME}/ workspace found (looked for ${WORKSPACE_DIRNAME}/config.json)`,
-      `Searched: ${searched.join(', ')}. Run \`mauto setup\` from your project root, or cd into the project that has one.`
+      `Searched: ${searched.join(', ')}. Run \`glight setup\` from your project root, or cd into the project that has one.`
     ),
     exitKind: 'environment',
   };
@@ -145,14 +145,14 @@ function noWorkspaceFailure(searched) {
 
 // The workspace directory was renamed to a hidden one. There is no migration
 // code: the fix is a one-line `mv`, but the old daemon must be stopped first
-// (`mauto session end` would itself look for the new directory and fail) and a
+// (`glight session end` would itself look for the new directory and fail) and a
 // stray new directory removed so `mv` renames instead of nesting.
 function legacyWorkspaceFailure(dir) {
   return {
     envelope: fail(
       'environment',
       `found legacy workspace ${dir}/${LEGACY_WORKSPACE_DIRNAME}/ — the workspace directory is now ${WORKSPACE_DIRNAME}/`,
-      `In ${dir}: stop any daemon the old version left running (pkill -f ${PREVIOUS.DAEMON_NAME}), delete ${WORKSPACE_DIRNAME}/ if it already exists, then run mv ${LEGACY_WORKSPACE_DIRNAME} ${WORKSPACE_DIRNAME} — before any other mauto verb.`
+      `In ${dir}: stop any daemon the old version left running (pkill -f ${PREVIOUS.DAEMON_NAME}), delete ${WORKSPACE_DIRNAME}/ if it already exists, then run mv ${LEGACY_WORKSPACE_DIRNAME} ${WORKSPACE_DIRNAME} — before any other glight verb.`
     ),
     exitKind: 'environment',
   };

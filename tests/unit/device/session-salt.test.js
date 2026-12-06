@@ -19,7 +19,7 @@ const execFileP = promisify(execFile);
 const SALT_RE = /^[0-9a-f]{64}$/;
 
 function tmpRoot() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-salt-'));
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'glight-salt-'));
 }
 
 describe('session-salt (#236)', () => {

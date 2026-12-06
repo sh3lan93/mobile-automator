@@ -1,6 +1,6 @@
 'use strict';
 
-// prepareRun: everything `mauto run` decides before any device work — the
+// prepareRun: everything `glight run` decides before any device work — the
 // flags, the scenario, the run id — driven directly, without the program.
 
 const fs = require('fs');
@@ -33,7 +33,7 @@ function scenario(steps) {
 
 let root;
 beforeEach(() => {
-  root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-prepare-'));
+  root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-prepare-'));
 });
 afterEach(() => {
   fs.rmSync(root, { recursive: true, force: true });
@@ -215,7 +215,7 @@ describe('--junit (#282)', () => {
   // as a link in the workspace would pass them; the workspace walk refuses it
   // here, before any device work, with the refusal's own kind and hint.
   test('a symlinked workspace directory is refused environment, before the scenario is read', () => {
-    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-prepare-outside-'));
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-prepare-outside-'));
     try {
       fs.mkdirSync(path.join(root, '.mobile-automator'));
       fs.symlinkSync(outside, path.join(root, '.mobile-automator', 'reports'));
@@ -234,7 +234,7 @@ describe('--junit (#282)', () => {
   // #362: inside the project, outside the workspace, the same refusal, in
   // the path scope.
   test('a symlinked project directory outside the workspace is refused environment, before the scenario is read', () => {
-    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-prepare-outside-'));
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-prepare-outside-'));
     try {
       fs.symlinkSync(outside, path.join(root, 'reports'));
       const p = prepare({ file: path.join(root, 'missing.json'), runId: RUN_ID, reports: { junit: 'reports/r.xml' }, cwd: root });
@@ -249,8 +249,8 @@ describe('--junit (#282)', () => {
   });
 
   test('a symlinked directory outside the project is the user\'s call', () => {
-    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-prepare-outside-'));
-    const elsewhere = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-prepare-elsewhere-'));
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-prepare-outside-'));
+    const elsewhere = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-prepare-elsewhere-'));
     try {
       const link = path.join(elsewhere, 'reports');
       fs.symlinkSync(outside, link);
@@ -310,7 +310,7 @@ describe('--html (#437)', () => {
   });
 
   test('a symlinked workspace directory is refused environment, before the scenario is read', () => {
-    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-prepare-outside-'));
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-prepare-outside-'));
     try {
       fs.mkdirSync(path.join(root, '.mobile-automator'));
       fs.symlinkSync(outside, path.join(root, '.mobile-automator', 'reports'));
@@ -327,7 +327,7 @@ describe('--html (#437)', () => {
   });
 
   test('a symlinked project directory outside the workspace is refused environment', () => {
-    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-prepare-outside-'));
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-prepare-outside-'));
     try {
       fs.symlinkSync(outside, path.join(root, 'reports'));
       const p = prepare({ file: path.join(root, 'missing.json'), runId: RUN_ID, reports: { html: 'reports/r.html' }, cwd: root });
@@ -340,7 +340,7 @@ describe('--html (#437)', () => {
   });
 });
 
-// #438: `mauto suite` decides the options once and loads each scenario on its
+// #438: `glight suite` decides the options once and loads each scenario on its
 // own, through the same two halves prepareRun is made of.
 describe('prepareRunOptions and prepareScenario (#438)', () => {
   const { prepareRunOptions, prepareScenario } = require('../../../src/run/prepare');
@@ -356,7 +356,7 @@ describe('prepareRunOptions and prepareScenario (#438)', () => {
   test('a report refusal names the verb that writes it', () => {
     const p = prepareRunOptions({ projectRoot: root, reports: { junit: 'nope/r.xml' }, cwd: root, verb: 'suite' });
     expect(p.failure.exitKind).toBe('invalid_input');
-    expect(p.failure.envelope.hint).toMatch(/mauto suite writes the report there/);
+    expect(p.failure.envelope.hint).toMatch(/glight suite writes the report there/);
   });
 
   test('a scenario loads strict, with its file and hash', () => {

@@ -3,7 +3,7 @@
 const { record } = require('../observe/recorder');
 const { runTracePath } = require('../observe/paths');
 
-// The run trace `mauto run` stamps: `run.start` once, before the first step,
+// The run trace `glight run` stamps: `run.start` once, before the first step,
 // then one `run.step` per recorded step. Those stamps are what lets
 // finalizeRun measure the run from its trace (`measurements.source: 'trace'`)
 // — nothing else writes stamps during a single-process run.

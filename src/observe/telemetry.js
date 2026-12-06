@@ -41,34 +41,34 @@ const REASONS = Object.freeze([
   'enabled',
 ]);
 
-// The single home for the consent copy. `mauto telemetry status`, the setup
+// The single home for the consent copy. `glight telemetry status`, the setup
 // envelope and docs/reference/telemetry.md all render THIS string; three
 // hand-written copies would drift, and the one that drifts is the one a user
 // reads before deciding.
 //
-// It is a NOTICE, never a prompt. mauto verbs are invoked by an agent, not
+// It is a NOTICE, never a prompt. glight verbs are invoked by an agent, not
 // typed by a human, so there is nobody at the keyboard to answer a question —
 // and an agent answering a consent question on a human's behalf is worse than
 // not asking.
 const CONSENT_NOTICE = [
   'Telemetry is off by default and nothing is sent until you turn it on.',
   '',
-  'When enabled, mauto records anonymous usage counts — which verb ran, whether',
+  'When enabled, glight records anonymous usage counts — which verb ran, whether',
   'it succeeded, how long it took, and the mobile-mcp primitive behind it. It',
   'sends no free text of any kind: no scenario ids, app package names, device',
   'serials, element labels, typed input or filesystem paths. There is no',
   'per-machine identifier; every event is anonymous and uncorrelated.',
   '',
-  'Run `mauto telemetry status` to see the exact field list, read from the same',
-  'catalog the uploader uses. Run `mauto telemetry enable` to turn it on, or set',
+  'Run `glight telemetry status` to see the exact field list, read from the same',
+  'catalog the uploader uses. Run `glight telemetry enable` to turn it on, or set',
   `${envName('TELEMETRY')}=0 (or DO_NOT_TRACK=1) to force it off everywhere.`,
   '',
   'Turning it on records your consent for this project on this machine only,',
   'in a file outside the repository, so a committed config cannot turn it on',
   'for anyone else.',
   '',
-  'The device engine mauto drives (mobile-mcp) has telemetry of its own, and it',
-  'is off too: mauto starts it with MOBILEMCP_DISABLE_TELEMETRY=1.',
+  'The device engine glight drives (mobile-mcp) has telemetry of its own, and it',
+  'is off too: glight starts it with MOBILEMCP_DISABLE_TELEMETRY=1.',
 ].join('\n');
 
 // The value that makes the TELEMETRY variable a kill switch.
@@ -96,7 +96,7 @@ function envKillSwitch(env = process.env) {
 }
 
 // Whether the project's config opts in: a LITERAL true. A truthy string
-// ("true", "1") means someone hand-edited the file into a shape `mauto config
+// ("true", "1") means someone hand-edited the file into a shape `glight config
 // set` would never produce, and guessing at intent is not something a consent
 // flag gets to do.
 function configOptIn(config) {
@@ -126,7 +126,7 @@ function resolveTelemetry({
 // MOBILEMCP_DISABLE_TELEMETRY is set, and its gate is a plain truthiness check:
 // any non-empty string turns it off, and only an empty string leaves it on.
 //
-// mauto's own telemetry is opt-in, so an engine mauto spawns must not be
+// glight's own telemetry is opt-in, so an engine glight spawns must not be
 // opt-out — the default here is off. The user's opt-in is the engine's own
 // variable, passed through verbatim the way #212 passes through
 // MOBILEMCP_ALLOW_UNSAFE_URLS: if they set it at all, even to '', they meant
@@ -134,7 +134,7 @@ function resolveTelemetry({
 // this machine", and a promise with an exception is not one.
 //
 // One function decides, and both buildEngineEnv (what the engine receives) and
-// `mauto telemetry status` (what the user is told) call it, so the env and the
+// `glight telemetry status` (what the user is told) call it, so the env and the
 // report cannot disagree.
 function resolveEngineTelemetry(env = process.env) {
   const killed = envKillSwitch(env);
@@ -183,7 +183,7 @@ function decideForProject(projectRoot, env = process.env) {
   return decision;
 }
 
-// The write behind `mauto telemetry enable|disable`: the config key, then this
+// The write behind `glight telemetry enable|disable`: the config key, then this
 // user's consent record. The config goes first so a disable takes effect even
 // if the consent write then fails (which propagates, so the verb reports it).
 // A write through the module that owns the decision also invalidates it, so no
@@ -191,9 +191,9 @@ function decideForProject(projectRoot, env = process.env) {
 // failed write cannot leave a stale decision, and it is surgical: the affected
 // root's key only; other roots' cached decisions survive.
 //
-// `mauto config set telemetry.enabled` does not come through here, by
+// `glight config set telemetry.enabled` does not come through here, by
 // decision (#348): it changes the project's config, and consent is a separate,
-// per-user act that only `mauto telemetry enable` records. It goes through
+// per-user act that only `glight telemetry enable` records. It goes through
 // setConfigOptIn (and its `config unset` twin, unsetConfigOptIn) below.
 function setEnabled(projectRoot, value, env = process.env) {
   writeInvalidating(projectRoot, () => {
@@ -202,7 +202,7 @@ function setEnabled(projectRoot, value, env = process.env) {
   });
 }
 
-// The write behind `mauto config set telemetry.enabled`: the config key only,
+// The write behind `glight config set telemetry.enabled`: the config key only,
 // never the consent record. Owned here so it invalidates the cached decision
 // like setEnabled does. `key` is the opt-in or a telemetry key holding it
 // (`config set telemetry <json>` replaces the whole object).
@@ -210,7 +210,7 @@ function setConfigOptIn(projectRoot, value, key = 'telemetry.enabled') {
   writeInvalidating(projectRoot, () => configManager.set(projectRoot, key, value));
 }
 
-// The write behind `mauto config unset telemetry.enabled` (#426), and
+// The write behind `glight config unset telemetry.enabled` (#426), and
 // `config unset telemetry`, which removes the opt-in with its parent: removes
 // the config key only, like setConfigOptIn never touching the consent record,
 // and invalidates the cached decision the same way. Returns whether a key was
@@ -241,7 +241,7 @@ function _resetMemo() {
 }
 
 // The disclosure is COMPUTED from the catalog, never restated. That is what
-// makes `mauto telemetry status` and docs/reference/telemetry.md incapable of
+// makes `glight telemetry status` and docs/reference/telemetry.md incapable of
 // lying: they render the same source of truth telemetryPayload() iterates.
 function sentFields() {
   return Object.keys(EVENT_FIELDS).filter((k) => EVENT_FIELDS[k].sends);

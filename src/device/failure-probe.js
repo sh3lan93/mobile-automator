@@ -2,9 +2,9 @@
 
 // The failure-path crash check.
 //
-// Runs ONLY after an action has already failed, or after `mauto elements`
+// Runs ONLY after an action has already failed, or after `glight elements`
 // returned an empty list. Never after a successful action: a round trip on
-// every `mauto tap` would put a device call on the hot path, whereas checking
+// every `glight tap` would put a device call on the hot path, whereas checking
 // after a failure costs nothing in the common case and answers the exact
 // question that is otherwise unanswerable — "did the app die, or did the button
 // move?".
@@ -69,7 +69,7 @@ const { record } = require('../observe/recorder');
 // same reason.
 const CRASH_PROBE_TIMEOUT_MS = 3000;
 
-// `mauto devices` returns a bare array through the same connectBridge seam, so
+// `glight devices` returns a bare array through the same connectBridge seam, so
 // the empty-list trigger would fire on "nothing connected" and then try to
 // probe a device that does not exist.
 //
@@ -77,7 +77,7 @@ const CRASH_PROBE_TIMEOUT_MS = 3000;
 // crash-diagnostic tool. A failing `crash get <id>` (bad id, unreadable
 // report — kind `device` either way) would otherwise re-run `listCrashes()`
 // behind its back and staple a second, unrelated crash-probe hint onto the
-// error, e.g. "The app under test crashed... run `mauto crash get c1`"
+// error, e.g. "The app under test crashed... run `glight crash get c1`"
 // alongside "the device engine could not read crash reports" for the SAME
 // envelope — self-contradictory, and pointing at a different id than the one
 // the caller asked about. The probe exists to answer a question other verbs
@@ -107,7 +107,7 @@ function crashHint(crashes) {
   const process = crashes[0] && crashes[0].process;
   const who = process ? ` (${process})` : '';
   const id = crashes[0] && crashes[0].id;
-  const how = id ? ` Run \`mauto crash get ${id}\` for the report.` : ' Run `mauto crash list`.';
+  const how = id ? ` Run \`glight crash get ${id}\` for the report.` : ' Run `glight crash list`.';
   return `The app under test crashed during this session${who}: ${crashes.length} crash report(s).${how}`;
 }
 
@@ -124,7 +124,7 @@ const NO_CRASH_HINT =
 // this slice's own confident-wrong-answer bug, just moved from "found none"
 // to "found something I couldn't place in time".
 function unattributedHint(count) {
-  return `Checked for an app crash since the session started: the device returned ${count} report(s) with an unreadable timestamp — not counted as clear. Run \`mauto crash list\` to inspect them.`;
+  return `Checked for an app crash since the session started: the device returned ${count} report(s) with an unreadable timestamp — not counted as clear. Run \`glight crash list\` to inspect them.`;
 }
 
 function amendHint(envelope, note) {
@@ -135,7 +135,7 @@ function amendHint(envelope, note) {
 // apart from "the bridge resolved with this exact value" — a module-level
 // constant rather than a fresh Symbol() per call, so the identity check below
 // actually matches.
-const TIMED_OUT = Symbol('mauto.probe.timeout');
+const TIMED_OUT = Symbol('glight.probe.timeout');
 
 // Race a promise against a deadline. The timer is deliberately left REF'D
 // (not unref()'d): the promise on the other side of this race is, by

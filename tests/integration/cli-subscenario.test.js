@@ -1,7 +1,7 @@
 'use strict';
 
-// `mauto validate` and `mauto schema` on subscenario files (#445), through the
-// real CLI (`node bin/mauto.js`) as a child process: the same envelope
+// `glight validate` and `glight schema` on subscenario files (#445), through the
+// real CLI (`node bin/glight.js`) as a child process: the same envelope
 // contract an agent or CI script reads.
 
 const os = require('os');
@@ -10,7 +10,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
-const CLI = path.join(REPO_ROOT, 'bin', 'mauto.js');
+const CLI = path.join(REPO_ROOT, 'bin', 'glight.js');
 const VALID_SCENARIO = path.join(__dirname, 'fixtures', 'scenario-valid.json');
 const DANGLING_SCENARIO = path.join(__dirname, 'fixtures', 'scenario-dangling-after-step.json');
 const { SCHEMA_VERSION } = require('../../src/output/envelope');
@@ -35,7 +35,7 @@ const SUB = {
 
 let dir;
 beforeEach(() => {
-  dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-subcli-')));
+  dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-subcli-')));
 });
 afterEach(() => {
   fs.rmSync(dir, { recursive: true, force: true });
@@ -47,7 +47,7 @@ const write = (name, doc) => {
   return file;
 };
 
-describe('mauto schema subscenario', () => {
+describe('glight schema subscenario', () => {
   test('prints the subscenario schema as raw JSON', () => {
     const r = runCli(['schema', 'subscenario'], dir);
     expect(r.status).toBe(0);
@@ -55,7 +55,7 @@ describe('mauto schema subscenario', () => {
   });
 });
 
-describe('mauto validate <subscenario>', () => {
+describe('glight validate <subscenario>', () => {
   test('a valid file -> ok, kind subscenario', () => {
     const r = runCli(['validate', write('login.json', SUB)], dir);
     expect(r.status).toBe(0);
@@ -97,7 +97,7 @@ describe('mauto validate <subscenario>', () => {
   });
 });
 
-describe('mauto validate <scenario> is unchanged', () => {
+describe('glight validate <scenario> is unchanged', () => {
   test('a valid scenario -> the bare envelope, no kind', () => {
     const r = runCli(['validate', VALID_SCENARIO], dir);
     expect(r.status).toBe(0);
@@ -123,7 +123,7 @@ describe('mauto validate <scenario> is unchanged', () => {
 
 // A scenario that calls a subscenario (#446): `validate` expands the call at
 // load time and checks the whole tree, inside a workspace whose
-// `subscenarios/` holds the called file. Since #447 `mauto run` replays a
+// `subscenarios/` holds the called file. Since #447 `glight run` replays a
 // call, so neither `validate --strict` nor `run` refuses one.
 describe('a scenario calling a subscenario (#446)', () => {
   const CONFIG_FIXTURE = path.join(REPO_ROOT, 'tests', 'fixtures', 'config.platform-aware.json');
@@ -223,7 +223,7 @@ describe('a scenario calling a subscenario (#446)', () => {
     expect(JSON.parse(own.stdout).data).toEqual({ valid: true, kind: 'subscenario' });
   });
 
-  // `--expanded` (#452): the document as mauto run executes it, nested calls
+  // `--expanded` (#452): the document as glight run executes it, nested calls
   // prefixed again; without the flag the envelope is the bare one above.
   test('validate --expanded returns the expanded scenario, nested ids prefixed again (#452)', () => {
     nesting();
@@ -342,9 +342,9 @@ describe('recording a call by hand, with the expanded ids (#452)', () => {
   });
 });
 
-// `mauto subscenario list` (#453): read-only, one envelope, exit 0 even when
+// `glight subscenario list` (#453): read-only, one envelope, exit 0 even when
 // an entry is invalid; no workspace fails environment like every workspace verb.
-describe('mauto subscenario list', () => {
+describe('glight subscenario list', () => {
   const workspace = () => {
     fs.mkdirSync(path.join(dir, '.mobile-automator', 'subscenarios'), { recursive: true });
     fs.writeFileSync(path.join(dir, '.mobile-automator', 'config.json'), '{}');
@@ -396,7 +396,7 @@ describe('mauto subscenario list', () => {
   test('a linked subscenarios/ directory -> environment (exit 5)', () => {
     const subs = workspace();
     fs.rmSync(subs, { recursive: true });
-    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-subcli-out-'));
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-subcli-out-'));
     try {
       fs.symlinkSync(outside, subs);
       const r = runCli(['subscenario', 'list'], dir);

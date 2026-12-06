@@ -5,7 +5,7 @@ const { hasControlChars } = require('../output/neutralise');
 
 // Agnostic crash-report model, in the shape of device-model.js / element-model.js.
 //
-// It exists because the engine's payload is not mauto's contract. mobile-mcp's
+// It exists because the engine's payload is not glight's contract. mobile-mcp's
 // mobile_list_crashes delegates to `mobilecli`, a separately-versioned Go binary
 // that reaches us TRANSITIVELY (through mobilewright) rather than as a pin in our
 // package.json, so its CrashReport struct is not something this repo can hold
@@ -17,7 +17,7 @@ const { hasControlChars } = require('../output/neutralise');
 // than assuming them recent or assuming them stale — see the "absent-versus-
 // empty problem" section of the slice-4 plan. An at-or-before-epoch time is
 // treated as unreadable too, not as a real, ancient instant: no device capable
-// of running mauto reports a crash at or before 1970-01-01T00:00:00Z, so a
+// of running glight reports a crash at or before 1970-01-01T00:00:00Z, so a
 // decoded value that low is a zero-value sentinel (Go's unset int64, or its
 // zero-value time.Time) rather than a fact about the crash.
 
@@ -80,7 +80,7 @@ function normalizeCrashes(raw) {
 // Epoch milliseconds for a normalized crash, or null when the time cannot be
 // read. Never <= 0 and never NaN. NaN compares false against every watermark,
 // so it would silently drop the report. An at-or-before-epoch value is not a
-// real crash instant either: no device capable of running mauto reports a
+// real crash instant either: no device capable of running glight reports a
 // crash at or before 1970-01-01T00:00:00Z, so a decoded instant that low is a
 // zero-value sentinel wearing a timestamp's clothes, not a fact about the
 // crash — Go emits exactly this for an unset field (a zero int64, or
@@ -143,7 +143,7 @@ class CrashListUnverifiableError extends CrashStatusUnknownError {
         event: 'crash.probe_unverifiable',
         hint:
           `On an iOS simulator an empty crash list is not evidence that the app did not crash (upstream bug ${MOBILECLI_ISSUE_539}). ` +
-          'Treat the crash status as unknown, and check that the app is still running by other means (e.g. `mauto elements` or a screenshot).',
+          'Treat the crash status as unknown, and check that the app is still running by other means (e.g. `glight elements` or a screenshot).',
       }
     );
   }
@@ -167,7 +167,7 @@ class CrashListUnavailableError extends CrashStatusUnknownError {
         event: 'crash.probe_unavailable',
         hint:
           'On the legacy engine an Android emulator is named by its adb serial, which the crash-report tool does not recognise, so the crash status is unknown. ' +
-          'To read crash reports, switch engines with `mauto config set engine mobilecli` (and unset `MOBILEMCP_LEGACY_ROBOT` if exported: it overrides the config).',
+          'To read crash reports, switch engines with `glight config set engine mobilecli` (and unset `MOBILEMCP_LEGACY_ROBOT` if exported: it overrides the config).',
       }
     );
     this.deviceId = deviceId || null;
@@ -178,7 +178,7 @@ class CrashListUnavailableError extends CrashStatusUnknownError {
 // Why a crash id cannot be a report name, or null when it can (#371).
 // `crash get` forwards an agent-supplied id to the engine, which on an iOS
 // simulator reads the report by that name from ~/Library/Logs/DiagnosticReports.
-// Defence in depth: the engine may already refuse these, but mauto does not
+// Defence in depth: the engine may already refuse these, but glight does not
 // rely on a transitively-versioned binary for it. An id must be one path
 // segment: no separator, no `.`/`..`, no control character, no leading dash
 // (the engine's own CLI would read it as a flag), and at most 255 UTF-8 bytes

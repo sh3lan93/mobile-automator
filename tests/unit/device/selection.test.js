@@ -7,7 +7,7 @@ const path = require('path');
 const selection = require('../../../src/device/selection');
 
 function tmpRoot() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-sel-'));
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'glight-sel-'));
 }
 
 describe('device selection store', () => {

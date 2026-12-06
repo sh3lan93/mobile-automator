@@ -18,7 +18,7 @@ const RUN_ID = 'run_20261112_120000';
 
 let projectRoot;
 beforeEach(() => {
-  projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-run-r3-'));
+  projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-run-r3-'));
 });
 afterEach(() => {
   fs.rmSync(projectRoot, { recursive: true, force: true });

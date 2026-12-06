@@ -8,7 +8,7 @@ const { MemoryStore } = require('../../../src/memory/store');
 const { memoryFile } = require('../../../src/memory/paths');
 
 function tmpRoot() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-memaf-'));
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'glight-memaf-'));
 }
 const factory = (args) => new MemoryStore(args);
 

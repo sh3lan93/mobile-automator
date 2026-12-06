@@ -1,6 +1,6 @@
 'use strict';
 
-// Structural guard: the result schema, the ResultStore, and the `mauto result`
+// Structural guard: the result schema, the ResultStore, and the `glight result`
 // verb surface must agree. A fact the schema can hold but no verb can supply
 // fails HERE instead of silently emitting null/[]/0 in every result file (#140).
 
@@ -37,7 +37,7 @@ function topLevelProperty(pointer) {
 }
 
 function tmpProjectRoot() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-result-coverage-'));
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'glight-result-coverage-'));
 }
 
 const resultCmd = buildProgram().commands.find((c) => c.name() === 'result');

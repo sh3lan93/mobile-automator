@@ -4,7 +4,7 @@ const { FatalStepError } = require('../fatal');
 
 // launch_app: cold start by default (#255), resume when the action catalog
 // maps the step's fields to `--resume` (`cold: false`). The catalog is the one
-// place that decision lives, shared with `mauto launch` and the harness.
+// place that decision lives, shared with `glight launch` and the harness.
 async function launchApp(step, { scenario, bridge, catalog, pollUntil }) {
   const appId = scenario.app_package;
   const resume = catalog.stepFlagsFor('launch_app', step).includes('--resume');

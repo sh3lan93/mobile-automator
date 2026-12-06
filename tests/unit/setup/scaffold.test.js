@@ -10,7 +10,7 @@ const { scaffold, GITIGNORE_BODIES } = require('../../../src/setup/scaffold');
 const { load, DEFAULT_MODE } = require('../../../src/config/manager');
 
 function tmpRoot() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-scaffold-'));
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'glight-scaffold-'));
 }
 
 describe('setup/scaffold', () => {
@@ -142,7 +142,7 @@ function set_app_package(root) {
 
 describe('workspace .gitignore', () => {
   it('writes .mobile-automator/.gitignore covering the runtime dirs', () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-scaffold-'));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-scaffold-'));
     scaffold(root, { mode: 'platform-aware' });
 
     const gi = path.join(root, '.mobile-automator', '.gitignore');
@@ -156,12 +156,13 @@ describe('workspace .gitignore', () => {
     expect(body).toBe(GITIGNORE_BODIES[GITIGNORE_BODIES.length - 1]);
   });
 
-  // Every body `mauto setup` has shipped, by SHA-256, oldest first. Appending a
+  // Every body `glight setup` has shipped, by SHA-256, oldest first. Appending a
   // new body to GITIGNORE_BODIES passes; editing or removing a shipped one
   // fails, because workspaces holding that body could no longer be upgraded.
   const SHIPPED_SHA256 = [
     '1f69ab7950cc2d711b34055c90968d9a5bde5107d8f1cd85a5162afaaf9d87bc', // 0.25.0 → 0.40.2
     '1d05ec4f470a448268a1e2e67d562d49d4550ee69bda72cf786db02d84cf38df', // 0.40.3 (#328)
+    '94efc8df4606533d05570b0e2131b38c970044befd2322b11077e4f48ab620e9', // 2.0.0 (#486): header names `glight`
   ];
 
   it('pins every shipped .gitignore body (append-only)', () => {
@@ -180,13 +181,13 @@ describe('workspace .gitignore', () => {
   });
 
   it('reports upgraded as an empty array on a fresh scaffold', () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-scaffold-'));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-scaffold-'));
     const { upgraded } = scaffold(root, { mode: 'platform-aware' });
     expect(upgraded).toEqual([]);
   });
 
   it('keeps reference baselines tracked while ignoring run artifacts (real git)', () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-scaffold-git-'));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-scaffold-git-'));
     execFileSync('git', ['init', '-q'], { cwd: root });
     scaffold(root, { mode: 'platform-aware' });
 
@@ -223,7 +224,7 @@ describe('workspace .gitignore', () => {
 
   for (const [i, shipped] of GITIGNORE_BODIES.slice(0, -1).entries()) {
     it(`upgrades a pristine .gitignore holding shipped body #${i}`, () => {
-      const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-scaffold-'));
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-scaffold-'));
       fs.mkdirSync(path.join(root, '.mobile-automator'), { recursive: true });
       const gi = path.join(root, '.mobile-automator', '.gitignore');
       fs.writeFileSync(gi, shipped);
@@ -237,7 +238,7 @@ describe('workspace .gitignore', () => {
   }
 
   it('leaves a .gitignore already holding the current body alone', () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-scaffold-'));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-scaffold-'));
     fs.mkdirSync(path.join(root, '.mobile-automator'), { recursive: true });
     const gi = path.join(root, '.mobile-automator', '.gitignore');
     const current = GITIGNORE_BODIES[GITIGNORE_BODIES.length - 1];
@@ -251,7 +252,7 @@ describe('workspace .gitignore', () => {
   });
 
   it('keeps an edited .gitignore byte-for-byte and does not upgrade it', () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-scaffold-'));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-scaffold-'));
     fs.mkdirSync(path.join(root, '.mobile-automator'), { recursive: true });
     const gi = path.join(root, '.mobile-automator', '.gitignore');
     const edited = '# mine\n.session/\nscreenshots/\n*.tmp\n';
@@ -264,13 +265,13 @@ describe('workspace .gitignore', () => {
   });
 
   it('reports the .gitignore in created[] on first write', () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-scaffold-'));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-scaffold-'));
     const { created } = scaffold(root, { mode: 'platform-aware' });
     expect(created.some((p) => p.endsWith(path.join('.mobile-automator', '.gitignore')))).toBe(true);
   });
 
   it('never clobbers a .gitignore the user has edited', () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-scaffold-'));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-scaffold-'));
     fs.mkdirSync(path.join(root, '.mobile-automator'), { recursive: true });
     const gi = path.join(root, '.mobile-automator', '.gitignore');
     fs.writeFileSync(gi, '# mine\n');
@@ -312,7 +313,7 @@ describe('scaffold refuses a symlinked workspace path (#347)', () => {
   const { CANARY, tmpDir, snapshot } = require('../../helpers/workspace-safety');
 
   function project() {
-    const base = tmpDir('mauto-scaffold-confine-');
+    const base = tmpDir('glight-scaffold-confine-');
     const root = path.join(base, 'project');
     const outside = path.join(base, 'outside');
     fs.mkdirSync(root);

@@ -7,7 +7,7 @@ const path = require('path');
 const { interpolate, PLACEHOLDER_KEYS, FALLBACK } = require('../../../src/guide/placeholders');
 
 function tmpProject(config) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-ph-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-ph-'));
   if (config) {
     const dir = path.join(root, '.mobile-automator');
     fs.mkdirSync(dir, { recursive: true });
@@ -89,32 +89,32 @@ describe('guide/placeholders', () => {
       mode: 'platform-aware',
     });
     expect(out).not.toContain('((');
-    expect(out).toBe('the app package (not configured — mauto config set android_package)');
+    expect(out).toBe('the app package (not configured — glight config set android_package)');
   });
 
-  // The old fallback said `mauto config set <key>` with `<key>` left literal,
+  // The old fallback said `glight config set <key>` with `<key>` left literal,
   // so it never named the key that was actually missing.
   it('names the config key to set rather than a literal <key>', () => {
     const root = tmpProject({});
     const out = interpolate('{{build_command}}', { projectRoot: root, mode: 'platform-aware' });
-    expect(out).toBe('not configured — mauto config set build_command');
+    expect(out).toBe('not configured — glight config set build_command');
     expect(out).not.toContain('<key>');
   });
 
   // Optional slots are additive prose: with nothing to add, the correct
   // rendering is nothing. Previously the note was jammed onto the prior word
-  // (`the \`mauto\` CLI(not configured …).`).
+  // (`the \`glight\` CLI(not configured …).`).
   it('renders optional tails and sections as empty when unset', () => {
     const root = tmpProject({});
     const opts = { projectRoot: root, mode: 'platform-aware' };
-    expect(interpolate('the `mauto` CLI{{automation_extras}}.', opts)).toBe('the `mauto` CLI.');
+    expect(interpolate('the `glight` CLI{{automation_extras}}.', opts)).toBe('the `glight` CLI.');
     expect(interpolate('{{additional_resources}}', opts)).toBe('');
   });
 
   it('still applies an optional value (with its prefix) when one IS configured', () => {
     const root = tmpProject({ automation_extras: ', plus adb', additional_resources: '- extra doc' });
     const opts = { projectRoot: root, mode: 'platform-aware' };
-    expect(interpolate('the `mauto` CLI{{automation_extras}}.', opts)).toBe('the `mauto` CLI, plus adb.');
+    expect(interpolate('the `glight` CLI{{automation_extras}}.', opts)).toBe('the `glight` CLI, plus adb.');
     expect(interpolate('{{additional_resources}}', opts)).toBe('\n- extra doc');
   });
 
@@ -161,7 +161,7 @@ describe('guide/placeholders', () => {
     it('never consumes the template period after fallback text', () => {
       const root = tmpProject({});
       expect(interpolate('{{business_domain}}.', { projectRoot: root })).toBe(
-        'not configured — mauto config set business_domain.',
+        'not configured — glight config set business_domain.',
       );
     });
   });
@@ -176,21 +176,21 @@ describe('guide/placeholders', () => {
     it('keeps the fallback when the key is absent', () => {
       const root = tmpProject({});
       expect(interpolate('{{protected_directories}}', { projectRoot: root })).toBe(
-        'not configured — mauto config set protected_directories',
+        'not configured — glight config set protected_directories',
       );
     });
 
     it('still treats an empty string as unset', () => {
       const root = tmpProject({ project_name: '' });
       expect(interpolate('{{project_name}}', { projectRoot: root })).toBe(
-        'not configured — mauto config set project_name',
+        'not configured — glight config set project_name',
       );
     });
 
     it('renders an optional slot set to an empty list as nothing', () => {
       const root = tmpProject({ automation_extras: [] });
-      expect(interpolate('the `mauto` CLI{{automation_extras}}.', { projectRoot: root })).toBe(
-        'the `mauto` CLI.',
+      expect(interpolate('the `glight` CLI{{automation_extras}}.', { projectRoot: root })).toBe(
+        'the `glight` CLI.',
       );
     });
 

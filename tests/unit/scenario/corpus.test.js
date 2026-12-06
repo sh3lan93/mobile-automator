@@ -3,7 +3,7 @@
 // The shipped scenario corpus (#272): every JSON scenario in the example docs
 // plus the sample-app scenarios the real-device E2E replays. They must stay
 // schema-valid with zero blocking replay findings, because run-e2e.mjs runs
-// `mauto validate --strict` on each before it touches the device.
+// `glight validate --strict` on each before it touches the device.
 
 const { ScenarioValidator } = require('../../../src/scenario/validator');
 const { findReplayWarnings, summarize } = require('../../../src/scenario/replayability');

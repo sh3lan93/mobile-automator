@@ -1,6 +1,6 @@
 'use strict';
 
-// The scenario-aware half of `mauto result finalize` (#275): load and hash the
+// The scenario-aware half of `glight result finalize` (#275): load and hash the
 // scenario, cross-check the recorded run against it, build the executor,
 // finalize, and map the finalized status to an envelope. Flag parsing stays
 // with the caller. `finalizeRun` is injected so this module never requires

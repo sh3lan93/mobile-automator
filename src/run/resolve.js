@@ -1,8 +1,8 @@
 'use strict';
 
-// Target resolution for `mauto run`. It began as the real-device E2E
+// Target resolution for `glight run`. It began as the real-device E2E
 // harness's resolver; the harness copy was retired in replay R7 (#283), and
-// the harness now runs every scenario through `mauto run`, so this is the one
+// the harness now runs every scenario through `glight run`, so this is the one
 // resolver.
 //
 // A scenario target is an on-screen string ("More", "Sample Shop"), never an
@@ -14,7 +14,7 @@
 // `element_visible` assertion (#421) — the default engine lists off-screen
 // elements too, such as a search screen's results parked right of the screen
 // ahead of the visible copy. A miss says what it left out with the injected
-// `offScreenNote`. So a run and `mauto assert` cannot disagree about what a
+// `offScreenNote`. So a run and `glight assert` cannot disagree about what a
 // target means or whether it is on screen. There is deliberately no fallback
 // matcher or on-screen rule in this file, and the screen size is required: a
 // resolver that could run without it would silently tap off-screen copies
@@ -66,7 +66,7 @@ function describeTarget(target, pattern) {
 }
 
 /**
- * @param {object[]} elements  the `data` of `mauto elements`
+ * @param {object[]} elements  the `data` of `glight elements`
  * @param {string} target      on-screen string from the scenario (may be absent when a pattern is given)
  * @param {{onScreenMatches: Function, offScreenNote: Function}} matcher  the CLI's evaluator
  * @param {{pattern?: string, screenSize: {width: number, height: number}}} options  `pattern`: a regex

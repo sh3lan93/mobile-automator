@@ -1,7 +1,7 @@
 'use strict';
 
 // ResultStore#addStep persists needs_agent (R3), and crossCheck accepts the
-// precondition_<n> step ids `mauto run` records.
+// precondition_<n> step ids `glight run` records.
 
 const fs = require('fs');
 const os = require('os');
@@ -13,7 +13,7 @@ const { pendingHint } = require('../../../src/result/pending-hint');
 
 describe('addStep needs_agent', () => {
   let root;
-  beforeEach(() => { root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-step-na-')); });
+  beforeEach(() => { root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-step-na-')); });
   afterEach(() => { fs.rmSync(root, { recursive: true, force: true }); });
 
   test('persists needs_agent: true and the run finalizes incomplete', () => {
@@ -40,10 +40,10 @@ describe('addStep needs_agent', () => {
 
 describe('addStep resolves a needs_agent step (#329)', () => {
   let root;
-  beforeEach(() => { root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-step-resolve-')); });
+  beforeEach(() => { root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-step-resolve-')); });
   afterEach(() => { fs.rmSync(root, { recursive: true, force: true }); });
 
-  // What `mauto run` leaves behind: a step before the pending one, the pending
+  // What `glight run` leaves behind: a step before the pending one, the pending
   // step, and a finalized `incomplete` file.
   const pendingRun = (runId) => {
     const store = new ResultStore({ runId, scenarioId: 's', projectRoot: root });
@@ -91,7 +91,7 @@ describe('addStep resolves a needs_agent step (#329)', () => {
     expect(store.finalize().observations).toEqual([{
       type: 'state_context',
       step_id: 'install',
-      message: "mauto run left step 'install' to the agent (install the app by hand). The agent recorded it passed.",
+      message: "glight run left step 'install' to the agent (install the app by hand). The agent recorded it passed.",
     }]);
   });
 
@@ -139,7 +139,7 @@ describe('addStep resolves a needs_agent step (#329)', () => {
     const runId = pendingRun('run_20261117_120004');
     const hint = pendingHint(new ResultStore({ runId, projectRoot: root }).finalize(), { projectRoot: root });
     expect(hint).toContain('Pending step install: install the app by hand');
-    expect(hint).toContain(`mauto result add-step --run-id ${runId} --step-id install --status <pass|fail|skipped>`);
+    expect(hint).toContain(`glight result add-step --run-id ${runId} --step-id install --status <pass|fail|skipped>`);
     expect(hint).toMatch(/no step after it ran/);
     // The condition case (#329 review): a step that does not apply is skipped.
     expect(hint).toMatch(/condition does not hold is recorded skipped; its assertions still apply/);

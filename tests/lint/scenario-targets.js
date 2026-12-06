@@ -5,7 +5,7 @@
 // tests/lint/showcase-scenarios.test.js (the showcase app) and
 // tests/lint/case-study-scenarios.test.js (the Notesnook case study). One
 // copy, so the guards cannot drift on what counts as an OS element id, which
-// scenario fields name an element, or which assertions `mauto run` can judge.
+// scenario fields name an element, or which assertions `glight run` can judge.
 //
 // Pure data and functions only, no jest globals, the same way docs-corpus.js
 // and workflow-guard.js are.
@@ -79,7 +79,7 @@ function osIdLines(file, raw) {
 }
 
 /**
- * Every assertion `mauto run` cannot judge by itself (a type outside
+ * Every assertion `glight run` cannot judge by itself (a type outside
  * `MECHANICAL_TYPES`, src/assertion/evaluator.js), as `<id>: <type>`. One
  * such assertion ends the replay `incomplete`.
  *

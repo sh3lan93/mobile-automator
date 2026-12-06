@@ -1,22 +1,22 @@
 'use strict';
 
-// `mauto suite` (#438): the selected scenarios, one after another, on the one
-// bridge the CLI holds open. Each is a plain `mauto run`: replayAndFinalize
+// `glight suite` (#438): the selected scenarios, one after another, on the one
+// bridge the CLI holds open. Each is a plain `glight run`: replayAndFinalize
 // under its own run id, minted when it starts (nextFreeRunId), with its own
 // trace and no report paths. No terminate between scenarios: a scenario's
-// launch_app is a cold start already (#255), so `mauto suite a b` behaves as
-// `mauto run a; mauto run b`.
+// launch_app is a cold start already (#255), so `glight suite a b` behaves as
+// `glight run a; glight run b`.
 //
 // The failure policy: go on after a failed or incomplete scenario; with
 // `failFast`, stop after the first failed one; a scenario with no verdict
 // (the engine stopped answering, #387) always stops the suite, since the ones
 // after it would only time out too and must never read as app failures. A
 // stopped suite reports the rest `not_run`. A thrown error propagates as it
-// does from `mauto run` (that scenario is still finalized by
+// does from `glight run` (that scenario is still finalized by
 // replayAndFinalize).
 //
 // After the last scenario, one merged report per requested format through
-// writeReports (what `mauto result export` renders for those runs), from the
+// writeReports (what `glight result export` renders for those runs), from the
 // results replayAndFinalize handed back (never read back from disk), then the
 // envelope: exit kind suiteExitKind, data suiteData (frozen SUITE_DATA_KEYS).
 

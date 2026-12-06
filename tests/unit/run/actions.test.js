@@ -1,6 +1,6 @@
 'use strict';
 
-// The per-action handlers of `mauto run` (src/run/actions/), each driven
+// The per-action handlers of `glight run` (src/run/actions/), each driven
 // against the scripted fake bridge. Handler contract: `handler(step, ctx)`
 // resolves on success, throws on failure; a throw carrying `fatal: true` is
 // never retried by runStep.
@@ -29,7 +29,7 @@ describe('ACTION_HANDLERS', () => {
   test('an action outside the map gets a fatal handler naming it', async () => {
     const b = makeFakeBridge();
     const err = await handlerFor('not_an_action')({ id: 's', action: 'not_an_action' }, ctxFor(b)).catch((e) => e);
-    expect(err.message).toBe('action "not_an_action" is not supported by mauto run yet');
+    expect(err.message).toBe('action "not_an_action" is not supported by glight run yet');
     expect(err.fatal).toBe(true);
     expect(b.calls).toEqual([]);
   });

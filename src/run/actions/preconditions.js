@@ -13,7 +13,7 @@ const { ownValue } = require('../../util/own-key');
 async function installApp(step, { bridge }) {
   if (step.value === undefined || step.value === null || String(step.value).trim() === '') {
     throw new NeedsAgentError(
-      'install_app has no value (a build path) and mauto run has no pre-flight build: install the app by hand, then finish the run'
+      'install_app has no value (a build path) and glight run has no pre-flight build: install the app by hand, then finish the run'
     );
   }
   await bridge.installApp(String(step.value));
@@ -41,7 +41,7 @@ function preconditionHandlerFor(action) {
   return ownValue(
     PRECONDITION_HANDLERS,
     action,
-    (step) => Promise.reject(new FatalStepError(`precondition action "${step.action}" is not supported by mauto run yet`))
+    (step) => Promise.reject(new FatalStepError(`precondition action "${step.action}" is not supported by glight run yet`))
   );
 }
 

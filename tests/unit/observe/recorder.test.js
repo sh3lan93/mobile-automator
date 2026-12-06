@@ -6,10 +6,10 @@ const path = require('path');
 
 const { record, defaultSinks, boundRecorder, safeObserve } = require('../../../src/observe/recorder');
 
-// A project that HAS run `mauto setup` — the file sink refuses to log into a
+// A project that HAS run `glight setup` — the file sink refuses to log into a
 // directory with no .mobile-automator/ in it, so a real-fs test needs one.
 function workspace() {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-bound-rec-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-bound-rec-'));
   fs.mkdirSync(path.join(root, '.mobile-automator'), { recursive: true });
   return root;
 }
@@ -362,7 +362,7 @@ describe('the spool sink writes only while telemetry is enabled', () => {
   // An enabled config is also granted this user's local consent (#348) unless
   // the test says otherwise: "opted in" now means both.
   function configuredWorkspace(config, { consented = true } = {}) {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-sinks-'));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-sinks-'));
     fs.mkdirSync(path.join(root, '.mobile-automator'), { recursive: true });
     fs.writeFileSync(
       path.join(root, '.mobile-automator', 'config.json'),

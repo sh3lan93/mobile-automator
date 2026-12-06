@@ -1,6 +1,6 @@
 'use strict';
 
-// #212: mauto must be able to open app deep links (myapp://...). The pinned
+// #212: glight must be able to open app deep links (myapp://...). The pinned
 // mobile-mcp rejects non-http(s) URLs unless MOBILEMCP_ALLOW_UNSAFE_URLS=1 is
 // set in the ENGINE process, and buildEngineEnv is what createCall spawns the
 // engine with. The engine's scheme check runs before its device lookup, so a
@@ -23,7 +23,7 @@ async function spawnEngine(baseEnv) {
     env: buildEngineEnv({ baseEnv }),
     stderr: 'ignore',
   });
-  const client = new Client({ name: 'mauto-open-url-test', version: '0.0.0' }, { capabilities: {} });
+  const client = new Client({ name: 'glight-open-url-test', version: '0.0.0' }, { capabilities: {} });
   await client.connect(transport);
   return client;
 }
@@ -31,7 +31,7 @@ async function spawnEngine(baseEnv) {
 async function openUrlText(client) {
   const res = await client.callTool({
     name: 'mobile_open_url',
-    arguments: { device: 'mauto-no-such-device', url: 'myapp://home' },
+    arguments: { device: 'glight-no-such-device', url: 'myapp://home' },
   });
   return (res.content || [])
     .filter((c) => c && c.type === 'text')
@@ -39,7 +39,7 @@ async function openUrlText(client) {
     .join('\n');
 }
 
-describe('mobile_open_url custom schemes under the engine env mauto spawns (#212)', () => {
+describe('mobile_open_url custom schemes under the engine env glight spawns (#212)', () => {
   const clients = [];
 
   afterAll(async () => {

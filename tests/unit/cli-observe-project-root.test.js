@@ -6,7 +6,7 @@
 // tree and writes its record of them into another.
 //
 // This is in-process rather than spawned because the injection is the point:
-// `bin/mauto.js` never passes a root, so a spawned CLI can never exercise the
+// `bin/glight.js` never passes a root, so a spawned CLI can never exercise the
 // divergence. The harness therefore sets cwd to a SUBDIRECTORY of the injected
 // workspace — the case where "projectRoot" and "process.cwd()" disagree while
 // both are real, plausible directories.
@@ -17,9 +17,9 @@ const path = require('path');
 
 const { buildProgram } = require('../../src/cli');
 
-// A workspace `mauto setup` would have created, plus a subdirectory to stand in.
+// A workspace `glight setup` would have created, plus a subdirectory to stand in.
 function makeWorkspace() {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-observe-root-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-observe-root-'));
   fs.mkdirSync(path.join(root, '.mobile-automator'), { recursive: true });
   const sub = path.join(root, 'sub', 'deeper');
   fs.mkdirSync(sub, { recursive: true });
@@ -46,7 +46,7 @@ async function runProgram(argv, { projectRoot, cwd }) {
   process.chdir(cwd);
   try {
     const program = buildProgram({ projectRoot });
-    await program.parseAsync(['node', 'mauto', ...argv]);
+    await program.parseAsync(['node', 'glight', ...argv]);
   } finally {
     process.chdir(originalCwd);
     stdoutSpy.mockRestore();

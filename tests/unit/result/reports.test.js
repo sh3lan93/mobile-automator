@@ -1,8 +1,8 @@
 'use strict';
 
 // The report registry (src/result/reports.js, #437) is the one place a format
-// is wired: each entry must reach `mauto run`'s frozen data and be accepted by
-// `mauto result export`.
+// is wired: each entry must reach `glight run`'s frozen data and be accepted by
+// `glight result export`.
 
 const fs = require('fs');
 const os = require('os');
@@ -12,7 +12,7 @@ const { REPORTS, REPORT_FORMATS, reportFor } = require('../../../src/result/repo
 const { RUN_DATA_KEYS } = require('../../../src/run/summary');
 const { handleResultExport } = require('../../../src/cli');
 
-test('registers junit then html, the order mauto run writes them', () => {
+test('registers junit then html, the order glight run writes them', () => {
   expect(REPORTS.map((r) => r.format)).toEqual(['junit', 'html']);
   expect(REPORT_FORMATS).toEqual(['junit', 'html']);
 });
@@ -43,7 +43,7 @@ describe('every registered format is accepted by result export', () => {
   let root;
   const RUN_ID = 'run_20260101_000001';
   beforeAll(() => {
-    root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-reports-'));
+    root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-reports-'));
     const dir = path.join(root, '.mobile-automator', 'results');
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(

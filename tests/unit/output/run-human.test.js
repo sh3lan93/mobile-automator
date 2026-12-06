@@ -1,6 +1,6 @@
 'use strict';
 
-// renderRunHuman: `mauto run --human` (replay R6, #282). A run envelope reads
+// renderRunHuman: `glight run --human` (replay R6, #282). A run envelope reads
 // as a summary. Only handleRun's envelopes reach it (src/cli.js attaches it at
 // the run call site); everything else takes the generic render there.
 
@@ -108,7 +108,7 @@ test('device-sourced control characters never reach the terminal (#349)', () => 
   expect(out.split('\n').length).toBeGreaterThan(3);
 });
 
-// #438: the one duration format `mauto run --human` and `mauto suite --human`
+// #438: the one duration format `glight run --human` and `glight suite --human`
 // share: seconds to one decimal, anything not a number as 0s.
 describe('secondsOf', () => {
   const { secondsOf } = require('../../../src/output/run-human');

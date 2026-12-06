@@ -15,7 +15,7 @@ const { UnsafePathError } = require('../../../src/workspace/safe-fs');
 const MAX_SLEEPS = MAX_WAIT_MS / RETRY_MS + 2;
 
 function tmpDir() {
-  return fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-util-lock-')));
+  return fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-util-lock-')));
 }
 
 function errno(code) {

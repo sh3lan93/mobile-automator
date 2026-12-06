@@ -1,7 +1,7 @@
 'use strict';
 
 // loadScenario and finalizeRun are the halves of `validate` and
-// `result finalize` that `mauto run` shares (#278). The handlers' own tests
+// `result finalize` that `glight run` shares (#278). The handlers' own tests
 // in tests/unit/cli.test.js pin the envelopes; these pin the helpers' shape.
 
 const fs = require('fs');
@@ -33,7 +33,7 @@ function scenario(extraSteps = []) {
 const WIPE = { id: 'wipe', action: 'clear_app_data', target_package: 'com.example.app', description: 'Clear' };
 
 function writeTmp(contents) {
-  const p = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-load-')), 's.json');
+  const p = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-load-')), 's.json');
   fs.writeFileSync(p, contents);
   return p;
 }
@@ -77,7 +77,7 @@ describe('loadScenario', () => {
 
   test('unreadable file, bad JSON and schema-invalid are invalid_input failures', () => {
     for (const file of [
-      path.join(os.tmpdir(), 'mauto-definitely-missing', 'x.json'),
+      path.join(os.tmpdir(), 'glight-definitely-missing', 'x.json'),
       writeTmp('{ nope'),
       writeTmp(JSON.stringify({ scenario_id: 'x' })),
     ]) {
@@ -90,7 +90,7 @@ describe('loadScenario', () => {
 
 describe('finalizeRun', () => {
   function deps(memoryStoreFactory) {
-    const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-fin-'));
+    const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-fin-'));
     const resultStoreFactory = (o) => new ResultStore(o);
     return { resultStoreFactory, memoryStoreFactory, projectRoot };
   }

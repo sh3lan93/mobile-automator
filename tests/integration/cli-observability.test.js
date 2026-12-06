@@ -23,9 +23,9 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
-const CLI = path.join(REPO_ROOT, 'bin', 'mauto.js');
+const CLI = path.join(REPO_ROOT, 'bin', 'glight.js');
 
-// A workspace `mauto setup` would have created. The workspace verbs this suite
+// A workspace `glight setup` would have created. The workspace verbs this suite
 // drives (config, result) fail environment without one (#188), and what is
 // under test here is the instrumentation around a SUCCESSFUL verb.
 function seedWorkspace(cwd) {
@@ -34,7 +34,7 @@ function seedWorkspace(cwd) {
 }
 
 function runCli(args, env = {}) {
-  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-observe-cli-'));
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-observe-cli-'));
   seedWorkspace(cwd);
   const logDir = path.join(cwd, 'logs');
   const res = spawnSync(process.execPath, [CLI, ...args], {
@@ -131,7 +131,7 @@ describe('cli observability (integration)', () => {
       // Commander already wrote the text. Recording the invocation must not
       // also make finish() write an empty line after it.
       const run = runCli(['--help']);
-      expect(run.stdout).toContain('Usage: mauto');
+      expect(run.stdout).toContain('Usage: glight');
       expect(run.stdout.endsWith('\n\n')).toBe(false);
     });
   });
@@ -176,7 +176,7 @@ describe('run traces (integration)', () => {
   // Same shape as runCli above, but hands back the log dir so the trace beside
   // mauto.ndjson can be read too.
   function runTraced(args, env = {}) {
-    const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-trace-cli-'));
+    const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-trace-cli-'));
     seedWorkspace(cwd);
     const logDir = path.join(cwd, 'logs');
     const res = spawnSync(process.execPath, [CLI, ...args], {
@@ -251,7 +251,7 @@ describe('run traces (integration)', () => {
   });
 
   it('measures a real run end to end', () => {
-    const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-e2e-measure-'));
+    const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-e2e-measure-'));
     seedWorkspace(cwd);
     fs.mkdirSync(path.join(cwd, '.mobile-automator', 'results'), { recursive: true });
     const runId = 'run_20260905_141500';

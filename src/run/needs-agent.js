@@ -1,6 +1,6 @@
 'use strict';
 
-// Actions `mauto run` cannot perform and must not pretend to: the ones the
+// Actions `glight run` cannot perform and must not pretend to: the ones the
 // action catalog marks `unsupported` (the engine has no primitive for them),
 // and a precondition that depends on something a run does not have. A handler
 // throws NeedsAgentError; runStep records the step as `skipped` with
@@ -17,7 +17,7 @@ class NeedsAgentError extends Error {
   }
 }
 
-// action -> [why mauto cannot run it, what to do by hand].
+// action -> [why glight cannot run it, what to do by hand].
 const NO_PRIMITIVE = 'the engine has no primitive for it';
 const BY_HAND = {
   clear_app_data: [NO_PRIMITIVE, 'clear the app data by hand'],
@@ -32,7 +32,7 @@ const NEEDS_AGENT_HANDLERS = Object.freeze(
     Object.entries(BY_HAND).map(([action, [why, todo]]) => [
       action,
       () => Promise.reject(
-        new NeedsAgentError(`${action} cannot be run by mauto (${why}): ${todo}, then finish the run`)
+        new NeedsAgentError(`${action} cannot be run by glight (${why}): ${todo}, then finish the run`)
       ),
     ])
   )

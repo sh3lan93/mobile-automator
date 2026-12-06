@@ -2,7 +2,7 @@
   "$schema_version": "2.1",
   "scenario_id": "control_flow",
   "name": "Control flow and variables",
-  "description": "Exercises every control-flow field mauto run understands: conditions of all four types, optional, on_failure skip and retry, sub_steps with nested assertions, ${name} substitution and text_changed.",
+  "description": "Exercises every control-flow field glight run understands: conditions of all four types, optional, on_failure skip and retry, sub_steps with nested assertions, ${name} substitution and text_changed.",
   "platform": "cross-platform",
   "app_package": "com.example.app",
   "metadata": { "app_version": "test", "environment": "test" },

@@ -1,9 +1,9 @@
 'use strict';
 
-// The `mauto suite` check of the real-device E2E (#465).
+// The `glight suite` check of the real-device E2E (#465).
 //
-// After the per-scenario `mauto run` loop, the harness runs every requested
-// scenario again as one `mauto suite ... --junit ... --html ...` and checks the
+// After the per-scenario `glight run` loop, the harness runs every requested
+// scenario again as one `glight suite ... --junit ... --html ...` and checks the
 // answer here: the exit code, the per-scenario entries and totals, agreement
 // with the standalone runs, and the two merged reports. suiteProblems returns
 // the problems found, an empty list when the suite answered as it should.
@@ -32,9 +32,9 @@ function readReport(projectDir, file) {
 const list = (ids) => `[${ids.join(', ')}]`;
 const sameList = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 
-// `data`, `code`: the suite's answer (lib/mauto.js, a call with acceptKinds).
+// `data`, `code`: the suite's answer (lib/glight.js, a call with acceptKinds).
 // `requested`: the scenario ids passed, in order. `standalone`: a Map,
-// scenario id -> that scenario's standalone `mauto run` as
+// scenario id -> that scenario's standalone `glight run` as
 // `{ status, error_kind }` (its data.status and the envelope's exit kind, null
 // for ok); null or absent when the run had no answer (a harness error), and
 // such a scenario is not compared. `junitXml`, `html`: the merged reports' content, null when missing.
@@ -42,7 +42,7 @@ function suiteProblems({
   data, code, requested, standalone, junitXml, html, exitCodeFor, suiteExitKind, scenarioOutcome, NOT_RUN,
 }) {
   if (!data || !Array.isArray(data.scenarios) || !data.totals) {
-    return [`mauto suite answered no data with scenarios and totals: ${JSON.stringify(data)}`];
+    return [`glight suite answered no data with scenarios and totals: ${JSON.stringify(data)}`];
   }
   const problems = [];
   const { scenarios, totals } = data;
@@ -50,22 +50,22 @@ function suiteProblems({
   // a. The exit code the install's own rule gives these scenarios.
   const expectedCode = exitCodeFor(suiteExitKind(scenarios));
   if (code !== expectedCode) {
-    problems.push(`mauto suite exit code ${code}, expected ${expectedCode} (${suiteExitKind(scenarios)})`);
+    problems.push(`glight suite exit code ${code}, expected ${expectedCode} (${suiteExitKind(scenarios)})`);
   }
 
   // b. One entry per requested scenario, in order, and totals that count them.
   const ids = scenarios.map((s) => s.scenario_id);
   if (!sameList(ids, requested)) {
-    problems.push(`mauto suite scenarios are ${list(ids)}, expected ${list(requested)}`);
+    problems.push(`glight suite scenarios are ${list(ids)}, expected ${list(requested)}`);
   }
   if (totals.scenarios !== requested.length) {
-    problems.push(`mauto suite totals.scenarios is ${totals.scenarios}, expected ${requested.length}`);
+    problems.push(`glight suite totals.scenarios is ${totals.scenarios}, expected ${requested.length}`);
   }
   for (const key of Object.keys(totals)) {
     if (key === 'scenarios') continue;
     const counted = scenarios.filter((s) => scenarioOutcome(s) === key).length;
     if (totals[key] !== counted) {
-      problems.push(`mauto suite totals.${key} is ${totals[key]}, but ${counted} scenario(s) are ${key}`);
+      problems.push(`glight suite totals.${key} is ${totals[key]}, but ${counted} scenario(s) are ${key}`);
     }
   }
 

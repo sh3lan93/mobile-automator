@@ -10,7 +10,7 @@ const { isTypedRefusal } = require('../output/typed-refusal');
 
 // A screenshot_match (#281) is decided by comparing a stable capture against
 // its reference image, not over the element list: the shared decision in
-// ./reference-assertion.js, which `mauto assert` uses too, fed the same
+// ./reference-assertion.js, which `glight assert` uses too, fed the same
 // evaluator input (toEvaluatorInput). The actual and its diff land beside the
 // run's other evidence (runArtifacts). Its verdict carries the comparison's
 // paths and score; `judge.by: reference_screenshot` says the comparator

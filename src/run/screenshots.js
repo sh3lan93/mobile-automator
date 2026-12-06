@@ -9,9 +9,9 @@
 // atomicWorkspaceWrite.
 //
 //   <workspace>/screenshots/reference/<scenario_id>/<assertion_id>.png   the baseline
-//   <workspace>/screenshots/<scenario_id>/<run_id>/assert_<id>.png        `mauto run`'s actual
+//   <workspace>/screenshots/<scenario_id>/<run_id>/assert_<id>.png        `glight run`'s actual
 //   <workspace>/screenshots/<scenario_id>/<run_id>/assert_<id>.diff.png   ... and its diff
-//   <workspace>/screenshots/assert/<assert_YYYYMMDD_HHMMSS_hex>/actual.png `mauto assert`'s actual
+//   <workspace>/screenshots/assert/<assert_YYYYMMDD_HHMMSS_hex>/actual.png `glight assert`'s actual
 //   <workspace>/screenshots/assert/<assert_YYYYMMDD_HHMMSS_hex>/diff.png   ... and its diff
 //
 // A scenario may name its own baseline (`reference_screenshot`), relative to
@@ -36,7 +36,7 @@ const { atomicProjectWrite } = require('../util/atomic');
 const { isTypedRefusal } = require('../output/typed-refusal');
 const { pathSegmentRefusal } = require('../util/path-segment');
 
-// A screenshot PNG is a few MB; a file far past that was not captured by mauto.
+// A screenshot PNG is a few MB; a file far past that was not captured by glight.
 const PNG_MAX_BYTES = 64 * 1024 * 1024;
 
 // The bytes of the PNG at `file`, read through readUserFile under
@@ -89,7 +89,7 @@ function resolveReference(projectRoot, assertion, scenarioId) {
   return referencePathFor(projectRoot, scenarioId, assertion && assertion.id);
 }
 
-// The artifacts of one `mauto run` screenshot_match: the baseline its
+// The artifacts of one `glight run` screenshot_match: the baseline its
 // evaluator `input` names (or the default for scenarioId/assertionId), and the
 // actual and diff beside the run's other evidence. Absolute paths.
 function runArtifacts({ projectRoot, scenarioId, runId, assertionId, input }) {
@@ -101,14 +101,14 @@ function runArtifacts({ projectRoot, scenarioId, runId, assertionId, input }) {
   };
 }
 
-// A fresh `assert_<YYYYMMDD_HHMMSS>_<hex>` directory name for one `mauto
+// A fresh `assert_<YYYYMMDD_HHMMSS>_<hex>` directory name for one `glight
 // assert` screenshot_match's artifacts.
 function assertArtifactId(now) {
   const stamp = now.toISOString().replace(/[-:T]/g, '').replace(/\..*$/, '');
   return `assert_${stamp.slice(0, 8)}_${stamp.slice(8, 14)}_${crypto.randomBytes(3).toString('hex')}`;
 }
 
-// The artifacts of one `mauto assert` screenshot_match: the baseline its
+// The artifacts of one `glight assert` screenshot_match: the baseline its
 // `input` names (required: assert has no scenario to default it from), and a
 // fresh directory, stamped with `now` (a Date), for the actual and diff.
 function assertArtifacts({ projectRoot, input, now }) {

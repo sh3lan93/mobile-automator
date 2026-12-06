@@ -49,7 +49,7 @@ const FILE_NAME = 'telemetry-consent.json';
 
 // The most the reader takes in. The record is a map of project paths to
 // `true`, ~100 bytes a project, so 64 KiB is hundreds of projects; anything
-// larger was not written by mauto, and refusing it must cost nothing.
+// larger was not written by glight, and refusing it must cost nothing.
 const CONSENT_MAX_BYTES = 64 * 1024;
 
 // The record's file under a per-user directory name:
@@ -91,7 +91,7 @@ function readRecord(file, deps) {
 }
 
 // True only for an own `true` under this project's key. A truthy "true" or 1
-// is a hand edit no `mauto telemetry enable` would write, and a consent flag
+// is a hand edit no `glight telemetry enable` would write, and a consent flag
 // does not get to guess. Never throws.
 //
 // `getuid` and `fs` are injectable for the leaf rule's tests, as in safe-fs.
@@ -114,11 +114,11 @@ function hasLocalConsent(projectRoot, { env = process.env, homedir = os.homedir,
 // no file is created just to say "no". A corrupt or oddly shaped file is
 // replaced: that can lose other projects' records, but never invent one.
 //
-// The mauto dir is made 0700 (only that dir: the user's config dir is theirs
+// The glight dir is made 0700 (only that dir: the user's config dir is theirs
 // to set), and the file is created 0600 by the atomic write itself (the temp
 // file's creation mode, which umask can only narrow), so it is never readable
 // by others, at no moment. Write errors propagate: a user who ran
-// `mauto telemetry enable` must hear that it did not stick.
+// `glight telemetry enable` must hear that it did not stick.
 function setLocalConsent(projectRoot, value, { env = process.env, homedir = os.homedir, getuid } = {}) {
   const file = consentPath({ env, homedir });
   const grant = value === true;

@@ -74,7 +74,7 @@ function safeVerbToken(verb) {
 // .mobile-automator/screenshots/<runId>/<verb>-<ts>.png.
 //
 // Under screenshots/, NOT results/<run_id>/screenshots/ which the execute guide
-// uses for agent-directed captures, because `mauto setup` writes
+// uses for agent-directed captures, because `glight setup` writes
 // .mobile-automator/.gitignore covering `screenshots/` and not the results tree.
 // A photograph of a failing app is precisely the artifact that must not ride
 // into a user's commit on a `git add -A`.

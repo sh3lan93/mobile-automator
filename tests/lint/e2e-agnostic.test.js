@@ -5,15 +5,15 @@
 //
 // The harness it replaced drifted in exactly the ways this guards against. It
 // matched elements by OS element id (`el.identifier === step.target`), so it
-// exercised a selector mauto's locked invariants forbid; it had its own
+// exercised a selector glight's locked invariants forbid; it had its own
 // mobile-mcp pin in sample-app/scripts/package.json, so it tested an engine
 // users never get; and its matcher was its own, so a green run said nothing
-// about how `mauto assert` and `mauto tap` resolve a target. Each rule below is
+// about how `glight assert` and `glight tap` resolve a target. Each rule below is
 // one of those regressions, made a build failure:
 //
 //   1. no OS-id vocabulary anywhere in the harness source, the scenarios or
 //      the subscenarios they call (sample-app/scenarios/subscenarios/, #455);
-//   2. the harness runs each scenario through the shipped `mauto run` verb
+//   2. the harness runs each scenario through the shipped `glight run` verb
 //      (#283) and never resolves a target itself — no findFirst, matches or
 //      resolveTarget, no evaluator / action-catalog / fields require — and
 //      defines no matcher of its own;
@@ -82,7 +82,7 @@ const deviceFiles = [...scenarioFiles, ...subscenarioFiles];
 describe('E2E harness — no OS element ids', () => {
   test('the harness source exists (the rules below are not vacuous)', () => {
     expect(scriptFiles.map(rel)).toEqual(
-      expect.arrayContaining(['sample-app/scripts/run-e2e.mjs', 'sample-app/scripts/lib/mauto.js'])
+      expect.arrayContaining(['sample-app/scripts/run-e2e.mjs', 'sample-app/scripts/lib/glight.js'])
     );
   });
 
@@ -110,13 +110,13 @@ describe('E2E harness — no OS element ids', () => {
 
 // --- 2. The shipped runner executes; the harness only calls it ----------------
 
-describe('E2E harness — scenarios run through the shipped `mauto run`', () => {
+describe('E2E harness — scenarios run through the shipped `glight run`', () => {
   const runnerSrc = read(path.join(SCRIPTS, 'run-e2e.mjs'));
 
-  // The one `mauto run` call, from `.run([ 'run',` to the end of its options.
+  // The one `glight run` call, from `.run([ 'run',` to the end of its options.
   const RUN_CALL = /\.run\(\s*\[\s*'run'\s*,[\s\S]*?\}\s*\)/;
 
-  test('run-e2e.mjs calls `mauto run` through the shim', () => {
+  test('run-e2e.mjs calls `glight run` through the shim', () => {
     expect(runnerSrc).toMatch(/\.run\(\s*\[\s*'run'\s*,/);
   });
 
@@ -129,7 +129,7 @@ describe('E2E harness — scenarios run through the shipped `mauto run`', () => 
     expect(kinds).toMatch(/'incomplete'/);
   });
 
-  // #278: the run-id format is the install's, shared with `mauto run`.
+  // #278: the run-id format is the install's, shared with `glight run`.
   test('run-e2e.mjs loads src/run/run-id.js from the install under test', () => {
     expect(runnerSrc).toMatch(/require\(\s*path\.join\(\s*pkgDir\s*,\s*['"]src\/run\/run-id\.js['"]\s*\)\s*\)/);
   });
@@ -210,7 +210,7 @@ describe('E2E scenarios — on-screen strings, not Semantics ids', () => {
 // --- 4. No private dependency pins ---------------------------------------------
 
 describe('E2E harness — no private dependencies', () => {
-  test('sample-app/scripts/package.json does not exist (the harness runs the shipped mauto, nothing else)', () => {
+  test('sample-app/scripts/package.json does not exist (the harness runs the shipped glight, nothing else)', () => {
     expect(fs.existsSync(path.join(SCRIPTS, 'package.json'))).toBe(false);
   });
 });
@@ -334,7 +334,7 @@ describe('E2E harness — the engine comes from the workspace config', () => {
     expect(offenders).toEqual([]);
   });
 
-  test('run-e2e.mjs applies E2E_ENGINE with `mauto config set engine`', () => {
+  test('run-e2e.mjs applies E2E_ENGINE with `glight config set engine`', () => {
     expect(read(path.join(SCRIPTS, 'run-e2e.mjs'))).toMatch(/\[\s*'config'\s*,\s*'set'\s*,\s*'engine'\s*,\s*engine\s*\]/);
   });
 });

@@ -20,7 +20,7 @@ const { useSocketDeps } = require('../../helpers/socket-deps');
 const socketDeps = useSocketDeps();
 
 function tmpRoot() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-timeout-'));
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'glight-timeout-'));
 }
 
 // A createCall whose `call` hangs until the test resolves it.

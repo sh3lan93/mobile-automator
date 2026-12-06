@@ -32,7 +32,7 @@ const CONFIG_FIXTURE = path.join(__dirname, '..', '..', 'fixtures', 'config.plat
 const load = (name) => JSON.parse(fs.readFileSync(path.join(SCENARIOS, name), 'utf8'));
 const validators = createValidators();
 const CALL_ACTION = 'run_scenario';
-// The harness runs each scenario through `mauto run` (#283), which executes
+// The harness runs each scenario through `glight run` (#283), which executes
 // every catalog action except the ones no verb reaches.
 const runnable = (action) =>
   Object.prototype.hasOwnProperty.call(ACTION_CATALOG, action) && ACTION_CATALOG[action].resolution !== 'unsupported';
@@ -51,11 +51,11 @@ const subscenarioFiles = jsonFileNames(SUBSCENARIOS);
 
 // A scratch workspace laid out as run-e2e.mjs lays it out: the subscenarios
 // in .mobile-automator/subscenarios/, so a scenario's calls resolve through
-// the CLI's own loader (`mauto validate` / `mauto run`), never a hand-rolled
+// the CLI's own loader (`glight validate` / `glight run`), never a hand-rolled
 // expansion.
 let root;
 beforeAll(() => {
-  root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-e2e-scenarios-')));
+  root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-e2e-scenarios-')));
   const subDir = path.join(root, '.mobile-automator', 'subscenarios');
   fs.mkdirSync(subDir, { recursive: true });
   fs.copyFileSync(CONFIG_FIXTURE, path.join(root, '.mobile-automator', 'config.json'));
@@ -65,7 +65,7 @@ afterAll(() => {
   fs.rmSync(root, { recursive: true, force: true });
 });
 
-// `mauto validate --strict <file>` in that workspace: the expanded document,
+// `glight validate --strict <file>` in that workspace: the expanded document,
 // or a thrown failure naming the envelope.
 function loadStrict(file) {
   const loaded = loadScenario(validators, path.join(SCENARIOS, file), { projectRoot: root, strict: true });
@@ -95,7 +95,7 @@ describe.each(subscenarioFiles)('subscenarios/%s', (file) => {
 
 describe.each(scenarioFiles)('%s', (file) => {
   const sc = load(file);
-  // The tree `mauto run` executes: every call expanded (validate --expanded).
+  // The tree `glight run` executes: every call expanded (validate --expanded).
   const expanded = () => loadStrict(file).scenario;
   const calls = () => flattenSteps(sc).filter(({ step }) => step.action === CALL_ACTION);
 
@@ -109,7 +109,7 @@ describe.each(scenarioFiles)('%s', (file) => {
     expect(sc.mode).toBe('platform-agnostic');
   });
 
-  test('uses only actions `mauto run` executes, inside its calls too', () => {
+  test('uses only actions `glight run` executes, inside its calls too', () => {
     for (const { step } of flattenSteps(expanded())) expect([step.action, runnable(step.action)]).toEqual([step.action, true]);
   });
 

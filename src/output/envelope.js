@@ -1,6 +1,6 @@
 'use strict';
 
-// Stable contract between the `mauto` CLI and any calling agent.
+// Stable contract between the `glight` CLI and any calling agent.
 // Every command prints exactly one envelope on stdout.
 
 const { neutraliseControls } = require('./neutralise');
@@ -22,7 +22,7 @@ const EXIT = {
   // from "the tooling is broken" by exit code alone, without parsing JSON.
   TEST_FAILED: 6,
   // The run is not decided yet because something still needs agent judgment:
-  // `result finalize` (and `mauto run`) when the finalized status is
+  // `result finalize` (and `glight run`) when the finalized status is
   // `incomplete` (#275).
   INCOMPLETE: 7,
   CANCEL: 130,
