@@ -189,6 +189,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   is a pure addition to the CLI surface baseline
   (`tests/fixtures/cli_surface_v2.json`) and to the telemetry verb
   vocabulary (`migrate`); no `error.kind` or exit code is new.
+- **`glight doctor` reports what a 1.x install left behind** (slice S6,
+  [#489](https://github.com/sh3lan93/mobile-automator/issues/489)). `data`
+  gains `checks[]`: four entries, always present and in this order, each
+  `{name, status, message, found, fix}` with `status` `pass` or `warn`
+  (`found` is empty and `fix` is `null` on `pass`). `previous_workspace`
+  warns when the project's workspace is still `.mobile-automator/`; fix:
+  `glight migrate`. `previous_host_files` lists, as project-relative paths,
+  every host file 1.x `init` generated that still exists (the
+  `mobile-automator-<topic>` skills and commands, `mobile-automator.mdc`) and
+  the 1.x `mauto` MCP server entry in `.mcp.json` / `.cursor/mcp.json`, with
+  `edited: true` when it is not the entry 1.x wrote; fix: `glight migrate`,
+  plus removing an edited entry by hand, since `migrate` leaves it in place.
+  In a project with no workspace `migrate` refuses, so there the fix given
+  is to delete the files and run `glight init`. `previous_gitignore` lists
+  the project `.gitignore` lines that name `.mobile-automator`; fix: change
+  them to `.glight`. `previous_env_vars` lists each `MAUTO_*` variable that
+  is set with its `GLIGHT_*` name, by name only (a value is never printed);
+  fix: rename it. `MAUTO_TELEMETRY=0` is marked `still_read: true` and the
+  message says it still disables telemetry; any other value of it is ignored
+  like the rest. `doctor` only reports: it edits, removes and renames
+  nothing, a leftover never changes `ok` or the exit code, and every `warn`
+  is also written out in the hint. With no leftover the hint is unchanged.
+  In a 1.x project `doctor` now inspects the directory that holds
+  `.mobile-automator/` from any directory below it, and its hint names
+  `glight migrate` instead of `glight init`. `data.checks` is additive; no
+  flag, `error.kind` or exit code is new, and the CLI surface baseline is
+  unchanged.
 
 ---
 
