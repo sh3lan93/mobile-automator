@@ -234,7 +234,7 @@ describe('the per-user consent record (#348)', () => {
     const root = project();
     const record = JSON.stringify({ projects: { [fs.realpathSync(root)]: true } });
     for (const rel of [['.session', 'telemetry-consent.json'], ['telemetry-consent.json']]) {
-      const file = path.join(root, '.mobile-automator', ...rel);
+      const file = path.join(root, '.glight', ...rel);
       fs.mkdirSync(path.dirname(file), { recursive: true });
       fs.writeFileSync(file, record);
     }

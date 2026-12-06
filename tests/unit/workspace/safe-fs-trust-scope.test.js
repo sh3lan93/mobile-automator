@@ -68,7 +68,7 @@ describe('inside the checkout the override applies', () => {
   it('a log line appends to a foreign leaf in the workspace .logs under the override only', () => {
     const logs = path.join(ws, '.logs');
     fs.mkdirSync(logs);
-    const target = path.join(logs, 'mauto.ndjson');
+    const target = path.join(logs, 'glight.ndjson');
     fs.writeFileSync(target, '');
     const foreignLeaf = foreignFs(['fstatSync']);
     sink.write({ event: 'x' }, { projectRoot: root, env: {}, fs: foreignLeaf });
@@ -98,9 +98,9 @@ describe('outside the project the override never applies', () => {
     fs.writeFileSync(consentFile, '{}');
     const logs = path.join(outside, 'logs');
     fs.mkdirSync(logs);
-    fs.writeFileSync(path.join(logs, 'mauto.ndjson'), '');
+    fs.writeFileSync(path.join(logs, 'glight.ndjson'), '');
     const deps = { getuid: foreignUid, env: OVERRIDE };
-    const leaf = userDirLeaves(root, logs, {}, deps).leaf('mauto.ndjson');
+    const leaf = userDirLeaves(root, logs, {}, deps).leaf('glight.ndjson');
     for (const [refused, file] of [
       [() => readOwnedLeaf(consentFile, {}, deps), consentFile],
       [() => leaf.open(O_WRONLY), leaf.path],
@@ -127,7 +127,7 @@ describe('outside the project the override never applies', () => {
   it('a log line to a foreign leaf in a GLIGHT_LOG_DIR outside the workspace is dropped, override or not', () => {
     const logs = path.join(outside, 'logs');
     fs.mkdirSync(logs);
-    const target = path.join(logs, 'mauto.ndjson');
+    const target = path.join(logs, 'glight.ndjson');
     fs.writeFileSync(target, '');
     const foreignLeaf = foreignFs(['fstatSync']);
     sink.write({ event: 'x' }, { projectRoot: root, env: { GLIGHT_LOG_DIR: logs, ...OVERRIDE }, fs: foreignLeaf });

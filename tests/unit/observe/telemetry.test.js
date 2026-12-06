@@ -18,10 +18,10 @@ const tokenEnv = (extra = {}) => userConfigEnv({ ...TOKEN, ...extra });
 
 function workspace(config) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-tel-'));
-  fs.mkdirSync(path.join(root, '.mobile-automator'), { recursive: true });
+  fs.mkdirSync(path.join(root, '.glight'), { recursive: true });
   if (config !== undefined) {
     fs.writeFileSync(
-      path.join(root, '.mobile-automator', 'config.json'),
+      path.join(root, '.glight', 'config.json'),
       JSON.stringify(config, null, 2)
     );
   }
@@ -210,9 +210,9 @@ describe('telemetry control surface', () => {
     const root = workspace(ON);
     const env = tokenEnv();
     const record = JSON.stringify({ projects: { [fs.realpathSync(root)]: true } });
-    fs.mkdirSync(path.join(root, '.mobile-automator', '.session'), { recursive: true });
-    fs.writeFileSync(path.join(root, '.mobile-automator', '.session', 'telemetry-consent.json'), record);
-    fs.writeFileSync(path.join(root, '.mobile-automator', 'telemetry-consent.json'), record);
+    fs.mkdirSync(path.join(root, '.glight', '.session'), { recursive: true });
+    fs.writeFileSync(path.join(root, '.glight', '.session', 'telemetry-consent.json'), record);
+    fs.writeFileSync(path.join(root, '.glight', 'telemetry-consent.json'), record);
     expect(telemetry.decideNow(root, env)).toEqual({ enabled: false, reason: 'not_consented_locally' });
   });
 
@@ -241,7 +241,7 @@ describe('telemetry control surface', () => {
     try {
       expect(telemetry.decideNow(root, env).enabled).toBe(true);
       expect(telemetry.decideForProject(root, env).enabled).toBe(true);
-      fs.writeFileSync(path.join(root, '.mobile-automator', 'config.json'), JSON.stringify({ telemetry: { enabled: false } }));
+      fs.writeFileSync(path.join(root, '.glight', 'config.json'), JSON.stringify({ telemetry: { enabled: false } }));
       expect(telemetry.decideNow(root, env)).toEqual({ enabled: false, reason: 'not_configured' });
       // decideForProject's cache holds a decision for up to a second.
       expect(telemetry.decideForProject(root, env).enabled).toBe(true);
@@ -278,7 +278,7 @@ describe('telemetry control surface', () => {
     } finally {
       jest.useRealTimers();
     }
-    const cfg = JSON.parse(fs.readFileSync(path.join(root, '.mobile-automator', 'config.json'), 'utf8'));
+    const cfg = JSON.parse(fs.readFileSync(path.join(root, '.glight', 'config.json'), 'utf8'));
     expect(cfg).toEqual({ telemetry: {}, project_name: 'Demo' });
     expect(consent.hasLocalConsent(root, { env })).toBe(true);
     expect(telemetry.unsetConfigOptIn(root)).toBe(false);
@@ -289,7 +289,7 @@ describe('telemetry control surface', () => {
     const other = workspace();
     const env = tokenEnv();
     const configured = () =>
-      JSON.parse(fs.readFileSync(path.join(root, '.mobile-automator', 'config.json'), 'utf8')).telemetry.enabled;
+      JSON.parse(fs.readFileSync(path.join(root, '.glight', 'config.json'), 'utf8')).telemetry.enabled;
     grantLocalConsent(other, env);
 
     telemetry.setEnabled(root, true, env);
@@ -315,14 +315,14 @@ describe('telemetry control surface', () => {
 
     expect(() => telemetry.setEnabled(root, false, env)).toThrow();
     // The disable still landed, and the cached "enabled" did not survive it.
-    const cfg = JSON.parse(fs.readFileSync(path.join(root, '.mobile-automator', 'config.json'), 'utf8'));
+    const cfg = JSON.parse(fs.readFileSync(path.join(root, '.glight', 'config.json'), 'utf8'));
     expect(cfg.telemetry.enabled).toBe(false);
     expect(telemetry.decideForProject(root, env)).toEqual({ enabled: false, reason: 'not_configured' });
   });
 
   it('degrades to disabled when the config is unreadable or corrupt', () => {
     const root = workspace();
-    fs.writeFileSync(path.join(root, '.mobile-automator', 'config.json'), '{ not json');
+    fs.writeFileSync(path.join(root, '.glight', 'config.json'), '{ not json');
     expect(telemetry.decideForProject(root, tokenEnv()))
       .toEqual({ enabled: false, reason: 'not_configured' });
     expect(telemetry.decideNow(root, tokenEnv()))
@@ -409,7 +409,7 @@ describe('decideForProject: a decision cached for at most a second (#348)', () =
   it('flips to off when the config is turned off under it', () => {
     const { root, env } = consented();
     expect(telemetry.decideForProject(root, env).enabled).toBe(true);
-    fs.writeFileSync(path.join(root, '.mobile-automator', 'config.json'), JSON.stringify({ telemetry: { enabled: false } }));
+    fs.writeFileSync(path.join(root, '.glight', 'config.json'), JSON.stringify({ telemetry: { enabled: false } }));
     jest.advanceTimersByTime(1500);
     expect(telemetry.decideForProject(root, env)).toEqual({ enabled: false, reason: 'not_configured' });
   });

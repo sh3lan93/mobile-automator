@@ -29,8 +29,8 @@ const CLI = path.join(REPO_ROOT, 'bin', 'glight.js');
 // drives (config, result) fail environment without one (#188), and what is
 // under test here is the instrumentation around a SUCCESSFUL verb.
 function seedWorkspace(cwd) {
-  fs.mkdirSync(path.join(cwd, '.mobile-automator'), { recursive: true });
-  fs.writeFileSync(path.join(cwd, '.mobile-automator', 'config.json'), '{"mode":"platform-aware"}\n');
+  fs.mkdirSync(path.join(cwd, '.glight'), { recursive: true });
+  fs.writeFileSync(path.join(cwd, '.glight', 'config.json'), '{"mode":"platform-aware"}\n');
 }
 
 function runCli(args, env = {}) {
@@ -44,7 +44,7 @@ function runCli(args, env = {}) {
     // directory this test owns rather than depending on a workspace existing.
     env: { ...process.env, GLIGHT_LOG_DIR: logDir, GLIGHT_LOG_LEVEL: 'info', ...env },
   });
-  const logFile = path.join(logDir, 'mauto.ndjson');
+  const logFile = path.join(logDir, 'glight.ndjson');
   const events = fs.existsSync(logFile)
     ? fs
         .readFileSync(logFile, 'utf8')
@@ -174,7 +174,7 @@ describe('run traces (integration)', () => {
   }
 
   // Same shape as runCli above, but hands back the log dir so the trace beside
-  // mauto.ndjson can be read too.
+  // glight.ndjson can be read too.
   function runTraced(args, env = {}) {
     const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-trace-cli-'));
     seedWorkspace(cwd);
@@ -253,7 +253,7 @@ describe('run traces (integration)', () => {
   it('measures a real run end to end', () => {
     const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-e2e-measure-'));
     seedWorkspace(cwd);
-    fs.mkdirSync(path.join(cwd, '.mobile-automator', 'results'), { recursive: true });
+    fs.mkdirSync(path.join(cwd, '.glight', 'results'), { recursive: true });
     const runId = 'run_20260905_141500';
     const env = { ...process.env, GLIGHT_LOG_LEVEL: 'info', GLIGHT_RUN_ID: runId };
     const call = (args) => spawnSync(process.execPath, [CLI, ...args], { cwd, encoding: 'utf8', env });

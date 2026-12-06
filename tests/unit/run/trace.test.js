@@ -20,8 +20,8 @@ beforeEach(() => {
   saved = Object.fromEntries(ENV_KEYS.map((k) => [k, process.env[k]]));
   for (const k of ENV_KEYS) delete process.env[k];
   root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-run-trace-'));
-  fs.mkdirSync(path.join(root, '.mobile-automator'));
-  fs.writeFileSync(path.join(root, '.mobile-automator', 'config.json'), '{}');
+  fs.mkdirSync(path.join(root, '.glight'));
+  fs.writeFileSync(path.join(root, '.glight', 'config.json'), '{}');
 });
 afterEach(() => {
   for (const k of ENV_KEYS) {

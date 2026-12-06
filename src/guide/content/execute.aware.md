@@ -52,7 +52,7 @@ Record each observation with `glight result add-step --observation <type>:<messa
 ### 1. Pre-flight
 
 - **Name the run first.** Choose the run identifier for this execution (format `run_YYYYMMDD_HHMMSS`) and export it as `GLIGHT_RUN_ID` before running any other verb — `export GLIGHT_RUN_ID=run_20260905_141500`. Every verb then records into a trace for that run, and `glight result finalize --run-id <the same id>` measures the run's duration from it instead of taking your word for it. Use the *same* id in both places; a different one means no trace to measure.
-- Load the scenario from `.mobile-automator/scenarios/` with `glight validate <path> --expanded`: one call validates it against `glight schema scenario` and returns it as `data.scenario`, with every subscenario call expanded (the tree `glight run` executes, see 4.4). Execute from `data.scenario`, not from the raw file: the warnings' paths and step ids refer to it.
+- Load the scenario from `.glight/scenarios/` with `glight validate <path> --expanded`: one call validates it against `glight schema scenario` and returns it as `data.scenario`, with every subscenario call expanded (the tree `glight run` executes, see 4.4). Execute from `data.scenario`, not from the raw file: the warnings' paths and step ids refer to it.
 - If `validate` itself fails (`ok: false`), stop and report its errors, and run no device verbs. If the result lists `data.warnings`, branch on each entry's `code` (its `path` names the step or precondition): `unsupported_action` means it uses an action that is unsupported on this run: report it as unsupported in the result, as described under "Not mechanically executable" below, and do not substitute a gesture for it. `launch_cold_implicit` is advisory: replay that step exactly as written (a step that does not set `"cold": false` is a cold start, per the step table below) and do not substitute your own reading of what the author meant; record the warning's `message` as a `state_context` observation on that step (`glight result add-step ... --observation state_context:<message>`). `duplicate_step_id`, `dangling_after_step`, `missing_target`, `undeclared_capture_variable`, `dangling_condition_step`, `cross_scope_reference`, `missing_input`, `unknown_input`, `input_type_mismatch`, `unknown_output` and `output_type_mismatch` mean the scenario itself is broken (a step id used twice, a reference to a step or variable that does not exist or sits inside a subscenario call, a step with no element to resolve, a subscenario call whose `with` does not match the subscenario's inputs or whose `outputs` does not match its outputs): run no further verbs against the device and do not guess the missing reference; finalize the run with `glight result finalize --run-id <the run id> --scenario-id <scenario_id> --status error --summary "<each warning's path and message>"`, and ask the user to fix the scenario. `missing_wait_config` is advisory: replay that wait step with the default timeout and record the warning's `message` as a `state_context` observation on that step.
 - Verify a device is available with `glight devices`.
 - **App under test.** If the user pointed you at a prebuilt artifact, install it with `glight install <path>` and do NOT build — reusing a ready artifact is the point.
@@ -145,7 +145,7 @@ For each step in the scenario:
 1. **Find the target:** Run `glight elements` to locate the element described in `target`.
    - If `target_pattern` is set: use it as a regex to filter elements by their text content.
 2. **Execute the action** using the appropriate `glight` verb (see the action mapping table below). Resolve coordinates for taps from the `glight elements` output and pass them with `glight tap --at <x,y>`.
-3. **Capture screenshot:** Run `glight screenshot .mobile-automator/results/<run_id>/screenshots/step_<step_id>.png` (where `step_id` is the step's named string ID, e.g., `step_tap_login.png`).
+3. **Capture screenshot:** Run `glight screenshot .glight/results/<run_id>/screenshots/step_<step_id>.png` (where `step_id` is the step's named string ID, e.g., `step_tap_login.png`).
 4. **Verify state:** Compare what you see against the step's `expected_state` description.
 5. **Record progress:** Append the step result with `glight result add-step --step-id <id> --status <s> --screenshot <path> [--attempts <n>] [--error-message <text>] [--observation <type>:<message>] [--capture <name>=<value>]`, then record each assertion verdict with `glight result add-assertion --step-id <id> --type <t> --pass <true|false> --message <text> [--expected <v> --actual <v>]`. `--message` carries the justification you already formed comparing `expected_state` against what you observed — for Tier-2 verdicts it IS the evidence, so never omit it; add `--expected`/`--actual` whenever the assertion compares a specific value. Report:
    > "Step tap_login (4/12): Tapped 'Login' — login form displayed (passed)"
@@ -348,7 +348,7 @@ For all Tier 2 assertions: take a screenshot, visually analyze it, and report pa
 
 ### 6. Generate the Result Report
 
-Obtain the result schema by running `glight schema result`, then finalize the run with `glight result finalize` (writing to `.mobile-automator/results/<run_id>.json`), passing the run metadata you already know (`--device-model`, `--api-level`, `--app-version`, `--environment`) — the timestamp is filled in for you, and an omitted field keeps the value the run already recorded, else it is `unknown`. You may supply your own narrative with `--summary <text>`; omitting it keeps the generated default summary line. The result carries typed `observations` (`regression`, `flakiness`, `state_context`) gathered by the Observer traits above. `--duration` is now a cross-check rather than the recorded value: when a run trace exists the duration is measured from it, your figure is kept as `measurements.reported_duration_seconds`, and a disagreement beyond the tolerance is recorded as a `state_context` observation. Report the duration you believe is right and let the two be compared; do not reverse-engineer a number to match. A run that finalizes as `failed` or `error` returns `ok: false` with `error.kind: "test_failed"` and exit code `6`. The result file is still written and the full result is in `data`, so present it as usual; the non-zero exit is what lets CI see a red run.
+Obtain the result schema by running `glight schema result`, then finalize the run with `glight result finalize` (writing to `.glight/results/<run_id>.json`), passing the run metadata you already know (`--device-model`, `--api-level`, `--app-version`, `--environment`) — the timestamp is filled in for you, and an omitted field keeps the value the run already recorded, else it is `unknown`. You may supply your own narrative with `--summary <text>`; omitting it keeps the generated default summary line. The result carries typed `observations` (`regression`, `flakiness`, `state_context`) gathered by the Observer traits above. `--duration` is now a cross-check rather than the recorded value: when a run trace exists the duration is measured from it, your figure is kept as `measurements.reported_duration_seconds`, and a disagreement beyond the tolerance is recorded as a `state_context` observation. Report the duration you believe is right and let the two be compared; do not reverse-engineer a number to match. A run that finalizes as `failed` or `error` returns `ok: false` with `error.kind: "test_failed"` and exit code `6`. The result file is still written and the full result is in `data`, so present it as usual; the non-zero exit is what lets CI see a red run.
 
 ### 7. Present the Summary
 
@@ -377,7 +377,7 @@ When asked to run multiple scenarios:
 - Execute them sequentially: one `glight run` per scenario file, each under its own run id.
 - Each scenario's leading `launch_app` restarts the app (`glight launch <appId>`), so a scenario never inherits the previous one's screen and needs no separate reset. Use `app_state: "fresh_install"` only when app data must be wiped too.
 - If the user says "run all smoke tests", filter scenarios by the `smoke` tag.
-- If the user says "run all", execute every scenario in `.mobile-automator/scenarios/`. List `.mobile-automator/scenarios/` directly: the workspace folder is hidden, and recursive search tools (glob or grep style) skip hidden directories, so they will report it empty.
+- If the user says "run all", execute every scenario in `.glight/scenarios/`. List `.glight/scenarios/` directly: the workspace folder is hidden, and recursive search tools (glob or grep style) skip hidden directories, so they will report it empty.
 - Present a combined summary at the end with a per-scenario breakdown.
 
 ## Operational Boundaries
@@ -396,7 +396,7 @@ When asked to run multiple scenarios:
 
 - Re-judge a verdict the CLI decided (a mechanical or reference-screenshot assertion), or replay by hand to get around a `test_failed` run.
 - Deviate from the scenario steps — if something unexpected happens, report it, don't work around it.
-- Modify app source code, including the protected directories set as `protected_directories` in `.mobile-automator/config.json`.
+- Modify app source code, including the protected directories set as `protected_directories` in `.glight/config.json`.
 - Hardcode coordinates — derive them from `glight elements`.
 - Skip failed assertions — record every result, pass or fail.
 - Ignore errors — report build, install, or interaction failures immediately.
@@ -404,9 +404,9 @@ When asked to run multiple scenarios:
 
 ## Resources
 
-- **.mobile-automator/config.json**: Project configuration. Read it for any placeholder that was not filled in this guide.
+- **.glight/config.json**: Project configuration. Read it for any placeholder that was not filled in this guide.
 - **`glight schema scenario`**: JSON schema for test scenarios. Use it to validate scenarios with `glight validate <path>`.
 - **`glight schema result`**: JSON schema for execution results.
-- **.mobile-automator/scenarios/**: Source scenario files.
-- **.mobile-automator/screenshots/**: Reference screenshot baselines.
+- **.glight/scenarios/**: Source scenario files.
+- **.glight/screenshots/**: Reference screenshot baselines.
 {{additional_resources}}

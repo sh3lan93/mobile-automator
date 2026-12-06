@@ -1,7 +1,7 @@
 'use strict';
 
 // #347, end to end through buildProgram: `glight init` writes host files into
-// the checkout and `glight setup` scaffolds .mobile-automator/, and a cloned
+// the checkout and `glight setup` scaffolds .glight/, and a cloned
 // repo can commit any of those paths as a symlink. A refused path is an
 // `environment` envelope that names the path, never what the link points at,
 // and the link's target is left byte-identical.
@@ -70,7 +70,7 @@ describe('init refuses a symlinked host path (#347)', () => {
 });
 
 describe('setup refuses a symlinked workspace path (#347)', () => {
-  test('setup with .mobile-automator/screenshots -> outside fails environment', async () => {
+  test('setup with .glight/screenshots -> outside fails environment', async () => {
     const { root, ws, outside } = fixture((w, out) => {
       fs.writeFileSync(path.join(out, 'shot.png'), CANARY);
       fs.symlinkSync(out, path.join(w, 'screenshots'));

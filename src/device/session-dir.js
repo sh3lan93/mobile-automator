@@ -204,7 +204,7 @@ function connectOwnSocket(name, connect, deps) {
 // destroyed first.
 //
 // The path prefilter stays because the safeDir walk checks every component
-// from .mobile-automator/ down (link-free, not world-writable, inside the
+// from .glight/ down (link-free, not world-writable, inside the
 // workspace), which the pinned check of '.' alone cannot see, and it keeps
 // every existing refusal unchanged. The pins are what make the decision
 // stick for .session/ itself: the salt is read, and the socket checked and

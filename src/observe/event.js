@@ -236,7 +236,7 @@ function telemetryPayload(event = {}) {
 
 // telemetryPayload() for a value that did not come straight from makeEvent: a
 // line read back out of the spool, or a payload handed to the transport. Both
-// are untrusted (#348): `.mobile-automator/` is committed to repos, so a spool
+// are untrusted (#348): `.glight/` is committed to repos, so a spool
 // line may never have been through the writer at all. Returns null when there
 // is nothing that may ship:
 //

@@ -15,7 +15,7 @@
 // iterates the field catalog rather than the event.
 //
 // It also applies that catalog AGAIN, as the last line of defence (#348).
-// The writer and the spool reader both apply it, but `.mobile-automator/` is
+// The writer and the spool reader both apply it, but `.glight/` is
 // committed to repos and a payload's history cannot be seen from here, so
 // toWireEvent() runs every payload through shippablePayload(): a field outside
 // the catalog, or a value its accepts() check rejects, never reaches the wire,

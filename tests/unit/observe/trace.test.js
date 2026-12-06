@@ -9,17 +9,17 @@ const { MAX_LOG_BYTES } = require('../../../src/util/log-rotate');
 
 function logsRoot() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-trace-'));
-  fs.mkdirSync(path.join(root, '.mobile-automator', '.logs'), { recursive: true });
+  fs.mkdirSync(path.join(root, '.glight', '.logs'), { recursive: true });
   return root;
 }
 
 function writeTrace(root, runId, events) {
-  const file = path.join(root, '.mobile-automator', '.logs', `run-${runId}.ndjson`);
+  const file = path.join(root, '.glight', '.logs', `run-${runId}.ndjson`);
   fs.writeFileSync(file, events.map((e) => JSON.stringify(e)).join('\n') + '\n');
   return file;
 }
 
-// The project root a trace under <root>/.mobile-automator/.logs/ belongs to.
+// The project root a trace under <root>/.glight/.logs/ belongs to.
 const rootOf = (file) => path.resolve(file, '..', '..', '..');
 
 const at = (iso, extra = {}) => ({ ts: iso, v: 1, src: 'cli', event: 'verb.end', ok: true, ...extra });
@@ -27,7 +27,7 @@ const at = (iso, extra = {}) => ({ ts: iso, v: 1, src: 'cli', event: 'verb.end',
 describe('readTrace', () => {
   it('returns null for a run that left no trace', () => {
     const root = logsRoot();
-    expect(readTrace(path.join(root, '.mobile-automator', '.logs', 'nope.ndjson'), { projectRoot: root })).toBeNull();
+    expect(readTrace(path.join(root, '.glight', '.logs', 'nope.ndjson'), { projectRoot: root })).toBeNull();
     expect(readTrace(path.join(root, 'nope', 'deeper.ndjson'), { projectRoot: root })).toBeNull();
     expect(readTrace(null, { projectRoot: root })).toBeNull();
   });
@@ -35,7 +35,7 @@ describe('readTrace', () => {
   // Without it every read would fail and silently read as no trace: safe-fs's
   // one projectRoot guard throws, and readTrace lets it through.
   it('throws TypeError without a projectRoot', () => {
-    const file = path.join(logsRoot(), '.mobile-automator', '.logs', 'run-x.ndjson');
+    const file = path.join(logsRoot(), '.glight', '.logs', 'run-x.ndjson');
     expect(() => readTrace(file, {})).toThrow(TypeError);
     expect(() => readTrace(file, { projectRoot: '' })).toThrow(/projectRoot must be a non-empty path/);
   });
@@ -45,7 +45,7 @@ describe('readTrace', () => {
   // most worth reading.
   it('skips unparseable lines rather than failing', () => {
     const root = logsRoot();
-    const file = path.join(root, '.mobile-automator', '.logs', 'run-x.ndjson');
+    const file = path.join(root, '.glight', '.logs', 'run-x.ndjson');
     fs.writeFileSync(file, `${JSON.stringify(at('2026-09-05T10:00:00.000Z'))}\n{"ts":"2026-09`);
     const trace = readTrace(file, { projectRoot: rootOf(file) });
     expect(trace.events).toHaveLength(1);
@@ -54,7 +54,7 @@ describe('readTrace', () => {
 
   it('reports a trace that reached its cap', () => {
     const root = logsRoot();
-    const file = path.join(root, '.mobile-automator', '.logs', 'run-x.ndjson');
+    const file = path.join(root, '.glight', '.logs', 'run-x.ndjson');
     fs.writeFileSync(file, `${JSON.stringify(at('2026-09-05T10:00:00.000Z'))}\n`.padEnd(MAX_LOG_BYTES, ' '));
     expect(readTrace(file, { projectRoot: rootOf(file) }).truncated).toBe(true);
   });
@@ -70,7 +70,7 @@ describe('readTrace refuses a linked trace (#363)', () => {
     const root = logsRoot();
     const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-trace-out-'));
     fs.writeFileSync(path.join(outside, 't.ndjson'), `${JSON.stringify(at('2026-09-05T10:00:00.000Z'))}\n`);
-    const file = path.join(root, '.mobile-automator', '.logs', 'run-x.ndjson');
+    const file = path.join(root, '.glight', '.logs', 'run-x.ndjson');
     fs.symlinkSync(path.join(outside, 't.ndjson'), file);
     expect(() => readTrace(file, { projectRoot: root })).toThrow(UnsafePathError);
   });
@@ -79,15 +79,15 @@ describe('readTrace refuses a linked trace (#363)', () => {
     const root = logsRoot();
     const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-trace-out-'));
     fs.writeFileSync(path.join(outside, 'run-x.ndjson'), `${JSON.stringify(at('2026-09-05T10:00:00.000Z'))}\n`);
-    fs.rmSync(path.join(root, '.mobile-automator', '.logs'), { recursive: true });
-    fs.symlinkSync(outside, path.join(root, '.mobile-automator', '.logs'));
-    expect(() => readTrace(path.join(root, '.mobile-automator', '.logs', 'run-x.ndjson'), { projectRoot: root }))
+    fs.rmSync(path.join(root, '.glight', '.logs'), { recursive: true });
+    fs.symlinkSync(outside, path.join(root, '.glight', '.logs'));
+    expect(() => readTrace(path.join(root, '.glight', '.logs', 'run-x.ndjson'), { projectRoot: root }))
       .toThrow(UnsafePathError);
   });
 
   it('an ordinary read error is still "no trace"', () => {
     const root = logsRoot();
-    const file = path.join(root, '.mobile-automator', '.logs', 'run-x.ndjson');
+    const file = path.join(root, '.glight', '.logs', 'run-x.ndjson');
     fs.mkdirSync(file);
     // A directory where the trace should be is refused (not_regular): it is a
     // path in the workspace, so the leaf check runs.
@@ -97,7 +97,7 @@ describe('readTrace refuses a linked trace (#363)', () => {
   });
 });
 
-// #363: a GLIGHT_LOG_DIR inside the project but outside .mobile-automator/ is
+// #363: a GLIGHT_LOG_DIR inside the project but outside .glight/ is
 // the environment's choice (safe-fs's two-way userDir), and the sink writes
 // the trace there through userDirLeaves: the directory used as given, the
 // leaf under STRICT_LEAF. readTrace reads it through the same settled leaf,
@@ -225,7 +225,7 @@ describe('deriveRun', () => {
 
 describe('pruneRunTraces', () => {
   function seed(root, count) {
-    const dir = path.join(root, '.mobile-automator', '.logs');
+    const dir = path.join(root, '.glight', '.logs');
     for (let i = 0; i < count; i += 1) {
       const file = path.join(dir, `run-old${i}.ndjson`);
       fs.writeFileSync(file, '{}\n');
@@ -238,7 +238,7 @@ describe('pruneRunTraces', () => {
     const root = logsRoot();
     seed(root, KEEP_RUN_TRACES + 5);
     const removed = pruneRunTraces(root, { except: 'current', env: {} });
-    const left = fs.readdirSync(path.join(root, '.mobile-automator', '.logs')).filter((n) => n.startsWith('run-'));
+    const left = fs.readdirSync(path.join(root, '.glight', '.logs')).filter((n) => n.startsWith('run-'));
     expect(removed).toBe(6); // keep-1 slots, because `current` holds one
     expect(left).toHaveLength(KEEP_RUN_TRACES - 1);
     expect(left).toContain(`run-old${KEEP_RUN_TRACES + 4}.ndjson`);
@@ -251,20 +251,20 @@ describe('pruneRunTraces', () => {
     seed(root, KEEP_RUN_TRACES + 5);
     writeTrace(root, 'current', [at('2026-09-05T10:00:00.000Z')]);
     pruneRunTraces(root, { except: 'current', env: {} });
-    expect(fs.existsSync(path.join(root, '.mobile-automator', '.logs', 'run-current.ndjson'))).toBe(true);
+    expect(fs.existsSync(path.join(root, '.glight', '.logs', 'run-current.ndjson'))).toBe(true);
   });
 
   it('touches nothing that is not a run trace', () => {
     const root = logsRoot();
-    const dir = path.join(root, '.mobile-automator', '.logs');
-    fs.writeFileSync(path.join(dir, 'mauto.ndjson'), '{}\n');
+    const dir = path.join(root, '.glight', '.logs');
+    fs.writeFileSync(path.join(dir, 'glight.ndjson'), '{}\n');
     fs.writeFileSync(path.join(dir, 'daemon.ndjson'), '{}\n');
     fs.writeFileSync(path.join(dir, 'run-notes.txt'), 'x');
     seed(root, KEEP_RUN_TRACES + 3);
 
     pruneRunTraces(root, { except: 'current', env: {} });
 
-    expect(fs.existsSync(path.join(dir, 'mauto.ndjson'))).toBe(true);
+    expect(fs.existsSync(path.join(dir, 'glight.ndjson'))).toBe(true);
     expect(fs.existsSync(path.join(dir, 'daemon.ndjson'))).toBe(true);
     expect(fs.existsSync(path.join(dir, 'run-notes.txt'))).toBe(true);
   });
@@ -277,12 +277,12 @@ describe('pruneRunTraces', () => {
     const base = tmpDir('glight-trace-confine-');
     const root = path.join(base, 'project');
     const outside = path.join(base, 'outside');
-    fs.mkdirSync(path.join(root, '.mobile-automator'), { recursive: true });
+    fs.mkdirSync(path.join(root, '.glight'), { recursive: true });
     fs.mkdirSync(outside);
     for (let i = 0; i < KEEP_RUN_TRACES + 5; i += 1) {
       fs.writeFileSync(path.join(outside, `run-old${i}.ndjson`), `{"i":${i}}\n`);
     }
-    fs.symlinkSync(outside, path.join(root, '.mobile-automator', '.logs'));
+    fs.symlinkSync(outside, path.join(root, '.glight', '.logs'));
     const before = snapshot(outside);
 
     expect(pruneRunTraces(root, { except: 'current', env: {} })).toBe(0);

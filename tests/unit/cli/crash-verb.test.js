@@ -238,7 +238,7 @@ describe('handleCrashGet --out confinement (#347)', () => {
   function setup() {
     const base = tmpDir('glight-crash-out-');
     const root = path.join(base, 'project');
-    const ws = path.join(root, '.mobile-automator');
+    const ws = path.join(root, '.glight');
     fs.mkdirSync(ws, { recursive: true });
     const outside = tmpDir('glight-crash-outside-');
     fs.writeFileSync(path.join(outside, 'target.txt'), CANARY);
@@ -294,12 +294,12 @@ describe('handleCrashGet --out confinement (#347)', () => {
 
   // The leaf is checked by the write's own open (O_NOFOLLOW), the one place
   // that checks it: after the device call, before a byte is written.
-  it('--out .mobile-automator/crash.txt that links to an outside file is refused at the write, the file unchanged', async () => {
+  it('--out .glight/crash.txt that links to an outside file is refused at the write, the file unchanged', async () => {
     const s = setup();
     fs.symlinkSync(path.join(s.outside, 'target.txt'), path.join(s.ws, 'crash.txt'));
     const before = snapshot(s.outside);
 
-    const { r, asked } = await getWith(s, '.mobile-automator/crash.txt');
+    const { r, asked } = await getWith(s, '.glight/crash.txt');
 
     expectRefused(r, /^Refusing to use workspace path /);
     expect(asked).toEqual(['r1']);
@@ -313,19 +313,19 @@ describe('handleCrashGet --out confinement (#347)', () => {
     fs.symlinkSync(path.join(s.outside, 'new.txt'), path.join(s.ws, 'crash.txt'));
     const before = snapshot(s.outside);
 
-    const { r } = await getWith(s, '.mobile-automator/crash.txt');
+    const { r } = await getWith(s, '.glight/crash.txt');
 
     expectRefused(r, /^Refusing to use workspace path /);
     expect(fs.existsSync(path.join(s.outside, 'new.txt'))).toBe(false);
     expect(snapshot(s.outside)).toEqual(before);
   });
 
-  it('a symlinked workspace directory on the way (.mobile-automator/reports -> outside) is refused before the device is asked', async () => {
+  it('a symlinked workspace directory on the way (.glight/reports -> outside) is refused before the device is asked', async () => {
     const s = setup();
     fs.symlinkSync(s.outside, path.join(s.ws, 'reports'));
     const before = snapshot(s.outside);
 
-    const { r, asked } = await getWith(s, '.mobile-automator/reports/crash.txt');
+    const { r, asked } = await getWith(s, '.glight/reports/crash.txt');
 
     expectRefused(r, /^Refusing to use workspace path /);
     // Refused at target time: a planted link costs no device work.
@@ -406,7 +406,7 @@ describe('handleCrashGet --out confinement (#347)', () => {
     const r = await handleCrashGet(
       { deviceBridge, projectRoot: s.root, cwd: s.root },
       'r1',
-      { out: '.mobile-automator/new/dir/x.txt' }
+      { out: '.glight/new/dir/x.txt' }
     ).catch(toEnvelope);
 
     expect(r.exitKind).toBe('device');
@@ -416,7 +416,7 @@ describe('handleCrashGet --out confinement (#347)', () => {
   it('a clean workspace path is written, its missing directories created', async () => {
     const s = setup();
 
-    const { r } = await getWith(s, '.mobile-automator/crashes/r1.txt');
+    const { r } = await getWith(s, '.glight/crashes/r1.txt');
 
     expect(r.exitKind).toBe('ok');
     expect(fs.readFileSync(path.join(s.ws, 'crashes', 'r1.txt'), 'utf8')).toBe(REPORT);

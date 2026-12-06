@@ -2,7 +2,7 @@
 
 // safe-fs (#345): every workspace read/write refuses a symlinked, foreign,
 // world-writable or otherwise planted path. The fixture (a project root, its
-// .mobile-automator/ and an outside/ canary) is tests/helpers/safe-fs-fixture.js.
+// .glight/ and an outside/ canary) is tests/helpers/safe-fs-fixture.js.
 // The project-file readers/writers are in safe-fs-project.test.js and the
 // user-chosen path entry points in safe-fs-user-path.test.js (#347). The
 // primitives a caller drives with its own policy (dirPolicy, checkDir,
@@ -87,7 +87,7 @@ describe('safeDir', () => {
     expect(snapshot(outside)).toEqual(before);
   });
 
-  it('refuses a symlinked .mobile-automator itself (symlink)', () => {
+  it('refuses a symlinked .glight itself (symlink)', () => {
     fs.rmSync(ws, { recursive: true });
     fs.symlinkSync(outside, ws);
     expectUnsafe(() => safeDir(root, ws), 'symlink');
@@ -149,7 +149,7 @@ describe('safeDir', () => {
     fs.symlinkSync(base, linkParent);
     const viaLink = path.join(linkParent, 'project');
     fs.mkdirSync(path.join(ws, 'memory'));
-    const got = safeDir(viaLink, path.join(viaLink, '.mobile-automator', 'memory'));
+    const got = safeDir(viaLink, path.join(viaLink, '.glight', 'memory'));
     expect(got).toBe(fs.realpathSync(path.join(ws, 'memory')));
     expect(got).not.toContain(`${path.sep}linked${path.sep}`);
   });
@@ -157,7 +157,7 @@ describe('safeDir', () => {
   it('accepts a project root that is itself a symlink', () => {
     const linkRoot = path.join(base, 'root-link');
     fs.symlinkSync(root, linkRoot);
-    expect(safeDir(linkRoot, path.join(linkRoot, '.mobile-automator'))).toBe(fs.realpathSync(ws));
+    expect(safeDir(linkRoot, path.join(linkRoot, '.glight'))).toBe(fs.realpathSync(ws));
   });
 
   it('create: true makes missing nested dirs with the given mode and returns the realpath', () => {
@@ -170,7 +170,7 @@ describe('safeDir', () => {
     }
   });
 
-  it('create: true makes .mobile-automator itself when missing', () => {
+  it('create: true makes .glight itself when missing', () => {
     fs.rmSync(ws, { recursive: true });
     expect(safeDir(root, path.join(ws, 'memory'), { create: true })).toBe(fs.realpathSync(path.join(ws, 'memory')));
   });
@@ -270,8 +270,8 @@ describe('a foreign_owner refusal names both uids (D-c)', () => {
   });
 
   it('every other reason keeps its message', () => {
-    const err = new UnsafePathError('/ws/.mobile-automator/x', 'symlink');
-    expect(err.message).toBe('Refusing to use workspace path /ws/.mobile-automator/x: it is a symbolic link (symlink).');
+    const err = new UnsafePathError('/ws/.glight/x', 'symlink');
+    expect(err.message).toBe('Refusing to use workspace path /ws/.glight/x: it is a symbolic link (symlink).');
   });
 });
 
@@ -876,30 +876,30 @@ describe('the lenient readers on content', () => {
 
 describe('UnsafePathError carries its own envelope fields', () => {
   it('kind is environment, message names the path and reason, hint is the reason hint', () => {
-    const err = new UnsafePathError('/ws/.mobile-automator/config.json', 'symlink');
+    const err = new UnsafePathError('/ws/.glight/config.json', 'symlink');
     expect(err.kind).toBe('environment');
     expect(err.message).toBe(
-      'Refusing to use workspace path /ws/.mobile-automator/config.json: it is a symbolic link (symlink).'
+      'Refusing to use workspace path /ws/.glight/config.json: it is a symbolic link (symlink).'
     );
     expect(err.hint).toMatch(/never follows links/);
   });
 
   it('an unknown reason still gets a reason text and a hint', () => {
-    const err = new UnsafePathError('/ws/.mobile-automator/x', 'mystery');
+    const err = new UnsafePathError('/ws/.glight/x', 'mystery');
     expect(err.kind).toBe('environment');
-    expect(err.message).toBe('Refusing to use workspace path /ws/.mobile-automator/x: it is not safe to use (mystery).');
-    expect(err.hint).toMatch(/inside \.mobile-automator\//);
+    expect(err.message).toBe('Refusing to use workspace path /ws/.glight/x: it is not safe to use (mystery).');
+    expect(err.hint).toMatch(/inside \.glight\//);
   });
 
   it('the scope defaults to workspace, with the workspace wording verbatim', () => {
-    const err = new UnsafePathError('/ws/.mobile-automator/memory', 'escape');
-    const explicit = new UnsafePathError('/ws/.mobile-automator/memory', 'escape', { scope: 'workspace' });
+    const err = new UnsafePathError('/ws/.glight/memory', 'escape');
+    const explicit = new UnsafePathError('/ws/.glight/memory', 'escape', { scope: 'workspace' });
     expect(err.scope).toBe('workspace');
     expect(err.message).toBe(
-      'Refusing to use workspace path /ws/.mobile-automator/memory: it resolves outside the .mobile-automator/ workspace (escape).'
+      'Refusing to use workspace path /ws/.glight/memory: it resolves outside the .glight/ workspace (escape).'
     );
     expect(err.hint).toBe(
-      'glight only reads and writes inside .mobile-automator/. Replace any link on the way with a real directory or file inside .mobile-automator/.'
+      'glight only reads and writes inside .glight/. Replace any link on the way with a real directory or file inside .glight/.'
     );
     expect(explicit.message).toBe(err.message);
     expect(explicit.hint).toBe(err.hint);
@@ -933,7 +933,7 @@ describe('a refusal through toEnvelope', () => {
     expect(envelope.error.message).toContain(link);
     expect(envelope.error.message).toMatch(/symlink/i);
     expect(envelope.hint).toMatch(/real (directory|file)/i);
-    expect(envelope.hint).toContain('.mobile-automator');
+    expect(envelope.hint).toContain('.glight');
   });
 
   it('a symlinked dir names the workspace path, not the link target', () => {

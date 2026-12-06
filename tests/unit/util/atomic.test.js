@@ -27,7 +27,7 @@ function fixture() {
   const outside = path.join(root, 'outside');
   fs.mkdirSync(outside);
   fs.writeFileSync(path.join(outside, 'run-history.md'), ORIGINAL);
-  const ws = path.join(root, '.mobile-automator');
+  const ws = path.join(root, '.glight');
   fs.mkdirSync(ws);
   return { root, outside, ws };
 }
@@ -273,7 +273,7 @@ describe('atomicOutputWrite (#347: a path the user chose)', () => {
     fs.symlinkSync(root, alias);
     fs.symlinkSync(out, path.join(ws, 'results'));
     const err = thrown(() =>
-      atomicOutputWrite(root, path.join(alias, '.mobile-automator', 'results', 'junit.xml'), '<x/>')
+      atomicOutputWrite(root, path.join(alias, '.glight', 'results', 'junit.xml'), '<x/>')
     );
     expect(err).toBeInstanceOf(UnsafePathError);
     expect(err.reason).toBe('symlink');
@@ -284,7 +284,7 @@ describe('atomicOutputWrite (#347: a path the user chose)', () => {
     const { root, ws } = fixture();
     const alias = path.join(elsewhere(), 'alias');
     fs.symlinkSync(root, alias);
-    atomicOutputWrite(root, path.join(alias, '.mobile-automator', 'results', 'junit.xml'), '<x/>');
+    atomicOutputWrite(root, path.join(alias, '.glight', 'results', 'junit.xml'), '<x/>');
     expect(fs.readFileSync(path.join(ws, 'results', 'junit.xml'), 'utf8')).toBe('<x/>');
   });
 
@@ -299,7 +299,7 @@ describe('atomicOutputWrite (#347: a path the user chose)', () => {
 
 describe('tempPathFor', () => {
   test('names a hidden sibling of the file, carrying its basename and the pid, unique per call', () => {
-    const file = path.join('/ws', '.mobile-automator', '.session', 'marker.salt');
+    const file = path.join('/ws', '.glight', '.session', 'marker.salt');
     const a = tempPathFor(file);
     const b = tempPathFor(file);
     expect(path.dirname(a)).toBe(path.dirname(file));

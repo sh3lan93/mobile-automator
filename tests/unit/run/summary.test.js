@@ -45,7 +45,7 @@ function result(over = {}) {
 
 const build = (r = result(), extra = {}) => runData(r, {
   projectRoot: ROOT,
-  resultFile: path.join(ROOT, '.mobile-automator', 'results', 'run_20261115_120000.json'),
+  resultFile: path.join(ROOT, '.glight', 'results', 'run_20261115_120000.json'),
   failedStep: 's2',
   failures: ['step s2 (tap): not found'],
   ...extra,
@@ -65,7 +65,7 @@ test('carries the run facts, the result path relative to the root, and junit_pat
     run_id: 'run_20261115_120000',
     scenario_id: 'demo',
     status: 'failed',
-    result_path: path.join('.mobile-automator', 'results', 'run_20261115_120000.json'),
+    result_path: path.join('.glight', 'results', 'run_20261115_120000.json'),
     duration_seconds: 12.4,
     failed_step: 's2',
     failures: ['step s2 (tap): not found'],

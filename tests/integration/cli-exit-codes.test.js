@@ -60,7 +60,7 @@ describe('result finalize exit codes (integration, #273)', () => {
     expect(env.ok).toBe(false);
     expect(env.error.kind).toBe('test_failed');
     expect(env.data.status).toBe('failed');
-    expect(fs.existsSync(path.join(root, '.mobile-automator', 'results', `${RUN_ID}.json`))).toBe(true);
+    expect(fs.existsSync(path.join(root, '.glight', 'results', `${RUN_ID}.json`))).toBe(true);
   });
 
   test('--status passed exits 0 with an ok envelope', () => {
@@ -84,7 +84,7 @@ describe('result finalize exit codes (integration, #273)', () => {
     expect(env.ok).toBe(false);
     expect(env.error.kind).toBe('invalid_input');
     expect(env.hint).toContain('passed | failed | error');
-    expect(fs.existsSync(path.join(root, '.mobile-automator', 'results', `${RUN_ID}.json`))).toBe(false);
+    expect(fs.existsSync(path.join(root, '.glight', 'results', `${RUN_ID}.json`))).toBe(false);
   });
 
   // #286 review: same boundary for add-step — an unknown status used to be
@@ -96,7 +96,7 @@ describe('result finalize exit codes (integration, #273)', () => {
     expect(env.ok).toBe(false);
     expect(env.error.kind).toBe('invalid_input');
     expect(env.hint).toContain('pass | fail | skipped | error');
-    expect(fs.existsSync(path.join(root, '.mobile-automator', 'results', `${RUN_ID}.json`))).toBe(false);
+    expect(fs.existsSync(path.join(root, '.glight', 'results', `${RUN_ID}.json`))).toBe(false);
   });
 });
 
@@ -130,7 +130,7 @@ describe('derived status (#296)', () => {
     expect(env.ok).toBe(false);
     expect(env.error.kind).toBe('test_failed');
     expect(env.data.status).toBe('failed');
-    expect(fs.existsSync(path.join(root, '.mobile-automator', 'results', `${RUN_ID}.json`))).toBe(true);
+    expect(fs.existsSync(path.join(root, '.glight', 'results', `${RUN_ID}.json`))).toBe(true);
   });
 
   test('an errored step with no --status exits 6 as error', () => {
@@ -159,7 +159,7 @@ describe('derived status (#296)', () => {
     expect(env.error.kind).toBe('invalid_input');
     expect(env.hint).toContain('failed');
     // Only the in-progress file add-step wrote; no finalized status.
-    const written = JSON.parse(fs.readFileSync(path.join(root, '.mobile-automator', 'results', `${RUN_ID}.json`), 'utf8'));
+    const written = JSON.parse(fs.readFileSync(path.join(root, '.glight', 'results', `${RUN_ID}.json`), 'utf8'));
     expect(written._in_progress).toBe(true);
   });
 

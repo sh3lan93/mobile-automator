@@ -285,7 +285,7 @@ describe('runScenario', () => {
     const r = await exec(scenario([{ id: 'tap_home', action: 'tap', description: 'd', target: 'Home', checkpoint: true }]), b);
     expect(r.finalized.status).toBe('passed');
     expect(r.file.steps_executed[0].screenshot).toBeNull();
-    const rel = path.join('.mobile-automator', 'screenshots', 'demo', RUN_ID, 'step_tap_home.png');
+    const rel = path.join('.glight', 'screenshots', 'demo', RUN_ID, 'step_tap_home.png');
     expect(r.file.observations).toEqual([
       { type: 'state_context', step_id: 'tap_home', message: `screenshot ${rel} failed: no disk` },
     ]);
@@ -306,7 +306,7 @@ describe('runScenario', () => {
     expect(r.file.steps_executed[0].screenshot).toBeNull();
     expect(b.of('screenshot')).toEqual([]);
     expect(snapshot(outside)).toEqual({});
-    const rel = path.join('.mobile-automator', 'screenshots', 'demo', RUN_ID, 'step_tap_home.png');
+    const rel = path.join('.glight', 'screenshots', 'demo', RUN_ID, 'step_tap_home.png');
     const [note] = r.file.observations;
     expect(note).toMatchObject({ type: 'state_context', step_id: 'tap_home' });
     expect(note.message).toMatch(new RegExp(`^screenshot ${rel.replace(/[.]/g, '\\.')} failed: Refusing to use workspace path `));

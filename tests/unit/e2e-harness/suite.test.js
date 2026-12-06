@@ -16,7 +16,7 @@ const rules = { exitCodeFor, suiteExitKind, scenarioOutcome, NOT_RUN };
 
 // One `glight suite` data.scenarios entry per outcome, as handleSuite writes it.
 const entry = (id, outcome) => {
-  const base = { scenario_id: id, file: `.mobile-automator/scenarios/${id}.json`, run_id: `run_${id}`, result_path: `.mobile-automator/results/run_${id}.json` };
+  const base = { scenario_id: id, file: `.glight/scenarios/${id}.json`, run_id: `run_${id}`, result_path: `.glight/results/run_${id}.json` };
   switch (outcome) {
     case 'passed': return { ...base, status: 'passed', error_kind: null };
     case 'failed': return { ...base, status: 'failed', error_kind: 'test_failed' };

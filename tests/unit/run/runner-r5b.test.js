@@ -59,8 +59,8 @@ const run = (bridge, sc, extra = {}) => replay(
 
 const resultFile = () => JSON.parse(fs.readFileSync(path.join(workspaceDir(root), 'results', `${RUN_ID}.json`), 'utf8'));
 const defaultRef = () => path.join(workspaceDir(root), 'screenshots', 'reference', 'home', 'home_looks_right.png');
-const actualRel = path.join('.mobile-automator', 'screenshots', 'home', RUN_ID, 'assert_home_looks_right.png');
-const refRel = path.join('.mobile-automator', 'screenshots', 'reference', 'home', 'home_looks_right.png');
+const actualRel = path.join('.glight', 'screenshots', 'home', RUN_ID, 'assert_home_looks_right.png');
+const refRel = path.join('.glight', 'screenshots', 'reference', 'home', 'home_looks_right.png');
 
 const bridgeShowing = (png, extra = {}) => makeFakeBridge({ elements: [[el('More')]], screenshots: [png], ...extra });
 
@@ -137,7 +137,7 @@ test('the scenario tolerance and an explicit reference_screenshot are honoured',
   const sc = scenarioWith({ reference_screenshot: 'baselines/custom.png', tolerance: 0.7 });
   const r = await run(bridgeShowing(quadrantPng(20, 20, WHITE, { quadrant: 'bl', rgba: BLACK })), sc);
   expect(r.exitKind).toBe('ok');
-  expect(resultFile().assertion_results[0].reference_screenshot).toBe(path.join('.mobile-automator', 'baselines', 'custom.png'));
+  expect(resultFile().assertion_results[0].reference_screenshot).toBe(path.join('.glight', 'baselines', 'custom.png'));
 });
 
 test('an element_description mask hides a changing element', async () => {

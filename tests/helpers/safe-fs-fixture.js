@@ -5,7 +5,7 @@
 // kernel resolves (or refuses to resolve) links; only "another owner" is
 // simulated (an injected getuid or a wrapped fs), because jest cannot chown.
 //
-// Each fixture has a project root holding `.mobile-automator/` and a sibling
+// Each fixture has a project root holding `.glight/` and a sibling
 // `outside/` holding a canary file. A refusal must leave `outside/` exactly as
 // it was and never put the canary or the outside path in an envelope.
 
@@ -30,7 +30,7 @@ const itNotRoot = REAL_UID === 0 ? it.skip : it;
 function makeSafeFsFixture() {
   const base = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-safefs-'));
   const root = path.join(base, 'project');
-  const ws = path.join(root, '.mobile-automator');
+  const ws = path.join(root, '.glight');
   const outside = path.join(base, 'outside');
   fs.mkdirSync(ws, { recursive: true });
   fs.mkdirSync(outside);
@@ -135,7 +135,7 @@ function aliasedRoot(base, root) {
   const realRoot = fs.realpathSync(root);
   const alias = path.join(base, 'alias');
   fs.symlinkSync(realRoot, alias);
-  return { realRoot, alias, realWs: path.join(realRoot, '.mobile-automator') };
+  return { realRoot, alias, realWs: path.join(realRoot, '.glight') };
 }
 
 module.exports = {

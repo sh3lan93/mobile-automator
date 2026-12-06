@@ -46,7 +46,7 @@ let outside;
 beforeEach(() => {
   base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-sublist-')));
   root = path.join(base, 'project');
-  dir = path.join(root, '.mobile-automator', 'subscenarios');
+  dir = path.join(root, '.glight', 'subscenarios');
   outside = path.join(base, 'outside');
   fs.mkdirSync(dir, { recursive: true });
   fs.mkdirSync(outside);
@@ -65,9 +65,9 @@ const list = () => listSubscenarios(validator, root);
 describe('listSubscenarios', () => {
   test('no subscenarios/ directory -> an empty list, and nothing is created', () => {
     fs.rmSync(dir, { recursive: true });
-    const before = fs.readdirSync(path.join(root, '.mobile-automator'));
+    const before = fs.readdirSync(path.join(root, '.glight'));
     expect(list()).toEqual({ subscenarios: [] });
-    expect(fs.readdirSync(path.join(root, '.mobile-automator'))).toEqual(before);
+    expect(fs.readdirSync(path.join(root, '.glight'))).toEqual(before);
   });
 
   test('an empty subscenarios/ directory -> an empty list', () => {

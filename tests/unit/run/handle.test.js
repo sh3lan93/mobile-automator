@@ -54,7 +54,7 @@ function prepared(sc, name = 'demo.json', dir = root) {
   return { scenario: sc, runId: RUN_ID, file, sha256, deviceId: 'emulator-5554' };
 }
 
-const resultFile = () => JSON.parse(fs.readFileSync(path.join(root, '.mobile-automator', 'results', `${RUN_ID}.json`), 'utf8'));
+const resultFile = () => JSON.parse(fs.readFileSync(path.join(root, '.glight', 'results', `${RUN_ID}.json`), 'utf8'));
 
 test('a passing run is finalized once and reported ok', async () => {
   const d = deps((args) => new ResultStore(args));
@@ -68,7 +68,7 @@ test('a passing run is finalized once and reported ok', async () => {
 test('the scenario\'s tags are written to the result file; a scenario without tags writes none', async () => {
   await replay(deps((args) => new ResultStore(args)), prepared({ ...scenario, tags: ['smoke', 'p0'] }));
   expect(resultFile().tags).toEqual(['smoke', 'p0']);
-  fs.rmSync(path.join(root, '.mobile-automator'), { recursive: true, force: true });
+  fs.rmSync(path.join(root, '.glight'), { recursive: true, force: true });
   await replay(deps((args) => new ResultStore(args)), prepared(scenario));
   expect(resultFile()).not.toHaveProperty('tags');
 });
@@ -455,7 +455,7 @@ describe('--html (#437)', () => {
     const r = await replay(d, { ...prepared(failing), junitPath, htmlPath });
     expect(r.exitKind).toBe('environment');
     expect(r.envelope.error.message).toBe(`could not write the HTML report to ${htmlPath}: EACCES`);
-    const resultPath = path.join('.mobile-automator', 'results', `${RUN_ID}.json`);
+    const resultPath = path.join('.glight', 'results', `${RUN_ID}.json`);
     expect(r.envelope.hint).toContain(`the run is failed and its result is saved to ${resultPath}.`);
     expect(r.envelope.data).toMatchObject({ status: 'failed', junit_path: junitPath, html_path: null, result_path: resultPath });
     expect(d.finalizeRun).toHaveBeenCalledTimes(1);
@@ -476,7 +476,7 @@ describe('--html (#437)', () => {
   test('an HTML path through a symlinked workspace directory is refused, never followed', async () => {
     const outside = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-handle-run-outside-')));
     afterEachCleanup.push(outside);
-    const ws = path.join(root, '.mobile-automator');
+    const ws = path.join(root, '.glight');
     fs.mkdirSync(ws);
     fs.symlinkSync(outside, path.join(ws, 'reports'));
     const htmlPath = path.join(ws, 'reports', 'r.html');
@@ -515,7 +515,7 @@ describe('--junit (#282)', () => {
     expect(r.exitKind).toBe('environment');
     expect(r.envelope.ok).toBe(false);
     expect(r.envelope.error.message).toMatch(new RegExp(`^could not write the JUnit report to ${junitPath.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}: `));
-    const resultPath = path.join('.mobile-automator', 'results', `${RUN_ID}.json`);
+    const resultPath = path.join('.glight', 'results', `${RUN_ID}.json`);
     expect(r.envelope.hint).toContain(resultPath);
     expect(r.envelope.data).toMatchObject({ status: 'passed', junit_path: null, result_path: resultPath });
     expect(d.finalizeRun).toHaveBeenCalledTimes(1);
@@ -552,7 +552,7 @@ describe('--junit (#282)', () => {
     });
 
     test('through a symlinked directory: environment, the refusal\'s hint plus the saved result, the outside unchanged', async () => {
-      const ws = path.join(root, '.mobile-automator');
+      const ws = path.join(root, '.glight');
       fs.mkdirSync(ws);
       fs.symlinkSync(outside, path.join(ws, 'reports'));
       const junitPath = path.join(ws, 'reports', 'r.xml');
@@ -565,7 +565,7 @@ describe('--junit (#282)', () => {
       expect(r.envelope.error.kind).toBe('environment');
       expect(r.envelope.error.message).toMatch(/^Refusing to use workspace path /);
       expect(r.envelope.error.message).toContain(path.join(ws, 'reports'));
-      const resultPath = path.join('.mobile-automator', 'results', `${RUN_ID}.json`);
+      const resultPath = path.join('.glight', 'results', `${RUN_ID}.json`);
       expect(r.envelope.hint).toMatch(/never follows links/);
       expect(r.envelope.hint).not.toMatch(/Check the directory exists and is writable/);
       expect(r.envelope.hint).toContain(`The run is passed and its result is saved to ${resultPath}.`);
@@ -577,7 +577,7 @@ describe('--junit (#282)', () => {
     });
 
     test('a clean workspace path is written', async () => {
-      const junitPath = path.join(root, '.mobile-automator', 'reports', 'r.xml');
+      const junitPath = path.join(root, '.glight', 'reports', 'r.xml');
       const r = await replay(deps((args) => new ResultStore(args)), { ...prepared(scenario), junitPath });
       expect(r.exitKind).toBe('ok');
       expect(r.envelope.data.junit_path).toBe(junitPath);
@@ -651,7 +651,7 @@ describe('the finalized result (#438)', () => {
     const junitPath = path.join(root, 'r.xml');
     const d = { ...deps((args) => new ResultStore(args)), writeFile: jest.fn() };
     const outcome = await replayAndFinalize(d, { ...prepared(failing), device: null });
-    fs.rmSync(path.join(root, '.mobile-automator'), { recursive: true, force: true });
+    fs.rmSync(path.join(root, '.glight'), { recursive: true, force: true });
     const r = await handleRun({ ...d, bridge: makeFakeBridge({ elements: [[el('More')]] }) }, { ...prepared(failing), device: null, junitPath });
     expect(r.envelope.data).toEqual({ ...outcome.data, junit_path: junitPath });
     expect(Object.keys(r.envelope.data)).toEqual([...RUN_DATA_KEYS]);

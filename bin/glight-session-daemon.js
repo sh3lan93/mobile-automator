@@ -78,14 +78,14 @@ async function main() {
   const { engine, source: engineSource } = sessionEngineFromEnv(process.env);
 
   // Where this process's events go: its own log file (daemon.ndjson, not the
-  // CLI's mauto.ndjson — see observe/paths.js). `env` is read once and the log
+  // CLI's glight.ndjson — see observe/paths.js). `env` is read once and the log
   // path derived from that same object, so the sinks and the path can never
   // disagree about GLIGHT_LOG_DIR. See boundRecorder for why record()'s defaults
   // are wrong for a detached process, and for why a construction failure
   // degrades rather than throwing.
   //
   // The stderr sink is deliberately left in place: the daemon's stderr IS
-  // .mobile-automator/.session/daemon.log (PR #176), not a terminal, which
+  // .glight/.session/daemon.log (PR #176), not a terminal, which
   // inverts cli.js finish()'s calculus — a warn line here costs a human no
   // terminal noise and lands next to the adb/simctl output that explains it.
   //

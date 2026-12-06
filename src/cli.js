@@ -278,7 +278,7 @@ async function handleElements({ deviceBridge }) {
 // subdirectory meant `./shot.png` (#214).
 //
 // The engine writes the file, so the destination is checked before it is
-// handed over (#347). One inside .mobile-automator/ (through a symlinked alias
+// handed over (#347). One inside .glight/ (through a symlinked alias
 // of the project root too) gets the workspace rules: its directories are
 // walked and created, a planted link refused. One elsewhere in the project
 // gets the same walk in the path scope, creating nothing (#362). One outside
@@ -1011,7 +1011,7 @@ function handleResultExport({ projectRoot, cwd = process.cwd() }, opts = {}) {
   }
 
   // A path the user chose: the workspace rules when it lands in
-  // .mobile-automator/ (#347), the path-scope ones elsewhere in the project
+  // .glight/ (#347), the path-scope ones elsewhere in the project
   // (#362), so a committed link is refused; written as given outside the
   // project.
   const outPath = path.resolve(cwd, opts.out);
@@ -1056,7 +1056,11 @@ function storeHint(store) {
 //     whose job is to create a workspace where the user stands, but a found
 //     root ABOVE cwd is shadowed by the new one for every later verb run below
 //     it, so the hint says so.
-//   - legacy: a pre-rename workspace at or above cwd. Scaffolding beside or
+//   - previous: a 1.x workspace at or above cwd. Scaffolding would leave an
+//     empty new workspace beside (or below) the user's real one, and every
+//     later verb would then use the empty one. Refused with the migrate hint.
+//     Discovery reports `previous` only when no new workspace sits beside it.
+//   - legacy: an older visible-folder workspace at or above cwd. Scaffolding beside or
 //     below it would fork the user's state into two directories. Discovery
 //     reports `legacy` only when no new workspace sits beside it, so a user
 //     mid-recovery gets through.
@@ -1082,6 +1086,7 @@ function handleSetup({ projectRoot, workspace, env = process.env }, opts = {}) {
   }
   let ancestorRoot = null;
   switch (workspace.kind) {
+    case 'previous':
     case 'legacy':
     case 'unsafe':
       return workspaceFailure(workspace);
@@ -2029,7 +2034,7 @@ function crashWriteFailure(given, err) {
 //
 // It is a path the caller chose in an untrusted checkout (#347), resolved
 // against the caller's cwd as handleScreenshot's is (#214). Inside
-// .mobile-automator/ (through a symlinked alias of the root too) it gets the
+// .glight/ (through a symlinked alias of the root too) it gets the
 // workspace rules, elsewhere in the project the path-scope ones (#362): every
 // directory walked and a link on the way refused before the device is asked;
 // the write creates the missing directories and refuses a link at the report
@@ -2166,8 +2171,8 @@ function buildProgram(deps = {}) {
   const foundRoot = foundRootOf(workspace);
 
   const {
-    // Project root used to resolve .mobile-automator/results/ — and, through the
-    // emitters below, .mobile-automator/.logs/. One root, one tree: the
+    // Project root used to resolve .glight/results/ — and, through the
+    // emitters below, .glight/.logs/. One root, one tree: the
     // discovered one, or cwd for the tolerant verbs (guide, mcp, read-only
     // device/session), which have always used it.
     projectRoot = foundRoot || cwd,
@@ -2314,7 +2319,7 @@ function buildProgram(deps = {}) {
     let close;
     try {
       // autostart: the daemon is a per-workspace artifact — its .session/ tree
-      // and logs live under .mobile-automator/. With no discovered workspace
+      // and logs live under .glight/. With no discovered workspace
       // there is nowhere legitimate to put one, so never autostart: the verb
       // connects one-shot and creates nothing. `ok:true` plus a phantom
       // workspace is the exact #188 pathology. An `unsafe` workspace counts as
@@ -2799,7 +2804,7 @@ function buildProgram(deps = {}) {
 
   program
     .command('setup')
-    .description('Scaffold the workspace (.mobile-automator/) and write a config')
+    .description('Scaffold the workspace (.glight/) and write a config')
     .option('--mode <mode>', 'aware (platform-aware) | agnostic (platform-agnostic); a new workspace defaults to aware, an existing one keeps its mode')
     .action(withEnvelope((opts) => {
       // cwd, not the discovered root: setup creates a workspace where the user
@@ -2992,12 +2997,12 @@ function buildProgram(deps = {}) {
     .description('Inspect and control anonymous usage telemetry (off by default)');
 
   // requireWorkspace, same as config get/set: telemetry status/enable/disable
-  // all read or write .mobile-automator/config.json, and flush reads/claims
-  // .mobile-automator/.logs/telemetry.spool, so all four have #188's exact
+  // all read or write .glight/config.json, and flush reads/claims
+  // .glight/.logs/telemetry.spool, so all four have #188's exact
   // failure mode without the gate — status would report the SAME
   // not_configured/no_token answer for "no workspace here" as for "a real,
   // just-unconfigured workspace", and enable/disable would create a stray
-  // .mobile-automator/ wherever the caller happened to be standing.
+  // .glight/ wherever the caller happened to be standing.
   telemetryCmd
     .command('status')
     .description('Report whether telemetry is on, what would be sent, and what is queued')
@@ -3099,7 +3104,7 @@ function makeEmitters({ projectRoot = process.cwd() } = {}) {
     const runId = resolvedRunId || resolveRunId(process.env);
     // null for an id that cannot safely name a file. Every hostile
     // GLIGHT_RUN_ID lands here as "no trace" — but NOT as "no run_id below":
-    // the raw id is still recorded on the mauto.ndjson line, so a refused id
+    // the raw id is still recorded on the glight.ndjson line, so a refused id
     // is provably distinguishable from one never exported at all (no field).
     const tracePath = runTracePath(projectRoot, runId);
 
@@ -3117,7 +3122,7 @@ function makeEmitters({ projectRoot = process.cwd() } = {}) {
       // undefined fields, so the line carries no `verb` rather than a lie.
       verb: resolvedVerb || undefined,
       // Recorded even when the id could not name a trace file: the
-      // correlation still belongs in mauto.ndjson, where it is the only thing
+      // correlation still belongs in glight.ndjson, where it is the only thing
       // tying this line to a run. sends:false in the event catalog.
       run_id: runId || undefined,
       session_id: resolvedSessionId || undefined,

@@ -136,7 +136,7 @@ describe('createGlight().run', () => {
     // `glight run` (#278) answers an incomplete run — a step needed an agent —
     // with `incomplete`, exit 7, and the run summary in data.
     const runKinds = ['test_failed', 'incomplete'];
-    const runSummary = { run_id: 'run_20261115_120000', status: 'incomplete', result_path: '.mobile-automator/results/r.json' };
+    const runSummary = { run_id: 'run_20261115_120000', status: 'incomplete', result_path: '.glight/results/r.json' };
 
     test('an accepted incomplete (exit 7) with data returns it with kind incomplete', async () => {
       const { exec } = fakeExec({

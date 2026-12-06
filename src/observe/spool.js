@@ -18,7 +18,7 @@
 // that gets uploaded, and makes the queue auditable: `cat` it and you have seen
 // everything that would be sent.
 //
-// The spool is read as UNTRUSTED input (#348). `.mobile-automator/` is
+// The spool is read as UNTRUSTED input (#348). `.glight/` is
 // committed to repos, so a cloned repo can ship `.logs/telemetry.spool`, a
 // claimed batch, or `.logs/` itself, with any content or as a link to a file
 // elsewhere, and flush would upload it and then delete it. So the spool goes
@@ -107,7 +107,7 @@ function spoolLeaf(name, { projectRoot, env, fs, getuid }, { create = false } = 
 function write(event, { projectRoot, env = process.env, fs = realFs, getuid } = {}) {
   try {
     if (isSelfReferential(event)) return;
-    // Same gate as the file sink: no .mobile-automator/ workspace and no
+    // Same gate as the file sink: no .glight/ workspace and no
     // GLIGHT_LOG_DIR, no spool (see append.js allowed).
     if (!allowed(projectRoot, env, fs)) return;
 

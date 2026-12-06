@@ -1,7 +1,7 @@
 'use strict';
 
 // The timings and limits of `glight run`, resolved once per run from the
-// optional `run` block of .mobile-automator/config.json and the --timeout-ms
+// optional `run` block of .glight/config.json and the --timeout-ms
 // flag. Pure: nothing here reads a file. A key that is absent, or holds
 // something the config schema would refuse, falls back to its default, so an
 // old workspace (or a hand-edited bad value) runs exactly as before.

@@ -32,7 +32,7 @@
 //   - A link at the report itself. The engine follows it to its target and
 //     judges that; ours judges the directory and then refuses any link leaf at
 //     the write (O_NOFOLLOW). No case below has a link leaf.
-//   - The workspace. A path inside .mobile-automator/ never reaches our roots
+//   - The workspace. A path inside .glight/ never reaches our roots
 //     (the workspace rules apply instead). The project here has none.
 
 const fs = require('fs');

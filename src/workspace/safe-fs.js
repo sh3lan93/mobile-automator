@@ -1,13 +1,13 @@
 'use strict';
 
-// Safe I/O inside the workspace (#345). `.mobile-automator/` is checked into
+// Safe I/O inside the workspace (#345). `.glight/` is checked into
 // repos and copied between machines, so its contents are untrusted: a cloned
 // repo can ship `memory/` as a symlink to ~/.ssh, a config.json that links to a
 // secret, or a dangling `lock` that points a write anywhere the user can reach.
 // Plain fs calls follow all of those. Every workspace read and write therefore
 // goes through here, and refuses rather than follows:
 //
-//   - every directory from `.mobile-automator` down must be a real directory
+//   - every directory from `.glight` down must be a real directory
 //     (lstat, never stat), owned by us, and not world-writable;
 //   - the leaf is opened with O_NOFOLLOW (a symlink leaf fails in the kernel,
 //     with no check-then-open race) and O_NONBLOCK (a planted FIFO cannot hang
@@ -21,7 +21,7 @@
 // leaf open between them:
 //
 //   - 'workspace' (safeDir, the *WorkspaceFile helpers, safeWorkspaceDest):
-//     the path must resolve inside .mobile-automator/;
+//     the path must resolve inside .glight/;
 //   - 'path' (readProjectFile, createProjectFile): it must resolve inside the
 //     project root.
 //
@@ -33,7 +33,7 @@
 // by userPath, on the path inProject re-roots, into one of those two or a
 // third, 'outside':
 //
-//   - 'workspace': inside .mobile-automator/, the workspace rules;
+//   - 'workspace': inside .glight/, the workspace rules;
 //   - 'path': inside the project root but outside the workspace
 //     (`reports/r.xml`, where a cloned repo can commit `reports` as a link to
 //     anywhere), the same rules as glight's own host files there (#362).
@@ -78,7 +78,7 @@
 //
 // Every directory check runs under a policy (dirPolicy, below): the owner rule,
 // the forbidden mode bits, and what a refusal says. WORKSPACE_DIR is the
-// default, for any directory in `.mobile-automator/`. A caller with stricter
+// default, for any directory in `.glight/`. A caller with stricter
 // needs (the device session, src/device/session-dir.js) defines its own policy
 // and hands it to safeDir or checkDir; this module holds no caller's policy.
 //
@@ -106,7 +106,7 @@ const READ_CHUNK = 64 * 1024;
 // (see checkOwner); the one here is for a refusal built without that detail.
 const REASONS = {
   symlink: 'it is a symbolic link',
-  escape: 'it resolves outside the .mobile-automator/ workspace',
+  escape: 'it resolves outside the .glight/ workspace',
   foreign_owner: 'it is owned by another user',
   not_regular: 'it is not a regular file',
   not_directory: 'it is not a directory',
@@ -118,9 +118,9 @@ const REASONS = {
 
 const HINTS = {
   symlink:
-    'glight never follows links inside .mobile-automator/. Replace the link with a real directory or file inside .mobile-automator/.',
+    'glight never follows links inside .glight/. Replace the link with a real directory or file inside .glight/.',
   escape:
-    'glight only reads and writes inside .mobile-automator/. Replace any link on the way with a real directory or file inside .mobile-automator/.',
+    'glight only reads and writes inside .glight/. Replace any link on the way with a real directory or file inside .glight/.',
   foreign_owner:
     `Workspace files must belong to the user running glight. Fix the ownership (chown), or set ${TRUST_OWNER_ENV}=1 if you trust this checkout (for example a CI container running as root); it skips only the owner check.`,
   not_regular: 'Replace it with a regular file, or delete it and let glight recreate it.',
@@ -131,7 +131,7 @@ const HINTS = {
 };
 
 const FALLBACK_REASON = 'it is not safe to use';
-const FALLBACK_HINT = 'Inspect the path and replace it with a real file or directory inside .mobile-automator/.';
+const FALLBACK_HINT = 'Inspect the path and replace it with a real file or directory inside .glight/.';
 
 // A directory policy: everything one directory check needs, and everything a
 // refusal under it says, so no check or message reads a field the policy might
@@ -161,7 +161,7 @@ function dirPolicy(fields) {
   return Object.freeze(policy);
 }
 
-// Any directory in .mobile-automator/, and the wording of every refusal that
+// Any directory in .glight/, and the wording of every refusal that
 // is not a directory's (a leaf, an escape): `g+w` is accepted (Ubuntu's umask
 // 002), `o+w` is not, and the owner override applies.
 const WORKSPACE_DIR = dirPolicy({
@@ -233,7 +233,7 @@ const STRICT_LEAF = dirPolicy({
 // scope (openLeafInScope, checkDestLeaf).
 //
 // Why the rows differ: 'workspace' and 'path' are confined, walked within
-// .mobile-automator/ and the project root (#347, #362). 'outside' is the
+// .glight/ and the project root (#347, #362). 'outside' is the
 // user's own call: nothing is walked, and a destination is handed over
 // byte-for-byte (`glight screenshot /tmp/x.png` keeps working), but its leaf
 // open is still checked, under STRICT_LEAF. userDir's one caller is
@@ -294,7 +294,7 @@ const SCOPES = Object.freeze({
 //
 // The wording comes from a policy: `policy` when the check ran under a
 // caller's own, else SCOPES[scope].policy ('workspace', the default, for a path under
-// .mobile-automator/; 'path' for any other path glight writes). `kind`, `code`
+// .glight/; 'path' for any other path glight writes). `kind`, `code`
 // and `reason` are the same whatever the wording. A scoped entry point
 // re-words what the checks throw once, through withScope.
 class UnsafePathError extends TypedRefusal {
@@ -506,7 +506,7 @@ function checkDeepestExisting(existing, bound, fs) {
   return null;
 }
 
-// A workspace directory: `.mobile-automator` down to `dir`, one lstat per
+// A workspace directory: `.glight` down to `dir`, one lstat per
 // component, creating the missing ones when asked. Returns the realpath of
 // `dir`; with `missingOk`, null when it does not exist yet (see walkDirs).
 // `dir` itself is checked under `policy` (default WORKSPACE_DIR), every

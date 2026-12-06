@@ -6,7 +6,7 @@
 // exist once (#348).
 //
 // Three steps, each a single function:
-//   * allowed: the no-workspace gate. No .mobile-automator/ and no
+//   * allowed: the no-workspace gate. No .glight/ and no
 //     GLIGHT_LOG_DIR means no file is written at all.
 //   * settledLeaf: the file inside a directory settled through safe-fs's
 //     userDirLeaves (the checked walk when it lands in the workspace, a plain mkdir
@@ -16,7 +16,7 @@
 //   * appendLine: one open, write and close, through the settled leaf's open
 //     (safe-fs's openOwnedLeaf: O_NOFOLLOW, a regular file, ours, one hard
 //     link, the owner rule bound by userDirLeaves). appendFileSync would
-//     follow a planted `mauto.ndjson -> ~/.bashrc`, and a file hard-linked to
+//     follow a planted `glight.ndjson -> ~/.bashrc`, and a file hard-linked to
 //     one elsewhere would be written by another name. A refusal throws; every
 //     caller drops the line, since observability is never load-bearing.
 //
@@ -36,8 +36,8 @@ const { O_WRONLY, O_APPEND, O_CREAT } = realFs.constants;
 //
 // `glight` is a CLI run from wherever the user is standing, and unconditional
 // mkdir meant every invocation in any directory silently created
-// .mobile-automator/. That is litter, and worse than litter: `glight setup`
-// writes .mobile-automator/.gitignore, so a tree created by a SINK instead of
+// .glight/. That is litter, and worse than litter: `glight setup`
+// writes .glight/.gitignore, so a tree created by a SINK instead of
 // by setup is an un-ignored directory accumulating device serials in someone's
 // repo, ready for `git add -A`.
 //

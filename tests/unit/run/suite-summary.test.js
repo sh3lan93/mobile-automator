@@ -12,7 +12,7 @@ const { REPORTS } = require('../../../src/result/reports');
 
 const entry = (over = {}) => ({
   scenario_id: 's', file: 's.json', run_id: 'run_20261205_100000', status: 'passed',
-  result_path: '.mobile-automator/results/run_20261205_100000.json', error_kind: null, ...over,
+  result_path: '.glight/results/run_20261205_100000.json', error_kind: null, ...over,
 });
 const notRun = (id) => entry({ scenario_id: id, run_id: null, status: 'not_run', result_path: null });
 

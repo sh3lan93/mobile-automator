@@ -4,7 +4,7 @@
 // guards, each pinned here on all four client entry points:
 //   - it connects through the very directory it checked, even when that
 //     directory is renamed away and another put in its place right after the
-//     check (a group-writable .mobile-automator/ allows that);
+//     check (a group-writable .glight/ allows that);
 //   - the peer must answer a hello with sessionProof(salt, root, nonce), the
 //     salt read from that same checked directory, before anything else is
 //     sent.

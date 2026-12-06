@@ -23,6 +23,18 @@ GLIGHT="$("$REPO_ROOT/scripts/install-packed-glight.sh" "$TMP_DIR")"
 # 3. The `glight` bin exists (the script checks) and `--version` exits 0.
 "$GLIGHT" --version >/dev/null
 
+# 3b. The command named after the package, which is what lets `npx glight-cli
+#     <verb>` pick a command, is installed beside it and is the same CLI.
+GLIGHT_CLI="$(dirname "$GLIGHT")/glight-cli"
+if [ ! -x "$GLIGHT_CLI" ]; then
+  echo "FAIL: glight-cli bin missing at $GLIGHT_CLI" >&2
+  exit 1
+fi
+if [ "$("$GLIGHT_CLI" --version)" != "$("$GLIGHT" --version)" ]; then
+  echo "FAIL: 'glight-cli --version' does not match 'glight --version'" >&2
+  exit 1
+fi
+
 # 4. `glight schema scenario` prints parseable JSON containing "$schema_version".
 SCHEMA="$("$GLIGHT" schema scenario)"
 if ! printf '%s' "$SCHEMA" | node -e "JSON.parse(require('fs').readFileSync(0, 'utf8'))" >/dev/null 2>&1; then
@@ -128,8 +140,8 @@ SUB_STDERR="$TMP_DIR/subscenario.stderr"
 SUB_STATUS=0
 SUB_OUT=""
 SUB_VERB=""
-mkdir -p "$RUN_DIR/.mobile-automator/subscenarios"
-cat >"$RUN_DIR/.mobile-automator/subscenarios/login.json" <<'JSON'
+mkdir -p "$RUN_DIR/.glight/subscenarios"
+cat >"$RUN_DIR/.glight/subscenarios/login.json" <<'JSON'
 {
   "$schema_version": "2.2",
   "subscenario_id": "login",

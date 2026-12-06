@@ -31,7 +31,7 @@ const spoolSink = require('./spool');
 const { decideForProject } = require('./telemetry');
 
 // `logPath` is passed straight through to the file sink, which already takes it
-// (sinks/file.js:44) and falls back to mauto.ndjson when it is undefined. So
+// (sinks/file.js:44) and falls back to glight.ndjson when it is undefined. So
 // omitting it — as record() does — is exactly today's CLI behaviour, and naming
 // it is how a writer with its own log file (the daemon's daemon.ndjson) gets one
 // without a second copy of this list.
@@ -40,7 +40,7 @@ const { decideForProject } = require('./telemetry');
 // are deliberate:
 //
 //   ADDITIONAL, not a redirect. Sending a run's events to the trace instead of
-//   mauto.ndjson would punch a hole in the maintainer log across exactly the
+//   glight.ndjson would punch a hole in the maintainer log across exactly the
 //   invocations a bug report is about, and would let the trace's cap silently
 //   drop CLI history. The cost of writing both is one extra ~300-byte
 //   open/write/close per verb against a 112ms process start.

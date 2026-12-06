@@ -59,7 +59,7 @@ function pendingRun() {
   };
   expect(store.finalize({ executor: runner }).status).toBe('incomplete');
   const deps = { resultStoreFactory: (o) => new ResultStore(o), projectRoot, validators: createValidators() };
-  const file = path.join(projectRoot, '.mobile-automator', 'results', `${runId}.json`);
+  const file = path.join(projectRoot, '.glight', 'results', `${runId}.json`);
   return { deps, runId, scenarioPath, file };
 }
 

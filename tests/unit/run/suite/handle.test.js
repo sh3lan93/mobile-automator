@@ -34,7 +34,7 @@ function outcome(kind, input, { hints = [], timeoutHint = null, duration = 1.5 }
   const status = { ok: 'passed', test_failed: 'failed', incomplete: 'incomplete', timeout: 'error' }[kind];
   const data = {
     run_id: input.runId, scenario_id: input.scenario.scenario_id, status,
-    result_path: path.join('.mobile-automator', 'results', `${input.runId}.json`), duration_seconds: duration,
+    result_path: path.join('.glight', 'results', `${input.runId}.json`), duration_seconds: duration,
   };
   const result = { run_id: input.runId, scenario_id: input.scenario.scenario_id, status, steps_executed: [], assertion_results: [] };
   return { result, data, exitKind: kind, hints, timeoutHint: kind === 'timeout' ? timeoutHint : null };
@@ -63,7 +63,7 @@ test('every scenario runs in order under its own run id; all passing is ok with 
   expect(r.envelope.data.scenarios.map((s) => s.run_id)).toEqual(['run_20261205_100000', 'run_20261205_100001', 'run_20261205_100002']);
   expect(r.envelope.data.scenarios[0]).toEqual({
     scenario_id: 'a', file: path.join('flows', 'a.json'), run_id: 'run_20261205_100000', status: 'passed',
-    result_path: path.join('.mobile-automator', 'results', 'run_20261205_100000.json'), error_kind: null,
+    result_path: path.join('.glight', 'results', 'run_20261205_100000.json'), error_kind: null,
   });
   expect(r.envelope.data.status).toBe('passed');
   expect(r.envelope.data.duration_seconds).toBe(4.5);
@@ -76,8 +76,8 @@ test('every scenario runs in order under its own run id; all passing is ok with 
 });
 
 test('a run id a result file already holds is skipped', async () => {
-  fs.mkdirSync(path.join(root, '.mobile-automator', 'results'), { recursive: true });
-  fs.writeFileSync(path.join(root, '.mobile-automator', 'results', 'run_20261205_100000.json'), '{}');
+  fs.mkdirSync(path.join(root, '.glight', 'results'), { recursive: true });
+  fs.writeFileSync(path.join(root, '.glight', 'results', 'run_20261205_100000.json'), '{}');
   const r = await handleSuite(deps(), { selected: selected('a') });
   expect(r.envelope.data.scenarios[0].run_id).toBe('run_20261205_100001');
 });

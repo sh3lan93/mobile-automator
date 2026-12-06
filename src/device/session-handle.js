@@ -1,6 +1,6 @@
 'use strict';
 
-// Read side of .mobile-automator/.session/session.json — the ONLY one. The
+// Read side of .glight/.session/session.json — the ONLY one. The
 // session id it carries is minted, and its shape defined, in session-id.js.
 // resolve-connection.js's handleDeviceFacts() is a projection of what this reads;
 // it used to parse the file itself, which meant two readers of one artifact.

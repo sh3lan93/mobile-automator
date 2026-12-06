@@ -50,12 +50,12 @@ function capped(fn, max = 100_000) {
   };
 }
 
-// A real project root with `.mobile-automator/.session/`, so safe-fs walks real
+// A real project root with `.glight/.session/`, so safe-fs walks real
 // directories; the fake fs below only lies about the lock path itself.
 function workspaceRoot() {
   const root = tmpDir();
-  fs.mkdirSync(path.join(root, '.mobile-automator', '.session'), { recursive: true });
-  return { root, lp: path.join(root, '.mobile-automator', '.session', 'memory.lock') };
+  fs.mkdirSync(path.join(root, '.glight', '.session'), { recursive: true });
+  return { root, lp: path.join(root, '.glight', '.session', 'memory.lock') };
 }
 
 // Real fs for every path but `lp`: open on it always fails EEXIST, lstat on it
@@ -163,7 +163,7 @@ describe('util/lock deadline (#345)', () => {
     const root = tmpDir();
     const outside = path.join(root, 'outside');
     fs.mkdirSync(outside);
-    const session = path.join(root, '.mobile-automator', '.session');
+    const session = path.join(root, '.glight', '.session');
     fs.mkdirSync(session, { recursive: true });
     const lp = path.join(session, 'memory.lock');
     fs.symlinkSync(path.join(outside, 'target'), lp);
@@ -182,9 +182,9 @@ describe('util/lock deadline (#345)', () => {
     const root = tmpDir();
     const outside = path.join(root, 'outside');
     fs.mkdirSync(outside);
-    fs.mkdirSync(path.join(root, '.mobile-automator'));
-    fs.symlinkSync(outside, path.join(root, '.mobile-automator', '.session'));
-    const lp = path.join(root, '.mobile-automator', '.session', 'memory.lock');
+    fs.mkdirSync(path.join(root, '.glight'));
+    fs.symlinkSync(outside, path.join(root, '.glight', '.session'));
+    const lp = path.join(root, '.glight', '.session', 'memory.lock');
 
     let caught;
     try {
@@ -222,7 +222,7 @@ describe('util/lock existing behaviour', () => {
 
   test('a missing lock directory is created inside the workspace', () => {
     const root = tmpDir();
-    const lp = path.join(root, '.mobile-automator', 'results', 'r1.lock');
+    const lp = path.join(root, '.glight', 'results', 'r1.lock');
     acquire(root, lp);
     expect(fs.lstatSync(lp).isFile()).toBe(true);
     release(lp);
@@ -243,8 +243,8 @@ describe('util/lock existing behaviour', () => {
   });
 
   test.each([
-    ['acquire without a project root', () => acquire('/ws/.mobile-automator/.session/memory.lock')],
-    ['withLock without a project root', () => withLock('/ws/.mobile-automator/.session/memory.lock', () => 1)],
+    ['acquire without a project root', () => acquire('/ws/.glight/.session/memory.lock')],
+    ['withLock without a project root', () => withLock('/ws/.glight/.session/memory.lock', () => 1)],
   ])('%s throws a TypeError before touching the fs', (_label, call) => {
     expect(call).toThrow(TypeError);
   });

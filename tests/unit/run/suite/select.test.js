@@ -110,7 +110,7 @@ test('a missing path is the load\'s invalid_input', () => {
 });
 
 // #438's acceptance "a multi-scenario run skips subscenarios/" (#455), on a
-// real workspace: a real subscenario in .mobile-automator/subscenarios/ and a
+// real workspace: a real subscenario in .glight/subscenarios/ and a
 // 2.2 scenario calling it.
 describe('subscenarios are never selected as scenarios (#455)', () => {
   const SUB = {
@@ -130,14 +130,14 @@ describe('subscenarios are never selected as scenarios (#455)', () => {
   const stepIds = (s) => s.scenario.steps.map((st) => [st.id, (st.sub_steps || []).map((x) => x.id)]);
 
   beforeEach(() => {
-    write('.mobile-automator/subscenarios/login.json', SUB);
+    write('.glight/subscenarios/login.json', SUB);
   });
 
   // subscenarios/ sits beside scenarios/, so this cannot prove the skip (the
   // flows/ case below does); it proves a selected caller arrives expanded.
   test('the workspace\'s scenarios directory selects the caller, with its call expanded', () => {
-    write('.mobile-automator/scenarios/checkout.json', caller('checkout'));
-    const r = select(['.mobile-automator/scenarios']);
+    write('.glight/scenarios/checkout.json', caller('checkout'));
+    const r = select(['.glight/scenarios']);
     expect(ids(r)).toEqual(['checkout']);
     expect(stepIds(r.selected[0])).toEqual([['launch', []], ['sign_in', ['sign_in.tap_submit']]]);
   });
@@ -154,15 +154,15 @@ describe('subscenarios are never selected as scenarios (#455)', () => {
   test('the workspace directory itself is refused: its top-level config.json is not a scenario', () => {
     // Only config.json decides this one; the subscenarios/ skip is proven by
     // the test above, where a subscenario is the only thing that could fail it.
-    write('.mobile-automator/config.json', { mode: 'platform-agnostic' });
-    write('.mobile-automator/scenarios/checkout.json', caller('checkout'));
-    const r = select(['.mobile-automator']);
+    write('.glight/config.json', { mode: 'platform-agnostic' });
+    write('.glight/scenarios/checkout.json', caller('checkout'));
+    const r = select(['.glight']);
     expect(r.failure.exitKind).toBe('invalid_input');
     expect(r.failure.envelope.error.message).toBe('scenario failed schema validation');
   });
 
   test('a subscenario file named explicitly is refused as a scenario, not run', () => {
-    const r = select(['.mobile-automator/subscenarios/login.json']);
+    const r = select(['.glight/subscenarios/login.json']);
     expect(r.failure.exitKind).toBe('invalid_input');
     expect(r.failure.envelope.error.message).toBe('scenario failed schema validation');
   });

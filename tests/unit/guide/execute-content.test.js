@@ -12,7 +12,7 @@ const { RUN_DATA_KEYS } = require('../../../src/run/summary');
 function tmpProject(config) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-exec-'));
   if (config) {
-    const dir = path.join(root, '.mobile-automator');
+    const dir = path.join(root, '.glight');
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify(config, null, 2));
   }
@@ -190,12 +190,12 @@ describe('execute guide — hidden workspace', () => {
   for (const mode of ['platform-aware', 'platform-agnostic']) {
     describe(mode, () => {
       const out = emitGuide('execute', { mode });
-      it('names the workspace as .mobile-automator/ and never the bare name', () => {
-        expect(out).toContain('.mobile-automator/scenarios/');
+      it('names the workspace as .glight/ and never the bare name', () => {
+        expect(out).toContain('.glight/scenarios/');
         expect(out).not.toMatch(BARE);
       });
       it('tells the agent to list the scenarios directory directly', () => {
-        expect(out).toMatch(/list `?\.mobile-automator\/scenarios\/`? directly/i);
+        expect(out).toMatch(/list `?\.glight\/scenarios\/`? directly/i);
         expect(out).toMatch(/hidden/i);
       });
     });

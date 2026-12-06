@@ -44,7 +44,7 @@ describe('every registered format is accepted by result export', () => {
   const RUN_ID = 'run_20260101_000001';
   beforeAll(() => {
     root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-reports-'));
-    const dir = path.join(root, '.mobile-automator', 'results');
+    const dir = path.join(root, '.glight', 'results');
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(
       path.join(dir, `${RUN_ID}.json`),

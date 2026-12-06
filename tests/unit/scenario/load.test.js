@@ -36,7 +36,7 @@ let outside;
 beforeEach(() => {
   base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-load-')));
   root = path.join(base, 'project');
-  ws = path.join(root, '.mobile-automator');
+  ws = path.join(root, '.glight');
   outside = path.join(base, 'outside');
   fs.mkdirSync(path.join(ws, 'scenarios'), { recursive: true });
   fs.mkdirSync(outside);

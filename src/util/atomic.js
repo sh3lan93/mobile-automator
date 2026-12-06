@@ -17,7 +17,7 @@ const { createProjectFile, createWorkspaceFile, openUserLeaf, userFile } = requi
 // (#345).
 //
 // Four writers, sharing the core below. Pick by who chose the path:
-//   - atomicWorkspaceWrite: glight's own files in .mobile-automator/. The temp
+//   - atomicWorkspaceWrite: glight's own files in .glight/. The temp
 //     file is created by safe-fs's createWorkspaceFile, which walks the
 //     target's directory (symlink-free, owned by us, created when missing).
 //   - atomicProjectWrite: glight's own files elsewhere in the project (the host

@@ -49,7 +49,7 @@ const envelopeOf = (r) => JSON.parse(r.stdout.trim().split('\n').pop());
 function clonedRepo() {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-consent-')));
   fs.mkdirSync(path.join(root, '.git')); // discovery stops here
-  const ws = path.join(root, '.mobile-automator');
+  const ws = path.join(root, '.glight');
   fs.mkdirSync(path.join(ws, '.logs'), { recursive: true });
   fs.writeFileSync(
     path.join(ws, 'config.json'),
@@ -69,10 +69,10 @@ function clonedRepo() {
   return root;
 }
 
-const spoolFile = (root) => path.join(root, '.mobile-automator', '.logs', 'telemetry.spool');
+const spoolFile = (root) => path.join(root, '.glight', '.logs', 'telemetry.spool');
 const telemetryFiles = (root) =>
   fs
-    .readdirSync(path.join(root, '.mobile-automator', '.logs'))
+    .readdirSync(path.join(root, '.glight', '.logs'))
     .filter((n) => n.startsWith('telemetry.spool'))
     .sort();
 

@@ -193,7 +193,7 @@ describe('ensureSessionDir', () => {
     const target = path.join(base, 'elsewhere');
     fs.mkdirSync(target);
     fs.chmodSync(target, 0o755);
-    fs.mkdirSync(path.join(root, '.mobile-automator'));
+    fs.mkdirSync(path.join(root, '.glight'));
     fs.symlinkSync(target, paths.sessionDir(root));
     expectRefusal(() => ensureSessionDir(root), 'symlink');
     expect(mode(target)).toBe(0o755);
@@ -270,7 +270,7 @@ describe('the fallback socket directory (ensureSessionDirs, deep root)', () => {
     // The path is under the test's temp dir, which this test does not name.
     for (const text of [err.message.replace(fallbackDir, '<dir>'), err.hint]) {
       expect(text).not.toMatch(/workspace/i);
-      expect(text).not.toContain('.mobile-automator');
+      expect(text).not.toContain('.glight');
       expect(text).not.toContain('GLIGHT_TRUST_WORKSPACE_OWNER');
     }
     const { envelope, exitKind } = toEnvelope(err);

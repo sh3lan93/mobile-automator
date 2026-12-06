@@ -8,11 +8,11 @@ const stderrSink = require('../../../src/observe/sinks/stderr');
 const fileSink = require('../../../src/observe/sinks/file');
 const { MAX_LOG_BYTES } = require('../../../src/device/session-log');
 
-// A project that HAS run `glight setup`: .mobile-automator/ exists, so the file
+// A project that HAS run `glight setup`: .glight/ exists, so the file
 // sink is allowed to log into it.
 function workspace() {
   const root = bareDir();
-  fs.mkdirSync(path.join(root, '.mobile-automator'), { recursive: true });
+  fs.mkdirSync(path.join(root, '.glight'), { recursive: true });
   return root;
 }
 
@@ -67,7 +67,7 @@ describe('file sink', () => {
     fileSink.write({ level: 'info', event: 'verb.end', verb: 'tap' }, { projectRoot: root, env: {} });
     fileSink.write({ level: 'info', event: 'verb.end', verb: 'swipe' }, { projectRoot: root, env: {} });
 
-    const logPath = path.join(root, '.mobile-automator', '.logs', 'mauto.ndjson');
+    const logPath = path.join(root, '.glight', '.logs', 'glight.ndjson');
     const lines = fs.readFileSync(logPath, 'utf8').trim().split('\n');
     expect(lines).toHaveLength(2);
     expect(JSON.parse(lines[0]).verb).toBe('tap');
@@ -77,13 +77,13 @@ describe('file sink', () => {
   it('creates the log directory on demand', () => {
     const root = workspace();
     fileSink.write({ level: 'info', event: 'e' }, { projectRoot: root, env: {} });
-    expect(fs.existsSync(path.join(root, '.mobile-automator', '.logs'))).toBe(true);
+    expect(fs.existsSync(path.join(root, '.glight', '.logs'))).toBe(true);
   });
 
   it('rotates to .1 at the shared 1 MiB cap, keeping one generation', () => {
     const root = workspace();
-    const dir = path.join(root, '.mobile-automator', '.logs');
-    const logPath = path.join(dir, 'mauto.ndjson');
+    const dir = path.join(root, '.glight', '.logs');
+    const logPath = path.join(dir, 'glight.ndjson');
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(logPath, 'x'.repeat(MAX_LOG_BYTES));
 
@@ -94,12 +94,12 @@ describe('file sink', () => {
   });
 
   // "No workspace, no file log." glight is a CLI a user runs from any directory;
-  // creating .mobile-automator/ as a side effect of logging would litter every
+  // creating .glight/ as a side effect of logging would litter every
   // repo it is invoked in. Worse, it would create the directory WITHOUT the
   // .gitignore that `glight setup` writes, so a project that never ran setup
   // ends up with an untracked, un-ignored directory holding device serials.
   describe('the workspace gates file logging', () => {
-    it('writes nothing when .mobile-automator/ does not exist', () => {
+    it('writes nothing when .glight/ does not exist', () => {
       const root = bareDir();
       fileSink.write({ level: 'info', event: 'e' }, { projectRoot: root, env: {} });
       expect(fs.readdirSync(root)).toEqual([]);
@@ -108,13 +108,13 @@ describe('file sink', () => {
     it('does not create the workspace directory itself', () => {
       const root = bareDir();
       fileSink.write({ level: 'info', event: 'e' }, { projectRoot: root, env: {} });
-      expect(fs.existsSync(path.join(root, '.mobile-automator'))).toBe(false);
+      expect(fs.existsSync(path.join(root, '.glight'))).toBe(false);
     });
 
     it('checks the base dir, not .logs/ — a set-up workspace logs on first run', () => {
-      const root = workspace(); // .mobile-automator/ exists; .logs/ does not yet
+      const root = workspace(); // .glight/ exists; .logs/ does not yet
       fileSink.write({ level: 'info', event: 'first' }, { projectRoot: root, env: {} });
-      const logPath = path.join(root, '.mobile-automator', '.logs', 'mauto.ndjson');
+      const logPath = path.join(root, '.glight', '.logs', 'glight.ndjson');
       expect(fs.readFileSync(logPath, 'utf8')).toContain('first');
     });
 
@@ -125,7 +125,7 @@ describe('file sink', () => {
         { level: 'info', event: 'e' },
         { projectRoot: root, env: { GLIGHT_LOG_DIR: elsewhere } }
       );
-      expect(fs.readFileSync(path.join(elsewhere, 'mauto.ndjson'), 'utf8')).toContain('"e"');
+      expect(fs.readFileSync(path.join(elsewhere, 'glight.ndjson'), 'utf8')).toContain('"e"');
       expect(fs.readdirSync(root)).toEqual([]);
     });
   });
@@ -141,7 +141,7 @@ describe('file sink', () => {
     const boom = {
       existsSync() { return true; },
       lstatSync(p) {
-        if (p === '/x/.mobile-automator') return { isSymbolicLink: () => false, isDirectory: () => true, uid: process.getuid(), mode: 0o755 };
+        if (p === '/x/.glight') return { isSymbolicLink: () => false, isDirectory: () => true, uid: process.getuid(), mode: 0o755 };
         throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' });
       },
       mkdirSync: erofs('mkdirSync'),
@@ -192,8 +192,8 @@ describe('file sink', () => {
 
   it('writes to an explicit logPath when one is given', () => {
     const root = workspace();
-    fs.mkdirSync(path.join(root, '.mobile-automator'), { recursive: true });
-    const target = path.join(root, '.mobile-automator', '.logs', 'daemon.ndjson');
+    fs.mkdirSync(path.join(root, '.glight'), { recursive: true });
+    const target = path.join(root, '.glight', '.logs', 'daemon.ndjson');
 
     fileSink.write(
       { level: 'info', event: 'call.end', tool: 'mobile_press_button' },
@@ -201,7 +201,7 @@ describe('file sink', () => {
     );
 
     expect(JSON.parse(fs.readFileSync(target, 'utf8').trim()).tool).toBe('mobile_press_button');
-    expect(fs.existsSync(path.join(root, '.mobile-automator', '.logs', 'mauto.ndjson'))).toBe(false);
+    expect(fs.existsSync(path.join(root, '.glight', '.logs', 'glight.ndjson'))).toBe(false);
   });
 
   it('holds no file descriptor between events', () => {
@@ -211,7 +211,7 @@ describe('file sink', () => {
     // event. Proven by rotating BETWEEN two writes and checking the second
     // landed in the fresh file.
     const root = workspace();
-    const logPath = path.join(root, '.mobile-automator', '.logs', 'daemon.ndjson');
+    const logPath = path.join(root, '.glight', '.logs', 'daemon.ndjson');
 
     fileSink.write({ level: 'info', event: 'daemon.start' }, { projectRoot: root, env: {}, logPath });
     fs.renameSync(logPath, `${logPath}.1`);
@@ -226,8 +226,8 @@ describe('file sink', () => {
   });
 
   it('still refuses to log into a directory that has no workspace, logPath or not', () => {
-    const root = bareDir(); // mkdtemp'd, so no .mobile-automator/ inside it
-    const target = path.join(root, '.mobile-automator', '.logs', 'daemon.ndjson');
+    const root = bareDir(); // mkdtemp'd, so no .glight/ inside it
+    const target = path.join(root, '.glight', '.logs', 'daemon.ndjson');
 
     fileSink.write({ level: 'info', event: 'e' }, { projectRoot: root, env: {}, logPath: target });
 
@@ -240,15 +240,15 @@ describe('file sink bounding modes', () => {
 
   function boundedWorkspace() {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-sink-bound-'));
-    fs.mkdirSync(path.join(root, '.mobile-automator'), { recursive: true });
+    fs.mkdirSync(path.join(root, '.glight'), { recursive: true });
     return root;
   }
 
   const event = { ts: '2026-09-05T10:00:00.000Z', v: 1, level: 'info', event: 'verb.end' };
 
-  it("defaults to 'rotate' — unchanged behaviour for mauto.ndjson", () => {
+  it("defaults to 'rotate' — unchanged behaviour for glight.ndjson", () => {
     const root = boundedWorkspace();
-    const target = path.join(root, '.mobile-automator', '.logs', 'mauto.ndjson');
+    const target = path.join(root, '.glight', '.logs', 'glight.ndjson');
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.writeFileSync(target, 'x'.repeat(MAX_LOG_BYTES_CANONICAL));
 
@@ -264,7 +264,7 @@ describe('file sink bounding modes', () => {
   // three-minute run as forty seconds — measured-looking fiction.
   it("'cap' stops appending instead of rotating the run's beginning away", () => {
     const root = boundedWorkspace();
-    const target = path.join(root, '.mobile-automator', '.logs', 'run-smoke.ndjson');
+    const target = path.join(root, '.glight', '.logs', 'run-smoke.ndjson');
     fs.mkdirSync(path.dirname(target), { recursive: true });
     const original = 'x'.repeat(MAX_LOG_BYTES_CANONICAL);
     fs.writeFileSync(target, original);
@@ -277,7 +277,7 @@ describe('file sink bounding modes', () => {
 
   it("'cap' measures the cap on the trace it opened, not by a stat of the path (#348)", () => {
     const root = boundedWorkspace();
-    const target = path.join(root, '.mobile-automator', '.logs', 'run-smoke.ndjson');
+    const target = path.join(root, '.glight', '.logs', 'run-smoke.ndjson');
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.writeFileSync(target, 'x'.repeat(MAX_LOG_BYTES_CANONICAL));
     const statSaysEmpty = { ...fs, statSync: () => ({ size: 0 }) };
@@ -289,7 +289,7 @@ describe('file sink bounding modes', () => {
 
   it("'cap' appends normally below the cap", () => {
     const root = boundedWorkspace();
-    const target = path.join(root, '.mobile-automator', '.logs', 'run-smoke.ndjson');
+    const target = path.join(root, '.glight', '.logs', 'run-smoke.ndjson');
 
     fileSink.write(event, { projectRoot: root, env: {}, logPath: target, bound: 'cap' });
     fileSink.write(event, { projectRoot: root, env: {}, logPath: target, bound: 'cap' });
@@ -301,7 +301,7 @@ describe('file sink bounding modes', () => {
 
   it('atCap answers the same question finalize needs to ask', () => {
     const root = boundedWorkspace();
-    const target = path.join(root, '.mobile-automator', '.logs', 'run-smoke.ndjson');
+    const target = path.join(root, '.glight', '.logs', 'run-smoke.ndjson');
     fs.mkdirSync(path.dirname(target), { recursive: true });
 
     expect(fileSink.atCap(target)).toBe(false); // no file yet
@@ -313,7 +313,7 @@ describe('file sink bounding modes', () => {
 
   it("'cap' still respects the no-workspace rule", () => {
     const bare = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-sink-bare-'));
-    const target = path.join(bare, '.mobile-automator', '.logs', 'run-smoke.ndjson');
+    const target = path.join(bare, '.glight', '.logs', 'run-smoke.ndjson');
 
     fileSink.write(event, { projectRoot: bare, env: {}, logPath: target, bound: 'cap' });
 
@@ -333,9 +333,9 @@ describe('file sink never follows a link (#347)', () => {
     const base = tmpDir('glight-sink-confine-');
     const root = path.join(base, 'project');
     const outside = path.join(base, 'outside');
-    fs.mkdirSync(path.join(root, '.mobile-automator'), { recursive: true });
+    fs.mkdirSync(path.join(root, '.glight'), { recursive: true });
     fs.mkdirSync(outside);
-    return { root, logs: path.join(root, '.mobile-automator', '.logs'), outside };
+    return { root, logs: path.join(root, '.glight', '.logs'), outside };
   }
 
   const event = { level: 'info', event: 'verb.end', verb: 'tap' };
@@ -349,30 +349,30 @@ describe('file sink never follows a link (#347)', () => {
     expect(fs.readdirSync(outside)).toEqual([]);
   });
 
-  it('a leaf mauto.ndjson -> outside file is not appended to', () => {
+  it('a leaf glight.ndjson -> outside file is not appended to', () => {
     const { root, logs, outside } = project();
     const target = path.join(outside, 'secret.txt');
     fs.writeFileSync(target, `${CANARY}\n`);
     fs.mkdirSync(logs);
-    fs.symlinkSync(target, path.join(logs, 'mauto.ndjson'));
+    fs.symlinkSync(target, path.join(logs, 'glight.ndjson'));
     const before = snapshot(outside);
 
     fileSink.write(event, { projectRoot: root, env: {} });
 
     expect(snapshot(outside)).toEqual(before);
-    expect(fs.lstatSync(path.join(logs, 'mauto.ndjson')).isSymbolicLink()).toBe(true);
+    expect(fs.lstatSync(path.join(logs, 'glight.ndjson')).isSymbolicLink()).toBe(true);
   });
 
-  it('.logs -> outside dir holding an over-cap mauto.ndjson is not rotated', () => {
+  it('.logs -> outside dir holding an over-cap glight.ndjson is not rotated', () => {
     const { root, logs, outside } = project();
-    fs.writeFileSync(path.join(outside, 'mauto.ndjson'), 'x'.repeat(CAP));
+    fs.writeFileSync(path.join(outside, 'glight.ndjson'), 'x'.repeat(CAP));
     fs.symlinkSync(outside, logs);
     const before = snapshot(outside);
 
     fileSink.write(event, { projectRoot: root, env: {} });
 
     expect(snapshot(outside)).toEqual(before);
-    expect(fs.existsSync(path.join(outside, 'mauto.ndjson.1'))).toBe(false);
+    expect(fs.existsSync(path.join(outside, 'glight.ndjson.1'))).toBe(false);
   });
 
   it('a run trace (bound: cap) through a symlinked .logs is not written', () => {
@@ -390,7 +390,7 @@ describe('file sink never follows a link (#347)', () => {
 
     fileSink.write(event, { projectRoot: root, env: { GLIGHT_LOG_DIR: elsewhere } });
 
-    expect(JSON.parse(fs.readFileSync(path.join(elsewhere, 'mauto.ndjson'), 'utf8')).verb).toBe('tap');
-    expect(fs.existsSync(path.join(root, '.mobile-automator', '.logs'))).toBe(false);
+    expect(JSON.parse(fs.readFileSync(path.join(elsewhere, 'glight.ndjson'), 'utf8')).verb).toBe('tap');
+    expect(fs.existsSync(path.join(root, '.glight', '.logs'))).toBe(false);
   });
 });

@@ -1,7 +1,7 @@
 'use strict';
 
 // The ONE rotation policy. Both log artifacts — the daemon's raw stdio
-// (.session/daemon.log) and the structured event stream (.logs/mauto.ndjson) —
+// (.session/daemon.log) and the structured event stream (.logs/glight.ndjson) —
 // bind to this module, so "1 MiB, one generation, best effort" is a fact of the
 // codebase rather than a claim two files each make separately.
 

@@ -120,7 +120,7 @@ describe('session-salt refuses symlinked workspace paths (#345)', () => {
     const root = fs.realpathSync(tmpRoot());
     const outside = path.join(root, 'outside');
     fs.mkdirSync(outside);
-    fs.mkdirSync(path.join(root, '.mobile-automator'));
+    fs.mkdirSync(path.join(root, '.glight'));
     fs.symlinkSync(outside, paths.sessionDir(root));
     expect(() => ensureSalt(root)).toThrow(UnsafePathError);
     expect(fs.readdirSync(outside)).toEqual([]);

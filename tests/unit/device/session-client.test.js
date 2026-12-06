@@ -286,8 +286,11 @@ function shortRoot() {
   expect(paths.socketLocation(root, socketDeps()).inWorkspace).toBe(true);
   return root;
 }
+// The name is padded to 80 so the socket is past the limit under a short
+// tmpdir too (/tmp on Linux): 60 was enough only while the workspace folder
+// name was ten characters longer.
 function deepRoot() {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-client-deep-'.padEnd(60, 'x')));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-client-deep-'.padEnd(80, 'x')));
   expect(paths.socketLocation(root, socketDeps()).inWorkspace).toBe(false);
   return root;
 }

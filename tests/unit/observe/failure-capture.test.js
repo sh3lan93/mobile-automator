@@ -9,12 +9,12 @@ const { tmpDir, snapshot } = require('../../helpers/workspace-safety');
 
 function workspace() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-failcap-'));
-  fs.mkdirSync(path.join(root, '.mobile-automator'), { recursive: true });
+  fs.mkdirSync(path.join(root, '.glight'), { recursive: true });
   return root;
 }
 
 function traceEvents(root, runId) {
-  const file = path.join(root, '.mobile-automator', '.logs', `run-${runId}.ndjson`);
+  const file = path.join(root, '.glight', '.logs', `run-${runId}.ndjson`);
   return fs.existsSync(file)
     ? fs.readFileSync(file, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l))
     : [];
@@ -52,8 +52,8 @@ describe('screenshot on device failure', () => {
 
     expect(shot).toBeTruthy();
     expect(fs.existsSync(shot)).toBe(true);
-    // Under screenshots/, which .mobile-automator/.gitignore covers.
-    expect(shot.startsWith(path.join(root, '.mobile-automator', 'screenshots', 'smoke'))).toBe(true);
+    // Under screenshots/, which .glight/.gitignore covers.
+    expect(shot.startsWith(path.join(root, '.glight', 'screenshots', 'smoke'))).toBe(true);
 
     const events = traceEvents(root, 'smoke');
     expect(events).toHaveLength(1);
@@ -120,10 +120,10 @@ describe('screenshot on device failure', () => {
   });
 
   // The same permission the file sink requires: a valid run id is not consent
-  // to create .mobile-automator/ where no workspace exists. Without this gate
+  // to create .glight/ where no workspace exists. Without this gate
   // a failing verb would mkdir screenshots/ into an undiscoverable tree, the
   // #188 pathology.
-  it('captures nothing when no .mobile-automator/ workspace exists at projectRoot', async () => {
+  it('captures nothing when no .glight/ workspace exists at projectRoot', async () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-failcap-nows-'));
     const bridge = fakeBridge();
     const shot = await captureOnFailure({
@@ -131,7 +131,7 @@ describe('screenshot on device failure', () => {
     });
     expect(shot).toBeNull();
     expect(bridge.calls).toEqual([]);
-    expect(fs.existsSync(path.join(root, '.mobile-automator'))).toBe(false);
+    expect(fs.existsSync(path.join(root, '.glight'))).toBe(false);
   });
 
   // THE property. The capture is itself a daemon round-trip and can fail for
@@ -204,7 +204,7 @@ describe('screenshot on device failure', () => {
       const root = workspace();
       const outside = tmpDir('glight-failcap-outside-');
       fs.chmodSync(outside, 0o777);
-      fs.symlinkSync(outside, path.join(root, '.mobile-automator', 'screenshots'));
+      fs.symlinkSync(outside, path.join(root, '.glight', 'screenshots'));
       const result = failing('device');
       const before = JSON.stringify(result);
       const bridge = plainBridge();
@@ -253,7 +253,7 @@ describe('screenshot on device failure', () => {
   // always command.name() from a successfully-parsed commander command — a
   // guarantee this module does not control and should not depend on.
   describe('sanitizes verb before it becomes a path segment', () => {
-    const screenshotsDir = (root) => path.join(root, '.mobile-automator', 'screenshots', 'smoke');
+    const screenshotsDir = (root) => path.join(root, '.glight', 'screenshots', 'smoke');
 
     it.each([
       ['../../../../tmp/evil', 'a traversal that escapes screenshots/<runId>/'],

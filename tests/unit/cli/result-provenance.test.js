@@ -37,7 +37,7 @@ function setup() {
   const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-cli-prov-'));
   const deps = { resultStoreFactory: (o) => new ResultStore(o), projectRoot, validators };
   const runId = `run_20261111_1400${String(n).padStart(2, '0')}`;
-  const file = path.join(projectRoot, '.mobile-automator', 'results', `${runId}.json`);
+  const file = path.join(projectRoot, '.glight', 'results', `${runId}.json`);
   return { deps, runId, file, projectRoot };
 }
 
@@ -309,7 +309,7 @@ describe('result finalize --scenario with a subscenario call (#451)', () => {
     steps: [...SCENARIO.steps, { id: 'sign_in', action: 'run_scenario', subscenario: 'sign_in_flow', description: 'Sign in' }],
   };
   const writeSub = (projectRoot, target) => {
-    const dir = path.join(projectRoot, '.mobile-automator', 'subscenarios');
+    const dir = path.join(projectRoot, '.glight', 'subscenarios');
     fs.mkdirSync(dir, { recursive: true });
     const p = path.join(dir, 'sign_in_flow.json');
     fs.writeFileSync(p, JSON.stringify(sub(target), null, 2));

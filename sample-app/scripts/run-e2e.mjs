@@ -163,7 +163,7 @@ try {
 // --- Scratch project ---------------------------------------------------------
 
 const projectDir = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-e2e-'));
-const workspace = path.join(projectDir, '.mobile-automator');
+const workspace = path.join(projectDir, '.glight');
 const glight = createGlight({ bin, cwd: projectDir, log });
 
 // One JUnit report per scenario, beside the other artifacts when there are

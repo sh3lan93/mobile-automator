@@ -2,7 +2,7 @@
 
 // Workspace config manager for the `glight` CLI.
 //
-// Reads/writes .mobile-automator/config.json under a project root.
+// Reads/writes .glight/config.json under a project root.
 // A config without an explicit `mode` is treated as `platform-aware`.
 
 const path = require('path');
@@ -47,7 +47,7 @@ function get(projectRoot, key) {
 }
 
 // Load-or-{}, set the dotted path, write back preserving every other field as
-// pretty 2-space JSON. Creates .mobile-automator/ if needed; the write is
+// pretty 2-space JSON. Creates .glight/ if needed; the write is
 // atomic and goes through safe-fs, so it never lands outside the workspace.
 function set(projectRoot, key, value) {
   const cfg = load(projectRoot) || {};

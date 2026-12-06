@@ -1,7 +1,7 @@
 'use strict';
 
 // Where `glight crash get --out` may write (#347). The report is a path the
-// caller chose in an untrusted checkout. Inside .mobile-automator/ (through a
+// caller chose in an untrusted checkout. Inside .glight/ (through a
 // symlinked alias of the root too) safe-fs's userFile gives it the workspace
 // rules; elsewhere in the project, the path-scope ones (#362). Outside the
 // workspace it must also land in one of the roots the device engine allows

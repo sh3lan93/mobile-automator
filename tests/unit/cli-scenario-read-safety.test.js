@@ -39,7 +39,7 @@ const PLANTS = {
       fs.mkdirSync(path.join(ws, 'scenarios'));
       fs.symlinkSync(path.join(outside, 'x.json'), path.join(ws, 'scenarios', 'x.json'));
     },
-    file: (root) => path.join(root, '.mobile-automator', 'scenarios', 'x.json'),
+    file: (root) => path.join(root, '.glight', 'scenarios', 'x.json'),
   },
   'a project directory linked outside': {
     plant: (ws, outside) => {

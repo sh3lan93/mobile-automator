@@ -2,7 +2,7 @@
 
 // Pure path helpers for the per-workspace device session daemon.
 //
-// Everything lives under <projectRoot>/.mobile-automator/.session/ (a 0700
+// Everything lives under <projectRoot>/.glight/.session/ (a 0700
 // directory, created and checked by session-dir.js):
 //   glight.sock   — Unix domain socket the daemon listens on, unless the root
 //                   is too deep for a socket path (see SOCKET_PATH_LIMIT)

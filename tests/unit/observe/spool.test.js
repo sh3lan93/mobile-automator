@@ -9,7 +9,7 @@ const { spoolPath } = require('../../../src/observe/paths');
 
 function workspace() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-spool-'));
-  fs.mkdirSync(path.join(root, '.mobile-automator'), { recursive: true });
+  fs.mkdirSync(path.join(root, '.glight'), { recursive: true });
   return root;
 }
 
@@ -238,7 +238,7 @@ describe('telemetry spool', () => {
   });
 });
 
-// `.mobile-automator/` is committed to repos, so a cloned repo can ship a
+// `.glight/` is committed to repos, so a cloned repo can ship a
 // spool, a claimed batch or the whole `.logs/` directory, with any content or
 // as a link to a file elsewhere (#348). Everything here reads the spool the way
 // flush does and proves nothing outside the workspace is read, renamed or
@@ -349,7 +349,7 @@ describe('the spool is read as untrusted input (#348)', () => {
     const root = workspace();
     const outside = outsideDir();
     fs.writeFileSync(path.join(outside, 'telemetry.spool'), VALID_LINES);
-    const logs = path.join(root, '.mobile-automator', 'mylogs');
+    const logs = path.join(root, '.glight', 'mylogs');
     fs.symlinkSync(outside, logs);
     const env = { GLIGHT_LOG_DIR: logs };
     expect(spool.stats({ projectRoot: root, env })).toMatchObject({ bytes: 0, events: 0 });
@@ -463,7 +463,7 @@ describe('remove: claimed batches are deleted through safe-fs (#348)', () => {
     fs.writeFileSync(path.join(outside, path.basename(batch)), VALID_LINES);
     secretFile(outside);
     const before = snapshot(outside);
-    fs.renameSync(logsDirOf(root), path.join(root, '.mobile-automator', 'logs-moved'));
+    fs.renameSync(logsDirOf(root), path.join(root, '.glight', 'logs-moved'));
     fs.symlinkSync(outside, logsDirOf(root));
 
     expect(() => spool.remove(batch, { projectRoot: root, env: {} })).not.toThrow();

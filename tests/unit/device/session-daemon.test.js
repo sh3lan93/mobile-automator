@@ -464,7 +464,7 @@ describe('session-daemon private files (#346)', () => {
   test('a symlinked .session is refused before anything is built or created', async () => {
     const root = tmpRoot();
     const outside = outsideDir();
-    fs.mkdirSync(path.join(root, '.mobile-automator'));
+    fs.mkdirSync(path.join(root, '.glight'));
     fs.symlinkSync(outside, paths.sessionDir(root));
     const { createCall, state } = makeFakeCreateCall();
     const events = [];

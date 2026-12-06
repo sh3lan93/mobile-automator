@@ -28,7 +28,7 @@ afterEach(() => {
 
 // A fresh store per call: each one-shot verb is its own process.
 const open = (extra = {}) => new ResultStore({ runId: RUN_ID, scenarioId: 's', projectRoot: root, ...extra });
-const file = () => path.join(root, '.mobile-automator', 'results', `${RUN_ID}.json`);
+const file = () => path.join(root, '.glight', 'results', `${RUN_ID}.json`);
 const onDisk = () => JSON.parse(fs.readFileSync(file(), 'utf8'));
 const DEVICE = { app_version: 'unknown', device_model: 'iPhone 15', api_level: '17.0', environment: 'ci' };
 const UNKNOWN = { app_version: 'unknown', device_model: 'unknown', api_level: 'unknown', environment: 'unknown' };

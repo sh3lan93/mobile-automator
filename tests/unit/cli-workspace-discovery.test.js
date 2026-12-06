@@ -70,7 +70,7 @@ describe('buildProgram workspace wiring (#188)', () => {
       expect(calls[0].envelope.ok).toBe(false);
       expect(calls[0].envelope.error.kind).toBe('environment');
       expect(calls[0].envelope.hint).toContain(cwd);
-      expect(fs.existsSync(path.join(cwd, '.mobile-automator'))).toBe(false);
+      expect(fs.existsSync(path.join(cwd, '.glight'))).toBe(false);
     });
 
     test('guide is tolerant: raw content, no failure', async () => {
@@ -97,7 +97,7 @@ describe('buildProgram workspace wiring (#188)', () => {
       expect(calls).toHaveLength(1);
       expect(calls[0].exitKind).toBe('environment');
       expect(calls[0].envelope.error.message).toMatch(/needs a workspace/);
-      expect(fs.existsSync(path.join(cwd, '.mobile-automator'))).toBe(false);
+      expect(fs.existsSync(path.join(cwd, '.glight'))).toBe(false);
     });
 
     test('device verbs never autostart a daemon: connectBridge passes autostart:false', async () => {
@@ -114,27 +114,28 @@ describe('buildProgram workspace wiring (#188)', () => {
       }).parseAsync(['node', 'glight', 'devices']);
       expect(factoryArgs).toEqual([{ device: null, projectRoot: cwd, autostart: false }]);
       expect(calls[0].envelope.ok).toBe(true);
-      expect(fs.existsSync(path.join(cwd, '.mobile-automator'))).toBe(false);
+      expect(fs.existsSync(path.join(cwd, '.glight'))).toBe(false);
     });
 
     test('setup scaffolds in cwd with no ancestor hint', async () => {
       const calls = await runIn({ workspace, cwd }, 'setup');
       expect(calls[0].envelope.ok).toBe(true);
       expect(calls[0].envelope.hint).toBeUndefined();
-      expect(fs.existsSync(path.join(cwd, '.mobile-automator', 'config.json'))).toBe(true);
+      expect(fs.existsSync(path.join(cwd, '.glight', 'config.json'))).toBe(true);
     });
   });
 
-  // The two refusal outcomes, injected so only buildProgram's switch on `kind`
+  // The three refusal outcomes, injected so only buildProgram's switch on `kind`
   // can satisfy these: cwd holds no workspace, so a gate that let either kind
   // through would read config from cwd and answer ok:true.
   describe.each([
     ['unsafe', (cwd) => ({
       kind: 'unsafe',
-      refusal: new UnsafePathError(path.join(path.dirname(cwd), '.mobile-automator'), 'symlink'),
+      refusal: new UnsafePathError(path.join(path.dirname(cwd), '.glight'), 'symlink'),
       searched: [cwd, path.dirname(cwd)],
     }), /\(symlink\)/],
     ['legacy', (cwd) => ({ kind: 'legacy', dir: path.dirname(cwd), searched: [cwd, path.dirname(cwd)] }), /legacy workspace/],
+    ['previous', (cwd) => ({ kind: 'previous', dir: path.dirname(cwd), searched: [cwd, path.dirname(cwd)] }), /1\.x workspace/],
   ])('discovery reports %s', (_kind, make, message) => {
     let cwd;
     let workspace;
@@ -149,7 +150,7 @@ describe('buildProgram workspace wiring (#188)', () => {
       expect(calls).toHaveLength(1);
       expect(calls[0].exitKind).toBe('environment');
       expect(calls[0].envelope.error.message).toMatch(message);
-      expect(fs.existsSync(path.join(cwd, '.mobile-automator'))).toBe(false);
+      expect(fs.existsSync(path.join(cwd, '.glight'))).toBe(false);
     });
 
     test('a tolerant device verb runs one-shot against cwd: no autostart', async () => {
@@ -171,7 +172,7 @@ describe('buildProgram workspace wiring (#188)', () => {
       const calls = await runIn({ workspace, cwd }, 'setup');
       expect(calls[0].exitKind).toBe('environment');
       expect(calls[0].envelope.error.message).toMatch(message);
-      expect(fs.existsSync(path.join(cwd, '.mobile-automator'))).toBe(false);
+      expect(fs.existsSync(path.join(cwd, '.glight'))).toBe(false);
     });
   });
 
@@ -182,8 +183,8 @@ describe('buildProgram workspace wiring (#188)', () => {
 
     beforeEach(() => {
       root = tmpDir();
-      fs.mkdirSync(path.join(root, '.mobile-automator'));
-      fs.writeFileSync(path.join(root, '.mobile-automator', 'config.json'), '{"mode":"platform-agnostic"}\n');
+      fs.mkdirSync(path.join(root, '.glight'));
+      fs.writeFileSync(path.join(root, '.glight', 'config.json'), '{"mode":"platform-agnostic"}\n');
       sub = path.join(root, 'pkg');
       fs.mkdirSync(sub);
       workspace = { kind: 'found', root, searched: [sub, root] };
@@ -214,7 +215,7 @@ describe('buildProgram workspace wiring (#188)', () => {
       expect(calls[0].exitKind).toBe('ok');
       expect(calls[0].envelope.ok).toBe(true);
       expect(calls[0].envelope.hint).toContain(root);
-      expect(fs.existsSync(path.join(sub, '.mobile-automator', 'config.json'))).toBe(true);
+      expect(fs.existsSync(path.join(sub, '.glight', 'config.json'))).toBe(true);
     });
 
     test('setup in the workspace root itself carries no ancestor hint', async () => {

@@ -3,7 +3,7 @@
 // The per-user telemetry consent record (#348, decision D1).
 //
 // Why per user: the on-switch used to be `telemetry.enabled: true` in
-// .mobile-automator/config.json alone. That file lives in the repository and
+// .glight/config.json alone. That file lives in the repository and
 // is routinely committed, so one developer's opt-in, once committed, turned
 // telemetry on for everyone who cloned the repo, none of whom had consented.
 // Consent belongs to a person on a machine, not to a checkout, so it is

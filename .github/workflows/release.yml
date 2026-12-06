@@ -168,7 +168,7 @@ jobs:
             Or run without installing:
 
             ```bash
-            npx -p glight-cli glight init --agent claude
+            npx glight-cli init --agent claude
             ```
 
             ### 📚 Documentation

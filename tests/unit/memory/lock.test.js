@@ -5,12 +5,12 @@ const os = require('os');
 const path = require('path');
 const { acquire, release, withLock, STALE_MS } = require('../../../src/memory/lock');
 
-// A real project root with a `.mobile-automator/` dir; the lock sits where
-// memory/paths puts it, in `.mobile-automator/.session/`.
+// A real project root with a `.glight/` dir; the lock sits where
+// memory/paths puts it, in `.glight/.session/`.
 function tmpLock() {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-lock-')));
-  fs.mkdirSync(path.join(root, '.mobile-automator'));
-  return { root, lp: path.join(root, '.mobile-automator', '.session', 'memory.lock') };
+  fs.mkdirSync(path.join(root, '.glight'));
+  return { root, lp: path.join(root, '.glight', '.session', 'memory.lock') };
 }
 
 describe('memory/lock', () => {

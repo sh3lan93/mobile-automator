@@ -106,6 +106,48 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `judge.by: "mauto"` verdict source and the `executor.mauto_version` field.
   The sample-app E2E harness and `scripts/install-packed-glight.sh` (was
   `install-packed-mauto.sh`) drive the packed `glight`.
+- **The workspace folder is `.glight/`** (slice S4,
+  [#487](https://github.com/sh3lan93/mobile-automator/issues/487)). This is a
+  breaking change with no fallback: `glight setup` creates `.glight/`, every
+  verb reads and writes there, and a 1.x `.mobile-automator/` workspace is
+  never adopted and never read. The layout inside the folder is unchanged
+  (`config.json`, `scenarios/`, `subscenarios/`, `screenshots/`, `results/`,
+  `memory/`). In a project that still has `.mobile-automator/`, every verb
+  that needs a workspace, and `glight setup`, fail with `error.kind:
+  "environment"` (exit 5) and a hint that names the folder, `glight migrate`
+  and the old daemon (`pkill -f mauto-session-daemon`); `setup` refuses
+  rather than create a second, empty workspace beside yours. The folder is
+  found from a subdirectory too, up to the repository root, and when both
+  folders sit in one directory `.glight/` is used. **To upgrade:** the
+  `glight migrate` verb the hint names arrives in the next release candidate.
+  Until then, stop the old daemon and rename the folder by hand, from the
+  project root: `pkill -f mauto-session-daemon`, then
+  `mv .mobile-automator .glight`. Update the lines in your own `.gitignore`
+  and CI that name the old folder. The older visible `mobile-automator/`
+  folder is still only reported, and its hint now says
+  `mv mobile-automator .glight`. Internally the previous name is spelled once,
+  in `src/workspace/layout.js`, and
+  `tests/lint/workspace-dirname-single-source.test.js` fails the build when
+  code outside `src/workspace/` and `src/migrate/` names it.
+- **The CLI's own event log is `.logs/glight.ndjson`**
+  ([#487](https://github.com/sh3lan93/mobile-automator/issues/487)), was
+  `.logs/mauto.ndjson`. `.logs/` is outside the stability promise. A
+  `mauto.ndjson` that came across with a renamed folder is left where it is
+  and no longer appended to; `daemon.ndjson`, the `run-<run_id>.ndjson`
+  traces and `telemetry.spool` keep their names.
+
+### ✨ Added
+
+- **A third command, `glight-cli`, so that `npx glight-cli <verb>` works**
+  ([#487](https://github.com/sh3lan93/mobile-automator/issues/487)). `npx`
+  picks a command by itself only when one is named after the package, so the
+  package now installs `glight-cli` beside `glight` and
+  `glight-session-daemon`. It runs the same CLI as `glight`, and help text
+  prints `glight` whichever name ran it. This corrects the note in the
+  `glight-cli` entry above: `npx glight-cli <verb>` is the way to run without
+  installing, and `npx -p glight-cli glight <verb>` is no longer needed. The
+  release notes' "run without installing" line now says
+  `npx glight-cli init --agent claude`.
 
 ---
 

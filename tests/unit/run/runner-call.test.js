@@ -28,8 +28,8 @@ const validators = createValidators();
 let root;
 beforeEach(() => {
   root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-run-call-')));
-  fs.mkdirSync(path.join(root, '.mobile-automator', 'subscenarios'), { recursive: true });
-  fs.copyFileSync(CONFIG_FIXTURE, path.join(root, '.mobile-automator', 'config.json'));
+  fs.mkdirSync(path.join(root, '.glight', 'subscenarios'), { recursive: true });
+  fs.copyFileSync(CONFIG_FIXTURE, path.join(root, '.glight', 'config.json'));
 });
 afterEach(() => {
   fs.rmSync(root, { recursive: true, force: true });
@@ -66,7 +66,7 @@ const call = (extra = {}) => step('sign_in', 'run_scenario', { subscenario: 'log
 // Write the subscenario and the caller into the workspace and load the caller
 // the way `glight run` does (src/run/prepare.js): the expanded document.
 function load(caller, sub = subscenario()) {
-  fs.writeFileSync(path.join(root, '.mobile-automator', 'subscenarios', 'login.json'), JSON.stringify(sub));
+  fs.writeFileSync(path.join(root, '.glight', 'subscenarios', 'login.json'), JSON.stringify(sub));
   const file = path.join(root, 'checkout.json');
   fs.writeFileSync(file, JSON.stringify(caller));
   const loaded = loadScenario(validators, file, { projectRoot: root });
@@ -94,7 +94,7 @@ async function run(
     },
     { scenario: sc, runId: RUN_ID, file: file || path.join(root, 'inline.json'), sha256: sha256 || 'a'.repeat(64), deviceId: null }
   );
-  const result = JSON.parse(fs.readFileSync(path.join(root, '.mobile-automator', 'results', `${RUN_ID}.json`), 'utf8'));
+  const result = JSON.parse(fs.readFileSync(path.join(root, '.glight', 'results', `${RUN_ID}.json`), 'utf8'));
   const byId = Object.fromEntries(result.steps_executed.map((s) => [s.step_id, s]));
   const assertions = result.assertion_results;
   return { r, bridge, result, byId, assertions, data: r.envelope.data };
@@ -134,7 +134,7 @@ describe('a passing call', () => {
     const loaded = load(scenario([call(), call({ id: 'sign_in_again' })], [exists('signed_in', 'sign_in')]));
     const { result, data } = await run(loaded);
     const subSha = require('crypto').createHash('sha256')
-      .update(fs.readFileSync(path.join(root, '.mobile-automator', 'subscenarios', 'login.json'))).digest('hex');
+      .update(fs.readFileSync(path.join(root, '.glight', 'subscenarios', 'login.json'))).digest('hex');
     expect(result.executor.subscenarios).toEqual([{ subscenario_id: 'login', sha256: subSha }]);
     expect(result.executor.scenario_sha256).toBe(loaded.sha256);
     expect(data.executor).toEqual(result.executor);
@@ -315,11 +315,11 @@ describe('the call step governs the whole subscenario', () => {
 // sub-step, the call recorded `error` by the runner's abort.
 describe('an error that escapes an inner step', () => {
   const governed = { retry_policy: { max_attempts: 3, backoff_ms: 0 }, optional: true };
-  const resultFile = () => JSON.parse(fs.readFileSync(path.join(root, '.mobile-automator', 'results', `${RUN_ID}.json`), 'utf8'));
+  const resultFile = () => JSON.parse(fs.readFileSync(path.join(root, '.glight', 'results', `${RUN_ID}.json`), 'utf8'));
   // The evidence the run captured: an escaped error is not a failure of the
   // call, so the call takes no failure screenshot.
   const shots = () => {
-    const dir = path.join(root, '.mobile-automator', 'screenshots', 'checkout', RUN_ID);
+    const dir = path.join(root, '.glight', 'screenshots', 'checkout', RUN_ID);
     return fs.existsSync(dir) ? fs.readdirSync(dir) : [];
   };
 
@@ -328,9 +328,9 @@ describe('an error that escapes an inner step', () => {
     const { solidPng, writePng } = require('../../helpers/png');
     const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-run-call-out-'));
     const secret = writePng(path.join(outside, 'secret.png'), solidPng(20, 20, [0, 0, 0, 255]));
-    // A reference is relative to the workspace (.mobile-automator/).
+    // A reference is relative to the workspace (.glight/).
     const ref = path.join('screenshots', 'reference', 'login.png');
-    const link = path.join(root, '.mobile-automator', ref);
+    const link = path.join(root, '.glight', ref);
     fs.mkdirSync(path.dirname(link), { recursive: true });
     fs.symlinkSync(secret, link);
     const looks = { id: 'looks_right', after_step: 'tap_submit', type: 'screenshot_match', description: 'd', reference_screenshot: ref };
@@ -668,7 +668,7 @@ describe('a call inside a call (#450)', () => {
   });
 
   test('values pass down two levels and back up, every record under every enclosing call', async () => {
-    fs.writeFileSync(path.join(root, '.mobile-automator', 'subscenarios', 'otp.json'), JSON.stringify(OTP));
+    fs.writeFileSync(path.join(root, '.glight', 'subscenarios', 'otp.json'), JSON.stringify(OTP));
     const loaded = load(caller, LOGIN);
     expect(loaded.warnings).toEqual([]);
     const { r, bridge, byId, result, assertions } = await run(loaded);
@@ -695,7 +695,7 @@ describe('a call inside a call (#450)', () => {
   });
 
   test('a failing step two levels down fails both calls, naming each', async () => {
-    fs.writeFileSync(path.join(root, '.mobile-automator', 'subscenarios', 'otp.json'), JSON.stringify({
+    fs.writeFileSync(path.join(root, '.glight', 'subscenarios', 'otp.json'), JSON.stringify({
       ...OTP, steps: [OTP.steps[0], step('read_name', 'capture_value', { target: 'Nowhere', capture_to: 'verified_name' })],
     }));
     const { r, byId } = await run(load(caller, LOGIN));
@@ -739,7 +739,7 @@ describe('validate --expanded names the ids a run records (#452)', () => {
       step('verify', 'run_scenario', { subscenario: 'otp' }),
       LOGIN_STEPS[1],
     ]);
-    fs.writeFileSync(path.join(root, '.mobile-automator', 'subscenarios', 'otp.json'), JSON.stringify(OTP));
+    fs.writeFileSync(path.join(root, '.glight', 'subscenarios', 'otp.json'), JSON.stringify(OTP));
     const loaded = load(scenario([
       step('first', 'press_back'),
       call(),
@@ -783,7 +783,7 @@ describe('a call stopped inside a nested call (#452)', () => {
   // The loader refuses an unsupported action, so swap one into the loaded
   // tree two levels down, as the one-level test above does.
   async function stopped() {
-    fs.writeFileSync(path.join(root, '.mobile-automator', 'subscenarios', 'otp.json'), JSON.stringify(OTP));
+    fs.writeFileSync(path.join(root, '.glight', 'subscenarios', 'otp.json'), JSON.stringify(OTP));
     const loaded = load(scenario([call(), step('after', 'press_back')], [exists('signed_in', 'after')]), LOGIN);
     const inner = loaded.scenario.steps[0].sub_steps[1].sub_steps;
     inner[1] = { ...inner[1], action: 'clear_app_data' };
@@ -818,7 +818,7 @@ describe('a call stopped inside a nested call (#452)', () => {
     expect(fin.exitKind).toBe('ok');
     expect(fin.envelope.data.status).toBe('passed');
     // The handover note lists every sub-step already run, the nested level too.
-    const result = JSON.parse(fs.readFileSync(path.join(root, '.mobile-automator', 'results', `${RUN_ID}.json`), 'utf8'));
+    const result = JSON.parse(fs.readFileSync(path.join(root, '.glight', 'results', `${RUN_ID}.json`), 'utf8'));
     expect(result.observations).toContainEqual(expect.objectContaining({
       type: 'state_context',
       step_id: 'sign_in',

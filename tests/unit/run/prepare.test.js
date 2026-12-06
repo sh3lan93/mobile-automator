@@ -92,7 +92,7 @@ describe('the scenario', () => {
 // expanded, the call step carrying the subscenario's steps as sub_steps.
 describe('a scenario with a subscenario call', () => {
   test('is accepted and comes back expanded', () => {
-    const subs = path.join(root, '.mobile-automator', 'subscenarios');
+    const subs = path.join(root, '.glight', 'subscenarios');
     fs.mkdirSync(subs, { recursive: true });
     fs.writeFileSync(path.join(subs, 'login.json'), JSON.stringify({
       $schema_version: '2.2',
@@ -217,10 +217,10 @@ describe('--junit (#282)', () => {
   test('a symlinked workspace directory is refused environment, before the scenario is read', () => {
     const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-prepare-outside-'));
     try {
-      fs.mkdirSync(path.join(root, '.mobile-automator'));
-      fs.symlinkSync(outside, path.join(root, '.mobile-automator', 'reports'));
+      fs.mkdirSync(path.join(root, '.glight'));
+      fs.symlinkSync(outside, path.join(root, '.glight', 'reports'));
       const p = prepare({
-        file: path.join(root, 'missing.json'), runId: RUN_ID, reports: { junit: '.mobile-automator/reports/r.xml' }, cwd: root,
+        file: path.join(root, 'missing.json'), runId: RUN_ID, reports: { junit: '.glight/reports/r.xml' }, cwd: root,
       });
       expect(p.failure.exitKind).toBe('environment');
       expect(p.failure.envelope.error.message).toMatch(/^Refusing to use workspace path /);
@@ -312,10 +312,10 @@ describe('--html (#437)', () => {
   test('a symlinked workspace directory is refused environment, before the scenario is read', () => {
     const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-prepare-outside-'));
     try {
-      fs.mkdirSync(path.join(root, '.mobile-automator'));
-      fs.symlinkSync(outside, path.join(root, '.mobile-automator', 'reports'));
+      fs.mkdirSync(path.join(root, '.glight'));
+      fs.symlinkSync(outside, path.join(root, '.glight', 'reports'));
       const p = prepare({
-        file: path.join(root, 'missing.json'), runId: RUN_ID, reports: { html: '.mobile-automator/reports/r.html' }, cwd: root,
+        file: path.join(root, 'missing.json'), runId: RUN_ID, reports: { html: '.glight/reports/r.html' }, cwd: root,
       });
       expect(p.failure.exitKind).toBe('environment');
       expect(p.failure.envelope.error.message).toMatch(/^Refusing to use workspace path /);
