@@ -79,7 +79,7 @@ function longRoot() {
   const tmp = path.join(base, 'tmp');
   fs.mkdirSync(tmp, { mode: 0o700 });
   const deps = { tmpdir: () => tmp };
-  const fallbackDir = path.join(tmp, `mauto-${REAL_UID}`);
+  const fallbackDir = path.join(tmp, `glight-${REAL_UID}`);
   expect(paths.socketLocation(root, deps)).toEqual({
     file: path.join(fallbackDir, `${paths.workspaceKey(root)}.sock`),
     dir: fallbackDir,
@@ -446,7 +446,7 @@ describe('connectPinned', () => {
   // D-d: the override skips the owner check on workspace directories, so a
   // CI checkout owned by another uid still works, but the socket itself must
   // always be ours. Matched by basename: the pinned checks lstat '.' and
-  // 'mauto.sock', relative to the directory they are in.
+  // 'glight.sock', relative to the directory they are in.
   test('GLIGHT_TRUST_WORKSPACE_OWNER=1 lets a foreign .session pass, never a foreign socket', async () => {
     const root = await liveShort();
     const env = { GLIGHT_TRUST_WORKSPACE_OWNER: '1' };

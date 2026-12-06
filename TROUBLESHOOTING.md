@@ -63,12 +63,12 @@
   the owner check only, never the symlink checks, and only inside the checkout: a file
   outside the project (an `--out`, `--junit` or `--html` target, a `GLIGHT_LOG_DIR` outside the
   workspace, the telemetry consent file) must still be yours.
-  For the session socket directory (the per-user `mauto-<uid>` directory in the temp
+  For the session socket directory (the per-user `glight-<uid>` directory in the temp
   directory), remove it, and mauto recreates it 0700. Its owner or root may have to
   remove it. The override does not apply there.
 - `(world_writable)`: `chmod o-w <path>`. Group-writable directories are fine.
 - `(not_private)`: the session socket directory (`.mobile-automator/.session/`, or the
-  per-user `mauto-<uid>` directory in the temp directory) must be
+  per-user `glight-<uid>` directory in the temp directory) must be
   mode 0700. Run `chmod 700 <path>`. mauto never changes the mode of the fallback
   directory for you. `GLIGHT_TRUST_WORKSPACE_OWNER=1` does not apply to it.
 - `(not_regular)` / `(not_directory)` / `(hardlink)` / `(too_large)`: delete the path and
@@ -625,8 +625,8 @@ disabling if one was running when you upgraded.
 `reason: "not_consented_locally"` means the project's `config.json` opts in
 but you have not run `mauto telemetry enable` on this machine. Consent is
 recorded per user, outside the repository
-(`$XDG_CONFIG_HOME/mauto/telemetry-consent.json`, else
-`~/.config/mauto/telemetry-consent.json`), so a committed opt-in turns nothing
+(`$XDG_CONFIG_HOME/glight/telemetry-consent.json`, else
+`~/.config/glight/telemetry-consent.json`), so a committed opt-in turns nothing
 on. Expect this reason on a fresh clone of a repository whose config opts in,
 and in projects you opted in to before 0.40.16. Run `mauto telemetry enable`
 if you want telemetry on.

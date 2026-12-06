@@ -77,9 +77,19 @@ describe('the hello handshake (#361)', () => {
   test('sessionProof is HMAC-SHA256(salt, tagged real root + nonce), pinned', () => {
     const root = '/nonexistent-mauto-proof-root';
     expect(sessionProof('s3cret', root, 'n0nce')).toBe(
-      'fd01870555e8efc7047c05fe52ca436fe2adff378a31124e2ac9ad36b1ca56fb'
+      '6d6ed58e7bd7138a007ee21d633072b523ef71997b6f12cb9f8ee10327e1dad4'
     );
     expect(sessionProof('s3cret', `${root}/`, 'n0nce')).toBe(sessionProof('s3cret', root, 'n0nce'));
+  });
+
+  // #485: the tag carries the current name. A 1.x daemon answers with the
+  // previous tag, so its proof never matches and it is not taken for ours.
+  test('the proof message is tagged glight-session-proof:v1, not the 1.x tag', () => {
+    const root = '/nonexistent-mauto-proof-root';
+    const proofFor = (tag) =>
+      require('crypto').createHmac('sha256', 's3cret').update(`${tag}\n${root}\nn0nce`).digest('hex');
+    expect(sessionProof('s3cret', root, 'n0nce')).toBe(proofFor('glight-session-proof:v1'));
+    expect(sessionProof('s3cret', root, 'n0nce')).not.toBe(proofFor('mauto-session-proof:v1'));
   });
 
   test('sessionProof differs per salt, root and nonce', () => {

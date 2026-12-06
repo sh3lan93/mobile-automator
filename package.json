@@ -1,6 +1,6 @@
 {
   "name": "mobile-automator",
-  "version": "2.0.0-rc.1",
+  "version": "2.0.0-rc.2",
   "description": "Host-agnostic mauto CLI for AI-driven mobile QA automation — analyzes a mobile project and drives devices through mobile-mcp.",
   "homepage": "https://github.com/sh3lan93/mobile-automator#readme",
   "repository": {
@@ -15,7 +15,7 @@
   "bin": {
     "mauto": "bin/mauto.js",
     "mobile-automator": "bin/mauto.js",
-    "mauto-session-daemon": "bin/mauto-session-daemon.js"
+    "glight-session-daemon": "bin/glight-session-daemon.js"
   },
   "files": [
     "bin/",

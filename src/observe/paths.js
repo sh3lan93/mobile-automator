@@ -44,7 +44,7 @@ function mainLogPath(projectRoot, env = process.env) {
 // concurrent rotations can clobber a generation — but mauto.ndjson is ALREADY
 // multi-writer (any two concurrent `mauto` verbs race it), and daemon.ndjson is
 // not strictly single-writer either, because a spawn-race lock loser also runs
-// bin/mauto-session-daemon.js and writes daemon.lock_conflict here. Splitting
+// bin/glight-session-daemon.js and writes daemon.lock_conflict here. Splitting
 // the files removes the daemon from one instance of that race; it does not
 // remove the race. The exposure is a handful of ~200-byte appends in a window of
 // milliseconds, worst case one lost generation of a bounded log, and

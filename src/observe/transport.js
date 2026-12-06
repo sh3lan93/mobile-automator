@@ -22,7 +22,7 @@
 // and a payload with no known event is not posted at all.
 
 const { shippablePayload } = require('./event');
-const { readEnv } = require('../brand');
+const { CLI_NAME, readEnv } = require('../brand');
 
 // EU cloud by default. No user content reaches the wire at all (the catalog
 // guarantees that), but app package names are the sensitive class this design
@@ -47,7 +47,7 @@ const PROJECT_TOKEN = 'phc_xD3rE7kJ76yIcVgBKfkarm6cXiNaiEEbSL8q4R5rpBi';
 // $process_person_profile is false, so PostHog creates no person profile at
 // all: aggregate verb counts and error rates still work, and there is no
 // stable per-machine identifier anywhere in the system to correlate on.
-const ANON_DISTINCT_ID = 'mauto-anonymous';
+const ANON_DISTINCT_ID = `${CLI_NAME}-anonymous`;
 
 // A hung POST must never pin the daemon or delay its idle reap.
 const POST_TIMEOUT_MS = 5000;

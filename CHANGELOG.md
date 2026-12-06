@@ -21,6 +21,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `MAUTO_TELEMETRY_HOST`, `MAUTO_TELEMETRY_TOKEN`, `MAUTO_TIMEOUT_SCALE` and
   `MAUTO_TRUST_WORKSPACE_OWNER`, plus the variables the CLI passes to its own
   session daemon (`MAUTO_SESSION_*`).
+- **The 1.x names outside the workspace are no longer used or read** (slice
+  S2, [#485](https://github.com/sh3lan93/mobile-automator/issues/485)). Also
+  breaking, with no fallback: the `mauto-session-daemon` command and file,
+  the `mauto.sock` session socket, the per-user `<tmpdir>/mauto-<uid>/`
+  socket directory, the `mauto-session-proof:v1` handshake and the per-user
+  telemetry consent file under `mauto/`. **To upgrade:** a 1.x session daemon
+  still running is not recognised by this version, which neither reuses nor
+  stops it, so stop it yourself with `pkill -f mauto-session-daemon`.
+  Telemetry consent recorded by 1.x in
+  `$XDG_CONFIG_HOME/mauto/telemetry-consent.json` (else
+  `~/.config/mauto/telemetry-consent.json`) is not read, so telemetry is off
+  for those projects until you run `mauto telemetry enable` again; copying
+  the old record across comes with `glight migrate` in a later slice.
 
 ### 🔄 Changed
 
@@ -40,6 +53,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   a file under `src/` or `bin/` spells an old-prefix name anywhere or a
   new-prefix name in code. The sample-app E2E harness reads `GLIGHT_BIN`
   (was `MAUTO_BIN`).
+- **The daemon, the session socket, the handshake and the consent path carry
+  the new name** ([#485](https://github.com/sh3lan93/mobile-automator/issues/485)).
+  The session daemon is `glight-session-daemon` (`bin/glight-session-daemon.js`,
+  and the prefix of its lines in `.session/daemon.log`); `session end` and
+  stale-file cleanup treat a process as the daemon only when its command line
+  names it. The session socket is `.session/glight.sock`, or
+  `<tmpdir>/glight-<uid>/<key>.sock` for a project path too deep for a socket.
+  The handshake a client checks before trusting a socket is tagged
+  `glight-session-proof:v1`. Telemetry consent is recorded in
+  `$XDG_CONFIG_HOME/glight/telemetry-consent.json`, else
+  `~/.config/glight/telemetry-consent.json`. Telemetry events carry the
+  constant id `glight-anonymous` (was `mauto-anonymous`), still with no person
+  profile, and the CLI introduces itself to the device engine as `glight`.
+  The `mauto` command, the `mobile-automator` package and the
+  `.mobile-automator/` workspace folder keep their names in this slice.
+  Internally each of these names is built from `src/brand.js`, and
+  `tests/lint/brand-single-source.test.js` now fails the build when a file
+  under `src/` or `bin/` spells one out, old or new.
 
 ---
 

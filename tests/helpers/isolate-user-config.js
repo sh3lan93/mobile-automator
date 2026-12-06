@@ -5,7 +5,7 @@
 // Telemetry consent is recorded in the user's own config directory
 // (src/observe/consent.js), outside the repository. Without this file, a test
 // that enables telemetry would write the developer's real
-// ~/.config/mauto/telemetry-consent.json and quietly opt their machine in for
+// ~/.config/glight/telemetry-consent.json and quietly opt their machine in for
 // a temp project. So, before any test in the file runs:
 //
 //   1. the REAL consent file is located from the environment jest started

@@ -22,8 +22,8 @@ mauto telemetry flush      # upload what is queued now
 
 `mauto telemetry enable` writes `telemetry.enabled: true` into
 `.mobile-automator/config.json` **and** records your consent outside the
-repository at `$XDG_CONFIG_HOME/mauto/telemetry-consent.json`, or
-`~/.config/mauto/telemetry-consent.json` when `XDG_CONFIG_HOME` is unset.
+repository at `$XDG_CONFIG_HOME/glight/telemetry-consent.json`, or
+`~/.config/glight/telemetry-consent.json` when `XDG_CONFIG_HOME` is unset.
 Telemetry is on only when both are in place, so a committed project config
 cannot opt you in.
 

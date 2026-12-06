@@ -11,6 +11,7 @@ const { ErrorCode } = require('@modelcontextprotocol/sdk/types.js');
 const { argvPath } = require('./session-paths');
 const { callTimeoutError } = require('./device-call');
 const { SLOW_HOST_HINT, resolveTimeoutScale, scaleMs } = require('./timeout-scale');
+const { CLI_NAME } = require('../brand');
 
 // Bound on mobile-mcp's MCP initialize handshake (#156). Measured at ~200ms on
 // mobile-mcp 1.0.5 — initialize touches no device — so 10s is ~50x headroom.
@@ -213,7 +214,7 @@ async function createCall({
     ...(stderr !== null ? { stderr } : {}),
   });
 
-  const client = new sdk.Client({ name: 'mauto', version: '0.1.0' }, { capabilities: {} });
+  const client = new sdk.Client({ name: CLI_NAME, version: '0.1.0' }, { capabilities: {} });
 
   // Engine liveness (#156). The SDK fires onclose on EVERY child close — a real
   // engine death and our own close() alike — so `closing` separates the two.

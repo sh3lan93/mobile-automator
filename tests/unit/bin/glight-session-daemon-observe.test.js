@@ -14,7 +14,7 @@ jest.mock('../../../src/observe/recorder');
 
 const { startDaemon } = require('../../../src/device/session-daemon');
 const { boundRecorder } = require('../../../src/observe/recorder');
-const { main } = require('../../../bin/mauto-session-daemon');
+const { main } = require('../../../bin/glight-session-daemon');
 
 const GUARDS = ['uncaughtException', 'unhandledRejection', 'exit'];
 
@@ -22,7 +22,7 @@ const GUARDS = ['uncaughtException', 'unhandledRejection', 'exit'];
 // mock below produces one exactly the way the real startDaemon does.
 const DAEMON_SESSION = 'abcdef0123456789';
 
-describe('bin/mauto-session-daemon observability wiring', () => {
+describe('bin/glight-session-daemon observability wiring', () => {
   let observed;
   let started;
   let stoppedWith;
@@ -277,7 +277,7 @@ describe('bin/mauto-session-daemon observability wiring', () => {
 describe('the daemon process builds a real flusher', () => {
   it('injects a flush seam into startDaemon', () => {
     const src = require('fs').readFileSync(
-      require('path').join(__dirname, '..', '..', '..', 'bin', 'mauto-session-daemon.js'),
+      require('path').join(__dirname, '..', '..', '..', 'bin', 'glight-session-daemon.js'),
       'utf8'
     );
     // The seam must be WIRED, not merely importable: an unwired flusher is a

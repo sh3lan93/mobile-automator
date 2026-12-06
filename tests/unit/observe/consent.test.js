@@ -9,18 +9,33 @@ describe('consentPath', () => {
 
   it('uses XDG_CONFIG_HOME when it is absolute', () => {
     expect(consent.consentPath({ env: { XDG_CONFIG_HOME: '/xdg/config' }, homedir }))
-      .toBe(path.join('/xdg/config', 'mauto', 'telemetry-consent.json'));
+      .toBe(path.join('/xdg/config', 'glight', 'telemetry-consent.json'));
   });
 
   it('ignores a relative XDG_CONFIG_HOME, as the XDG spec requires', () => {
     expect(consent.consentPath({ env: { XDG_CONFIG_HOME: 'relative/config' }, homedir }))
-      .toBe(path.join('/home/dev', '.config', 'mauto', 'telemetry-consent.json'));
+      .toBe(path.join('/home/dev', '.config', 'glight', 'telemetry-consent.json'));
   });
 
   it('falls back to ~/.config under the injected home directory', () => {
     expect(consent.consentPath({ env: {}, homedir }))
-      .toBe(path.join('/home/dev', '.config', 'mauto', 'telemetry-consent.json'));
+      .toBe(path.join('/home/dev', '.config', 'glight', 'telemetry-consent.json'));
     expect(consent.consentPath({ env: { XDG_CONFIG_HOME: '' }, homedir }))
+      .toBe(path.join('/home/dev', '.config', 'glight', 'telemetry-consent.json'));
+  });
+});
+
+// #485: where 1.x kept the record. Exported for the migrate verb; nothing
+// reads consent from it.
+describe('previousConsentPath', () => {
+  const homedir = () => '/home/dev';
+
+  it('is the same file under the 1.x per-user directory', () => {
+    expect(consent.previousConsentPath({ env: { XDG_CONFIG_HOME: '/xdg/config' }, homedir }))
+      .toBe(path.join('/xdg/config', 'mauto', 'telemetry-consent.json'));
+    expect(consent.previousConsentPath({ env: {}, homedir }))
+      .toBe(path.join('/home/dev', '.config', 'mauto', 'telemetry-consent.json'));
+    expect(consent.previousConsentPath({ env: { XDG_CONFIG_HOME: 'relative/config' }, homedir }))
       .toBe(path.join('/home/dev', '.config', 'mauto', 'telemetry-consent.json'));
   });
 });
@@ -71,10 +86,21 @@ describe('the per-user consent record (#348)', () => {
     expect(readRecord(env).projects).toEqual({ [fs.realpathSync(b)]: true });
   });
 
+  // #485: no fallback. A record 1.x left under the previous per-user
+  // directory is not consent here; `migrate` copies it, nothing reads it.
+  it('does not read a record under the previous per-user directory', () => {
+    const env = userConfigEnv();
+    const root = project();
+    const previous = consent.previousConsentPath({ env });
+    fs.mkdirSync(path.dirname(previous), { recursive: true, mode: 0o700 });
+    fs.writeFileSync(previous, JSON.stringify({ projects: { [fs.realpathSync(root)]: true } }), { mode: 0o600 });
+    expect(consent.hasLocalConsent(root, { env })).toBe(false);
+  });
+
   it('never creates a file just to record "no"', () => {
     const env = userConfigEnv();
     consent.setLocalConsent(project(), false, { env });
-    expect(fs.existsSync(path.join(env.XDG_CONFIG_HOME, 'mauto'))).toBe(false);
+    expect(fs.existsSync(path.join(env.XDG_CONFIG_HOME, 'glight'))).toBe(false);
   });
 
   it.each([
@@ -123,15 +149,15 @@ describe('the per-user consent record (#348)', () => {
     expect(consent.hasLocalConsent(project(), { env: {}, homedir })).toBe(false);
   });
 
-  it('leaves the mauto dir 0700 and the file 0600, without touching the parent dir', () => {
+  it('leaves the per-user dir 0700 and the file 0600, without touching the parent dir', () => {
     const env = userConfigEnv();
     fs.chmodSync(env.XDG_CONFIG_HOME, 0o755);
     // An existing, looser mauto dir is tightened, not just a new one created.
-    fs.mkdirSync(path.join(env.XDG_CONFIG_HOME, 'mauto'), { mode: 0o755 });
-    fs.chmodSync(path.join(env.XDG_CONFIG_HOME, 'mauto'), 0o755);
+    fs.mkdirSync(path.join(env.XDG_CONFIG_HOME, 'glight'), { mode: 0o755 });
+    fs.chmodSync(path.join(env.XDG_CONFIG_HOME, 'glight'), 0o755);
     consent.setLocalConsent(project(), true, { env });
     const mode = (p) => fs.statSync(p).mode & 0o777;
-    expect(mode(path.join(env.XDG_CONFIG_HOME, 'mauto'))).toBe(0o700);
+    expect(mode(path.join(env.XDG_CONFIG_HOME, 'glight'))).toBe(0o700);
     expect(mode(consent.consentPath({ env }))).toBe(0o600);
     expect(mode(env.XDG_CONFIG_HOME)).toBe(0o755);
   });

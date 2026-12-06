@@ -13,7 +13,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const { cleanupWorkspaceIfOwned } = require('../../../bin/mauto-session-daemon');
+const { cleanupWorkspaceIfOwned } = require('../../../bin/glight-session-daemon');
 const paths = require('../../../src/device/session-paths');
 const { ensureSalt, readSalt } = require('../../../src/device/session-salt');
 const { ensureSessionDirs } = require('../../../src/device/session-dir');
