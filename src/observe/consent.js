@@ -68,9 +68,9 @@ function consentPath(deps) {
   return consentPathUnder(USER_DIRNAME, deps);
 }
 
-// Where 1.x kept it. Nothing here reads consent from this path (there is no
-// fallback to an old name); it is exported so the migrate verb can copy a
-// project's entry across.
+// Where 1.x kept it. No verb reads consent from this path (there is no
+// fallback to an old name): copyLocalConsent, for `glight migrate`, is its one
+// reader.
 function previousConsentPath(deps) {
   return consentPathUnder(PREVIOUS.USER_DIRNAME, deps);
 }
@@ -135,4 +135,33 @@ function setLocalConsent(projectRoot, value, { env = process.env, homedir = os.h
   atomicUserLeafWrite(file, `${JSON.stringify(doc, null, 2)}\n`, { mode: 0o600 });
 }
 
-module.exports = { CONSENT_MAX_BYTES, consentPath, previousConsentPath, hasLocalConsent, setLocalConsent };
+// Carries this project's consent over from the 1.x record, for `glight
+// migrate`. Returns what it found:
+//   'already_present'  the current record has an entry for this project, of
+//                      any value; it is left as it is, byte for byte
+//   'copied'           the 1.x record held an own `true` for this project,
+//                      now granted in the current record
+//   'absent'           neither record has one; nothing is written
+// Only this project's entry is read from the 1.x record, through the same
+// capped, checked read as the current one, and the 1.x file is never written
+// or removed. The grant is setLocalConsent's own write, so its rules (0700
+// dir, 0600 atomic file, every other project's entry kept) hold here too, and
+// its errors propagate the same way.
+function copyLocalConsent(projectRoot, { env = process.env, homedir = os.homedir, getuid } = {}) {
+  const key = realOrResolved(projectRoot);
+  const current = readRecord(consentPath({ env, homedir }), { env, getuid });
+  if (current && Object.hasOwn(current.projects, key)) return 'already_present';
+  const previous = readRecord(previousConsentPath({ env, homedir }), { env, getuid });
+  if (!previous || ownValue(previous.projects, key) !== true) return 'absent';
+  setLocalConsent(projectRoot, true, { env, homedir, getuid });
+  return 'copied';
+}
+
+module.exports = {
+  CONSENT_MAX_BYTES,
+  consentPath,
+  previousConsentPath,
+  hasLocalConsent,
+  setLocalConsent,
+  copyLocalConsent,
+};
