@@ -101,10 +101,10 @@ describe('mergeChangelog', () => {
   });
 
   test('rewrites the version inside the renumbered section, not elsewhere', () => {
-    const ours = changelog(['0.37.1', 'npm i -g mobile-automator@0.37.1'], ['0.37.0', 'old']);
+    const ours = changelog(['0.37.1', 'npm i -g glight-cli@0.37.1'], ['0.37.0', 'old']);
     const theirs = changelog(['0.37.1', 'see 0.37.1'], ['0.37.0', 'old']);
     const out = mergeChangelog({ ancestor, ours, theirs, oursVersion: '0.37.1', newVersion: '0.37.2' });
-    expect(out).toContain('mobile-automator@0.37.2');
+    expect(out).toContain('glight-cli@0.37.2');
     expect(out).toContain('see 0.37.1');
   });
 

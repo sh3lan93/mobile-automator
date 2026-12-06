@@ -2,15 +2,15 @@
 
 // Build-time guard over the showcase app's scenarios (#305, PRD #304).
 //
-// The showcase exists to show mauto driving a real cross-platform app by what
+// The showcase exists to show glight driving a real cross-platform app by what
 // a person sees, so its scenarios must stay replayable as written, in
 // platform-agnostic terms, and the app must not quietly grow the UI-test
-// tooling mauto is the alternative to. Each rule below makes one of those
+// tooling glight is the alternative to. Each rule below makes one of those
 // regressions a build failure:
 //
 //   1. at least one scenario exists, so the per-file rules are not vacuous;
-//   2. every scenario passes `mauto validate --strict`, through the same
-//      loader (`src/scenario/load.js`) the CLI and `mauto run` use;
+//   2. every scenario passes `glight validate --strict`, through the same
+//      loader (`src/scenario/load.js`) the CLI and `glight run` use;
 //   3. every scenario is schema 2.1, platform-agnostic and cross-platform,
 //      uses only mechanical assertion types, and names no OS element id;
 //   4. every scenario launches the id both platforms build, and the Android
@@ -85,9 +85,9 @@ for (const file of scenarioFiles) describe(file, () => {
   const raw = read(file);
   const scenario = JSON.parse(raw);
 
-  // The exact path `mauto validate --strict` and `mauto run` take: one call to
+  // The exact path `glight validate --strict` and `glight run` take: one call to
   // the shared loader, so a new strict-mode rule reaches this guard unrestated.
-  test('passes mauto validate --strict', () => {
+  test('passes glight validate --strict', () => {
     const { failure } = loadScenario(validators, path.join(REPO_ROOT, file), { projectRoot: REPO_ROOT, strict: true });
     expect(failure && failure.envelope).toBeUndefined();
   });
