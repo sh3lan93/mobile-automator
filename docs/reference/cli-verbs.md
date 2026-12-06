@@ -402,7 +402,18 @@ Wire `mauto` into a host AI agent.
 |------|-------------|
 | `mauto init --agent <claude\|cursor\|gemini\|copilot\|agents\|all>` | Install native Agent Skills (and host-specific slash-commands / rules / MCP entries) for the chosen host |
 | `mauto mcp` | Run the MCP prompts server (stdio) that exposes the workflows as prompts |
-| `mauto doctor` | Report whether this project's agent integration (what `mauto init` installed) is missing or out of date. Always `ok`; `data.hosts[]` carries per-file status, `data.stale[]` names the hosts to refresh, and the hint gives the `mauto init` command to run |
+| `mauto doctor` | Report whether this project's agent integration (what `mauto init` installed) is missing or out of date. Always `ok`; `data.hosts[]` carries per-file status, `data.stale[]` names the hosts to refresh, and the hint gives the `mauto init` command to run. `data.checks[]` reports what a 1.x install left behind (below) |
+
+`doctor` also reports what a 1.x install left behind. It only reports: it never edits, removes or renames anything, and a leftover never changes `ok` or the exit code. `data.checks[]` always holds the four checks, in this order, each `{ name, status, message, found, fix }`. `status` is `pass` or `warn`; on `pass`, `found` is empty and `fix` is `null`; every `warn` is also spelled out in the hint.
+
+| Check | `warn` when | `found` | Fix |
+|---|---|---|---|
+| `previous_workspace` | the project's workspace is still `.mobile-automator/` | `[".mobile-automator"]` | `glight migrate` |
+| `previous_host_files` | a host file 1.x `init` generated still exists (`mobile-automator-<topic>` skills and commands, `mobile-automator.mdc`), or `.mcp.json` / `.cursor/mcp.json` still has the 1.x `mauto` server entry | `{ path, what: "file" }` per file and `{ path, what: "mcp_entry", edited }` per entry, paths relative to the project root; `edited` is `true` when the entry is not the one 1.x wrote | `glight migrate`, which writes the current files and removes these. An edited entry is left in place by `migrate`: remove it by hand. In a project with no workspace `migrate` has nothing to run on, so the fix given is to delete the files and run `glight init` |
+| `previous_gitignore` | the project `.gitignore` has lines that name `.mobile-automator` | the lines, as written | change them to `.glight` |
+| `previous_env_vars` | a `MAUTO_*` variable is set | `{ name, replacement, still_read }` per variable, by name only (a value is never printed) | rename the variable to `replacement`. `still_read` is `true` only for `MAUTO_TELEMETRY=0`, which still disables telemetry; every other old-named variable, and any other value of that one, is ignored |
+
+In a project whose workspace is still `.mobile-automator/`, `doctor` inspects the directory that holds it, from any directory below it.
 
 All five hosts get native Agent Skills (one per workflow topic: generate / execute / setup). Claude and Cursor additionally get slash-commands / project rules plus a `mauto` MCP server entry (`{ "command": "mauto", "args": ["mcp"] }`). `init --agent all` continues on error and returns one envelope with a per-agent ok/failed map in `data.agents[]`.
 
