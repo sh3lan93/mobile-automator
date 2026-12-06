@@ -93,7 +93,7 @@
   
   
 
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"mobile-automator","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Intelligent mobile QA automation for any AI coding agent via the mauto CLI - auto-generate test scenarios and execute them with AI-powered assertions on real devices and emulators","url":"https://sh3lan93.github.io/mobile-automator/","softwareVersion":"2.0.0-rc.2","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/mobile-automator","installUrl":"https://www.npmjs.com/package/mobile-automator","image":"https://sh3lan93.github.io/mobile-automator/assets/og-card.png","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/mobile-automator"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"mobile-automator","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Intelligent mobile QA automation for any AI coding agent via the mauto CLI - auto-generate test scenarios and execute them with AI-powered assertions on real devices and emulators","url":"https://sh3lan93.github.io/mobile-automator/","softwareVersion":"2.0.0-rc.3","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/mobile-automator","installUrl":"https://www.npmjs.com/package/mobile-automator","image":"https://sh3lan93.github.io/mobile-automator/assets/og-card.png","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/mobile-automator"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Changelog & Release Notes","description":"Release history for mobile-automator: new features, breaking changes, and migration notes for every mauto version.","url":"https://sh3lan93.github.io/mobile-automator/changelog/","mainEntityOfPage":"https://sh3lan93.github.io/mobile-automator/changelog/","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"publisher":{"@type":"Organization","name":"mobile-automator","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/mobile-automator/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-05"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/mobile-automator/"},{"@type":"ListItem","position":2,"name":"Changelog","item":"https://sh3lan93.github.io/mobile-automator/changelog/"}]}</script>
 </head>
@@ -10913,6 +10913,19 @@ behind the package.</p>
   <code>~/.config/mauto/telemetry-consent.json</code>) is not read, so telemetry is off
   for those projects until you run <code>mauto telemetry enable</code> again; copying
   the old record across comes with <code>glight migrate</code> in a later slice.</li>
+<li><strong>The <code>mauto</code> and <code>mobile-automator</code> commands and the <code>mobile-automator</code>
+  package name are removed</strong> (slice S3,
+  <a href="https://github.com/sh3lan93/mobile-automator/issues/486">#486</a>). Also
+  breaking, with no alias, shim or fallback: the package installs two
+  commands only, <code>glight</code> and <code>glight-session-daemon</code>. Because no command is
+  named after the package any more, <code>npx glight-cli &lt;verb&gt;</code> cannot pick one;
+  run <code>npx -p glight-cli glight &lt;verb&gt;</code>. The host files <code>init</code> generated
+  under the old name (<code>mobile-automator-generate</code>, <code>-execute</code> and <code>-setup</code>
+  skills and slash commands, the Cursor rule <code>mobile-automator.mdc</code>, and the
+  <code>mauto</code> entry in a host's MCP config) are no longer written or recognised:
+  they stay on disk, still calling a command this version does not install,
+  until you delete them. Removing them for you comes with <code>glight migrate</code>,
+  and reporting them with <code>glight doctor</code>, in later slices.</li>
 </ul>
 <h3 id="changed">🔄 Changed<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h3>
 <ul>
@@ -10950,6 +10963,28 @@ behind the package.</p>
   Internally each of these names is built from <code>src/brand.js</code>, and
   <code>tests/lint/brand-single-source.test.js</code> now fails the build when a file
   under <code>src/</code> or <code>bin/</code> spells one out, old or new.</li>
+<li><strong>The command is <code>glight</code> and the package is <code>glight-cli</code></strong>
+  (<a href="https://github.com/sh3lan93/mobile-automator/issues/486">#486</a>). Install
+  with <code>npm i -g glight-cli</code>; every verb, option and exit code is unchanged,
+  only the program name differs. The frozen command-line baseline is re-cut
+  as <code>tests/fixtures/cli_surface_v2.json</code>, which differs from v1 in the
+  program name alone. Every hint, error message, help text and guide
+  (<code>glight guide &lt;topic&gt;</code>) names the command as <code>glight</code>, and the product as
+  Greenlight. <strong>Host files:</strong> <code>glight init</code> writes <code>glight-generate</code>,
+  <code>glight-execute</code> and <code>glight-setup</code> skills and slash commands, the Cursor
+  rule <code>glight.mdc</code>, and registers the MCP server as <code>glight</code> (running
+  <code>glight mcp</code>), which is also the name the server reports. <strong>To upgrade:</strong>
+  run <code>glight init --agent &lt;host&gt;</code> again, then delete the old
+  <code>mobile-automator-*</code> files and the <code>mauto</code> MCP entry. Reports: the JUnit
+  <code>&lt;testsuites name&gt;</code> is <code>glight</code> and the HTML report is titled
+  <code>glight report</code>. A workspace <code>.gitignore</code> that <code>setup</code> wrote and you never
+  edited is rewritten once so its first line names <code>glight setup</code>; the rules
+  in it are the same. Not renamed in this slice: the <code>.mobile-automator/</code>
+  workspace folder and the log file <code>.logs/mauto.ndjson</code> inside it. Never
+  renamed, because they are frozen result-schema values: the
+  <code>judge.by: "mauto"</code> verdict source and the <code>executor.mauto_version</code> field.
+  The sample-app E2E harness and <code>scripts/install-packed-glight.sh</code> (was
+  <code>install-packed-mauto.sh</code>) drive the packed <code>glight</code>.</li>
 </ul>
 <hr />
 <h2 id="120">[1.2.0]<a class="headerlink" href="#120" title="Permanent link">&para;</a></h2>
