@@ -3104,7 +3104,7 @@ function makeEmitters({ projectRoot = process.cwd() } = {}) {
     const runId = resolvedRunId || resolveRunId(process.env);
     // null for an id that cannot safely name a file. Every hostile
     // GLIGHT_RUN_ID lands here as "no trace" — but NOT as "no run_id below":
-    // the raw id is still recorded on the mauto.ndjson line, so a refused id
+    // the raw id is still recorded on the glight.ndjson line, so a refused id
     // is provably distinguishable from one never exported at all (no field).
     const tracePath = runTracePath(projectRoot, runId);
 
@@ -3122,7 +3122,7 @@ function makeEmitters({ projectRoot = process.cwd() } = {}) {
       // undefined fields, so the line carries no `verb` rather than a lie.
       verb: resolvedVerb || undefined,
       // Recorded even when the id could not name a trace file: the
-      // correlation still belongs in mauto.ndjson, where it is the only thing
+      // correlation still belongs in glight.ndjson, where it is the only thing
       // tying this line to a run. sends:false in the event catalog.
       run_id: runId || undefined,
       session_id: resolvedSessionId || undefined,

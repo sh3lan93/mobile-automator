@@ -78,7 +78,7 @@ async function main() {
   const { engine, source: engineSource } = sessionEngineFromEnv(process.env);
 
   // Where this process's events go: its own log file (daemon.ndjson, not the
-  // CLI's mauto.ndjson — see observe/paths.js). `env` is read once and the log
+  // CLI's glight.ndjson — see observe/paths.js). `env` is read once and the log
   // path derived from that same object, so the sinks and the path can never
   // disagree about GLIGHT_LOG_DIR. See boundRecorder for why record()'s defaults
   // are wrong for a detached process, and for why a construction failure

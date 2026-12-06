@@ -3275,12 +3275,12 @@ describe('cli handlers', () => {
       fs.writeFileSync(sessionPaths.handlePath(root), JSON.stringify(handle));
     }
 
-    // probeCrashes records through the plain recorder (mauto.ndjson), not the
+    // probeCrashes records through the plain recorder (glight.ndjson), not the
     // per-run trace — unlike captureOnFailure it carries no run_id and needs no
     // run correlation, matching the plan's own probeCrashes signature/tests,
     // neither of which take a runId.
     function mainLogEvents(root) {
-      const file = path.join(root, '.glight', '.logs', 'mauto.ndjson');
+      const file = path.join(root, '.glight', '.logs', 'glight.ndjson');
       return fs.existsSync(file)
         ? fs.readFileSync(file, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l))
         : [];

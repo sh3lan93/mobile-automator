@@ -11,7 +11,7 @@
 // must degrade to "no logging", never to a failed `glight tap`.
 //
 // A log under the workspace sits in a tree a cloned repo can fill with
-// symlinks (.logs -> /outside, a leaf mauto.ndjson -> a file outside), so it
+// symlinks (.logs -> /outside, a leaf glight.ndjson -> a file outside), so it
 // is confined like every workspace write (#347). The no-workspace gate, the
 // settled directory and the leaf open (O_NOFOLLOW, ours, one link) are
 // append.js's, shared with the telemetry spool. A refusal drops the event like
@@ -42,7 +42,7 @@ function atCap(target, { fs = realFs } = {}) {
 // action.
 //
 // 'rotate' is the shared policy: at the cap, rename to `<log>.1` and start
-// fresh. Right for mauto.ndjson and daemon.ndjson, rolling diagnostics where
+// fresh. Right for glight.ndjson and daemon.ndjson, rolling diagnostics where
 // the recent past is the part worth keeping.
 //
 // 'cap' stops appending at the cap, and the difference is not a preference. A
@@ -58,7 +58,7 @@ function atCap(target, { fs = realFs } = {}) {
 // appendLine on the fd it opened, not by a path stat beforehand.
 //
 // `logPath` lets a caller name the target file explicitly; without it the CLI's
-// mauto.ndjson is used. It does NOT bypass allowed(): which file to write is a
+// glight.ndjson is used. It does NOT bypass allowed(): which file to write is a
 // different question from whether this directory has opted into logging at all.
 //
 // The directory is settled once, before rotation; the append then opens the

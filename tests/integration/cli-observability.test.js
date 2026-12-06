@@ -44,7 +44,7 @@ function runCli(args, env = {}) {
     // directory this test owns rather than depending on a workspace existing.
     env: { ...process.env, GLIGHT_LOG_DIR: logDir, GLIGHT_LOG_LEVEL: 'info', ...env },
   });
-  const logFile = path.join(logDir, 'mauto.ndjson');
+  const logFile = path.join(logDir, 'glight.ndjson');
   const events = fs.existsSync(logFile)
     ? fs
         .readFileSync(logFile, 'utf8')
@@ -174,7 +174,7 @@ describe('run traces (integration)', () => {
   }
 
   // Same shape as runCli above, but hands back the log dir so the trace beside
-  // mauto.ndjson can be read too.
+  // glight.ndjson can be read too.
   function runTraced(args, env = {}) {
     const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-trace-cli-'));
     seedWorkspace(cwd);

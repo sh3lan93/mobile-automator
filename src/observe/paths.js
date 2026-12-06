@@ -10,10 +10,11 @@
 
 const path = require('path');
 const { workspaceDir } = require('../workspace/layout');
-const { readEnv } = require('../brand');
+const { CLI_NAME, readEnv } = require('../brand');
 
 const LOGS_DIRNAME = '.logs';
-const MAIN_LOG_NAME = 'mauto.ndjson';
+// The CLI's own event log, named after the command: glight.ndjson.
+const MAIN_LOG_NAME = `${CLI_NAME}.ndjson`;
 const DAEMON_LOG_NAME = 'daemon.ndjson';
 const RUN_TRACE_PREFIX = 'run-';
 const SPOOL_NAME = 'telemetry.spool';
@@ -29,7 +30,7 @@ function mainLogPath(projectRoot, env = process.env) {
 }
 
 // The DAEMON's structured event stream — deliberately a different file from
-// mauto.ndjson. Two reasons, in the order they actually carry weight:
+// glight.ndjson. Two reasons, in the order they actually carry weight:
 //
 // VOLUME. A 40-step scenario writes ~40 CLI verb.end lines against 40+ daemon
 // call.end lines. Sharing one 1 MiB budget would rotate the CLI's history out
@@ -41,7 +42,7 @@ function mainLogPath(projectRoot, env = process.env) {
 //
 // What this does NOT do is make rotation single-writer, and an earlier version
 // of this comment claimed it did. rotateIfLarge is lstatSync-then-renameSync, so
-// concurrent rotations can clobber a generation — but mauto.ndjson is ALREADY
+// concurrent rotations can clobber a generation — but glight.ndjson is ALREADY
 // multi-writer (any two concurrent `glight` verbs race it), and daemon.ndjson is
 // not strictly single-writer either, because a spawn-race lock loser also runs
 // bin/glight-session-daemon.js and writes daemon.lock_conflict here. Splitting

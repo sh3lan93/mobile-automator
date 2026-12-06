@@ -16,7 +16,7 @@
 //   * appendLine: one open, write and close, through the settled leaf's open
 //     (safe-fs's openOwnedLeaf: O_NOFOLLOW, a regular file, ours, one hard
 //     link, the owner rule bound by userDirLeaves). appendFileSync would
-//     follow a planted `mauto.ndjson -> ~/.bashrc`, and a file hard-linked to
+//     follow a planted `glight.ndjson -> ~/.bashrc`, and a file hard-linked to
 //     one elsewhere would be written by another name. A refusal throws; every
 //     caller drops the line, since observability is never load-bearing.
 //

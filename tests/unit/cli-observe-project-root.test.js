@@ -27,7 +27,7 @@ function makeWorkspace() {
 }
 
 function readEvents(root) {
-  const logFile = path.join(root, '.glight', '.logs', 'mauto.ndjson');
+  const logFile = path.join(root, '.glight', '.logs', 'glight.ndjson');
   if (!fs.existsSync(logFile)) return [];
   return fs
     .readFileSync(logFile, 'utf8')
@@ -87,7 +87,7 @@ describe('the observability seam honours the injected projectRoot', () => {
   });
 
   // The trace path is built from the SAME injected projectRoot finish() already
-  // uses for mauto.ndjson — a second process.cwd() default on this new path
+  // uses for glight.ndjson — a second process.cwd() default on this new path
   // would reintroduce exactly the bug this file exists to guard against.
   it('writes the run trace into the injected workspace, not into cwd', async () => {
     const { root, sub } = makeWorkspace();

@@ -178,7 +178,7 @@ describe('boundRecorder', () => {
 
     observe({ level: 'info', event: 'daemon.start' });
 
-    const events = readLines(path.join(root, '.glight', '.logs', 'mauto.ndjson'));
+    const events = readLines(path.join(root, '.glight', '.logs', 'glight.ndjson'));
     expect(events).toHaveLength(1);
     expect(events[0].src).toBe('daemon');
     expect(events[0].session_id).toBe('8f2c1a3b4d5e6f70');
@@ -196,7 +196,7 @@ describe('boundRecorder', () => {
 
     observe({ level: 'info', event: 'daemon.start', src: 'cli', session_id: 'forged', pid: 1 });
 
-    const [event] = readLines(path.join(root, '.glight', '.logs', 'mauto.ndjson'));
+    const [event] = readLines(path.join(root, '.glight', '.logs', 'glight.ndjson'));
     expect(event.src).toBe('daemon');
     expect(event.session_id).toBe('real');
     expect(event.pid).toBe(4242);
@@ -217,7 +217,7 @@ describe('boundRecorder', () => {
     const events = readLines(daemonLog);
     expect(events).toHaveLength(1);
     expect(events[0]).toMatchObject({ src: 'daemon', event: 'call.end', tool: 'mobile_press_button' });
-    expect(fs.existsSync(path.join(root, '.glight', '.logs', 'mauto.ndjson'))).toBe(false);
+    expect(fs.existsSync(path.join(root, '.glight', '.logs', 'glight.ndjson'))).toBe(false);
   });
 
   it('degrades to an inert observe when construction itself throws', () => {
@@ -253,7 +253,7 @@ describe('boundRecorder', () => {
     env.GLIGHT_LOG_LEVEL = 'silent';
     observe({ level: 'debug', event: 'call.start' });
 
-    expect(readLines(path.join(root, '.glight', '.logs', 'mauto.ndjson'))).toHaveLength(1);
+    expect(readLines(path.join(root, '.glight', '.logs', 'glight.ndjson'))).toHaveLength(1);
     stderrSpy.mockRestore();
   });
 });
@@ -266,11 +266,11 @@ describe('run trace sink', () => {
   });
 
   // The trace is an ADDITIONAL file, not a redirect. Sending run events to the
-  // trace instead would punch a hole in mauto.ndjson across exactly the
+  // trace instead would punch a hole in glight.ndjson across exactly the
   // invocations a maintainer reading a bug report cares about.
   it('writes the event to BOTH the main log and the trace', () => {
     const root = workspace();
-    const main = path.join(root, '.glight', '.logs', 'mauto.ndjson');
+    const main = path.join(root, '.glight', '.logs', 'glight.ndjson');
     const trace = path.join(root, '.glight', '.logs', 'run-smoke.ndjson');
 
     record(

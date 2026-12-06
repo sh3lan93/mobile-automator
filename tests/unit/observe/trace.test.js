@@ -257,14 +257,14 @@ describe('pruneRunTraces', () => {
   it('touches nothing that is not a run trace', () => {
     const root = logsRoot();
     const dir = path.join(root, '.glight', '.logs');
-    fs.writeFileSync(path.join(dir, 'mauto.ndjson'), '{}\n');
+    fs.writeFileSync(path.join(dir, 'glight.ndjson'), '{}\n');
     fs.writeFileSync(path.join(dir, 'daemon.ndjson'), '{}\n');
     fs.writeFileSync(path.join(dir, 'run-notes.txt'), 'x');
     seed(root, KEEP_RUN_TRACES + 3);
 
     pruneRunTraces(root, { except: 'current', env: {} });
 
-    expect(fs.existsSync(path.join(dir, 'mauto.ndjson'))).toBe(true);
+    expect(fs.existsSync(path.join(dir, 'glight.ndjson'))).toBe(true);
     expect(fs.existsSync(path.join(dir, 'daemon.ndjson'))).toBe(true);
     expect(fs.existsSync(path.join(dir, 'run-notes.txt'))).toBe(true);
   });

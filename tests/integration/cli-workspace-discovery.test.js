@@ -122,7 +122,7 @@ describe('workspace discovery (integration, #188)', () => {
 
     test('the verb.end record lands in the discovered workspace .logs/', () => {
       runCli(['config', 'get', 'mode'], nested);
-      const logFile = path.join(root, '.glight', '.logs', 'mauto.ndjson');
+      const logFile = path.join(root, '.glight', '.logs', 'glight.ndjson');
       expect(fs.existsSync(logFile)).toBe(true);
       const events = fs
         .readFileSync(logFile, 'utf8')

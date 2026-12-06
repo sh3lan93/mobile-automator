@@ -13,9 +13,9 @@ describe('observe paths', () => {
     expect(got).toBe(path.resolve('/tmp/elsewhere'));
   });
 
-  it('names the main log mauto.ndjson', () => {
+  it('names the main log glight.ndjson', () => {
     expect(paths.mainLogPath('/proj', {})).toBe(
-      path.join('/proj', '.glight', '.logs', 'mauto.ndjson')
+      path.join('/proj', '.glight', '.logs', 'glight.ndjson')
     );
   });
 
