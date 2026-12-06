@@ -14,6 +14,7 @@
   "author": "Mobile QA Skills Contributors",
   "bin": {
     "glight": "bin/glight.js",
+    "glight-cli": "bin/glight.js",
     "glight-session-daemon": "bin/glight-session-daemon.js"
   },
   "files": [

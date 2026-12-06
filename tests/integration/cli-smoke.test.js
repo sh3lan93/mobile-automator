@@ -496,4 +496,40 @@ describe('cli smoke (integration)', () => {
       expect(r.stdout).toMatch(/^\s+suite\b/m);
     });
   });
+
+  // #487: the package also installs a command named after itself, so that
+  // `npx glight-cli <verb>` works. It is the same file under another name, as
+  // npm links it, and the help text names `glight` whichever name ran it.
+  describe('invoked as glight-cli', () => {
+    let binDir;
+    let alias;
+
+    beforeAll(() => {
+      binDir = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-alias-'));
+      alias = path.join(binDir, 'glight-cli');
+      fs.symlinkSync(CLI, alias);
+    });
+
+    afterAll(() => {
+      fs.rmSync(binDir, { recursive: true, force: true });
+    });
+
+    const runAlias = (args) => {
+      const res = spawnSync(process.execPath, [alias, ...args], { cwd: binDir, encoding: 'utf8' });
+      return { status: res.status, stdout: res.stdout || '' };
+    };
+
+    test('--version prints the package version', () => {
+      const r = runAlias(['--version']);
+      expect(r.status).toBe(0);
+      expect(r.stdout.trim()).toBe(require('../../package.json').version);
+    });
+
+    test('--help prints the usage as glight', () => {
+      const r = runAlias(['--help']);
+      expect(r.status).toBe(0);
+      expect(r.stdout).toMatch(/^Usage: glight /m);
+      expect(r.stdout).not.toMatch(/glight-cli/);
+    });
+  });
 });
