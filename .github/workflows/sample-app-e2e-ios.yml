@@ -68,9 +68,9 @@ jobs:
       # scripts/pack-smoke.sh also uses.
       - name: Pack and install the mauto tarball
         run: |
-          MAUTO_BIN="$(./scripts/install-packed-mauto.sh "$RUNNER_TEMP/mauto-prefix")"
-          "$MAUTO_BIN" --version
-          echo "MAUTO_BIN=$MAUTO_BIN" >> "$GITHUB_ENV"
+          GLIGHT_BIN="$(./scripts/install-packed-mauto.sh "$RUNNER_TEMP/mauto-prefix")"
+          "$GLIGHT_BIN" --version
+          echo "GLIGHT_BIN=$GLIGHT_BIN" >> "$GITHUB_ENV"
 
       # The newest available iPhone on the newest iOS runtime. The same text as
       # showcase-replay.yml's iOS job, which is written to be copied whole and
@@ -109,9 +109,9 @@ jobs:
           E2E_ARTIFACTS_DIR: ${{ runner.temp }}/e2e-artifacts
           E2E_ENGINE: mobilecli
           MOBILEMCP_DISABLE_TELEMETRY: '1'
-          MAUTO_TELEMETRY: '0'
+          GLIGHT_TELEMETRY: '0'
           # A hosted macOS runner can be slow to answer: wait up to 3x longer (#387).
-          MAUTO_TIMEOUT_SCALE: '3'
+          GLIGHT_TIMEOUT_SCALE: '3'
           # An engine timeout that still happens is retried once, after
           # `mauto session end`; a pass on the retry is reported FLAKY, not
           # hidden. Android legs never retry (guard rule k).

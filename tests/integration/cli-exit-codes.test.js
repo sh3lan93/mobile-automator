@@ -20,9 +20,9 @@ const CLI = path.join(REPO_ROOT, 'bin', 'mauto.js');
 const RUN_ID = 'run_20261027_120000';
 
 function childEnv() {
-  const env = { ...process.env, MAUTO_LOG_LEVEL: 'info' };
-  delete env.MAUTO_LOG_DIR;
-  delete env.MAUTO_RUN_ID;
+  const env = { ...process.env, GLIGHT_LOG_LEVEL: 'info' };
+  delete env.GLIGHT_LOG_DIR;
+  delete env.GLIGHT_RUN_ID;
   return env;
 }
 

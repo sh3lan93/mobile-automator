@@ -31,8 +31,8 @@ describe('allowed: the no-workspace gate', () => {
     expect(append.allowed(fx.outside, {})).toBe(false);
   });
 
-  it('allows MAUTO_LOG_DIR without a workspace', () => {
-    expect(append.allowed(fx.outside, { MAUTO_LOG_DIR: fx.outside })).toBe(true);
+  it('allows GLIGHT_LOG_DIR without a workspace', () => {
+    expect(append.allowed(fx.outside, { GLIGHT_LOG_DIR: fx.outside })).toBe(true);
   });
 });
 

@@ -100,12 +100,12 @@ mkdir "$RUN_DIR"
 RUN_STDERR="$TMP_DIR/run.stderr"
 RUN_STATUS=0
 RUN_OUT=""
-RUN_OUT="$(cd "$RUN_DIR" && MAUTO_TELEMETRY=0 MOBILEMCP_DISABLE_TELEMETRY=1 "$MAUTO" setup 2>"$RUN_STDERR")" || RUN_STATUS=$?
+RUN_OUT="$(cd "$RUN_DIR" && GLIGHT_TELEMETRY=0 MOBILEMCP_DISABLE_TELEMETRY=1 "$MAUTO" setup 2>"$RUN_STDERR")" || RUN_STATUS=$?
 if [ "$RUN_STATUS" -ne 0 ]; then
   verb_fail run "$RUN_STATUS" "$RUN_OUT" "$RUN_STDERR" "could not run: 'mauto setup' exited non-zero"
 fi
 printf '%s\n' '{"$schema_version": "2.1", "scenario_id": "pack_smoke"}' >"$RUN_DIR/invalid.json"
-RUN_OUT="$(cd "$RUN_DIR" && MAUTO_TELEMETRY=0 MOBILEMCP_DISABLE_TELEMETRY=1 "$MAUTO" run invalid.json 2>"$RUN_STDERR")" || RUN_STATUS=$?
+RUN_OUT="$(cd "$RUN_DIR" && GLIGHT_TELEMETRY=0 MOBILEMCP_DISABLE_TELEMETRY=1 "$MAUTO" run invalid.json 2>"$RUN_STDERR")" || RUN_STATUS=$?
 if [ "$RUN_STATUS" -ne 3 ]; then
   verb_fail run "$RUN_STATUS" "$RUN_OUT" "$RUN_STDERR" "on a schema-invalid scenario did not exit 3"
 fi
@@ -159,7 +159,7 @@ cat >"$RUN_DIR/calls_login.json" <<'JSON'
 }
 JSON
 SUB_VERB="subscenario list"
-SUB_OUT="$(cd "$RUN_DIR" && MAUTO_TELEMETRY=0 MOBILEMCP_DISABLE_TELEMETRY=1 "$MAUTO" subscenario list 2>"$SUB_STDERR")" || SUB_STATUS=$?
+SUB_OUT="$(cd "$RUN_DIR" && GLIGHT_TELEMETRY=0 MOBILEMCP_DISABLE_TELEMETRY=1 "$MAUTO" subscenario list 2>"$SUB_STDERR")" || SUB_STATUS=$?
 if [ "$SUB_STATUS" -ne 0 ]; then
   verb_fail "$SUB_VERB" "$SUB_STATUS" "$SUB_OUT" "$SUB_STDERR" "exited non-zero"
 fi
@@ -174,7 +174,7 @@ if ! printf '%s' "$SUB_OUT" | node -e "
   verb_fail "$SUB_VERB" "$SUB_STATUS" "$SUB_OUT" "$SUB_STDERR" "did not list the login subscenario as valid with its input and output"
 fi
 SUB_VERB="validate --strict --expanded"
-SUB_OUT="$(cd "$RUN_DIR" && MAUTO_TELEMETRY=0 MOBILEMCP_DISABLE_TELEMETRY=1 "$MAUTO" validate calls_login.json --strict --expanded 2>"$SUB_STDERR")" || SUB_STATUS=$?
+SUB_OUT="$(cd "$RUN_DIR" && GLIGHT_TELEMETRY=0 MOBILEMCP_DISABLE_TELEMETRY=1 "$MAUTO" validate calls_login.json --strict --expanded 2>"$SUB_STDERR")" || SUB_STATUS=$?
 if [ "$SUB_STATUS" -ne 0 ]; then
   verb_fail "$SUB_VERB" "$SUB_STATUS" "$SUB_OUT" "$SUB_STDERR" "exited non-zero"
 fi

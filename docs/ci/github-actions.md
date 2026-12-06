@@ -29,7 +29,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      MAUTO_TELEMETRY: '0'
+      GLIGHT_TELEMETRY: '0'
       MOBILEMCP_DISABLE_TELEMETRY: '1'
     steps:
       - uses: actions/checkout@v7
@@ -98,7 +98,7 @@ jobs:
 | `0` | Passed: every step ran and every assertion passed | Green |
 | `6` | Test failed: a step or assertion failed, and the failure is not an engine timeout | Red; the app or the test is the problem |
 | `7` | Incomplete: nothing failed, but something still needs an agent's verdict | Red; CI has no agent to finish it |
-| `2` | Engine timeout: the device engine did not answer in time and nothing else failed | Red; rerun, or raise `MAUTO_TIMEOUT_SCALE` on a slow runner |
+| `2` | Engine timeout: the device engine did not answer in time and nothing else failed | Red; rerun, or raise `GLIGHT_TIMEOUT_SCALE` on a slow runner |
 | other | Tool, input, device, or environment error, not a verdict about the app | Red; read `error.kind` |
 
 Exit `6` and exit `7` are different signals. `6` says the app under test failed. `7` says the suite is not agent-free. Do not map `7` to green because "nothing failed"; the run has no verdict yet.
@@ -215,7 +215,7 @@ iOS simulators are the verified iOS target: CI drives them weekly, but those run
 - Do not retry a `6` to get green. A retry is a new run and a new result, and a flaky pass is still a flake.
 - Keep agent-judged assertions out of the CI suite, or run a separate agent-in-the-loop job and accept that it is not deterministic.
 - Pin the `mauto` version for reproducible results. The CLI, envelope, schemas, and exit codes are covered by the [stability promise](../reference/stability.md); generated host files are not.
-- Run with telemetry off in CI, as the workflow does. `MAUTO_TELEMETRY=0` and `MOBILEMCP_DISABLE_TELEMETRY=1` are the explicit switches.
+- Run with telemetry off in CI, as the workflow does. `GLIGHT_TELEMETRY=0` and `MOBILEMCP_DISABLE_TELEMETRY=1` are the explicit switches.
 
 ## Related pages
 

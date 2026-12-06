@@ -20,7 +20,7 @@ function traceEvents(root, runId) {
     : [];
 }
 
-const ENV = { MAUTO_LOG_LEVEL: 'info' };
+const ENV = { GLIGHT_LOG_LEVEL: 'info' };
 
 const failing = (kind) => ({
   envelope: { ok: false, error: { kind, message: 'element not found' } },

@@ -14,6 +14,7 @@
 
 const configSchema = require('../schemas/config_schema.json');
 const manager = require('../config/manager');
+const { readEnv } = require('../brand');
 
 const ENGINE_PROPERTY = configSchema.properties.engine;
 const ENGINES = Object.freeze([...ENGINE_PROPERTY.enum]);
@@ -61,13 +62,14 @@ function handleEngine(handle) {
 const SOURCES = Object.freeze(['env', 'config', 'default']);
 
 // The engine a spawned daemon runs, from the env its spawner set
-// (MAUTO_SESSION_ENGINE / _SOURCE, see session-spawn.js). Without it — the
+// (GLIGHT_SESSION_ENGINE / _SOURCE, see session-spawn.js). Without it — the
 // daemon started by hand, or by a test — the daemon resolves from its own env,
 // which is what the engine process will inherit.
 function sessionEngineFromEnv(env = process.env) {
-  if (isEngine(env.MAUTO_SESSION_ENGINE)) {
-    const source = SOURCES.includes(env.MAUTO_SESSION_ENGINE_SOURCE) ? env.MAUTO_SESSION_ENGINE_SOURCE : null;
-    return { engine: env.MAUTO_SESSION_ENGINE, source };
+  if (isEngine(readEnv('SESSION_ENGINE', env))) {
+    const rawSource = readEnv('SESSION_ENGINE_SOURCE', env);
+    const source = SOURCES.includes(rawSource) ? rawSource : null;
+    return { engine: readEnv('SESSION_ENGINE', env), source };
   }
   return resolveEngine({ config: null, env });
 }

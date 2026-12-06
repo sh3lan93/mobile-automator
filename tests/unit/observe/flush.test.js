@@ -12,7 +12,7 @@ const { setLocalConsent } = require('../../../src/observe/consent');
 const { userConfigEnv, grantLocalConsent } = require('../../helpers/user-config');
 
 // Its own XDG_CONFIG_HOME, so the consent record never touches the real one.
-const TOKEN = userConfigEnv({ MAUTO_TELEMETRY_TOKEN: 'phc_real' });
+const TOKEN = userConfigEnv({ GLIGHT_TELEMETRY_TOKEN: 'phc_real' });
 
 // An enabled workspace is also granted this user's local consent (#348):
 // "enabled" now means the config key and the per-user record.
@@ -81,10 +81,10 @@ describe('telemetry flush', () => {
     const root = workspace({ enabled: true });
     const transport = {
       postBatch: () => {
-        throw new Error('the transport must not be reachable under MAUTO_TELEMETRY=0');
+        throw new Error('the transport must not be reachable under GLIGHT_TELEMETRY=0');
       },
     };
-    const flush = makeFlusher({ projectRoot: root, env: { ...TOKEN, MAUTO_TELEMETRY: '0' }, transport });
+    const flush = makeFlusher({ projectRoot: root, env: { ...TOKEN, GLIGHT_TELEMETRY: '0' }, transport });
     await expect(flush()).resolves.toMatchObject({ skipped: 'kill_switch', sent: 0, kept_events: 0 });
   });
 

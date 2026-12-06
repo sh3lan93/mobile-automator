@@ -18,7 +18,7 @@ const { runTracePath } = require('../../../src/observe/paths');
 const { readTrace } = require('../../../src/observe/trace');
 const { makeFakeBridge, makeFakeClock, homeElements } = require('../../helpers/fake-bridge');
 
-const ENV_KEYS = ['MAUTO_RUN_ID', 'MAUTO_LOG_DIR', 'MAUTO_LOG_LEVEL'];
+const ENV_KEYS = ['GLIGHT_RUN_ID', 'GLIGHT_LOG_DIR', 'GLIGHT_LOG_LEVEL'];
 
 let saved;
 let root;

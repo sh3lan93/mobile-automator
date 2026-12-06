@@ -104,10 +104,10 @@ describe('connect/readiness timeout invariant (#156)', () => {
     expect(connectFailureMs(scale)).toBeLessThan(scaledReadyTimeoutMs(scale));
   });
 
-  // #387: why MAUTO_TIMEOUT_SCALE has a floor. The reap and the boot do not
+  // #387: why GLIGHT_TIMEOUT_SCALE has a floor. The reap and the boot do not
   // shrink with the scale, so below 1 the readiness window stops covering them.
   test('a scale below 1 would break it, and is refused', () => {
     expect(connectFailureMs(0.5)).toBeGreaterThan(scaledReadyTimeoutMs(0.5));
-    expect(resolveTimeoutScale({ MAUTO_TIMEOUT_SCALE: '0.5' })).toBe(MIN_TIMEOUT_SCALE);
+    expect(resolveTimeoutScale({ GLIGHT_TIMEOUT_SCALE: '0.5' })).toBe(MIN_TIMEOUT_SCALE);
   });
 });

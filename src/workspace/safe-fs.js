@@ -45,7 +45,7 @@
 // `err.scope` is its row's policy scope.
 //
 // userDir stays two-way (workspace, or the user's call): its one caller is
-// MAUTO_LOG_DIR, which the environment chooses, not the checkout.
+// GLIGHT_LOG_DIR, which the environment chooses, not the checkout.
 //
 // A path the user named to read (a scenario, a reference screenshot) goes
 // through readUserFile, on the same userPath scopes: inside the
@@ -59,15 +59,15 @@
 // realpaths. `g+w` is accepted because Ubuntu's default umask 002 makes every
 // directory group-writable; only `o+w` lets a stranger plant a link. Root in a
 // CI container over a checkout owned by another uid can set
-// MAUTO_TRUST_WORKSPACE_OWNER=1, which skips the owner comparison and nothing
+// GLIGHT_TRUST_WORKSPACE_OWNER=1, which skips the owner comparison and nothing
 // else, like git's safe.directory. It trusts the checkout, so it applies
 // where the checkout's own rules run: every directory and leaf of the
 // workspace and project scopes (their walks, their leaf opens and
 // destinations), and a log or spool leaf only when its directory lands in the
 // workspace. Every other leaf is opened under STRICT_LEAF (#363), where it
 // never applies: an --out or --junit target outside the project, the
-// per-user consent file, and a leaf in a MAUTO_LOG_DIR outside the
-// workspace. Such a MAUTO_LOG_DIR may lie inside the project: userDir is
+// per-user consent file, and a leaf in a GLIGHT_LOG_DIR outside the
+// workspace. Such a GLIGHT_LOG_DIR may lie inside the project: userDir is
 // two-way, so there it is the environment's choice, used as given with no
 // walk, and its leaves get the strict rule whatever the checkout's trust.
 // Nor does the override apply to the device session, whose policy
@@ -91,6 +91,11 @@ const path = require('path');
 
 const { TypedRefusal } = require('../output/typed-refusal');
 const { workspaceDir } = require('./layout');
+const { envName, readEnv } = require('../brand');
+
+// The variable that lets a trusted checkout skip the owner comparison, named
+// once for the two hints that print it.
+const TRUST_OWNER_ENV = envName('TRUST_WORKSPACE_OWNER');
 
 const DEFAULT_MAX_BYTES = 16 * 1024 * 1024;
 const READ_CHUNK = 64 * 1024;
@@ -117,7 +122,7 @@ const HINTS = {
   escape:
     'mauto only reads and writes inside .mobile-automator/. Replace any link on the way with a real directory or file inside .mobile-automator/.',
   foreign_owner:
-    'Workspace files must belong to the user running mauto. Fix the ownership (chown), or set MAUTO_TRUST_WORKSPACE_OWNER=1 if you trust this checkout (for example a CI container running as root); it skips only the owner check.',
+    `Workspace files must belong to the user running mauto. Fix the ownership (chown), or set ${TRUST_OWNER_ENV}=1 if you trust this checkout (for example a CI container running as root); it skips only the owner check.`,
   not_regular: 'Replace it with a regular file, or delete it and let mauto recreate it.',
   not_directory: 'Replace it with a real directory, or delete it and let mauto recreate it.',
   world_writable: 'Any user could plant files there. Remove the world-write bit, for example: chmod o-w <path>.',
@@ -133,7 +138,7 @@ const FALLBACK_HINT = 'Inspect the path and replace it with a real file or direc
 // not have. Built only by dirPolicy, which requires every field below:
 //   - subject: what a refusal calls the path ("workspace path").
 //   - hints: reason -> what to do about it; fallbackHint for any other reason.
-//   - trustOverride: whether MAUTO_TRUST_WORKSPACE_OWNER=1 may skip the owner
+//   - trustOverride: whether GLIGHT_TRUST_WORKSPACE_OWNER=1 may skip the owner
 //     comparison. Right for a checkout someone may own as another uid, wrong
 //     for anything only we should be able to use.
 //   - forbiddenBits, modeReason: the mode bits that refuse it, and the reason.
@@ -184,7 +189,7 @@ const PROJECT_PATH = dirPolicy({
     escape:
       'mauto only writes inside the project directory. Replace any link on the way with a real directory inside the project.',
     foreign_owner:
-      'Files mauto writes must belong to the user running mauto. Fix the ownership (chown), or set MAUTO_TRUST_WORKSPACE_OWNER=1 if you trust this checkout (for example a CI container running as root); it skips only the owner check.',
+      `Files mauto writes must belong to the user running mauto. Fix the ownership (chown), or set ${TRUST_OWNER_ENV}=1 if you trust this checkout (for example a CI container running as root); it skips only the owner check.`,
     hardlink:
       'A second hard link would make mauto write to another file by a different name. Delete it and let mauto recreate it.',
     too_large: 'A file this size was not written by mauto. Delete or shrink it.',
@@ -204,7 +209,7 @@ const PROJECT_PATH = dirPolicy({
 // refusal into the same words, and no other scope wraps a strict open. Its
 // wording is its own and path-neutral (subject 'path', reported as the path
 // scope), because a strict leaf is one no checked walk vouches for (an --out
-// target outside the project, a leaf in a MAUTO_LOG_DIR outside the
+// target outside the project, a leaf in a GLIGHT_LOG_DIR outside the
 // workspace, the per-user consent file). Only the owner hint differs from the
 // path scope's, and only the escape hint, which no leaf open throws, names
 // the project.
@@ -232,7 +237,7 @@ const STRICT_LEAF = dirPolicy({
 // user's own call: nothing is walked, and a destination is handed over
 // byte-for-byte (`mauto screenshot /tmp/x.png` keeps working), but its leaf
 // open is still checked, under STRICT_LEAF. userDir's one caller is
-// MAUTO_LOG_DIR, which the environment chooses, not the checkout, so only
+// GLIGHT_LOG_DIR, which the environment chooses, not the checkout, so only
 // the workspace row confines it (out of #362's scope); `userDirLeaf` is the
 // owner rule of a leaf in that directory, WORKSPACE_DIR where it is confined,
 // STRICT_LEAF where it is the user's own (#363).
@@ -336,9 +341,9 @@ function resolveDeps(deps = {}) {
   };
 }
 
-// The one owner comparison. `trustOverride` is the policy's: whether MAUTO_TRUST_WORKSPACE_OWNER=1 may skip it.
+// The one owner comparison. `trustOverride` is the policy's: whether GLIGHT_TRUST_WORKSPACE_OWNER=1 may skip it.
 function ownedByUs(st, { getuid, env }, trustOverride) {
-  if (trustOverride && env.MAUTO_TRUST_WORKSPACE_OWNER === '1') return true;
+  if (trustOverride && readEnv('TRUST_WORKSPACE_OWNER', env) === '1') return true;
   return st.uid === getuid();
 }
 
@@ -816,7 +821,7 @@ function createProjectFile(projectRoot, file, { mode = 0o666 } = {}, deps = {}) 
 }
 
 // Paths the user chose (--out, --junit, a screenshot destination, a
-// MAUTO_LOG_DIR): `{ path, scope }`, scope 'workspace', 'path' (in the project,
+// GLIGHT_LOG_DIR): `{ path, scope }`, scope 'workspace', 'path' (in the project,
 // outside the workspace) or 'outside', each a row of SCOPES. In the
 // workspace and the project `path` is the one inProject re-roots (through an
 // aliased root it differs from the one given, and every check and write must
@@ -841,7 +846,7 @@ function userPath(projectRoot, file, deps) {
 
 // A directory the user chose: its row's userDir (see SCOPES). The checked
 // walk when it lands in the workspace; anywhere else, the project included, a
-// plain recursive mkdir when `create` (MAUTO_LOG_DIR stays out of #362: see
+// plain recursive mkdir when `create` (GLIGHT_LOG_DIR stays out of #362: see
 // the header). Returns the settled directory:
 //   - `path`: the one to use (re-rooted inside the workspace, as given
 //     anywhere else), not its realpath, for a caller that lists or renames in
@@ -851,7 +856,7 @@ function userPath(projectRoot, file, deps) {
 //     the caller closes; `read({ maxBytes, singleLink })` is readOwnedLeaf.
 // The leaf owner rule is the row's `userDirLeaf`, bound here once from where
 // the directory landed (#363): WORKSPACE_DIR in the workspace
-// (MAUTO_TRUST_WORKSPACE_OWNER=1 applies), STRICT_LEAF anywhere else. No
+// (GLIGHT_TRUST_WORKSPACE_OWNER=1 applies), STRICT_LEAF anywhere else. No
 // caller passes it.
 function userDirLeaves(projectRoot, dir, { create = false } = {}, deps = {}) {
   const { path: p, scope } = userPath(projectRoot, dir, deps);

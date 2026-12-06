@@ -40,9 +40,9 @@ function runCli(args, env = {}) {
   const res = spawnSync(process.execPath, [CLI, ...args], {
     cwd,
     encoding: 'utf8',
-    // MAUTO_LOG_DIR is the explicit relocation override, so the log lands in a
+    // GLIGHT_LOG_DIR is the explicit relocation override, so the log lands in a
     // directory this test owns rather than depending on a workspace existing.
-    env: { ...process.env, MAUTO_LOG_DIR: logDir, MAUTO_LOG_LEVEL: 'info', ...env },
+    env: { ...process.env, GLIGHT_LOG_DIR: logDir, GLIGHT_LOG_LEVEL: 'info', ...env },
   });
   const logFile = path.join(logDir, 'mauto.ndjson');
   const events = fs.existsSync(logFile)
@@ -182,19 +182,19 @@ describe('run traces (integration)', () => {
     const res = spawnSync(process.execPath, [CLI, ...args], {
       cwd,
       encoding: 'utf8',
-      env: { ...process.env, MAUTO_LOG_DIR: logDir, MAUTO_LOG_LEVEL: 'info', ...env },
+      env: { ...process.env, GLIGHT_LOG_DIR: logDir, GLIGHT_LOG_LEVEL: 'info', ...env },
     });
     return { status: res.status, stdout: res.stdout || '', logDir };
   }
 
-  it('writes the verb into the trace named by MAUTO_RUN_ID', () => {
-    const run = runTraced(['config', 'get', 'mode'], { MAUTO_RUN_ID: 'run_20260905_141500' });
+  it('writes the verb into the trace named by GLIGHT_RUN_ID', () => {
+    const run = runTraced(['config', 'get', 'mode'], { GLIGHT_RUN_ID: 'run_20260905_141500' });
     const events = traceOf('run_20260905_141500', run.logDir);
     expect(events).toHaveLength(1);
     expect(events[0]).toMatchObject({ event: 'verb.end', verb: 'config', run_id: 'run_20260905_141500' });
   });
 
-  it('writes no trace when MAUTO_RUN_ID is unset', () => {
+  it('writes no trace when GLIGHT_RUN_ID is unset', () => {
     const run = runTraced(['config', 'get', 'mode']);
     expect(fs.readdirSync(run.logDir).filter((n) => n.startsWith('run-'))).toEqual([]);
   });
@@ -212,10 +212,10 @@ describe('run traces (integration)', () => {
     expect(events[0]).toMatchObject({ verb: 'result', run_id: 'run_20260905_141500' });
   });
 
-  it('prefers an explicit --run-id over an ambient MAUTO_RUN_ID', () => {
+  it('prefers an explicit --run-id over an ambient GLIGHT_RUN_ID', () => {
     const run = runTraced(
       ['result', 'add-step', '--run-id', 'explicit', '--step-id', 's', '--status', 'pass'],
-      { MAUTO_RUN_ID: 'ambient' }
+      { GLIGHT_RUN_ID: 'ambient' }
     );
     expect(traceOf('explicit', run.logDir)).toHaveLength(1);
     expect(traceOf('ambient', run.logDir)).toHaveLength(0);
@@ -225,7 +225,7 @@ describe('run traces (integration)', () => {
   // part of the run, and it is the class of failure this instrumentation exists
   // to see, so it must reach the trace too.
   it('traces a parse failure, with no verb name', () => {
-    const run = runTraced(['tap', '--nonsense'], { MAUTO_RUN_ID: 'smoke' });
+    const run = runTraced(['tap', '--nonsense'], { GLIGHT_RUN_ID: 'smoke' });
     const events = traceOf('smoke', run.logDir);
     expect(events).toHaveLength(1);
     expect(events[0].ok).toBe(false);
@@ -235,7 +235,7 @@ describe('run traces (integration)', () => {
   // The hostile-id case, end to end: nothing is written outside the log dir and
   // the verb itself is completely unaffected.
   it('refuses a traversing run id without failing the verb', () => {
-    const run = runTraced(['config', 'get', 'mode'], { MAUTO_RUN_ID: '../../escaped' });
+    const run = runTraced(['config', 'get', 'mode'], { GLIGHT_RUN_ID: '../../escaped' });
     expect(run.status).toBe(0);
     expect(JSON.parse(run.stdout).ok).toBe(true);
     expect(fs.readdirSync(run.logDir).filter((n) => n.startsWith('run-'))).toEqual([]);
@@ -244,8 +244,8 @@ describe('run traces (integration)', () => {
 
   it('keeps stdout to exactly one JSON object with a run id exported', () => {
     const run = runTraced(['config', 'get', 'mode'], {
-      MAUTO_RUN_ID: 'smoke',
-      MAUTO_LOG_LEVEL: 'debug',
+      GLIGHT_RUN_ID: 'smoke',
+      GLIGHT_LOG_LEVEL: 'debug',
     });
     expect(() => JSON.parse(run.stdout)).not.toThrow();
   });
@@ -255,7 +255,7 @@ describe('run traces (integration)', () => {
     seedWorkspace(cwd);
     fs.mkdirSync(path.join(cwd, '.mobile-automator', 'results'), { recursive: true });
     const runId = 'run_20260905_141500';
-    const env = { ...process.env, MAUTO_LOG_LEVEL: 'info', MAUTO_RUN_ID: runId };
+    const env = { ...process.env, GLIGHT_LOG_LEVEL: 'info', GLIGHT_RUN_ID: runId };
     const call = (args) => spawnSync(process.execPath, [CLI, ...args], { cwd, encoding: 'utf8', env });
 
     call(['result', 'add-step', '--run-id', runId, '--step-id', 'a', '--status', 'pass']);

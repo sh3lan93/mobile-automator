@@ -81,8 +81,8 @@ describe('buildEngineEnv engine telemetry (#213)', () => {
     expect(env.MOBILEMCP_DISABLE_TELEMETRY).toBe('');
   });
 
-  test('MAUTO_TELEMETRY=0 overrides an engine opt-in', () => {
-    const env = buildEngineEnv({ baseEnv: { MAUTO_TELEMETRY: '0', MOBILEMCP_DISABLE_TELEMETRY: '' } });
+  test('GLIGHT_TELEMETRY=0 overrides an engine opt-in', () => {
+    const env = buildEngineEnv({ baseEnv: { GLIGHT_TELEMETRY: '0', MOBILEMCP_DISABLE_TELEMETRY: '' } });
     expect(env.MOBILEMCP_DISABLE_TELEMETRY).toBe('1');
   });
 

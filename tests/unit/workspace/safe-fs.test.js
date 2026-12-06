@@ -122,25 +122,25 @@ describe('safeDir', () => {
     expectUnsafe(() => safeDir(root, ws, {}, { getuid: () => REAL_UID + 1 }), 'foreign_owner');
   });
 
-  it('MAUTO_TRUST_WORKSPACE_OWNER=1 accepts a foreign uid', () => {
-    const deps = { getuid: () => REAL_UID + 1, env: { MAUTO_TRUST_WORKSPACE_OWNER: '1' } };
+  it('GLIGHT_TRUST_WORKSPACE_OWNER=1 accepts a foreign uid', () => {
+    const deps = { getuid: () => REAL_UID + 1, env: { GLIGHT_TRUST_WORKSPACE_OWNER: '1' } };
     expect(safeDir(root, ws, {}, deps)).toBe(fs.realpathSync(ws));
   });
 
-  it('MAUTO_TRUST_WORKSPACE_OWNER=1 still refuses a symlink', () => {
+  it('GLIGHT_TRUST_WORKSPACE_OWNER=1 still refuses a symlink', () => {
     fs.symlinkSync(outside, path.join(ws, 'memory'));
-    const deps = { getuid: () => REAL_UID + 1, env: { MAUTO_TRUST_WORKSPACE_OWNER: '1' } };
+    const deps = { getuid: () => REAL_UID + 1, env: { GLIGHT_TRUST_WORKSPACE_OWNER: '1' } };
     expectUnsafe(() => safeDir(root, path.join(ws, 'memory'), {}, deps), 'symlink');
   });
 
-  it('MAUTO_TRUST_WORKSPACE_OWNER=1 still refuses a world-writable dir', () => {
+  it('GLIGHT_TRUST_WORKSPACE_OWNER=1 still refuses a world-writable dir', () => {
     fs.chmodSync(ws, 0o777);
-    const deps = { getuid: () => REAL_UID + 1, env: { MAUTO_TRUST_WORKSPACE_OWNER: '1' } };
+    const deps = { getuid: () => REAL_UID + 1, env: { GLIGHT_TRUST_WORKSPACE_OWNER: '1' } };
     expectUnsafe(() => safeDir(root, ws, {}, deps), 'world_writable');
   });
 
   it('only the exact value "1" trusts a foreign owner', () => {
-    const deps = { getuid: () => REAL_UID + 1, env: { MAUTO_TRUST_WORKSPACE_OWNER: 'true' } };
+    const deps = { getuid: () => REAL_UID + 1, env: { GLIGHT_TRUST_WORKSPACE_OWNER: 'true' } };
     expectUnsafe(() => safeDir(root, ws, {}, deps), 'foreign_owner');
   });
 
@@ -334,9 +334,9 @@ describe('readWorkspaceFile', () => {
     );
   });
 
-  it('MAUTO_TRUST_WORKSPACE_OWNER=1 reads a foreign-owned leaf', () => {
+  it('GLIGHT_TRUST_WORKSPACE_OWNER=1 reads a foreign-owned leaf', () => {
     fs.writeFileSync(path.join(ws, 'config.json'), '{}');
-    const deps = { fs: foreignFs(), env: { MAUTO_TRUST_WORKSPACE_OWNER: '1' } };
+    const deps = { fs: foreignFs(), env: { GLIGHT_TRUST_WORKSPACE_OWNER: '1' } };
     expect(readWorkspaceFile(root, path.join(ws, 'config.json'), {}, deps)).toBe('{}');
   });
 
@@ -946,11 +946,11 @@ describe('a refusal through toEnvelope', () => {
     expect(envelope.error.message).toContain(link);
   });
 
-  it('foreign_owner hint names MAUTO_TRUST_WORKSPACE_OWNER=1 and says it skips only the owner check', () => {
+  it('foreign_owner hint names GLIGHT_TRUST_WORKSPACE_OWNER=1 and says it skips only the owner check', () => {
     const { envelope } = envelopeFor(() => safeDir(root, ws, {}, { getuid: () => REAL_UID + 1 }));
     expect(envelope.error.message).toContain(ws);
     expect(envelope.error.message).toContain(`owned by uid ${REAL_UID}; you are uid ${REAL_UID + 1}`);
-    expect(envelope.hint).toContain('MAUTO_TRUST_WORKSPACE_OWNER=1');
+    expect(envelope.hint).toContain('GLIGHT_TRUST_WORKSPACE_OWNER=1');
     expect(envelope.hint).toMatch(/only the owner check/i);
   });
 

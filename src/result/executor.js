@@ -6,7 +6,7 @@
 
 const path = require('path');
 
-const { version: MAUTO_VERSION } = require('../../package.json');
+const { version: CLI_VERSION } = require('../../package.json');
 const manager = require('../config/manager');
 const { readEngine } = require('../device/engine');
 const resultSchema = require('../schemas/result_schema.json');
@@ -51,7 +51,7 @@ function buildExecutor({
   const subscenarios = scenario == null ? [] : subscenariosUsed(scenario);
   const executor = {
     kind,
-    mauto_version: MAUTO_VERSION,
+    mauto_version: CLI_VERSION,
     engine: readEngine(projectRoot, { env }).engine,
     platform,
     device_id: deviceId,

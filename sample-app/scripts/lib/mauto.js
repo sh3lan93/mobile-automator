@@ -105,7 +105,7 @@ function createMauto({ bin, cwd, env = {}, log = () => {}, exec = defaultExec } 
       ...(opts.env || {}),
       // Never phone home from CI, whatever the caller's environment says.
       MOBILEMCP_DISABLE_TELEMETRY: '1',
-      MAUTO_TELEMETRY: '0',
+      GLIGHT_TELEMETRY: '0',
     };
     // The engine is selected through the workspace's `engine` config key
     // (lib/engine.js, #251). An exported MOBILEMCP_LEGACY_ROBOT overrides that

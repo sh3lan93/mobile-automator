@@ -115,14 +115,14 @@ describe('session-client', () => {
     });
 
     test('our own scale comes from the environment by default', async () => {
-      const saved = process.env.MAUTO_TIMEOUT_SCALE;
-      process.env.MAUTO_TIMEOUT_SCALE = '4';
+      const saved = process.env.GLIGHT_TIMEOUT_SCALE;
+      process.env.GLIGHT_TIMEOUT_SCALE = '4';
       try {
         const { delays } = await timedOutCall({ daemonScale: 1, ownScale: undefined });
         expect(delays).toEqual([requestTimeoutMs(4)]);
       } finally {
-        if (saved === undefined) delete process.env.MAUTO_TIMEOUT_SCALE;
-        else process.env.MAUTO_TIMEOUT_SCALE = saved;
+        if (saved === undefined) delete process.env.GLIGHT_TIMEOUT_SCALE;
+        else process.env.GLIGHT_TIMEOUT_SCALE = saved;
       }
     });
 

@@ -11,7 +11,7 @@ const { TOKEN_PLACEHOLDER } = require('../../../src/observe/transport');
 const { userConfigEnv, grantLocalConsent } = require('../../helpers/user-config');
 
 const ON = { telemetry: { enabled: true } };
-const TOKEN = { MAUTO_TELEMETRY_TOKEN: 'phc_real' };
+const TOKEN = { GLIGHT_TELEMETRY_TOKEN: 'phc_real' };
 // For anything that reaches the consent record: an injected env without its
 // own XDG_CONFIG_HOME would read the developer's real ~/.config.
 const tokenEnv = (extra = {}) => userConfigEnv({ ...TOKEN, ...extra });
@@ -66,13 +66,60 @@ describe('telemetry control surface', () => {
     expect(telemetry.resolveTelemetry({ env: TOKEN, loadConfig: () => null, readConsent: () => true }))
       .toEqual({ enabled: false, reason: 'not_configured' });
     // A placeholder build that is also unconsented reports the consent gap.
-    expect(telemetry.resolveTelemetry({ env: { MAUTO_TELEMETRY_TOKEN: TOKEN_PLACEHOLDER }, loadConfig: () => ON }))
+    expect(telemetry.resolveTelemetry({ env: { GLIGHT_TELEMETRY_TOKEN: TOKEN_PLACEHOLDER }, loadConfig: () => ON }))
       .toEqual({ enabled: false, reason: 'not_consented_locally' });
   });
 
-  it('lets MAUTO_TELEMETRY=0 win over an enabled, consented config', () => {
-    expect(telemetry.resolveTelemetry({ env: { ...TOKEN, MAUTO_TELEMETRY: '0' }, loadConfig: () => ON, readConsent: () => true }))
+  it('lets GLIGHT_TELEMETRY=0 win over an enabled, consented config', () => {
+    expect(telemetry.resolveTelemetry({ env: { ...TOKEN, GLIGHT_TELEMETRY: '0' }, loadConfig: () => ON, readConsent: () => true }))
       .toEqual({ enabled: false, reason: 'kill_switch' });
+  });
+
+  // The one old name still read (rename plan, Review Focus 1): a user who
+  // opted out under the 1.x variable expects no events after upgrading.
+  describe('the 1.x opt-out variable', () => {
+    const OLD = 'MAUTO_TELEMETRY';
+
+    it('still disables when it holds the disabling value', () => {
+      expect(telemetry.resolveTelemetry({ env: { ...TOKEN, [OLD]: '0' }, loadConfig: () => ON, readConsent: () => true }))
+        .toEqual({ enabled: false, reason: 'kill_switch' });
+      expect(telemetry.envKillSwitch({ [OLD]: '0' })).toBe('kill_switch');
+      // The name reported is the one that is set, so a hint never points at a
+      // variable the user did not export.
+      expect(telemetry.killSwitchName({ [OLD]: '0' })).toBe(OLD);
+      expect(telemetry.killSwitchName({ [OLD]: '0', GLIGHT_TELEMETRY: '0' })).toBe('GLIGHT_TELEMETRY');
+      expect(telemetry.killSwitchName({ DO_NOT_TRACK: '1' })).toBeNull();
+    });
+
+    it('disables even when the new variable is set to something else', () => {
+      expect(telemetry.resolveTelemetry({ env: { ...TOKEN, [OLD]: '0', GLIGHT_TELEMETRY: '1' }, loadConfig: () => ON, readConsent: () => true }))
+        .toEqual({ enabled: false, reason: 'kill_switch' });
+    });
+
+    it('keeps the device engine telemetry off too', () => {
+      expect(telemetry.resolveEngineTelemetry({ [OLD]: '0', MOBILEMCP_DISABLE_TELEMETRY: '' }))
+        .toEqual({ disableValue: '1', enabled: false, reason: 'kill_switch' });
+    });
+
+    it('has no effect with any other value: it never enables', () => {
+      for (const v of ['1', 'true', '']) {
+        expect(telemetry.envKillSwitch({ [OLD]: v })).toBeNull();
+        // Not configured stays not configured...
+        expect(telemetry.resolveTelemetry({ env: { ...TOKEN, [OLD]: v }, loadConfig: () => null }))
+          .toEqual({ enabled: false, reason: 'not_configured' });
+        // ...and an enabled, consented project resolves as if it were unset.
+        expect(telemetry.resolveTelemetry({ env: { ...TOKEN, [OLD]: v }, loadConfig: () => ON, readConsent: () => true }))
+          .toEqual({ enabled: true, reason: 'enabled' });
+      }
+    });
+
+    it('is the only old-named variable read: the old token name is ignored', () => {
+      expect(telemetry.resolveTelemetry({
+        env: { GLIGHT_TELEMETRY_TOKEN: TOKEN_PLACEHOLDER, MAUTO_TELEMETRY_TOKEN: 'phc_real' },
+        loadConfig: () => ON,
+        readConsent: () => true,
+      })).toEqual({ enabled: false, reason: 'no_token' });
+    });
   });
 
   it('honours DO_NOT_TRACK', () => {
@@ -85,11 +132,11 @@ describe('telemetry control surface', () => {
       .toEqual({ enabled: true, reason: 'enabled' });
   });
 
-  it('does NOT let MAUTO_TELEMETRY=1 enable collection', () => {
+  it('does NOT let GLIGHT_TELEMETRY=1 enable collection', () => {
     // An off-switch may live in the environment. An ON-switch may not: it is a
     // way to enable collection on a machine — a CI image, a shared profile, an
     // inherited Dockerfile — whose owner never consented.
-    expect(telemetry.resolveTelemetry({ env: { ...TOKEN, MAUTO_TELEMETRY: '1' }, loadConfig: () => null }))
+    expect(telemetry.resolveTelemetry({ env: { ...TOKEN, GLIGHT_TELEMETRY: '1' }, loadConfig: () => null }))
       .toEqual({ enabled: false, reason: 'not_configured' });
   });
 
@@ -97,14 +144,14 @@ describe('telemetry control surface', () => {
     // A real token ships now (Task 12 graduation), so this state is no longer
     // reachable via an absent override — only an explicit placeholder proves
     // the mechanism still holds.
-    expect(telemetry.resolveTelemetry({ env: { MAUTO_TELEMETRY_TOKEN: TOKEN_PLACEHOLDER }, loadConfig: () => ON, readConsent: () => true }))
+    expect(telemetry.resolveTelemetry({ env: { GLIGHT_TELEMETRY_TOKEN: TOKEN_PLACEHOLDER }, loadConfig: () => ON, readConsent: () => true }))
       .toEqual({ enabled: false, reason: 'no_token' });
   });
 
   it('calls its readers lazily: no config read under a kill switch, no consent read while the config is off', () => {
     const loadConfig = jest.fn(() => ON);
     const readConsent = jest.fn(() => true);
-    telemetry.resolveTelemetry({ env: { ...TOKEN, MAUTO_TELEMETRY: '0' }, loadConfig, readConsent });
+    telemetry.resolveTelemetry({ env: { ...TOKEN, GLIGHT_TELEMETRY: '0' }, loadConfig, readConsent });
     expect(loadConfig).not.toHaveBeenCalled();
     expect(readConsent).not.toHaveBeenCalled();
 
@@ -119,7 +166,7 @@ describe('telemetry control surface', () => {
 
   it('checks the kill switches before it touches the filesystem at all', () => {
     const root = workspace(ON);
-    const env = tokenEnv({ MAUTO_TELEMETRY: '0' });
+    const env = tokenEnv({ GLIGHT_TELEMETRY: '0' });
     grantLocalConsent(root, env);
     // config.json is read through safe-fs (#345), which opens it with openSync;
     // the consent record is read with readFileSync, keyed via realpathSync.
@@ -416,8 +463,8 @@ describe('resolveEngineTelemetry (#213)', () => {
       .toEqual({ disableValue: '', enabled: true, reason: 'user_env' });
   });
 
-  it('MAUTO_TELEMETRY=0 overrides an engine opt-in', () => {
-    expect(telemetry.resolveEngineTelemetry({ MAUTO_TELEMETRY: '0', MOBILEMCP_DISABLE_TELEMETRY: '' }))
+  it('GLIGHT_TELEMETRY=0 overrides an engine opt-in', () => {
+    expect(telemetry.resolveEngineTelemetry({ GLIGHT_TELEMETRY: '0', MOBILEMCP_DISABLE_TELEMETRY: '' }))
       .toEqual({ disableValue: '1', enabled: false, reason: 'kill_switch' });
   });
 

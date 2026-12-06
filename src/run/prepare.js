@@ -140,7 +140,7 @@ function prepareScenario({ validators, projectRoot, file }) {
 
 // Everything `mauto run` decides before it touches a device, in this order:
 // the options (prepareRunOptions), the scenario (prepareScenario), then the
-// run id (the --run-id flag, else MAUTO_RUN_ID, else minted from `now()`),
+// run id (the --run-id flag, else GLIGHT_RUN_ID, else minted from `now()`),
 // which must name a result file. Returns `{ scenario, runId, file, sha256,
 // timeoutMs, junitPath, htmlPath }` or `{ failure: { envelope, exitKind } }`.
 function prepareRun(input) {

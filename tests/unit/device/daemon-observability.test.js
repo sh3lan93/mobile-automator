@@ -44,13 +44,13 @@ function collector() {
 const always = (observe) => () => observe;
 
 // The real recorder, writing into a temp log dir — the factory the daemon
-// process itself injects, differing only in where MAUTO_LOG_DIR points. Used by
+// process itself injects, differing only in where GLIGHT_LOG_DIR points. Used by
 // the two tests below that assert on what reached DISK rather than on what the
 // daemon passed to a collector.
 function recorderInto(root, logDir) {
   const { boundRecorder } = require('../../../src/observe/recorder');
   const { daemonEventLogPath } = require('../../../src/observe/paths');
-  const env = { MAUTO_LOG_DIR: logDir };
+  const env = { GLIGHT_LOG_DIR: logDir };
   return (fields) => boundRecorder({ projectRoot: root, env, logPath: daemonEventLogPath(root, env), fields });
 }
 

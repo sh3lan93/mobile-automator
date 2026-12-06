@@ -245,7 +245,7 @@ describe('UnsafePathError in the path scope (a project file, a user-chosen file)
     const err = scoped('foreign_owner');
     expect(err.message).toBe('Refusing to use path /p/.claude/skills: it is owned by another user (foreign_owner).');
     expect(err.hint).toBe(
-      'Files mauto writes must belong to the user running mauto. Fix the ownership (chown), or set MAUTO_TRUST_WORKSPACE_OWNER=1 if you trust this checkout (for example a CI container running as root); it skips only the owner check.'
+      'Files mauto writes must belong to the user running mauto. Fix the ownership (chown), or set GLIGHT_TRUST_WORKSPACE_OWNER=1 if you trust this checkout (for example a CI container running as root); it skips only the owner check.'
     );
   });
 
@@ -260,7 +260,7 @@ describe('UnsafePathError in the path scope (a project file, a user-chosen file)
     'no %s hint in the path scope claims the file is in the workspace',
     (reason) => {
       // The escape hatch's variable name is the one mention allowed.
-      const hint = scoped(reason).hint.replace('MAUTO_TRUST_WORKSPACE_OWNER', '');
+      const hint = scoped(reason).hint.replace('GLIGHT_TRUST_WORKSPACE_OWNER', '');
       expect(hint).not.toMatch(/workspace|\.mobile-automator/i);
     }
   );

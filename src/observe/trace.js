@@ -63,7 +63,7 @@ const TRACE_READ_MAX_BYTES = MAX_LOG_BYTES + 1024 * 1024;
 // The run trace at `tracePath`, read as the sink wrote it (#363): the same
 // settledLeaf, so its directory is settled by safe-fs's userDirLeaves under
 // the one rule the writer used. A logs dir in the workspace is the checked
-// walk and a WORKSPACE_DIR leaf; a MAUTO_LOG_DIR anywhere else, the project
+// walk and a WORKSPACE_DIR leaf; a GLIGHT_LOG_DIR anywhere else, the project
 // included, is the environment's choice, used as given, its leaf opened
 // under STRICT_LEAF. null when there is no trace or it cannot be read. A
 // refused path (a committed `.logs -> /outside` or a linked trace) throws
@@ -81,7 +81,7 @@ function readTrace(tracePath, { projectRoot, fs = realFs } = {}) {
     if (err instanceof TypeError || isTypedRefusal(err)) throw err;
     text = null;
   }
-  // No trace for this run: an ordinary, expected state (MAUTO_RUN_ID unset,
+  // No trace for this run: an ordinary, expected state (GLIGHT_RUN_ID unset,
   // logging silenced, no workspace, or an id that could not name a file).
   if (text === null) return null;
   return { events: parseTrace(text), truncated: atCap(tracePath, { fs }) };
@@ -166,7 +166,7 @@ function deriveRun(trace) {
 // A logs dir in the workspace is walked through safe-fs first (#347): a
 // cloned repo's `.logs -> /outside` would otherwise have this list and delete
 // files outside the workspace. The refusal lands in the catch below, so the
-// prune deletes nothing and reports 0. A MAUTO_LOG_DIR outside the workspace
+// prune deletes nothing and reports 0. A GLIGHT_LOG_DIR outside the workspace
 // is the user's own choice and is listed as before.
 function pruneRunTraces(projectRoot, { keep = KEEP_RUN_TRACES, except, env = process.env, fs = realFs } = {}) {
   try {

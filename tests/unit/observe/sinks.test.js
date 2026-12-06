@@ -118,12 +118,12 @@ describe('file sink', () => {
       expect(fs.readFileSync(logPath, 'utf8')).toContain('first');
     });
 
-    it('MAUTO_LOG_DIR is an explicit override that bypasses the check', () => {
+    it('GLIGHT_LOG_DIR is an explicit override that bypasses the check', () => {
       const root = bareDir();
       const elsewhere = path.join(bareDir(), 'logs');
       fileSink.write(
         { level: 'info', event: 'e' },
-        { projectRoot: root, env: { MAUTO_LOG_DIR: elsewhere } }
+        { projectRoot: root, env: { GLIGHT_LOG_DIR: elsewhere } }
       );
       expect(fs.readFileSync(path.join(elsewhere, 'mauto.ndjson'), 'utf8')).toContain('"e"');
       expect(fs.readdirSync(root)).toEqual([]);
@@ -384,11 +384,11 @@ describe('file sink never follows a link (#347)', () => {
     expect(fs.readdirSync(outside)).toEqual([]);
   });
 
-  it("MAUTO_LOG_DIR outside the workspace is the user's own call and still logs", () => {
+  it("GLIGHT_LOG_DIR outside the workspace is the user's own call and still logs", () => {
     const { root } = project();
     const elsewhere = path.join(tmpDir('mauto-sink-elsewhere-'), 'logs');
 
-    fileSink.write(event, { projectRoot: root, env: { MAUTO_LOG_DIR: elsewhere } });
+    fileSink.write(event, { projectRoot: root, env: { GLIGHT_LOG_DIR: elsewhere } });
 
     expect(JSON.parse(fs.readFileSync(path.join(elsewhere, 'mauto.ndjson'), 'utf8')).verb).toBe('tap');
     expect(fs.existsSync(path.join(root, '.mobile-automator', '.logs'))).toBe(false);

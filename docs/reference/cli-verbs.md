@@ -156,7 +156,7 @@ Used to author scenario JSON, evaluate assertions, and assemble result files.
     - **`test_failed`** (exit `6`): a step or an assertion failed, and at least one failure is not an engine timeout; `data.status` is `failed` or `error`. The runner stops at a failed step. `data.failed_step` is the first failed step (`null` when only an assertion failed) and `data.failures` lists each failed step and assertion with its message.
     - **`incomplete`** (exit `7`): nothing failed, but something still needs an agent: an [agent-judged assertion](assertions.md#mechanical-vs-agent-judged-assertions), a `screenshot_match` whose reference screenshot does not exist yet, or a step the runner cannot perform by itself. `data.pending` lists the undecided assertions as `{assertion_id, step_id, type}`, and the `hint` prints the commands that complete the run. In CI there is no agent, so treat `7` as not passed.
 
-    - **`timeout`** (exit `2`): the device engine did not answer a call in time, and nothing else failed. This is not a verdict about the app. The runner stops at a step that timed out and records it `error`. An assertion that timed out is recorded `failed`, with a message that starts `assertion errored:`. So `data.status` is `error` or `failed`: read `error.kind` first. The call is not cancelled, so the step may have partly run. Run the scenario again under a new run id. On a slow host, set [`MAUTO_TIMEOUT_SCALE`](#slow-hosts). `data.pending` can list assertions too; judge nothing until the run has a verdict.
+    - **`timeout`** (exit `2`): the device engine did not answer a call in time, and nothing else failed. This is not a verdict about the app. The runner stops at a step that timed out and records it `error`. An assertion that timed out is recorded `failed`, with a message that starts `assertion errored:`. So `data.status` is `error` or `failed`: read `error.kind` first. The call is not cancelled, so the step may have partly run. Run the scenario again under a new run id. On a slow host, set [`GLIGHT_TIMEOUT_SCALE`](#slow-hosts). `data.pending` can list assertions too; judge nothing until the run has a verdict.
 
     Any failure that is not an engine timeout makes the run `test_failed`, so a timeout never hides an app failure. That includes a failure an earlier run recorded under the same run id. `result finalize` on a timed-out run still exits `6`. A wait step that lapses (`timed out after N ms`) is an app failure, not an engine timeout. An engine that dies during a call also still ends the run `test_failed`.
 
@@ -167,7 +167,7 @@ Used to author scenario JSON, evaluate assertions, and assemble result files.
 !!! note "`suite` selection, policy and exit codes"
     `mauto suite <path...>` needs a workspace and no agent. Like `mauto run`, it makes every refusal before touching a device: the options are checked as `mauto run` checks them, then every selected scenario is loaded strict (`validate --strict`). One refusal refuses the whole suite and nothing runs; a scenario that cannot be read cannot be filtered by its tags either, so the load comes before the tag filter. A selection left empty after the tag filter fails with `invalid_input` (exit `3`).
 
-    **Order and run ids.** The scenarios run in the order of the paths given, each directory's files by name. Each one gets a run id minted from the clock when it starts (`run_YYYYMMDD_HHMMSS`). If that id is already used by this suite, or a result file of that name exists, it moves forward one second until it is free, so two scenarios never share a result file. `MAUTO_RUN_ID` does not name any scenario's run.
+    **Order and run ids.** The scenarios run in the order of the paths given, each directory's files by name. Each one gets a run id minted from the clock when it starts (`run_YYYYMMDD_HHMMSS`). If that id is already used by this suite, or a result file of that name exists, it moves forward one second until it is free, so two scenarios never share a result file. `GLIGHT_RUN_ID` does not name any scenario's run.
 
     **No reset between scenarios.** The suite does not stop the app between scenarios. A scenario's `launch_app` step is already a cold start, and its preconditions run as in `mauto run`, so `mauto suite a.json b.json` behaves like `mauto run a.json` followed by `mauto run b.json`.
 
@@ -394,9 +394,9 @@ A verb that names no device uses the running session: its pin, or the only conne
 
 ### Slow hosts
 
-On a host where the device engine is slow, such as a hosted iOS CI runner, set `MAUTO_TIMEOUT_SCALE` to a number from `1` to `10` (decimals allowed). It multiplies how long `mauto` waits for the engine to start and to answer a call:
+On a host where the device engine is slow, such as a hosted iOS CI runner, set `GLIGHT_TIMEOUT_SCALE` to a number from `1` to `10` (decimals allowed). It multiplies how long `mauto` waits for the engine to start and to answer a call:
 
-| Wait | Default | With `MAUTO_TIMEOUT_SCALE=3` |
+| Wait | Default | With `GLIGHT_TIMEOUT_SCALE=3` |
 |------|---------|------------------------------|
 | Engine start | 10 s | 30 s |
 | Session daemon start | 15 s | 45 s |

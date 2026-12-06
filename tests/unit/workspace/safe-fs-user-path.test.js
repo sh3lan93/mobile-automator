@@ -176,7 +176,7 @@ describe('userPath', () => {
 
 // The entry points for a path the user chose: each makes the workspace-scope
 // choice itself and hands back the path to use.
-// userDir's one caller is MAUTO_LOG_DIR, chosen by the environment, not the
+// userDir's one caller is GLIGHT_LOG_DIR, chosen by the environment, not the
 // checkout, so #362 leaves it out: in the project, outside the workspace, it
 // stays the user's call, made by a plain mkdir and used as given.
 describe('userDir in the project, outside the workspace (#362: unchanged)', () => {
@@ -309,19 +309,19 @@ describe('userFile in the project, outside the workspace (#362)', () => {
     expect(fs.readdirSync(reports())).toEqual([]);
   });
 
-  it('refuses a foreign-owned directory; MAUTO_TRUST_WORKSPACE_OWNER=1 skips the owner check only', () => {
+  it('refuses a foreign-owned directory; GLIGHT_TRUST_WORKSPACE_OWNER=1 skips the owner check only', () => {
     fs.mkdirSync(reports());
     const file = path.join(reports(), 'r.xml');
     expect(expectUnsafe(() => openIn(userFile(root, file, { fs: foreignAt(reports()) })), 'foreign_owner').scope).toBe(
       'path'
     );
-    const trusted = userFile(root, file, { fs: foreignAt(reports()), env: { MAUTO_TRUST_WORKSPACE_OWNER: '1' } });
+    const trusted = userFile(root, file, { fs: foreignAt(reports()), env: { GLIGHT_TRUST_WORKSPACE_OWNER: '1' } });
     fs.closeSync(openIn(trusted));
     expect(fs.existsSync(file)).toBe(true);
 
     const linked = path.join(root, 'linked');
     fs.symlinkSync(outside, linked);
-    const t = userFile(root, path.join(linked, 'r.xml'), { env: { MAUTO_TRUST_WORKSPACE_OWNER: '1' } });
+    const t = userFile(root, path.join(linked, 'r.xml'), { env: { GLIGHT_TRUST_WORKSPACE_OWNER: '1' } });
     expectUnsafe(() => openIn(t), 'symlink');
   });
 
@@ -460,11 +460,11 @@ describe('safeWorkspaceDest', () => {
     expect(fs.readFileSync(canaryFile, 'utf8')).toBe(CANARY);
   });
 
-  it('refuses a foreign-owned leaf (foreign_owner), unless MAUTO_TRUST_WORKSPACE_OWNER=1', () => {
+  it('refuses a foreign-owned leaf (foreign_owner), unless GLIGHT_TRUST_WORKSPACE_OWNER=1', () => {
     const p = path.join(ws, 'a.png');
     fs.writeFileSync(p, 'png');
     expectUnsafe(() => safeWorkspaceDest(root, p, { fs: foreignAt(p) }), 'foreign_owner');
-    expect(safeWorkspaceDest(root, p, { fs: foreignAt(p), env: { MAUTO_TRUST_WORKSPACE_OWNER: '1' } })).toBe(p);
+    expect(safeWorkspaceDest(root, p, { fs: foreignAt(p), env: { GLIGHT_TRUST_WORKSPACE_OWNER: '1' } })).toBe(p);
   });
 
   it('refuses a destination outside the workspace (escape)', () => {

@@ -20,7 +20,7 @@
 
 const path = require('path');
 
-const { planHost, HOSTS, MAUTO_SERVER, SKILL_DEST } = require('./host-plan');
+const { planHost, HOSTS, MCP_SERVER_ENTRY, SKILL_DEST } = require('./host-plan');
 const { readProjectFile } = require('../workspace/safe-fs');
 const { atomicProjectWrite } = require('../util/atomic');
 
@@ -52,7 +52,7 @@ function mergeMcpConfig(projectRoot, filePath) {
   if (doc.mcpServers == null || typeof doc.mcpServers !== 'object') {
     doc.mcpServers = {};
   }
-  doc.mcpServers.mauto = { ...MAUTO_SERVER };
+  doc.mcpServers.mauto = { ...MCP_SERVER_ENTRY };
   const next = JSON.stringify(doc, null, 2) + '\n';
   if (prev === next) return { changed: false, status: 'unchanged' };
   atomicProjectWrite(projectRoot, filePath, next);
@@ -79,4 +79,4 @@ function makeAdapter(agent) {
 
 const ADAPTERS = Object.fromEntries(HOSTS.map((agent) => [agent, makeAdapter(agent)]));
 
-module.exports = { ADAPTERS, MAUTO_SERVER, SKILL_DEST };
+module.exports = { ADAPTERS, MCP_SERVER_ENTRY, SKILL_DEST };

@@ -15,7 +15,7 @@
 // is confined like every workspace write (#347). The no-workspace gate, the
 // settled directory and the leaf open (O_NOFOLLOW, ours, one link) are
 // append.js's, shared with the telemetry spool. A refusal drops the event like
-// any other failure here. A log dir outside the workspace (MAUTO_LOG_DIR) is
+// any other failure here. A log dir outside the workspace (GLIGHT_LOG_DIR) is
 // the user's explicit choice; its leaf still gets the same open.
 
 const realFs = require('fs');

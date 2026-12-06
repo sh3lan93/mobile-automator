@@ -168,7 +168,7 @@ function wrapSocket(socket) {
 }
 
 // Returns { call, close } against a live daemon, or null when unreachable.
-// `ownScale` is this verb's MAUTO_TIMEOUT_SCALE (production passes none). The
+// `ownScale` is this verb's GLIGHT_TIMEOUT_SCALE (production passes none). The
 // daemon's is read only now that it has answered, so its handle exists.
 async function tryConnect(projectRoot, socketDeps, { ownScale } = {}) {
   const client = await connectVerified(projectRoot, socketDeps);

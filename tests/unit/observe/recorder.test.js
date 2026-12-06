@@ -86,15 +86,15 @@ describe('record', () => {
       expect(seen).toHaveLength(2);
     });
 
-    it('passes a debug event through when MAUTO_LOG_LEVEL=debug', () => {
-      const { seen, sinks } = spyDefaults({ MAUTO_LOG_LEVEL: 'debug' });
-      record({ level: 'debug', event: 'noisy' }, { sinks, env: { MAUTO_LOG_LEVEL: 'debug' } });
+    it('passes a debug event through when GLIGHT_LOG_LEVEL=debug', () => {
+      const { seen, sinks } = spyDefaults({ GLIGHT_LOG_LEVEL: 'debug' });
+      record({ level: 'debug', event: 'noisy' }, { sinks, env: { GLIGHT_LOG_LEVEL: 'debug' } });
       expect(seen).toHaveLength(2);
     });
 
-    it('drops everything when MAUTO_LOG_LEVEL=silent', () => {
-      const { seen, sinks } = spyDefaults({ MAUTO_LOG_LEVEL: 'silent' });
-      record({ level: 'error', event: 'boom' }, { sinks, env: { MAUTO_LOG_LEVEL: 'silent' } });
+    it('drops everything when GLIGHT_LOG_LEVEL=silent', () => {
+      const { seen, sinks } = spyDefaults({ GLIGHT_LOG_LEVEL: 'silent' });
+      record({ level: 'error', event: 'boom' }, { sinks, env: { GLIGHT_LOG_LEVEL: 'silent' } });
       expect(seen).toHaveLength(0);
     });
 
@@ -136,8 +136,8 @@ describe('defaultSinks', () => {
       .toEqual(['stderr', 'file', 'trace', 'spool']);
   });
 
-  it('turns both log sinks off at MAUTO_LOG_LEVEL=silent', () => {
-    for (const sink of defaultSinks('/unused', { MAUTO_LOG_LEVEL: 'silent' }).filter((s) => s.name !== 'spool')) {
+  it('turns both log sinks off at GLIGHT_LOG_LEVEL=silent', () => {
+    for (const sink of defaultSinks('/unused', { GLIGHT_LOG_LEVEL: 'silent' }).filter((s) => s.name !== 'spool')) {
       expect(sink.threshold).toBeNull();
     }
   });
@@ -228,7 +228,7 @@ describe('boundRecorder', () => {
     // remember to write. A throwing env getter makes defaultSinks fail for real
     // instead of the test asserting against an injected stub.
     const env = {
-      get MAUTO_LOG_LEVEL() {
+      get GLIGHT_LOG_LEVEL() {
         throw new Error('sink construction exploded');
       },
     };
@@ -247,10 +247,10 @@ describe('boundRecorder', () => {
     // still lands even though the env now says silent.
     const stderrSpy = jest.spyOn(process.stderr, 'write').mockImplementation(() => true);
     const root = workspace();
-    const env = { MAUTO_LOG_LEVEL: 'debug' };
+    const env = { GLIGHT_LOG_LEVEL: 'debug' };
     const observe = boundRecorder({ projectRoot: root, env });
 
-    env.MAUTO_LOG_LEVEL = 'silent';
+    env.GLIGHT_LOG_LEVEL = 'silent';
     observe({ level: 'debug', event: 'call.start' });
 
     expect(readLines(path.join(root, '.mobile-automator', '.logs', 'mauto.ndjson'))).toHaveLength(1);
@@ -275,7 +275,7 @@ describe('run trace sink', () => {
 
     record(
       { level: 'info', src: 'cli', event: 'verb.end', verb: 'tap', ok: true, run_id: 'smoke' },
-      { projectRoot: root, env: { MAUTO_LOG_LEVEL: 'info' }, tracePath: trace }
+      { projectRoot: root, env: { GLIGHT_LOG_LEVEL: 'info' }, tracePath: trace }
     );
 
     expect(readLines(main)).toHaveLength(1);
@@ -283,13 +283,13 @@ describe('run trace sink', () => {
     expect(readLines(trace)[0]).toMatchObject({ verb: 'tap', run_id: 'smoke' });
   });
 
-  it('silences the trace along with everything else at MAUTO_LOG_LEVEL=silent', () => {
+  it('silences the trace along with everything else at GLIGHT_LOG_LEVEL=silent', () => {
     const root = workspace();
     const trace = path.join(root, '.mobile-automator', '.logs', 'run-smoke.ndjson');
 
     record(
       { level: 'info', src: 'cli', event: 'verb.end' },
-      { projectRoot: root, env: { MAUTO_LOG_LEVEL: 'silent' }, tracePath: trace }
+      { projectRoot: root, env: { GLIGHT_LOG_LEVEL: 'silent' }, tracePath: trace }
     );
 
     expect(readLines(trace)).toHaveLength(0);
@@ -308,7 +308,7 @@ describe('run trace sink', () => {
     const root = workspace();
     const seen = { stderr: [], file: [] };
     const tracePath = path.join(root, '.mobile-automator', '.logs', 'run-smoke.ndjson');
-    const sinks = defaultSinks(root, { MAUTO_LOG_LEVEL: 'info' }, { tracePath })
+    const sinks = defaultSinks(root, { GLIGHT_LOG_LEVEL: 'info' }, { tracePath })
       .filter((sink) => sink.name !== 'spool')
       .map((sink) => ({
         ...sink,
@@ -330,7 +330,7 @@ describe('run trace sink', () => {
     expect(seen.file).toHaveLength(1);
   });
 
-  // Load-bearing, not stylistic. A daemon inherits MAUTO_RUN_ID from whichever
+  // Load-bearing, not stylistic. A daemon inherits GLIGHT_RUN_ID from whichever
   // verb spawned it and then OUTLIVES that run (slice 2: its environment is
   // pinned at spawn). If defaultSinks resolved the trace from env, every later
   // run's device calls would be filed under the first run's id.
@@ -338,7 +338,7 @@ describe('run trace sink', () => {
     const root = workspace();
     const observe = boundRecorder({
       projectRoot: root,
-      env: { MAUTO_LOG_LEVEL: 'info', MAUTO_RUN_ID: 'smoke' },
+      env: { GLIGHT_LOG_LEVEL: 'info', GLIGHT_RUN_ID: 'smoke' },
       logPath: path.join(root, '.mobile-automator', '.logs', 'daemon.ndjson'),
       fields: { src: 'daemon' },
     });
@@ -357,7 +357,7 @@ describe('the spool sink writes only while telemetry is enabled', () => {
   const { userConfigEnv, grantLocalConsent } = require('../../helpers/user-config');
 
   // Its own XDG_CONFIG_HOME, so the consent record never touches the real one.
-  const TOKEN = userConfigEnv({ MAUTO_TELEMETRY_TOKEN: 'phc_real' });
+  const TOKEN = userConfigEnv({ GLIGHT_TELEMETRY_TOKEN: 'phc_real' });
 
   // An enabled config is also granted this user's local consent (#348) unless
   // the test says otherwise: "opted in" now means both.
@@ -394,29 +394,29 @@ describe('the spool sink writes only while telemetry is enabled', () => {
   it('writes no spool file at all while disabled, at EVERY level', () => {
     const root = configuredWorkspace({ telemetry: { enabled: false } });
     for (const level of ['debug', 'info', 'warn', 'error']) {
-      record({ level, src: 'cli', event: 'verb.end', verb: 'tap', ok: true }, { projectRoot: root, env: { ...TOKEN, MAUTO_LOG_LEVEL: 'debug' } });
+      record({ level, src: 'cli', event: 'verb.end', verb: 'tap', ok: true }, { projectRoot: root, env: { ...TOKEN, GLIGHT_LOG_LEVEL: 'debug' } });
     }
     expect(fs.existsSync(spoolPath(root, {}))).toBe(false);
   });
 
   it('spools info and above, never debug', () => {
     const root = configuredWorkspace({ telemetry: { enabled: true } });
-    record({ level: 'debug', src: 'cli', event: 'call.start', verb: 'tap' }, { projectRoot: root, env: { ...TOKEN, MAUTO_LOG_LEVEL: 'debug' } });
+    record({ level: 'debug', src: 'cli', event: 'call.start', verb: 'tap' }, { projectRoot: root, env: { ...TOKEN, GLIGHT_LOG_LEVEL: 'debug' } });
     expect(fs.existsSync(spoolPath(root, {}))).toBe(false);
 
-    record({ level: 'info', src: 'cli', event: 'verb.end', verb: 'tap', ok: true }, { projectRoot: root, env: { ...TOKEN, MAUTO_LOG_LEVEL: 'debug' } });
+    record({ level: 'info', src: 'cli', event: 'verb.end', verb: 'tap', ok: true }, { projectRoot: root, env: { ...TOKEN, GLIGHT_LOG_LEVEL: 'debug' } });
     expect(fs.readFileSync(spoolPath(root, {}), 'utf8').trim().split('\n')).toHaveLength(1);
   });
 
-  it('keeps spooling when MAUTO_LOG_LEVEL=silent — silencing logs is not withdrawing consent', () => {
+  it('keeps spooling when GLIGHT_LOG_LEVEL=silent — silencing logs is not withdrawing consent', () => {
     const root = configuredWorkspace({ telemetry: { enabled: true } });
-    record({ level: 'info', src: 'cli', event: 'verb.end', verb: 'tap', ok: true }, { projectRoot: root, env: { ...TOKEN, MAUTO_LOG_LEVEL: 'silent' } });
+    record({ level: 'info', src: 'cli', event: 'verb.end', verb: 'tap', ok: true }, { projectRoot: root, env: { ...TOKEN, GLIGHT_LOG_LEVEL: 'silent' } });
     expect(fs.existsSync(spoolPath(root, {}))).toBe(true);
   });
 
   it('lets a kill switch override an enabled config with no spool file created', () => {
     const root = configuredWorkspace({ telemetry: { enabled: true } });
-    record({ level: 'info', src: 'cli', event: 'verb.end', verb: 'tap', ok: true }, { projectRoot: root, env: { ...TOKEN, MAUTO_TELEMETRY: '0' } });
+    record({ level: 'info', src: 'cli', event: 'verb.end', verb: 'tap', ok: true }, { projectRoot: root, env: { ...TOKEN, GLIGHT_TELEMETRY: '0' } });
     expect(fs.existsSync(spoolPath(root, {}))).toBe(false);
 
     telemetry._resetMemo();

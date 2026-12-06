@@ -22,7 +22,7 @@ const { createValidators } = require('../../../src/scenario/validator');
 const { makeFakeBridge, makeFakeClock, homeElements } = require('../../helpers/fake-bridge');
 
 const RUN_ID = 'run_20261111_093000';
-const ENV_KEYS = ['MAUTO_RUN_ID', 'MAUTO_LOG_DIR', 'MAUTO_LOG_LEVEL'];
+const ENV_KEYS = ['GLIGHT_RUN_ID', 'GLIGHT_LOG_DIR', 'GLIGHT_LOG_LEVEL'];
 
 let saved;
 let root;
@@ -532,15 +532,15 @@ describe('mauto run — a run', () => {
     }
   });
 
-  test('mints a run id when neither --run-id nor MAUTO_RUN_ID is given', async () => {
+  test('mints a run id when neither --run-id nor GLIGHT_RUN_ID is given', async () => {
     const { r } = await runCli([writeScenario(scenario())]);
     expect(r.exitKind).toBe('ok');
     expect(r.envelope.data.run_id).toMatch(/^run_\d{8}_\d{6}$/);
     expect(fs.existsSync(path.join(root, r.envelope.data.result_path))).toBe(true);
   });
 
-  test('takes the run id from MAUTO_RUN_ID when no --run-id is given', async () => {
-    process.env.MAUTO_RUN_ID = RUN_ID;
+  test('takes the run id from GLIGHT_RUN_ID when no --run-id is given', async () => {
+    process.env.GLIGHT_RUN_ID = RUN_ID;
     const { r } = await runCli([writeScenario(scenario())]);
     expect(r.envelope.data.run_id).toBe(RUN_ID);
   });

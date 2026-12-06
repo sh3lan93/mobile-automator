@@ -111,14 +111,14 @@ describe('connection', () => {
       fs.mkdirSync(paths.sessionDir(root), { recursive: true });
       fs.writeFileSync(paths.handlePath(root), JSON.stringify({ pid: 1, timeout_scale: 3 }));
       const client = { getSessionStatus: async () => ({ running: false, in_flight: null, device: null }) };
-      const saved = process.env.MAUTO_TIMEOUT_SCALE;
-      process.env.MAUTO_TIMEOUT_SCALE = '5';
+      const saved = process.env.GLIGHT_TIMEOUT_SCALE;
+      process.env.GLIGHT_TIMEOUT_SCALE = '5';
       try {
         const s = await sessionStatus(root, { client, resolveEngine });
         expect(s).toMatchObject({ timeout_scale: null, resolved_timeout_scale: 5 });
       } finally {
-        if (saved === undefined) delete process.env.MAUTO_TIMEOUT_SCALE;
-        else process.env.MAUTO_TIMEOUT_SCALE = saved;
+        if (saved === undefined) delete process.env.GLIGHT_TIMEOUT_SCALE;
+        else process.env.GLIGHT_TIMEOUT_SCALE = saved;
       }
     });
 

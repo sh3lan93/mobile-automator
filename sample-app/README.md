@@ -71,13 +71,13 @@ Build and install the app on an emulator first (`flutter build apk --debug`, the
 npm ci
 npm pack
 npm install ./mobile-automator-*.tgz --prefix /tmp/mauto-prefix --no-save --ignore-scripts
-MAUTO_BIN=/tmp/mauto-prefix/node_modules/.bin/mauto node sample-app/scripts/run-e2e.mjs
+GLIGHT_BIN=/tmp/mauto-prefix/node_modules/.bin/mauto node sample-app/scripts/run-e2e.mjs
 ```
 
 or test whatever `mauto` is on your `PATH` (for example an `npm link`ed checkout):
 
 ```bash
-MAUTO_BIN=$(command -v mauto) node sample-app/scripts/run-e2e.mjs
+GLIGHT_BIN=$(command -v mauto) node sample-app/scripts/run-e2e.mjs
 ```
 
 Optional environment: `E2E_SCENARIOS=smoke_nav` runs a subset; `E2E_ENGINE=legacy` runs on the legacy engine (default `mobilecli`; any other value is rejected); `E2E_RETRIES=1` retries a scenario once after an engine timeout and reports a pass on the retry as FLAKY (default `0`; any value but `0` or `1` is rejected); `E2E_ARTIFACTS_DIR=<dir>` receives the screenshots, results, session log, the per-scenario JUnit reports under `junit/` and a `summary.json` naming the engine and the platform each run reported at the end, pass or fail.
@@ -86,7 +86,7 @@ The harness applies `E2E_ENGINE` through the workspace config, exactly as a user
 
 ```bash
 adb shell pkill -f com.mobilenext.mobilecli.DeviceServer
-E2E_ENGINE=legacy MAUTO_BIN=$(command -v mauto) node sample-app/scripts/run-e2e.mjs
+E2E_ENGINE=legacy GLIGHT_BIN=$(command -v mauto) node sample-app/scripts/run-e2e.mjs
 ```
 
 ### iOS
@@ -104,7 +104,7 @@ xcrun simctl install booted build/ios/iphonesimulator/Runner.app
 Then, from the repo root, run the harness as for Android (the packed tarball works the same way):
 
 ```bash
-MAUTO_BIN=$(command -v mauto) node sample-app/scripts/run-e2e.mjs
+GLIGHT_BIN=$(command -v mauto) node sample-app/scripts/run-e2e.mjs
 ```
 
 Leave `E2E_ENGINE` unset or set it to `mobilecli`. On the simulator the runs report `ios`, so the iOS entries apply ([#415](https://github.com/sh3lan93/mobile-automator/issues/415)): `smoke_nav` is an XFAIL when exactly its listed assertions fail, and `golden_search_empty` must PASS: the Android-only #251 entry does not apply, so a failure at `tap_search` is a plain FAIL.

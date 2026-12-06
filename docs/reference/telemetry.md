@@ -68,7 +68,7 @@ disabling if you upgraded with one running.
 
 | `reason` | Meaning |
 |---|---|
-| `kill_switch` | `MAUTO_TELEMETRY=0` is set. |
+| `kill_switch` | `GLIGHT_TELEMETRY=0` is set. |
 | `do_not_track` | `DO_NOT_TRACK` is set. |
 | `not_configured` | `config.json` does not say `telemetry.enabled: true`. |
 | `not_consented_locally` | The project config opts in, but you have not run `mauto telemetry enable` on this machine. |
@@ -79,18 +79,18 @@ Two environment variables override all of this and always win:
 
 | Variable | Effect |
 |---|---|
-| `MAUTO_TELEMETRY=0` | Disables telemetry regardless of config. |
+| `GLIGHT_TELEMETRY=0` | Disables telemetry regardless of config. |
 | `DO_NOT_TRACK=1` | Disables telemetry regardless of config. |
 
-`MAUTO_TELEMETRY=1` deliberately does **not** enable telemetry. An off-switch is
+`GLIGHT_TELEMETRY=1` deliberately does **not** enable telemetry. An off-switch is
 safe to honour from the environment; an on-switch is a way to turn collection on
 for a machine — a CI image, a shared shell profile, an inherited Dockerfile —
 whose owner never consented to it. Opting in happens through
 `mauto telemetry enable`, which writes your own consent file.
 
 Two further environment variables can redirect **where** enabled telemetry is
-sent: `MAUTO_TELEMETRY_HOST` (default `eu.i.posthog.com`) and
-`MAUTO_TELEMETRY_TOKEN`. They exist for self-hosters pointing an enabled project
+sent: `GLIGHT_TELEMETRY_HOST` (default `eu.i.posthog.com`) and
+`GLIGHT_TELEMETRY_TOKEN`. They exist for self-hosters pointing an enabled project
 at their own instance, and they do nothing while telemetry is off — there is
 nothing to redirect. Neither can turn collection on.
 
@@ -215,13 +215,13 @@ for the same reason its own telemetry is opt-in. None of this goes through
 |---|---|
 | `default_off` | You set nothing; `mauto` passed `MOBILEMCP_DISABLE_TELEMETRY=1`. |
 | `user_env` | You set `MOBILEMCP_DISABLE_TELEMETRY`; your value was passed through unchanged. |
-| `kill_switch` | `MAUTO_TELEMETRY=0` is set, so the engine is off whatever else you set. |
+| `kill_switch` | `GLIGHT_TELEMETRY=0` is set, so the engine is off whatever else you set. |
 | `do_not_track` | `DO_NOT_TRACK` is set, so the engine is off whatever else you set. |
 
 If you set `MOBILEMCP_DISABLE_TELEMETRY` yourself, `mauto` passes your value
 through as-is. mobile-mcp checks only whether the value is non-empty, so any
 non-empty value (`1`, `0`, `false` alike) keeps its telemetry off, and only an
-explicit empty string turns it back on. `MAUTO_TELEMETRY=0` and `DO_NOT_TRACK=1`
+explicit empty string turns it back on. `GLIGHT_TELEMETRY=0` and `DO_NOT_TRACK=1`
 win over that opt-in.
 
 The engine lives inside the device session daemon, which inherits the

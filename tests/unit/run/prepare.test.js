@@ -45,7 +45,7 @@ function write(sc) {
   return file;
 }
 
-// An empty env by default, so a MAUTO_RUN_ID in the developer's shell cannot
+// An empty env by default, so a GLIGHT_RUN_ID in the developer's shell cannot
 // leak into a case that does not set one.
 const prepare = (args) => prepareRun({ validators, projectRoot: root, env: {}, ...args });
 
@@ -135,13 +135,13 @@ describe('--timeout-ms', () => {
 describe('the run id', () => {
   const OTHER = 'run_20261111_120000';
 
-  test('the flag wins over MAUTO_RUN_ID', () => {
-    const p = prepare({ file: write(scenario()), runId: RUN_ID, env: { MAUTO_RUN_ID: OTHER } });
+  test('the flag wins over GLIGHT_RUN_ID', () => {
+    const p = prepare({ file: write(scenario()), runId: RUN_ID, env: { GLIGHT_RUN_ID: OTHER } });
     expect(p.runId).toBe(RUN_ID);
   });
 
-  test('MAUTO_RUN_ID wins over a minted id', () => {
-    const p = prepare({ file: write(scenario()), env: { MAUTO_RUN_ID: OTHER }, now: () => new Date(0) });
+  test('GLIGHT_RUN_ID wins over a minted id', () => {
+    const p = prepare({ file: write(scenario()), env: { GLIGHT_RUN_ID: OTHER }, now: () => new Date(0) });
     expect(p.runId).toBe(OTHER);
   });
 

@@ -109,16 +109,16 @@ describe('session-daemon', () => {
 
   test('takes its scale from the environment by default', async () => {
     const root = tmpRoot();
-    const saved = process.env.MAUTO_TIMEOUT_SCALE;
-    process.env.MAUTO_TIMEOUT_SCALE = '1.5';
+    const saved = process.env.GLIGHT_TIMEOUT_SCALE;
+    process.env.GLIGHT_TIMEOUT_SCALE = '1.5';
     try {
       const { createCall } = makeFakeCreateCall();
       const daemon = await startDaemon({ socketDeps: socketDeps(), projectRoot: root, idleMs: 0, createCall });
       expect(JSON.parse(fs.readFileSync(paths.handlePath(root), 'utf8')).timeout_scale).toBe(1.5);
       await daemon.stop();
     } finally {
-      if (saved === undefined) delete process.env.MAUTO_TIMEOUT_SCALE;
-      else process.env.MAUTO_TIMEOUT_SCALE = saved;
+      if (saved === undefined) delete process.env.GLIGHT_TIMEOUT_SCALE;
+      else process.env.GLIGHT_TIMEOUT_SCALE = saved;
     }
   });
 

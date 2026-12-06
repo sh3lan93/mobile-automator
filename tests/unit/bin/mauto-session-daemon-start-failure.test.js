@@ -62,10 +62,10 @@ describe('bin/mauto-session-daemon start failure', () => {
       env: {
         PATH: process.env.PATH,
         HOME: base,
-        MAUTO_SESSION_PROJECT_ROOT: root,
+        GLIGHT_SESSION_PROJECT_ROOT: root,
         TMPDIR: tmp,
-        MAUTO_LOG_DIR: path.join(base, 'logs'),
-        MAUTO_TELEMETRY: '0',
+        GLIGHT_LOG_DIR: path.join(base, 'logs'),
+        GLIGHT_TELEMETRY: '0',
         DO_NOT_TRACK: '1',
       },
     });

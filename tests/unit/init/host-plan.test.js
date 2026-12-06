@@ -9,7 +9,7 @@ const os = require('os');
 const fs = require('fs');
 const path = require('path');
 
-const { planHost, inspectHosts, HOSTS, MAUTO_SERVER } = require('../../../src/init/host-plan');
+const { planHost, inspectHosts, HOSTS, MCP_SERVER_ENTRY } = require('../../../src/init/host-plan');
 const { ADAPTERS } = require('../../../src/init/adapters');
 
 function tmpRoot() {
@@ -98,8 +98,8 @@ describe('HOSTS / planHost', () => {
     expect(() => planHost(agent)).toThrow(/unknown agent/);
   });
 
-  test('MAUTO_SERVER is the mauto mcp entry', () => {
-    expect(MAUTO_SERVER).toEqual({ command: 'mauto', args: ['mcp'] });
+  test('MCP_SERVER_ENTRY is the mauto mcp entry', () => {
+    expect(MCP_SERVER_ENTRY).toEqual({ command: 'mauto', args: ['mcp'] });
   });
 });
 
@@ -225,7 +225,7 @@ describe('inspectHosts', () => {
 
   test('an mcp file with only a mauto entry marks the host installed', () => {
     const root = tmpRoot();
-    write(root, '.mcp.json', JSON.stringify({ mcpServers: { mauto: MAUTO_SERVER } }));
+    write(root, '.mcp.json', JSON.stringify({ mcpServers: { mauto: MCP_SERVER_ENTRY } }));
     const claude = byAgent(inspectHosts(root)).claude;
     expect(claude.installed).toBe(true);
     expect(claude.stale).toBe(true);

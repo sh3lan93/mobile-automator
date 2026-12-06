@@ -202,7 +202,7 @@ describe('createCall lifecycle (#156)', () => {
   // #213: pinned at the spawn seam, not only on the pure helper — this is the
   // env the engine process actually receives.
   test('the engine is spawned with its telemetry disabled by default', async () => {
-    const keys = ['MOBILEMCP_DISABLE_TELEMETRY', 'MAUTO_TELEMETRY', 'DO_NOT_TRACK'];
+    const keys = ['MOBILEMCP_DISABLE_TELEMETRY', 'GLIGHT_TELEMETRY', 'DO_NOT_TRACK'];
     const saved = Object.fromEntries(keys.map((k) => [k, process.env[k]]));
     for (const k of keys) delete process.env[k];
     try {
@@ -237,8 +237,8 @@ describe('createCall per-call bound (#387)', () => {
   });
 
   test('the scale comes from the environment by default', async () => {
-    const saved = process.env.MAUTO_TIMEOUT_SCALE;
-    process.env.MAUTO_TIMEOUT_SCALE = '2';
+    const saved = process.env.GLIGHT_TIMEOUT_SCALE;
+    process.env.GLIGHT_TIMEOUT_SCALE = '2';
     try {
       const { sdk, made } = fakeSdk();
       const { call } = await createCall({ ...opts, sdk });
@@ -246,8 +246,8 @@ describe('createCall per-call bound (#387)', () => {
       expect(made.connectOptions).toEqual({ timeout: 20000 });
       expect(made.callToolArgs[2]).toEqual({ timeout: 120000 });
     } finally {
-      if (saved === undefined) delete process.env.MAUTO_TIMEOUT_SCALE;
-      else process.env.MAUTO_TIMEOUT_SCALE = saved;
+      if (saved === undefined) delete process.env.GLIGHT_TIMEOUT_SCALE;
+      else process.env.GLIGHT_TIMEOUT_SCALE = saved;
     }
   });
 

@@ -55,17 +55,17 @@ async function runProgram(argv, { projectRoot, cwd }) {
 }
 
 describe('the observability seam honours the injected projectRoot', () => {
-  const originalLevel = process.env.MAUTO_LOG_LEVEL;
+  const originalLevel = process.env.GLIGHT_LOG_LEVEL;
 
   beforeEach(() => {
     // The file sink's own default is already `info`; set it explicitly so the
     // test does not silently depend on that default staying put.
-    process.env.MAUTO_LOG_LEVEL = 'info';
+    process.env.GLIGHT_LOG_LEVEL = 'info';
   });
 
   afterEach(() => {
-    if (originalLevel === undefined) delete process.env.MAUTO_LOG_LEVEL;
-    else process.env.MAUTO_LOG_LEVEL = originalLevel;
+    if (originalLevel === undefined) delete process.env.GLIGHT_LOG_LEVEL;
+    else process.env.GLIGHT_LOG_LEVEL = originalLevel;
   });
 
   it('writes verb.end into the injected workspace, not into cwd', async () => {
@@ -91,13 +91,13 @@ describe('the observability seam honours the injected projectRoot', () => {
   // would reintroduce exactly the bug this file exists to guard against.
   it('writes the run trace into the injected workspace, not into cwd', async () => {
     const { root, sub } = makeWorkspace();
-    const originalRunId = process.env.MAUTO_RUN_ID;
-    process.env.MAUTO_RUN_ID = 'run_20260905_141500';
+    const originalRunId = process.env.GLIGHT_RUN_ID;
+    process.env.GLIGHT_RUN_ID = 'run_20260905_141500';
     try {
       await runProgram(['config', 'get', 'mode'], { projectRoot: root, cwd: sub });
     } finally {
-      if (originalRunId === undefined) delete process.env.MAUTO_RUN_ID;
-      else process.env.MAUTO_RUN_ID = originalRunId;
+      if (originalRunId === undefined) delete process.env.GLIGHT_RUN_ID;
+      else process.env.GLIGHT_RUN_ID = originalRunId;
     }
 
     const tracePath = path.join(root, '.mobile-automator', '.logs', 'run-run_20260905_141500.ndjson');

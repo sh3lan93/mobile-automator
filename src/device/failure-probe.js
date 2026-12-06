@@ -63,7 +63,7 @@ const { crashTimestampMs, CrashStatusUnknownError } = require('./crash-model');
 const { record } = require('../observe/recorder');
 
 // The probe's own budget, deliberately far below the daemon's per-call timeout
-// (session-daemon.js's DAEMON_CALL_TIMEOUT_MS: 25s, times MAUTO_TIMEOUT_SCALE).
+// (session-daemon.js's DAEMON_CALL_TIMEOUT_MS: 25s, times GLIGHT_TIMEOUT_SCALE).
 // Inheriting that would add at least 25 seconds to a verb that has ALREADY
 // failed, for a courtesy lookup the caller did not ask for. Not scaled, for the
 // same reason.

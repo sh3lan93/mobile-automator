@@ -1322,7 +1322,7 @@ function handleTelemetryStatus({ projectRoot, env = process.env }) {
 
 // Writes the durable intent, then reports the RESOLVED state — which may still
 // be off, because an env kill switch wins. Reporting `enabled: true` here when
-// MAUTO_TELEMETRY=0 is set would be a lie, and the config is not the place to
+// GLIGHT_TELEMETRY=0 is set would be a lie, and the config is not the place to
 // resolve a conflict the environment owns.
 function handleTelemetryEnable({ projectRoot, env = process.env }) {
   // The same env the report below reads: the consent record lives under that
@@ -1334,7 +1334,7 @@ function handleTelemetryEnable({ projectRoot, env = process.env }) {
   // key and this user's consent (#348).
   const hint =
     data.reason === 'kill_switch'
-      ? 'Telemetry is enabled for this project, but MAUTO_TELEMETRY=0 is set in this environment and overrides it.'
+      ? `Telemetry is enabled for this project, but ${observeTelemetry.killSwitchName(env)}=0 is set in this environment and overrides it.`
       : data.reason === 'do_not_track'
         ? 'Telemetry is enabled for this project, but DO_NOT_TRACK is set in this environment and overrides it.'
         : data.reason === 'no_token'
@@ -2234,7 +2234,7 @@ function buildProgram(deps = {}) {
     // Read --run-id off the INNERMOST command (e.g. `add-step`) before walking
     // up to name the verb (`result`). The three result verbs already require
     // it, so they correlate with no new flag and no environment variable; an
-    // explicit flag beats the ambient MAUTO_RUN_ID because it is scoped to this
+    // explicit flag beats the ambient GLIGHT_RUN_ID because it is scoped to this
     // invocation and the environment is not.
     const opts = actionCommand.opts();
     emitters.setRunId(
@@ -3097,7 +3097,7 @@ function makeEmitters({ projectRoot = process.cwd() } = {}) {
     // instrumentation exists to see.
     const runId = resolvedRunId || resolveRunId(process.env);
     // null for an id that cannot safely name a file. Every hostile
-    // MAUTO_RUN_ID lands here as "no trace" — but NOT as "no run_id below":
+    // GLIGHT_RUN_ID lands here as "no trace" — but NOT as "no run_id below":
     // the raw id is still recorded on the mauto.ndjson line, so a refused id
     // is provably distinguishable from one never exported at all (no field).
     const tracePath = runTracePath(projectRoot, runId);
@@ -3205,7 +3205,7 @@ async function run(argv) {
   //
   // The workspace is resolved ONCE, here, and the same root reaches both the
   // emitters (the .logs/ file sink and run traces) and every handler — and,
-  // through connection.js, the session daemon's MAUTO_SESSION_PROJECT_ROOT.
+  // through connection.js, the session daemon's GLIGHT_SESSION_PROJECT_ROOT.
   // No workspace found falls back to cwd for the verbs that tolerate that;
   // buildProgram fails the ones that cannot (#188).
   const cwd = process.cwd();

@@ -1,8 +1,8 @@
 // Real-device E2E: drive the SHIPPED `mauto` CLI against the Sample Shop app.
 //
-//   MAUTO_BIN=<prefix>/node_modules/.bin/mauto node sample-app/scripts/run-e2e.mjs
+//   GLIGHT_BIN=<prefix>/node_modules/.bin/mauto node sample-app/scripts/run-e2e.mjs
 //
-// MAUTO_BIN       required. The binary under test — in CI the packed tarball
+// GLIGHT_BIN       required. The binary under test — in CI the packed tarball
 //                 installed to a temp prefix, locally an `npm link`ed checkout.
 // E2E_SCENARIOS   optional comma list of scenario ids (default: all, in order).
 // E2E_ENGINE      optional device engine, `mobilecli` (default) or `legacy`
@@ -76,12 +76,12 @@ const die = (msg) => {
 
 // --- The binary under test ------------------------------------------------
 
-const bin = process.env.MAUTO_BIN;
-if (!bin) die('MAUTO_BIN is not set. Point it at the mauto binary under test (e.g. <prefix>/node_modules/.bin/mauto).');
+const bin = process.env.GLIGHT_BIN;
+if (!bin) die('GLIGHT_BIN is not set. Point it at the mauto binary under test (e.g. <prefix>/node_modules/.bin/mauto).');
 try {
   fs.accessSync(bin, fs.constants.X_OK);
 } catch (err) {
-  die(`MAUTO_BIN=${bin} is not an executable file (${err.code || err.message}).`);
+  die(`GLIGHT_BIN=${bin} is not an executable file (${err.code || err.message}).`);
 }
 
 // `.bin/mauto` is a symlink to <pkg>/bin/mauto.js in a tarball install, and
@@ -95,7 +95,7 @@ try {
   /* reported below */
 }
 if (pkgName !== 'mobile-automator') {
-  die(`MAUTO_BIN resolves to ${fs.realpathSync(bin)}, which is not inside a mobile-automator package (found ${pkgDir}).`);
+  die(`GLIGHT_BIN resolves to ${fs.realpathSync(bin)}, which is not inside a mobile-automator package (found ${pkgDir}).`);
 }
 // The run-id format is the install's own, and it shipped with `mauto run`
 // itself (replay R1, #278): an install without it cannot run a scenario.

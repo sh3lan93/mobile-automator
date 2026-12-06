@@ -31,10 +31,10 @@ function childEnv(xdg) {
   const env = {
     ...process.env,
     XDG_CONFIG_HOME: xdg,
-    MAUTO_TELEMETRY_TOKEN: 'phc_test_not_real',
-    MAUTO_TELEMETRY_HOST: 'http://127.0.0.1:9',
+    GLIGHT_TELEMETRY_TOKEN: 'phc_test_not_real',
+    GLIGHT_TELEMETRY_HOST: 'http://127.0.0.1:9',
   };
-  for (const k of ['MAUTO_LOG_DIR', 'MAUTO_TELEMETRY', 'DO_NOT_TRACK', 'MAUTO_RUN_ID']) delete env[k];
+  for (const k of ['GLIGHT_LOG_DIR', 'GLIGHT_TELEMETRY', 'DO_NOT_TRACK', 'GLIGHT_RUN_ID']) delete env[k];
   return env;
 }
 

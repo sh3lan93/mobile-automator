@@ -4,7 +4,7 @@
 //
 // Precedence, in this order and for these reasons:
 //
-//   1. MAUTO_TELEMETRY=0   a kill switch must win over everything, and it is
+//   1. GLIGHT_TELEMETRY=0   a kill switch must win over everything, and it is
 //                          checked FIRST so it costs zero filesystem calls.
 //   2. DO_NOT_TRACK=1      the cross-tool convention, honoured.
 //   3. telemetry.enabled   the project's opt-in, in its config.json.
@@ -12,7 +12,10 @@
 //                          (src/observe/consent.js).
 //   5. a real token         a placeholder build cannot post even if enabled.
 //
-// MAUTO_TELEMETRY=1 deliberately does NOT enable. An off-switch is safe to
+// The kill switch in (1) is also honoured under the variable's 1.x name (see
+// killSwitchName). That is the only old-named variable anything reads.
+//
+// GLIGHT_TELEMETRY=1 deliberately does NOT enable. An off-switch is safe to
 // honour from the environment; an on-switch is a way to turn collection on for
 // a machine — a CI image, a shared shell profile, an inherited Dockerfile —
 // whose owner never consented.
@@ -27,6 +30,7 @@ const configManager = require('../config/manager');
 const { hasLocalConsent, setLocalConsent } = require('./consent');
 const { EVENT_FIELDS, NEVER_SENDS } = require('./event');
 const { hasToken } = require('./transport');
+const { envName, readEnv, PREVIOUS } = require('../brand');
 
 const REASONS = Object.freeze([
   'kill_switch',
@@ -57,7 +61,7 @@ const CONSENT_NOTICE = [
   '',
   'Run `mauto telemetry status` to see the exact field list, read from the same',
   'catalog the uploader uses. Run `mauto telemetry enable` to turn it on, or set',
-  'MAUTO_TELEMETRY=0 (or DO_NOT_TRACK=1) to force it off everywhere.',
+  `${envName('TELEMETRY')}=0 (or DO_NOT_TRACK=1) to force it off everywhere.`,
   '',
   'Turning it on records your consent for this project on this machine only,',
   'in a file outside the repository, so a committed config cannot turn it on',
@@ -67,8 +71,25 @@ const CONSENT_NOTICE = [
   'is off too: mauto starts it with MOBILEMCP_DISABLE_TELEMETRY=1.',
 ].join('\n');
 
+// The value that makes the TELEMETRY variable a kill switch.
+const KILL_VALUE = '0';
+
+// The name of the variable acting as the kill switch in `env`, or null.
+//
+// The second check is the one variable still read under its 1.x name, and only
+// as an off-switch: someone who opted out before the rename expects no events
+// after upgrading, and an ignored opt-out is the one leftover that sends data.
+// Any other value under the old name has no effect, like every other old-named
+// variable.
+function killSwitchName(env = process.env) {
+  if (String(readEnv('TELEMETRY', env) || '') === KILL_VALUE) return envName('TELEMETRY');
+  const previous = PREVIOUS.ENV_PREFIX + 'TELEMETRY';
+  if (String((env && env[previous]) || '') === KILL_VALUE) return previous;
+  return null;
+}
+
 function envKillSwitch(env = process.env) {
-  if (String((env && env.MAUTO_TELEMETRY) || '') === '0') return 'kill_switch';
+  if (killSwitchName(env)) return 'kill_switch';
   const dnt = String((env && env.DO_NOT_TRACK) || '').toLowerCase();
   if (dnt === '1' || dnt === 'true') return 'do_not_track';
   return null;
@@ -234,6 +255,7 @@ module.exports = {
   CONSENT_NOTICE,
   REASONS,
   envKillSwitch,
+  killSwitchName,
   resolveTelemetry,
   resolveEngineTelemetry,
   decideNow,

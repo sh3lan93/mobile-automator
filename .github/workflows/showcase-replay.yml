@@ -57,6 +57,9 @@ env:
   REPLAY_PROBE: bash ci/tmdb-check.sh --reachability
   # Keep the device engine and mauto from sending usage telemetry from CI.
   MOBILEMCP_DISABLE_TELEMETRY: '1'
+  GLIGHT_TELEMETRY: '0'
+  # This workflow installs a published 1.x release from npm, which reads the
+  # old-named variable; the new name is for the release that follows it.
   MAUTO_TELEMETRY: '0'
 
 jobs:
@@ -262,6 +265,8 @@ jobs:
           # probe's secret, or drop it with the probe.
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           # A hosted macOS runner can be slow to answer: wait up to 3x longer (#387).
+          GLIGHT_TIMEOUT_SCALE: '3'
+          # The 1.x release this workflow installs from npm reads the old name.
           MAUTO_TIMEOUT_SCALE: '3'
         # The id comes from `mauto devices` (ci/device-id.sh), as on Android,
         # so the replay targets the device mauto reports.
