@@ -1,6 +1,6 @@
 # Reel Tracker (showcase app)
 
-A small Compose Multiplatform movie tracker for Android and iOS, built on [TMDB](https://www.themoviedb.org). It sits beside the Sample Shop fixture in `sample-app/`: Sample Shop is the deterministic target the CI E2E drives, while this app shows mauto driving a real cross-platform app with live data, one scenario for both platforms. PRD: https://github.com/sh3lan93/mobile-automator/issues/304
+A small Compose Multiplatform movie tracker for Android and iOS, built on [TMDB](https://www.themoviedb.org). It sits beside the Sample Shop fixture in `sample-app/`: Sample Shop is the deterministic target the CI E2E drives, while this app shows Greenlight driving a real cross-platform app with live data, one scenario for both platforms. PRD: https://github.com/sh3lan93/mobile-automator/issues/304
 
 The [walkthrough](#walkthrough) below goes from a fresh clone to replaying a shipped scenario on Android and iOS, then recording a flow of your own and replaying it on the other platform. The reference sections after it describe the scenarios and the app's test hooks.
 
@@ -66,26 +66,26 @@ Unit tests (non-UI logic only):
 ./gradlew :shared:testAndroidHostTest :shared:iosSimulatorArm64Test
 ```
 
-### 3. Install mauto and create a workspace
+### 3. Install Greenlight and create a workspace
 
 ```bash
-npm i -g mobile-automator
+npm i -g glight-cli
 ```
 
 Then, still in `showcase-app/`:
 
 ```bash
-mauto init --agent claude      # or: cursor | gemini | copilot | agents
-mauto setup --mode agnostic
-mauto devices
+glight init --agent claude      # or: cursor | gemini | copilot | agents
+glight setup --mode agnostic
+glight devices
 ```
 
-`mauto init` installs the skills and commands your agent uses to record scenarios (step 6). `mauto setup --mode agnostic` creates the workspace `showcase-app/.mobile-automator/`, which holds your config, recorded scenarios, results and screenshots. `showcase-app/.gitignore` keeps it out of git. `mauto devices` lists the booted emulator and simulator with their ids; you pass an id to `--device` below.
+`glight init` installs the skills and commands your agent uses to record scenarios (step 6). `glight setup --mode agnostic` creates the workspace `showcase-app/.glight/`, which holds your config, recorded scenarios, results and screenshots. `showcase-app/.gitignore` keeps it out of git. `glight devices` lists the booted emulator and simulator with their ids; you pass an id to `--device` below.
 
-The default device engine works for this app. Switch to the legacy engine only if `mauto elements` on a screen shows a missing label or content from a screen that is not on display:
+The default device engine works for this app. Switch to the legacy engine only if `glight elements` on a screen shows a missing label or content from a screen that is not on display:
 
 ```bash
-mauto config set engine legacy
+glight config set engine legacy
 ```
 
 The setup guide may suggest legacy more often than this app needs it (#379).
@@ -93,24 +93,24 @@ The setup guide may suggest legacy more often than this app needs it (#379).
 ### 4. Replay a shipped scenario on Android
 
 ```bash
-mauto run scenarios/browse_popular.json --device <android-id>
+glight run scenarios/browse_popular.json --device <android-id>
 ```
 
-Use the emulator's id from `mauto devices`, for example `Pixel_9_Pro` (an emulator is listed by its AVD name).
+Use the emulator's id from `glight devices`, for example `Pixel_9_Pro` (an emulator is listed by its AVD name).
 
-No agent is involved: `mauto run` replays the scenario by itself and prints one JSON envelope. In it:
+No agent is involved: `glight run` replays the scenario by itself and prints one JSON envelope. In it:
 
 - `data.status` is `passed`, `failed`, `error` or `incomplete`.
 - The exit code is 0 when the run passed, 6 when a check failed (`test_failed`), and 7 when the run is incomplete because a step needed an agent. The shipped scenarios never need one. It is 2 (`timeout`) when the device engine did not answer in time and nothing else failed: not a verdict, so run the scenario again.
-- `data.result_path` is the result file, under `.mobile-automator/results/`.
-- On a failing step the runner saves a screenshot of the screen as `step_<id>_failure.png` under `.mobile-automator/screenshots/<scenario_id>/<run_id>/`, and `data.failed_step` and `data.failures` say what broke.
+- `data.result_path` is the result file, under `.glight/results/`.
+- On a failing step the runner saves a screenshot of the screen as `step_<id>_failure.png` under `.glight/screenshots/<scenario_id>/<run_id>/`, and `data.failed_step` and `data.failures` say what broke.
 
-The shipped scenarios are curated fixtures, written by hand from the app's plans. They are not recordings made with mauto. Step 6 shows how to record one.
+The shipped scenarios are curated fixtures, written by hand from the app's plans. They are not recordings made with Greenlight. Step 6 shows how to record one.
 
 ### 5. Replay the same file on iOS
 
 ```bash
-mauto run scenarios/browse_popular.json --device <ios-simulator-id>
+glight run scenarios/browse_popular.json --device <ios-simulator-id>
 ```
 
 The file is the same, unchanged. It works because the Android application id and the iOS bundle id are the same string, and the scenarios target visible text and accessibility labels, never an OS element id.
@@ -119,7 +119,7 @@ The first iOS launch after an install can report success without bringing the ap
 
 ### 6. Record a flow of your own
 
-Recording needs an AI agent today. The agent follows `mauto guide generate`: in Claude Code run `/mobile-automator-generate`; in other hosts ask the agent to run `mauto guide generate` and follow it. The agent drives the app through mauto verbs and writes the scenario to `.mobile-automator/scenarios/<id>.json` in your workspace, here `showcase-app/.mobile-automator/scenarios/`.
+Recording needs an AI agent today. The agent follows `glight guide generate`: in Claude Code run `/glight-generate`; in other hosts ask the agent to run `glight guide generate` and follow it. The agent drives the app through glight verbs and writes the scenario to `.glight/scenarios/<id>.json` in your workspace, here `showcase-app/.glight/scenarios/`.
 
 Pick a flow that is not already shipped. To change a search field's text after typing in it, tap the field, use `clear_text`, then `type`. Two flows that work:
 
@@ -133,7 +133,7 @@ Begin the recording with Reset app data in Settings, so it starts from a known s
 Check the file your agent wrote:
 
 ```bash
-mauto validate --strict .mobile-automator/scenarios/<id>.json
+glight validate --strict .glight/scenarios/<id>.json
 ```
 
 ### 7. Replay your recording on the other platform
@@ -141,14 +141,16 @@ mauto validate --strict .mobile-automator/scenarios/<id>.json
 If you recorded on Android, replay on the simulator, or the other way round:
 
 ```bash
-mauto run .mobile-automator/scenarios/<id>.json --device <other-id>
+glight run .glight/scenarios/<id>.json --device <other-id>
 ```
 
-If it fails, read `data.failed_step` and `data.failures` in the envelope and look at the failure screenshot. To have an agent diagnose the run, ask it to follow `mauto guide execute`.
+If it fails, read `data.failed_step` and `data.failures` in the envelope and look at the failure screenshot. To have an agent diagnose the run, ask it to follow `glight guide execute`.
 
 ### 8. Replay in CI
 
 This repo replays every file in `scenarios/` on an Android emulator and an iOS simulator with [`showcase-replay.yml`](../.github/workflows/showcase-replay.yml), weekly and on demand. No agent is involved, and it is never a required check, so a TMDB outage cannot block a merge. It reads the TMDB key from a repository secret named `TMDB_API_KEY`. Without the secret, as in a fork, the device jobs are skipped and the run stays green.
+
+The workflow still installs the 1.x release from npm, published as `mobile-automator` with the command `mauto`, so this section uses those names: the workspace is `.mobile-automator/` and the error class is `mauto_error`.
 
 To use it for your own app:
 
@@ -203,18 +205,18 @@ The search scenarios check what typing caused (the result count, the film shown)
 Check one from `showcase-app/`:
 
 ```bash
-mauto validate --strict scenarios/browse_popular.json
+glight validate --strict scenarios/browse_popular.json
 ```
 
 Replay it from `showcase-app/` (needs a configured key, a booted emulator or simulator, and the workspace from step 3 of the walkthrough):
 
 ```bash
-mauto run scenarios/browse_popular.json --device <device-id>
+glight run scenarios/browse_popular.json --device <device-id>
 ```
 
 ## Settings
 
-mauto cannot clear an app's saved data or turn a device's network off, so the app does both itself. Settings (on the popular films screen) has a "Reset app data" button, which clears everything the app saved on the device and returns to the start, and two switches, "Simulate offline" and "Simulate server error", which make every TMDB request fail with the matching message until you turn them off. Scenarios that depend on saved state start with Reset app data, so they begin from the first-launch state whatever ran before them: `simulate_offline.json`, `simulate_server_error.json`, both filter scenarios, `rate_and_remove.json`, `watchlist_add_remove.json` and the four feature-flag scenarios do, and the simulation scenarios leave their switch off.
+Greenlight cannot clear an app's saved data or turn a device's network off, so the app does both itself. Settings (on the popular films screen) has a "Reset app data" button, which clears everything the app saved on the device and returns to the start, and two switches, "Simulate offline" and "Simulate server error", which make every TMDB request fail with the matching message until you turn them off. Scenarios that depend on saved state start with Reset app data, so they begin from the first-launch state whatever ran before them: `simulate_offline.json`, `simulate_server_error.json`, both filter scenarios, `rate_and_remove.json`, `watchlist_add_remove.json` and the four feature-flag scenarios do, and the simulation scenarios leave their switch off.
 
 ## Ratings
 

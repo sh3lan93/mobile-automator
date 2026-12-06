@@ -3,16 +3,21 @@ title: "React Native test automation: a Notesnook case study"
 description: "React Native test automation on a real encrypted notes app: 11 agent-free scenarios, 55/55 runs passed on the default engine, 0 flaky, every failure explained."
 ---
 
-# React Native test automation: testing Notesnook with mauto
+# React Native test automation: testing Notesnook with Greenlight
 
 React Native test automation usually means working around a WebView and a
-framework no test fixture anticipated. This case study runs mauto against
+framework no test fixture anticipated. This case study runs Greenlight against
 Notesnook — an open-source, end-to-end encrypted React Native notes app that
 this project did not write and does not control — and reports the result:
 **11 scenarios, 5 runs each, 100% pass (55/55 scenario runs) on the default
 `mobilecli` engine, agent-free, with 0 flaky scenarios**, against the pinned, unmodified
 Notesnook 3.4.18 APK. The legacy engine passed 20/55 (36.4%). Every timing,
 failure and limit below is published primary data.
+
+The study was run before the 2.0 rename, on release 0.43.6, when Greenlight was
+published as `mobile-automator` and its command was `mauto`. Commands, variable
+names and paths on this page are shown as they were run; in 2.0 the command is
+`glight` ([upgrade guide](../guides/upgrade-to-2.md)).
 
 It is part of the 1.0 readiness gate
 ([#267](https://github.com/sh3lan93/mobile-automator/issues/267)), tracked in
@@ -81,7 +86,7 @@ an agent.
 
 - **Authoring:** the scenarios were written by following `mauto guide setup`
   and `mauto guide generate` as an agent would, driving the app only through
-  mauto verbs, and checked with `mauto validate --strict`. Every manual
+  `mauto` verbs, and checked with `mauto validate --strict`. Every manual
   correction between the first draft and the committed file is in the
   [authoring log](https://github.com/sh3lan93/mobile-automator/blob/main/case-study/notesnook/authoring-log.md).
 - **Replay:** agent-free `mauto run --junit`, through the same replay script
@@ -90,10 +95,10 @@ an agent.
 - **Runs:** 5 runs on each device engine (`mobilecli`, the default, and
   `legacy`), each on its own fresh emulator: GitHub-hosted `ubuntu-latest`,
   x86_64, API 36, `pixel_6` profile, animations off.
-- **Version:** the mauto release installed from npm is pinned in the
+- **Version:** the release installed from npm is pinned in the
   workflow's `MAUTO_VERSION`; each scenario's result records it as
-  `executor.mauto_version`. The published numbers were measured with mauto
-  0.43.6.
+  `executor.mauto_version`. The published numbers were measured with
+  `mobile-automator` 0.43.6.
 - **Workflow:**
   [`case-study-notesnook.yml`](https://github.com/sh3lan93/mobile-automator/blob/main/.github/workflows/case-study-notesnook.yml),
   dispatch only, never a required check. An `aggregate` job folds the 10 runs
@@ -117,7 +122,7 @@ in all 5 runs.
 **Reproduced from `main`.** The published dispatch ran from the pull
 request's branch. A later dispatch on `main`
 ([47258814705](https://github.com/sh3lan93/mobile-automator/actions/runs/47258814705),
-same mauto release, tables in
+same release, tables in
 [`results/47258814705/`](https://github.com/sh3lan93/mobile-automator/tree/main/case-study/notesnook/results/47258814705))
 gave the same outcome for every scenario in every run: mobilecli 55/55,
 legacy 20/55 with the same 35 `clear_text` failures, nothing flaky. Only
@@ -165,7 +170,7 @@ the failure carries its hint, and the default engine is not affected.
 The published numbers come from the third dispatch. The first
 ([47252065802](https://github.com/sh3lan93/mobile-automator/actions/runs/47252065802),
 on `main`) reported mobilecli at 14.5% and legacy at 21.8%. Both faults were in
-this case study's own harness, not in mauto or the app:
+this case study's own harness, not in Greenlight or the app:
 
 - **Boot-time "isn't responding" dialogs (5 of 10 runs).** On a freshly
   booted CI emulator, System UI or the launcher often hits an ANR in the
@@ -223,8 +228,8 @@ Each was filed while authoring:
 | [#425](https://github.com/sh3lan93/mobile-automator/issues/425) | `mauto elements --human` prints only a count |
 | [#426](https://github.com/sh3lan93/mobile-automator/issues/426) | There is no `mauto config unset` |
 
-The CI dispatches found no further mauto defects: every failure above has a
-cause outside mauto or is the known #378 limit.
+The CI dispatches found no further Greenlight defects: every failure above has a
+cause outside Greenlight or is the known #378 limit.
 
 ## Limits
 

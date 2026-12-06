@@ -19,8 +19,8 @@
 //   4. the Scenarios table has one row per file in showcase-app/scenarios/,
 //      and no row for a file that is not there;
 //   5. README.md and sample-app/README.md link to the walkthrough;
-//   6. steps 4, 5 and 7 replay with `mauto run`, step 6 says recording needs an
-//      AI agent following `mauto guide generate`, and the walkthrough says the
+//   6. steps 4, 5 and 7 replay with `glight run`, step 6 says recording needs an
+//      AI agent following `glight guide generate`, and the walkthrough says the
 //      shipped scenarios are curated fixtures, not recordings;
 //   7. every TROUBLESHOOTING.md anchor the README links names a real heading;
 //   8. step 8 links the replay workflow and every `ci/` script it runs, names
@@ -48,7 +48,7 @@ const WALKTHROUGH_URL = 'https://github.com/sh3lan93/mobile-automator/blob/main/
 const WALKTHROUGH = [
   'Clone and add your TMDB key',
   'Build and install on an emulator and a simulator',
-  'Install mauto and create a workspace',
+  'Install Greenlight and create a workspace',
   'Replay a shipped scenario on Android',
   'Replay the same file on iOS',
   'Record a flow of your own',
@@ -127,22 +127,22 @@ describe('showcase walkthrough — linked from the repo READMEs', () => {
 });
 
 describe('showcase walkthrough — replay without an agent, record with one', () => {
-  const runsMauto = (body) =>
-    fencedBlocks(body).some((b) => b.lines.some((l) => !/^\s*#/.test(l) && /\bmauto run\b/.test(l)));
+  const runsGlight = (body) =>
+    fencedBlocks(body).some((b) => b.lines.some((l) => !/^\s*#/.test(l) && /\bglight run\b/.test(l)));
 
-  test.each([4, 5, 7])('step %i replays with `mauto run` in a fenced block', (n) => {
-    expect(runsMauto(step(n))).toBe(true);
+  test.each([4, 5, 7])('step %i replays with `glight run` in a fenced block', (n) => {
+    expect(runsGlight(step(n))).toBe(true);
   });
 
-  test('step 6 says recording needs an AI agent following `mauto guide generate`', () => {
+  test('step 6 says recording needs an AI agent following `glight guide generate`', () => {
     const body = step(6);
     expect(body).toMatch(/Recording needs an AI agent/);
-    expect(body).toContain('`mauto guide generate`');
+    expect(body).toContain('`glight guide generate`');
   });
 
   test('the walkthrough says the shipped scenarios are curated fixtures, not recordings', () => {
     expect(walkthrough).toContain('The shipped scenarios are curated fixtures');
-    expect(walkthrough).toContain('They are not recordings made with mauto');
+    expect(walkthrough).toContain('They are not recordings made with Greenlight');
   });
 });
 

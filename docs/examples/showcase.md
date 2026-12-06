@@ -31,23 +31,23 @@ The four feature-flag scenarios each reset app data first, so a run never depend
 
 ## Replay a shipped scenario
 
-The app needs your own free TMDB key, and the walkthrough in `showcase-app/README.md` covers cloning, adding the key, and building for an emulator and simulator. Once the app is installed and `mauto setup --mode agnostic` has created the workspace:
+The app needs your own free TMDB key, and the walkthrough in `showcase-app/README.md` covers cloning, adding the key, and building for an emulator and simulator. Once the app is installed and `glight setup --mode agnostic` has created the workspace:
 
 ```bash
 cd showcase-app
-mauto run scenarios/browse_popular.json --device <android-id>
-mauto run scenarios/browse_popular.json --device <ios-simulator-id>
+glight run scenarios/browse_popular.json --device <android-id>
+glight run scenarios/browse_popular.json --device <ios-simulator-id>
 ```
 
 Both commands replay the same file with no agent involved. The exit code is `0` when the run passed, `6` when a check failed, and `7` when something still needs an agent's judgment. The shipped scenarios are hand-written fixtures, not recordings.
 
 ## Record and replay your own
 
-Recording needs an agent: run `/mobile-automator-generate` in Claude Code, or have any other agent follow `mauto guide generate`. The agent drives the app through `mauto` verbs and writes a scenario under `.mobile-automator/scenarios/`. Validate it, then replay it on the other platform:
+Recording needs an agent: run `/glight-generate` in Claude Code, or have any other agent follow `glight guide generate`. The agent drives the app through `glight` verbs and writes a scenario under `.glight/scenarios/`. Validate it, then replay it on the other platform:
 
 ```bash
-mauto validate --strict .mobile-automator/scenarios/<id>.json
-mauto run .mobile-automator/scenarios/<id>.json --device <other-id>
+glight validate --strict .glight/scenarios/<id>.json
+glight run .glight/scenarios/<id>.json --device <other-id>
 ```
 
 The repository's `showcase-replay.yml` workflow replays every shipped scenario on an Android emulator and an iPhone simulator weekly and on demand. It is never a required check, so a TMDB outage cannot block a merge.

@@ -6,6 +6,10 @@ This directory holds the real-app case study for issue
 write and do not control, measuring pass rate, flakiness and time on both
 device engines.
 
+The study was run before the 2.0 rename, on release 0.43.6, when Greenlight was
+published as `mobile-automator` and its command was `mauto`. The workflow still
+installs that release, so this directory keeps those names.
+
 The app is [Notesnook](https://github.com/streetwriters/notesnook)
 (`streetwriters/notesnook`, GPL-3.0), an open-source notes app built with
 React Native. We drive its published release APK, downloaded from its GitHub
