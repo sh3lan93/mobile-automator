@@ -86,7 +86,7 @@ jobs:
 
   release:
     name: Create Release
-    # The Release body tells users to `npm i -g mobile-automator`, so it is
+    # The Release body tells users to `npm i -g glight-cli`, so it is
     # created only once the package is actually on npm — or, for rc tags,
     # which are never published, once verify has passed. Before this it only
     # needed resolve, and v0.27.0 got a Release for a version npm never had.
@@ -162,13 +162,13 @@ jobs:
             ### 📦 Installation
 
             ```bash
-            npm i -g mobile-automator
+            npm i -g glight-cli
             ```
 
             Or run without installing:
 
             ```bash
-            npx mobile-automator init --agent claude
+            npx -p glight-cli glight init --agent claude
             ```
 
             ### 📚 Documentation
@@ -239,7 +239,7 @@ jobs:
       # relationship is configured on the package itself and names this
       # repository and this workflow file, so renaming release.yml or moving
       # the publish to another workflow will break it until the trusted
-      # publisher is updated (`npm trust list mobile-automator`).
+      # publisher is updated (`npm trust list glight-cli`).
       #
       # --provenance is kept deliberately. OIDC generates provenance anyway,
       # but the explicit flag makes a failure to attest fail the publish rather
