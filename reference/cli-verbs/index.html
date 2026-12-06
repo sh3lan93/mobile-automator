@@ -91,12 +91,12 @@
   
   
   
-  <meta property="article:modified_time" content="2026-12-05" />
+  <meta property="article:modified_time" content="2026-12-06" />
   
   
 
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"mobile-automator","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Intelligent mobile QA automation for any AI coding agent via the mauto CLI - auto-generate test scenarios and execute them with AI-powered assertions on real devices and emulators","url":"https://sh3lan93.github.io/mobile-automator/","softwareVersion":"2.0.0-rc.3","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/mobile-automator","installUrl":"https://www.npmjs.com/package/mobile-automator","image":"https://sh3lan93.github.io/mobile-automator/assets/og-card.png","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/mobile-automator"}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"CLI Verbs Reference","description":"Complete reference for every mauto CLI verb - device actions, authoring, workspace, reasoning, sessions, and memory - with the uniform JSON envelope.","url":"https://sh3lan93.github.io/mobile-automator/reference/cli-verbs/","mainEntityOfPage":"https://sh3lan93.github.io/mobile-automator/reference/cli-verbs/","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"publisher":{"@type":"Organization","name":"mobile-automator","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/mobile-automator/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-05"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"mobile-automator","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Intelligent mobile QA automation for any AI coding agent via the mauto CLI - auto-generate test scenarios and execute them with AI-powered assertions on real devices and emulators","url":"https://sh3lan93.github.io/mobile-automator/","softwareVersion":"2.0.0-rc.5","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/mobile-automator","installUrl":"https://www.npmjs.com/package/mobile-automator","image":"https://sh3lan93.github.io/mobile-automator/assets/og-card.png","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/mobile-automator"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"CLI Verbs Reference","description":"Complete reference for every mauto CLI verb - device actions, authoring, workspace, reasoning, sessions, and memory - with the uniform JSON envelope.","url":"https://sh3lan93.github.io/mobile-automator/reference/cli-verbs/","mainEntityOfPage":"https://sh3lan93.github.io/mobile-automator/reference/cli-verbs/","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"publisher":{"@type":"Organization","name":"mobile-automator","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/mobile-automator/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-06"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/mobile-automator/"},{"@type":"ListItem","position":2,"name":"Reference","item":"https://sh3lan93.github.io/mobile-automator/reference/"},{"@type":"ListItem","position":3,"name":"CLI Verbs","item":"https://sh3lan93.github.io/mobile-automator/reference/cli-verbs/"}]}</script>
 </head>
   
@@ -1336,6 +1336,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Workspace verbs">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#migrating-a-1x-workspace" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Migrating a 1.x workspace
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2144,6 +2161,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Workspace verbs">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#migrating-a-1x-workspace" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Migrating a 1.x workspace
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2837,6 +2871,72 @@ mauto<span class="w"> </span><span class="nb">type</span><span class="w"> </span
 </tbody>
 </table>
 <p>The mode is chosen at setup and stored as <code>mode</code> in <code>config.json</code>: <code>--mode aware</code> → <code>platform-aware</code> (single-OS / OS-specific UI tests); <code>--mode agnostic</code> → <code>platform-agnostic</code> (one scenario runs across platforms such as Flutter / RN / KMP / CMP). Configs predating the field are treated as <code>platform-aware</code>. A new workspace without <code>--mode</code> gets <code>platform-aware</code>; re-running <code>setup</code> on an existing workspace keeps its mode unless <code>--mode</code> is given, and <code>data.mode_changed</code> is <code>{from, to}</code> when that switches it (else <code>null</code>).</p>
+<h3 id="migrating-a-1x-workspace">Migrating a 1.x workspace<a class="headerlink" href="#migrating-a-1x-workspace" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Verb</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>glight migrate</code></td>
+<td>Move a 1.x workspace, <code>.mobile-automator/</code>, to <code>.glight/</code>, and carry the rest of the project over to the 2.0 names. Run it once per project, from the project root or any directory below it; it takes no flags</td>
+</tr>
+</tbody>
+</table>
+<p>2.0 does not read a <code>.mobile-automator/</code> workspace: every verb that needs one fails <code>environment</code> and names this verb. <code>glight migrate</code> finds the project the way every verb does (it walks up from the current directory and stops at the repository root), then:</p>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>What <code>glight migrate</code> does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The workspace folder</td>
+<td>Renames <code>.mobile-automator/</code> to <code>.glight/</code>. Nothing inside is rewritten: scenarios, results, memory and <code>config.json</code> are the same bytes</td>
+</tr>
+<tr>
+<td>Telemetry consent</td>
+<td>Copies this project's entry from the 1.x per-user record (<code>mauto/telemetry-consent.json</code> in your config directory) to the 2.0 one. Other projects' entries are not copied, an entry already in the 2.0 record is never overwritten, and the 1.x file is left as it is</td>
+</tr>
+<tr>
+<td>Host files</td>
+<td>For each host that still has files 1.x <code>init</code> generated (<code>mobile-automator-&lt;topic&gt;</code> skills and commands, <code>mobile-automator.mdc</code>) or the 1.x <code>mauto</code> MCP server entry: writes what <code>glight init</code> writes for that host, then removes those 1.x files and the skill folders they leave empty. The <code>mauto</code> entry is removed from <code>.mcp.json</code> / <code>.cursor/mcp.json</code> only when it is exactly the one 1.x wrote; an entry you edited is left in place and the hint says so. A host with nothing from 1.x is not touched</td>
+</tr>
+<tr>
+<td><code>.gitignore</code></td>
+<td>Reports the lines that name <code>.mobile-automator</code> in <code>data.leftovers.gitignore</code>. Never edited</td>
+</tr>
+<tr>
+<td>Environment</td>
+<td>Reports the <code>MAUTO_*</code> variables that are set in <code>data.leftovers.env</code>, by name. They are no longer read; the hint gives each new name</td>
+</tr>
+</tbody>
+</table>
+<p>On success <code>data</code> is:</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"migrated"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"root"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/abs/project"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"renamed"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"from"</span><span class="p">:</span><span class="w"> </span><span class="s2">".mobile-automator"</span><span class="p">,</span><span class="w"> </span><span class="nt">"to"</span><span class="p">:</span><span class="w"> </span><span class="s2">".glight"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"consent"</span><span class="p">:</span><span class="w"> </span><span class="s2">"copied"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"host_files"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"written"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">".claude/commands/glight-execute.md"</span><span class="p">],</span><span class="w"> </span><span class="nt">"removed"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">".claude/commands/mobile-automator-execute.md"</span><span class="p">]</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"leftovers"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"gitignore"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">".mobile-automator/.session/"</span><span class="p">],</span><span class="w"> </span><span class="nt">"env"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"MAUTO_LOG_DIR"</span><span class="p">]</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p><code>consent</code> is <code>copied</code>, <code>already_present</code> (the 2.0 record already has an entry for this project) or <code>absent</code> (neither record has one). Paths in <code>host_files</code> are relative to <code>root</code>. The hint always names the 1.x session daemon to stop (<code>pkill -f mauto-session-daemon</code>): 2.0 cannot identify one that is still running.</p>
+<p>It is safe to run again. On a migrated project it succeeds with <code>renamed: null</code>, and <code>status</code> is <code>nothing_to_do</code> when the run changed nothing; leftovers are reported every time.</p>
+<p>It refuses with <code>environment</code>, before touching anything, when:</p>
+<ul>
+<li>both <code>.mobile-automator/</code> and <code>.glight/</code> exist in the project (the message names both; keep one and run it again);</li>
+<li>there is no <code>.mobile-automator/</code> workspace at or above the current directory, up to the repository root;</li>
+<li><code>.mobile-automator</code> is a symbolic link, is not a directory, belongs to another user or is writable by every user.</li>
+</ul>
+<p>The folder is renamed first. If a later step fails (a malformed <code>.mcp.json</code>, a host path that is a symbolic link), the verb fails with that step's kind, the message says the folder is already moved, and <code>data</code> carries what was done plus <code>failed[]</code> (<code>{step, message}</code>). Fix the cause and run <code>glight migrate</code> again to finish.</p>
+<p>It does not rename the old log file inside <code>.logs/</code>, stop a daemon, change <code>.gitignore</code> or unset a variable, and it does not handle the older visible <code>mobile-automator/</code> folder, which keeps its manual <code>mv</code> hint.</p>
 <hr />
 <h2 id="reasoning-verbs">Reasoning verbs<a class="headerlink" href="#reasoning-verbs" title="Permanent link">&para;</a></h2>
 <p>The agent pulls reasoning on demand. These verbs <strong>print raw content on success</strong> (see the RAW-output exception above), because the agent injects the text into its context.</p>
@@ -3087,7 +3187,7 @@ mechanics.</p>
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 5, 2026 22:30:15 UTC">December 5, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 6, 2026 16:24:27 UTC">December 6, 2026</span>
   </span>
 
     

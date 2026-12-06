@@ -2848,6 +2848,54 @@ mauto config unset <key>
 Remove a config value by dotted path; it then reads as its schema default, if any. data is {key, removed, declared, default}: removed is false (and the file is left as is) when the key was already absent, declared says whether mauto schema config knows the key, and default is its schema default or null. config unset engine is a switch to the default engine, so like config set engine it clears the pinned device when the engine changes (adding previous and device_selection_cleared to data)
 
 The mode is chosen at setup and stored as mode in config.json: --mode aware → platform-aware (single-OS / OS-specific UI tests); --mode agnostic → platform-agnostic (one scenario runs across platforms such as Flutter / RN / KMP / CMP). Configs predating the field are treated as platform-aware. A new workspace without --mode gets platform-aware; re-running setup on an existing workspace keeps its mode unless --mode is given, and data.mode_changed is {from, to} when that switches it (else null).
+Migrating a 1.x workspace
+
+Verb
+Description
+
+glight migrate
+Move a 1.x workspace, .mobile-automator/, to .glight/, and carry the rest of the project over to the 2.0 names. Run it once per project, from the project root or any directory below it; it takes no flags
+
+2.0 does not read a .mobile-automator/ workspace: every verb that needs one fails environment and names this verb. glight migrate finds the project the way every verb does (it walks up from the current directory and stops at the repository root), then:
+
+What
+What glight migrate does
+
+The workspace folder
+Renames .mobile-automator/ to .glight/. Nothing inside is rewritten: scenarios, results, memory and config.json are the same bytes
+
+Telemetry consent
+Copies this project's entry from the 1.x per-user record (mauto/telemetry-consent.json in your config directory) to the 2.0 one. Other projects' entries are not copied, an entry already in the 2.0 record is never overwritten, and the 1.x file is left as it is
+
+Host files
+For each host that still has files 1.x init generated (mobile-automator-<topic> skills and commands, mobile-automator.mdc) or the 1.x mauto MCP server entry: writes what glight init writes for that host, then removes those 1.x files and the skill folders they leave empty. The mauto entry is removed from .mcp.json / .cursor/mcp.json only when it is exactly the one 1.x wrote; an entry you edited is left in place and the hint says so. A host with nothing from 1.x is not touched
+
+.gitignore
+Reports the lines that name .mobile-automator in data.leftovers.gitignore. Never edited
+
+Environment
+Reports the MAUTO_* variables that are set in data.leftovers.env, by name. They are no longer read; the hint gives each new name
+
+On success data is:
+{
+  "status": "migrated",
+  "root": "/abs/project",
+  "renamed": { "from": ".mobile-automator", "to": ".glight" },
+  "consent": "copied",
+  "host_files": { "written": [".claude/commands/glight-execute.md"], "removed": [".claude/commands/mobile-automator-execute.md"] },
+  "leftovers": { "gitignore": [".mobile-automator/.session/"], "env": ["MAUTO_LOG_DIR"] }
+}
+
+consent is copied, already_present (the 2.0 record already has an entry for this project) or absent (neither record has one). Paths in host_files are relative to root. The hint always names the 1.x session daemon to stop (pkill -f mauto-session-daemon): 2.0 cannot identify one that is still running.
+It is safe to run again. On a migrated project it succeeds with renamed: null, and status is nothing_to_do when the run changed nothing; leftovers are reported every time.
+It refuses with environment, before touching anything, when:
+
+both .mobile-automator/ and .glight/ exist in the project (the message names both; keep one and run it again);
+there is no .mobile-automator/ workspace at or above the current directory, up to the repository root;
+.mobile-automator is a symbolic link, is not a directory, belongs to another user or is writable by every user.
+
+The folder is renamed first. If a later step fails (a malformed .mcp.json, a host path that is a symbolic link), the verb fails with that step's kind, the message says the folder is already moved, and data carries what was done plus failed[] ({step, message}). Fix the cause and run glight migrate again to finish.
+It does not rename the old log file inside .logs/, stop a daemon, change .gitignore or unset a variable, and it does not handle the older visible mobile-automator/ folder, which keeps its manual mv hint.
 
 Reasoning verbs
 The agent pulls reasoning on demand. These verbs print raw content on success (see the RAW-output exception above), because the agent injects the text into its context.
@@ -3016,7 +3064,7 @@ Internal Engine (mobile-mcp) — the primitives mauto verbs wrap
     
       
     
-    December 5, 2026
+    December 6, 2026
 
 ---
 
