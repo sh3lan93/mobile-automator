@@ -22,7 +22,7 @@ const { createWorkspaceFile, readWorkspaceFile } = require('../workspace/safe-fs
 const { isTypedRefusal } = require('../output/typed-refusal');
 
 // Incremental result accumulator that persists to
-//   <projectRoot>/.mobile-automator/results/<runId>.json
+//   <projectRoot>/.glight/results/<runId>.json
 //
 // The CLI runs one-shot: each `result add-step` / `result finalize` invocation
 // is a fresh process. To support that, the store loads any existing in-progress

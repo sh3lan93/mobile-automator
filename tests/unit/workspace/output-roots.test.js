@@ -21,7 +21,7 @@ const { tmpDir } = require('../../helpers/workspace-safety');
 function setup() {
   const base = tmpDir('glight-out-roots-');
   const root = path.join(base, 'project');
-  fs.mkdirSync(path.join(root, '.mobile-automator'), { recursive: true });
+  fs.mkdirSync(path.join(root, '.glight'), { recursive: true });
   const tmp = tmpDir('glight-out-roots-tmp-');
   const home = tmpDir('glight-out-roots-home-');
   const outside = tmpDir('glight-out-roots-outside-');
@@ -196,7 +196,7 @@ describe('crashOutTarget', () => {
   describe('in the workspace the roots do not apply', () => {
     it('a workspace path is confined, even when the project is home', () => {
       const s = setup();
-      const out = path.join(s.root, '.mobile-automator', 'c.txt');
+      const out = path.join(s.root, '.glight', 'c.txt');
       expect(crashOutTarget(s.root, out, { ...s.host, homedir: () => s.root })).toMatchObject({
         path: out,
       });
@@ -206,8 +206,8 @@ describe('crashOutTarget', () => {
       const s = setup();
       const alias = path.join(tmpDir('glight-out-roots-root-alias-'), 'p');
       fs.symlinkSync(s.root, alias);
-      const t = crashOutTarget(s.root, path.join(alias, '.mobile-automator', 'c.txt'), s.host);
-      expect(t).toMatchObject({ path: path.join(s.root, '.mobile-automator', 'c.txt') });
+      const t = crashOutTarget(s.root, path.join(alias, '.glight', 'c.txt'), s.host);
+      expect(t).toMatchObject({ path: path.join(s.root, '.glight', 'c.txt') });
     });
   });
 

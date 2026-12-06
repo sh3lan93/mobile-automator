@@ -61,7 +61,7 @@ describe('loadScenario: sha256 covers every reached subscenario (#451)', () => {
   beforeEach(() => {
     base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-provenance-')));
     root = path.join(base, 'project');
-    subs = path.join(root, '.mobile-automator', 'subscenarios');
+    subs = path.join(root, '.glight', 'subscenarios');
     fs.mkdirSync(subs, { recursive: true });
   });
   afterEach(() => fs.rmSync(base, { recursive: true, force: true }));

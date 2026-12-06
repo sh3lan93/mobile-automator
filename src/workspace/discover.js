@@ -3,7 +3,7 @@
 // Upward workspace discovery (#188).
 //
 // Every neighbouring tool a developer runs inside a repo — git, npm, cargo —
-// walks up from cwd to find its root. mauto used to join `<cwd>/mobile-automator`
+// walks up from cwd to find its root. The CLI used to join `<cwd>/mobile-automator`
 // and stop, so from any subdirectory it reported a confident, well-formed answer
 // about an empty workspace (`config get` with the value silently absent, an
 // empty memory store). This module is the walk; src/cli.js decides what each
@@ -20,24 +20,35 @@ const path = require('path');
 const { fail } = require('../output/envelope');
 const { PREVIOUS } = require('../brand');
 
-const { WORKSPACE_DIRNAME, LEGACY_WORKSPACE_DIRNAME, workspaceDir } = require('./layout');
+const {
+  WORKSPACE_DIRNAME,
+  PREVIOUS_WORKSPACE_DIRNAME,
+  LEGACY_WORKSPACE_DIRNAME,
+  workspaceDir,
+  previousWorkspaceDir,
+} = require('./layout');
 const { UnsafePathError, safeDir, openWorkspaceFile } = require('./safe-fs');
 
-// The MARKER is `.mobile-automator/config.json`, not a bare `.mobile-automator/`
-// directory: `glight setup` always writes config.json, so a real workspace
-// always carries it, and an unrelated directory that merely shares the name
-// does not count. (The marker used to also guard against this repository's own
-// clone folder, `mobile-automator`; that collision cannot happen with a dotted
-// name.)
+// The MARKER is `.glight/config.json`, not a bare `.glight/` directory:
+// `glight setup` always writes config.json, so a real workspace always carries
+// it, and an unrelated directory that merely shares the name does not count.
+const MARKER_FILE = 'config.json';
 function markerPath(dir) {
-  return path.join(dir, WORKSPACE_DIRNAME, 'config.json');
+  return path.join(workspaceDir(dir), MARKER_FILE);
 }
 
-// The pre-rename workspace marker. Only ever probed with existsSync: glight
+// The 1.x workspace marker (`.mobile-automator/config.json`). Only ever probed
+// with existsSync: discovery never opens, vets or adopts the previous folder.
+// `glight migrate` is what renames it.
+function previousMarkerPath(dir) {
+  return path.join(previousWorkspaceDir(dir), MARKER_FILE);
+}
+
+// The older visible-folder marker. Only ever probed with existsSync: glight
 // never reads, moves or writes inside the legacy folder, it just tells the user
 // where it is so they can `mv` it themselves.
 function legacyMarkerPath(dir) {
-  return path.join(dir, LEGACY_WORKSPACE_DIRNAME, 'config.json');
+  return path.join(dir, LEGACY_WORKSPACE_DIRNAME, MARKER_FILE);
 }
 
 // The fs codes that let discovery adopt a workspace it could not finish
@@ -63,12 +74,13 @@ function vetWorkspace(dir, deps) {
   return { adopt: true };
 }
 
-// Walk up from `startDir` and say what it found, as one of four outcomes told
+// Walk up from `startDir` and say what it found, as one of five outcomes told
 // apart by `kind` (every consumer switches on it, so a new outcome cannot be
 // silently read as another):
 //
 //   { kind: 'found',  root, searched }     the nearest workspace, vetted
-//   { kind: 'legacy', dir, searched }      `dir` holds a pre-rename workspace
+//   { kind: 'previous', dir, searched }    `dir` holds a 1.x workspace
+//   { kind: 'legacy', dir, searched }      `dir` holds a visible-folder workspace
 //   { kind: 'unsafe', refusal, searched }  the nearest workspace was refused
 //   { kind: 'none',   searched }           no workspace up to the boundary
 //
@@ -82,15 +94,17 @@ function vetWorkspace(dir, deps) {
 // adopt whichever unrelated workspace happens to sit above it. The check is
 // inclusive — a workspace at the repository root is the common case.
 //
-// The walk stops at the first directory holding EITHER marker, so the nearest
-// workspace wins whichever name it uses — as it did before the rename. In that
-// directory the new marker wins over a legacy one beside it (the user is
-// mid-recovery). A legacy-only directory ends the walk as `legacy`: carrying
-// on to a new workspace further up would silently run every verb against the
-// ancestor's state while the project's own is left behind.
+// The walk stops at the first directory holding ANY of the three markers, so
+// the nearest workspace wins whichever name it uses. In that directory the
+// probe order is new, previous, legacy: the new marker wins over an older one
+// beside it (the user is mid-recovery, or migrated by hand and kept the old
+// folder). A directory with only an older marker ends the walk as `previous`
+// or `legacy`: carrying on to a new workspace further up would silently run
+// every verb against the ancestor's state while the project's own is left
+// behind. Neither older folder is ever adopted or read. There is no fallback.
 //
 // A directory that HAS the marker is vetted before it is adopted (#346): a
-// checked-in `.mobile-automator/` can be a symlink, owned by someone else or
+// checked-in `.glight/` can be a symlink, owned by someone else or
 // world-writable, and adopting it would hand every verb (and the session
 // socket under it) to whoever planted it. The vetting is safe-fs's, not a copy:
 // the directory walk, then a read-only open of config.json. An unsafe
@@ -110,6 +124,7 @@ function findWorkspaceRoot(startDir, { fs = require('fs'), getuid, env } = {}) {
       if (!vetted.adopt) return { kind: 'unsafe', refusal: vetted.unsafe, searched };
       return { kind: 'found', root: dir, searched };
     }
+    if (fs.existsSync(previousMarkerPath(dir))) return { kind: 'previous', dir, searched };
     if (fs.existsSync(legacyMarkerPath(dir))) return { kind: 'legacy', dir, searched };
     if (fs.existsSync(path.join(dir, '.git'))) break;
     const parent = path.dirname(dir);
@@ -143,8 +158,24 @@ function noWorkspaceFailure(searched) {
   };
 }
 
-// The workspace directory was renamed to a hidden one. There is no migration
-// code: the fix is a one-line `mv`, but the old daemon must be stopped first
+// A 1.x workspace (`.mobile-automator/`). 2.0 does not adopt it: `glight
+// migrate` renames it and carries the rest of the upgrade over. The old daemon
+// goes first: its socket and process carry 1.x names that `glight session end`
+// cannot identify, so the hint names the process to kill, built from the one
+// place the old daemon name is spelled.
+function previousWorkspaceFailure(dir) {
+  return {
+    envelope: fail(
+      'environment',
+      `found a 1.x workspace ${previousWorkspaceDir(dir)}/ — the workspace directory is now ${WORKSPACE_DIRNAME}/`,
+      `In ${dir}: stop any daemon the old version left running (pkill -f ${PREVIOUS.DAEMON_NAME}), then run \`glight migrate\` to move ${PREVIOUS_WORKSPACE_DIRNAME}/ to ${WORKSPACE_DIRNAME}/ — before any other glight verb.`
+    ),
+    exitKind: 'environment',
+  };
+}
+
+// The older visible folder (`mobile-automator/`). There is no migration code for it: the fix is a
+// one-line `mv`, but the old daemon must be stopped first
 // (`glight session end` would itself look for the new directory and fail) and a
 // stray new directory removed so `mv` renames instead of nesting.
 function legacyWorkspaceFailure(dir) {
@@ -169,6 +200,8 @@ function workspaceFailure(workspace) {
         envelope: fail('environment', workspace.refusal.message, workspace.refusal.hint),
         exitKind: 'environment',
       };
+    case 'previous':
+      return previousWorkspaceFailure(workspace.dir);
     case 'legacy':
       return legacyWorkspaceFailure(workspace.dir);
     case 'none':
@@ -182,6 +215,7 @@ module.exports = {
   findWorkspaceRoot,
   foundRoot,
   workspaceFailure,
+  previousWorkspaceFailure,
   legacyWorkspaceFailure,
   // noWorkspaceFailure is exported for its own unit tests only; verbs go
   // through workspaceFailure.

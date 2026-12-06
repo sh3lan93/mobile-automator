@@ -18,9 +18,9 @@ const FIXTURE = path.join(__dirname, '..', 'integration', 'fixtures', 'scenario-
 
 function workspaceRoot() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-165-'));
-  fs.mkdirSync(path.join(root, '.mobile-automator'));
+  fs.mkdirSync(path.join(root, '.glight'));
   fs.writeFileSync(
-    path.join(root, '.mobile-automator', 'config.json'),
+    path.join(root, '.glight', 'config.json'),
     JSON.stringify({ mode: 'platform-aware' })
   );
   return root;

@@ -22,8 +22,8 @@ const CONTROL = /[\x00-\x08\x0b-\x1f\x7f-\x9f]/;
 
 function makeRoot(config = { mode: 'platform-aware' }) {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-s7-')));
-  fs.mkdirSync(path.join(root, '.mobile-automator', 'memory'), { recursive: true });
-  fs.writeFileSync(path.join(root, '.mobile-automator', 'config.json'), JSON.stringify(config) + '\n');
+  fs.mkdirSync(path.join(root, '.glight', 'memory'), { recursive: true });
+  fs.writeFileSync(path.join(root, '.glight', 'config.json'), JSON.stringify(config) + '\n');
   return root;
 }
 
@@ -47,7 +47,7 @@ describe('raw output neutralises control characters (#353)', () => {
       '- 2026-11-21 checkout: F',
       '',
     ].join('\n');
-    fs.writeFileSync(path.join(root, '.mobile-automator', 'memory', 'run-history.md'), history);
+    fs.writeFileSync(path.join(root, '.glight', 'memory', 'run-history.md'), history);
 
     const { stdout, exitCodes } = await runCli(root, ['memory', 'show', '--kind', 'run-history']);
 
@@ -73,7 +73,7 @@ describe('raw output neutralises control characters (#353)', () => {
   ])('memory show on a clean %s file is byte-identical to the file', async (_name, eol) => {
     const root = makeRoot();
     const md = ['# App Knowledge', '', '- [2026-11-20][asserted] login\tbutton is "Sign in"', ''].join(eol);
-    fs.writeFileSync(path.join(root, '.mobile-automator', 'memory', 'app-knowledge.md'), md);
+    fs.writeFileSync(path.join(root, '.glight', 'memory', 'app-knowledge.md'), md);
 
     const { raw } = cli.handleMemoryShow(
       { memoryStoreFactory: (args) => new MemoryStore(args), projectRoot: root },
@@ -92,7 +92,7 @@ describe('raw output neutralises control characters (#353)', () => {
   test('memory show: a lone CR (line forging) is still escaped', async () => {
     const root = makeRoot();
     fs.writeFileSync(
-      path.join(root, '.mobile-automator', 'memory', 'app-knowledge.md'),
+      path.join(root, '.glight', 'memory', 'app-knowledge.md'),
       '# App Knowledge\r\n\r\n- [2026-11-20][asserted] real\rforged\r\n- [2026-11-21][asserted] next\r\n'
     );
 

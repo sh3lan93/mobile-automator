@@ -243,7 +243,7 @@ function readSubscenario(validator, projectRoot, id, chain) {
     return {
       ...invalidInput(
         `no workspace: cannot resolve subscenario "${id}"`,
-        `Run glight validate inside a workspace (a directory with .mobile-automator/config.json) that holds ${SUBSCENARIOS_DIRNAME}/${id}.json.`
+        `Run glight validate inside a workspace (a directory with .glight/config.json) that holds ${SUBSCENARIOS_DIRNAME}/${id}.json.`
       ),
       file: null,
     };

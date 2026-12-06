@@ -31,9 +31,9 @@ beforeEach(() => {
   for (const k of ENV_KEYS) delete process.env[k];
   root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-run-verb-'));
   // A real workspace: the file sinks (and so the run trace) write only into
-  // an existing .mobile-automator/, never creating one.
-  fs.mkdirSync(path.join(root, '.mobile-automator'));
-  fs.writeFileSync(path.join(root, '.mobile-automator', 'config.json'), '{}');
+  // an existing .glight/, never creating one.
+  fs.mkdirSync(path.join(root, '.glight'));
+  fs.writeFileSync(path.join(root, '.glight', 'config.json'), '{}');
 });
 afterEach(() => {
   for (const k of ENV_KEYS) {
@@ -75,7 +75,7 @@ function writeScenario(sc, name = 'demo.json') {
 
 // A live session's handle, which is what gives the crash probe a watermark.
 function writeSessionHandle() {
-  const session = path.join(root, '.mobile-automator', '.session');
+  const session = path.join(root, '.glight', '.session');
   fs.mkdirSync(session);
   fs.writeFileSync(path.join(session, 'session.json'), JSON.stringify({ started_at: new Date(0).toISOString() }));
 }
@@ -123,7 +123,7 @@ describe('glight run — refusals before any device work', () => {
   });
 
   test('the config run.default_timeout_ms sets the wait of a step that names none', async () => {
-    fs.writeFileSync(path.join(root, '.mobile-automator', 'config.json'), JSON.stringify({ run: { default_timeout_ms: 4000 } }));
+    fs.writeFileSync(path.join(root, '.glight', 'config.json'), JSON.stringify({ run: { default_timeout_ms: 4000 } }));
     const waiting = scenario({
       steps: [{ id: 'w', action: 'wait_for_element', description: 'd', target: 'Nowhere' }],
     });
@@ -162,21 +162,21 @@ describe('glight run — refusals before any device work', () => {
   test('--junit through a symlinked workspace directory is refused before any device work (#347)', async () => {
     const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-run-verb-outside-'));
     try {
-      fs.symlinkSync(outside, path.join(root, '.mobile-automator', 'reports'));
+      fs.symlinkSync(outside, path.join(root, '.glight', 'reports'));
       const { r, factory, bridge } = await runCli([
-        writeScenario(scenario()), '--run-id', RUN_ID, '--junit', path.join(root, '.mobile-automator', 'reports', 'r.xml'),
+        writeScenario(scenario()), '--run-id', RUN_ID, '--junit', path.join(root, '.glight', 'reports', 'r.xml'),
       ]);
       expect(r.exitKind).toBe('environment');
       expect(r.envelope.error.kind).toBe('environment');
       expect(r.envelope.error.message).toMatch(/^Refusing to use workspace path /);
-      expect(r.envelope.error.message).toContain(path.join(root, '.mobile-automator', 'reports'));
+      expect(r.envelope.error.message).toContain(path.join(root, '.glight', 'reports'));
       expect(r.envelope.error.message).not.toContain(outside);
       expect(r.envelope.hint).not.toMatch(/Check the directory exists/);
       // Neither connected nor driven: the scenario never ran.
       expect(factory).not.toHaveBeenCalled();
       expect(bridge.calls).toEqual([]);
       expect(fs.readdirSync(outside)).toEqual([]);
-      expect(fs.existsSync(path.join(root, '.mobile-automator', 'results'))).toBe(false);
+      expect(fs.existsSync(path.join(root, '.glight', 'results'))).toBe(false);
     } finally {
       fs.rmSync(outside, { recursive: true, force: true });
     }
@@ -197,7 +197,7 @@ describe('glight run — refusals before any device work', () => {
       expect(factory).not.toHaveBeenCalled();
       expect(bridge.calls).toEqual([]);
       expect(fs.readdirSync(outside)).toEqual([]);
-      expect(fs.existsSync(path.join(root, '.mobile-automator', 'results'))).toBe(false);
+      expect(fs.existsSync(path.join(root, '.glight', 'results'))).toBe(false);
     } finally {
       fs.rmSync(outside, { recursive: true, force: true });
     }
@@ -226,7 +226,7 @@ describe('glight run — refusals before any device work', () => {
     try {
       const target = path.join(outside, 'target.xml');
       fs.writeFileSync(target, 'CANARY');
-      const reports = path.join(root, '.mobile-automator', 'reports');
+      const reports = path.join(root, '.glight', 'reports');
       fs.mkdirSync(reports);
       const junit = path.join(reports, 'r.xml');
       fs.symlinkSync(target, junit);
@@ -290,7 +290,7 @@ describe('glight run — a run', () => {
     expect(r.exitKind).toBe('ok');
     const { data } = r.envelope;
     expect(data).toMatchObject({ run_id: RUN_ID, scenario_id: 'demo', status: 'passed', failed_step: null, failures: [] });
-    expect(data.result_path).toBe(path.join('.mobile-automator', 'results', `${RUN_ID}.json`));
+    expect(data.result_path).toBe(path.join('.glight', 'results', `${RUN_ID}.json`));
 
     const file = JSON.parse(fs.readFileSync(path.join(root, data.result_path), 'utf8'));
     expect(file.status).toBe('passed');
@@ -370,7 +370,7 @@ describe('glight run — a run', () => {
     expect(exitCodeFor(r.exitKind)).toBe(code);
     expect(r.envelope.error.kind).toBe(kind);
     expect(bridge.of('listElements')).toEqual([]);
-    expect(fs.existsSync(path.join(root, '.mobile-automator', 'results'))).toBe(false);
+    expect(fs.existsSync(path.join(root, '.glight', 'results'))).toBe(false);
   });
 
   // Nothing ran, so it is one device call that failed, as a failed tap is.
@@ -665,7 +665,7 @@ describe('an incomplete run can be completed with one-shot verbs and re-finalize
     expect(path.isAbsolute(hinted)).toBe(true);
     expect(hinted).toBe(file);
     const finalized = await glight(['result', 'finalize', '--run-id', RUN_ID, '--scenario', hinted]);
-    const onDisk = JSON.parse(fs.readFileSync(path.join(root, '.mobile-automator', 'results', `${RUN_ID}.json`), 'utf8'));
+    const onDisk = JSON.parse(fs.readFileSync(path.join(root, '.glight', 'results', `${RUN_ID}.json`), 'utf8'));
     return { ran, finalized, onDisk };
   }
 
@@ -719,7 +719,7 @@ describe('glight run --update-references', () => {
   const shotScenario = () => scenario({
     assertions: [{ id: 'home_shot', after_step: 'tap_more', type: 'screenshot_match', description: 'd' }],
   });
-  const refPath = () => path.join(root, '.mobile-automator', 'screenshots', 'reference', 'demo', 'home_shot.png');
+  const refPath = () => path.join(root, '.glight', 'screenshots', 'reference', 'demo', 'home_shot.png');
   const shotBridge = () => makeFakeBridge({ elements: [homeElements()], screenshots: [solidPng(12, 12)] });
 
   test('records the reference and passes', async () => {

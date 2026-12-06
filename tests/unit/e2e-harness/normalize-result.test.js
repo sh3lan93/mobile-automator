@@ -15,7 +15,7 @@ function result(overrides = {}) {
     duration_seconds: 41.2,
     steps_executed: [
       { step_id: 'launch', status: 'passed', screenshot: null, error_message: null, retried: false, retry_count: 0, step_duration_ms: 900, observations: null },
-      { step_id: 'tap_more', status: 'passed', screenshot: '.mobile-automator/screenshots/x/run_20261021_120000/step_tap_more.png', error_message: null, retried: false, retry_count: 0, observations: null },
+      { step_id: 'tap_more', status: 'passed', screenshot: '.glight/screenshots/x/run_20261021_120000/step_tap_more.png', error_message: null, retried: false, retry_count: 0, observations: null },
     ],
     assertion_results: [
       { assertion_id: 'no_results', status: 'passed', expected: 'No products match', actual: null, message: 'Found text.' },
@@ -74,7 +74,7 @@ describe('normalizeResult', () => {
         kind: 'runner',
         mauto_version: '0.40.0-rc.8',
         device_id: 'emulator-5554',
-        scenario_path: '/tmp/glight-e2e-abc/.mobile-automator/scenarios/golden_search_empty.json',
+        scenario_path: '/tmp/glight-e2e-abc/.glight/scenarios/golden_search_empty.json',
       },
       steps_executed: [
         { step_id: 'launch', status: 'passed', screenshot: null, error_message: null, step_duration_ms: 900 },
@@ -103,7 +103,7 @@ describe('normalizeResult', () => {
           mechanical: false,
           judge: { by: 'agent', version: '1' },
           reference_screenshot: 'ref.png',
-          actual_screenshot: '.mobile-automator/screenshots/a.png',
+          actual_screenshot: '.glight/screenshots/a.png',
           similarity_score: 0.91,
         },
       ],

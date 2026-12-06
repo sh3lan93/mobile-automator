@@ -68,7 +68,7 @@ describe.each(MODES)('generate guide (%s): the subscenario examples validate', (
   let dir;
   beforeEach(() => {
     dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-guide-sub-')));
-    const ws = path.join(dir, '.mobile-automator');
+    const ws = path.join(dir, '.glight');
     fs.mkdirSync(path.join(ws, 'subscenarios'), { recursive: true });
     fs.mkdirSync(path.join(ws, 'scenarios'), { recursive: true });
     fs.copyFileSync(path.join(REPO_ROOT, 'tests', 'fixtures', `config.${mode}.json`), path.join(ws, 'config.json'));
@@ -90,8 +90,8 @@ describe.each(MODES)('generate guide (%s): the subscenario examples validate', (
 
   test('the subscenario passes validate and the scenario passes validate --strict, with no findings', () => {
     const { sub, scenario } = examples(mode);
-    const subFile = path.join(dir, '.mobile-automator', 'subscenarios', `${sub.subscenario_id}.json`);
-    const scenarioFile = path.join(dir, '.mobile-automator', 'scenarios', `${scenario.scenario_id}.json`);
+    const subFile = path.join(dir, '.glight', 'subscenarios', `${sub.subscenario_id}.json`);
+    const scenarioFile = path.join(dir, '.glight', 'scenarios', `${scenario.scenario_id}.json`);
     fs.writeFileSync(subFile, JSON.stringify(sub, null, 2));
     fs.writeFileSync(scenarioFile, JSON.stringify(scenario, null, 2));
 

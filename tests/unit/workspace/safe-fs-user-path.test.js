@@ -68,7 +68,7 @@ describe('userPath: the workspace scope', () => {
 
   it('is null for a project file outside the workspace', () => {
     expect(workspacePath(root, path.join(root, 'shots', 'a.png'))).toBeNull();
-    expect(workspacePath(root, path.join(root, '.mobile-automator-old', 'a.png'))).toBeNull();
+    expect(workspacePath(root, path.join(root, '.glight-old', 'a.png'))).toBeNull();
     expect(workspacePath(root, root)).toBeNull();
   });
 
@@ -85,10 +85,10 @@ describe('userPath: the workspace scope', () => {
 
   it('maps a workspace path reached through a symlinked parent onto the real root', () => {
     const { realRoot, alias, realWs } = aliasedRoot(base, root);
-    expect(workspacePath(realRoot, path.join(alias, '.mobile-automator', 'screenshots', 'a.png'))).toBe(
+    expect(workspacePath(realRoot, path.join(alias, '.glight', 'screenshots', 'a.png'))).toBe(
       path.join(realWs, 'screenshots', 'a.png')
     );
-    expect(workspacePath(realRoot, path.join(alias, '.mobile-automator'))).toBe(realWs);
+    expect(workspacePath(realRoot, path.join(alias, '.glight'))).toBe(realWs);
   });
 
   it('is null for a project file outside the workspace reached through the alias', () => {
@@ -96,10 +96,10 @@ describe('userPath: the workspace scope', () => {
     expect(workspacePath(realRoot, path.join(alias, 'shots', 'a.png'))).toBeNull();
   });
 
-  it('still maps a symlinked .mobile-automator/screenshots reached through the alias, so a walk refuses it', () => {
+  it('still maps a symlinked .glight/screenshots reached through the alias, so a walk refuses it', () => {
     const { realRoot, alias, realWs } = aliasedRoot(base, root);
     fs.symlinkSync(outside, path.join(realWs, 'screenshots'));
-    const got = workspacePath(realRoot, path.join(alias, '.mobile-automator', 'screenshots', 'a.png'));
+    const got = workspacePath(realRoot, path.join(alias, '.glight', 'screenshots', 'a.png'));
     expect(got).toBe(path.join(realWs, 'screenshots', 'a.png'));
     expectUnsafe(() => safeWorkspaceDest(realRoot, got), 'symlink');
   });
@@ -110,7 +110,7 @@ describe('userPath: the workspace scope', () => {
   it('maps through the shallowest ancestor that is the root, not a workspace link back to it', () => {
     const { realRoot, alias, realWs } = aliasedRoot(base, root);
     fs.symlinkSync('..', path.join(realWs, 'screenshots'));
-    const got = workspacePath(realRoot, path.join(alias, '.mobile-automator', 'screenshots', 'a.png'));
+    const got = workspacePath(realRoot, path.join(alias, '.glight', 'screenshots', 'a.png'));
     expect(got).toBe(path.join(realWs, 'screenshots', 'a.png'));
     expectUnsafe(() => safeWorkspaceDest(realRoot, got), 'symlink');
   });
@@ -118,8 +118,8 @@ describe('userPath: the workspace scope', () => {
   it('only looks: no fs call but realpath', () => {
     const { realRoot, alias } = aliasedRoot(base, root);
     const lookOnly = { realpathSync: fs.realpathSync };
-    const p = path.join(alias, '.mobile-automator', 'screenshots', 'a.png');
-    expect(workspacePath(realRoot, p, { fs: lookOnly })).toBe(path.join(realRoot, '.mobile-automator', 'screenshots', 'a.png'));
+    const p = path.join(alias, '.glight', 'screenshots', 'a.png');
+    expect(workspacePath(realRoot, p, { fs: lookOnly })).toBe(path.join(realRoot, '.glight', 'screenshots', 'a.png'));
     expect(workspacePath(realRoot, path.join(outside, 'x.png'), { fs: lookOnly })).toBeNull();
   });
 });
@@ -137,7 +137,7 @@ describe('userPath', () => {
 
   it('re-roots a path through an aliased root, agreeing with inProject', () => {
     const { realRoot, alias, realWs } = aliasedRoot(base, root);
-    const p = path.join(alias, '.mobile-automator', 'a.json');
+    const p = path.join(alias, '.glight', 'a.json');
     expect(userPath(realRoot, p)).toEqual({ path: path.join(realWs, 'a.json'), scope: 'workspace' });
     expect(inProject(realRoot, p)).toBe(userPath(realRoot, p).path);
     expect(userPath(realRoot, path.join(alias, 'flows', 'a.json'))).toEqual({
@@ -167,7 +167,7 @@ describe('userPath', () => {
   });
 
   it('names a sibling of the workspace the path scope, and outside the project outside', () => {
-    expect(userPath(root, path.join(root, '.mobile-automator-old', 'a.png')).scope).toBe('path');
+    expect(userPath(root, path.join(root, '.glight-old', 'a.png')).scope).toBe('path');
     const p = path.join(base, 'nope', 'deeper', 'x.png');
     expect(userPath(root, p)).toEqual({ path: p, scope: 'outside' });
     expect(inProject(root, p)).toBeNull();
@@ -209,11 +209,11 @@ describe('userDir / userDest / userFile (#347)', () => {
 
   it('userDir and userDest return the re-rooted path through an aliased root', () => {
     const { realRoot, alias, realWs } = aliasedRoot(base, root);
-    expect(userDir(realRoot, path.join(alias, '.mobile-automator', 'a'), { create: true })).toBe(path.join(realWs, 'a'));
-    expect(userDirLeaves(realRoot, path.join(alias, '.mobile-automator', 'a')).leaf('x/f.txt').path).toBe(
+    expect(userDir(realRoot, path.join(alias, '.glight', 'a'), { create: true })).toBe(path.join(realWs, 'a'));
+    expect(userDirLeaves(realRoot, path.join(alias, '.glight', 'a')).leaf('x/f.txt').path).toBe(
       path.join(realWs, 'a', 'f.txt')
     );
-    expect(userDest(realRoot, path.join(alias, '.mobile-automator', 'b', 'x.png'))).toBe(path.join(realWs, 'b', 'x.png'));
+    expect(userDest(realRoot, path.join(alias, '.glight', 'b', 'x.png'))).toBe(path.join(realWs, 'b', 'x.png'));
   });
 
   it('userDest refuses a workspace leaf link and passes any other path through unchanged', () => {
@@ -507,7 +507,7 @@ describe('inProject (#363)', () => {
   it('re-roots a project path reached through a symlinked ancestor', () => {
     const { realRoot, alias } = aliasedRoot(base, root);
     expect(inProject(realRoot, path.join(alias, 'flows', 'x.json'))).toBe(path.join(realRoot, 'flows', 'x.json'));
-    expect(inProject(realRoot, path.join(alias, '.mobile-automator', 'a'))).toBe(path.join(realRoot, '.mobile-automator', 'a'));
+    expect(inProject(realRoot, path.join(alias, '.glight', 'a'))).toBe(path.join(realRoot, '.glight', 'a'));
   });
 });
 
@@ -614,6 +614,6 @@ describe('readUserFile (#363)', () => {
   it('re-roots a workspace path reached through an aliased root before the walk', () => {
     const { realRoot, alias, realWs } = aliasedRoot(base, root);
     fs.symlinkSync(outside, path.join(realWs, 'scenarios'));
-    expectUnsafe(() => readUserFile(realRoot, path.join(alias, '.mobile-automator', 'scenarios', 'secret.txt')), 'symlink');
+    expectUnsafe(() => readUserFile(realRoot, path.join(alias, '.glight', 'scenarios', 'secret.txt')), 'symlink');
   });
 });

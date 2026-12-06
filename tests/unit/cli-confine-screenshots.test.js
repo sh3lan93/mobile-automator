@@ -2,7 +2,7 @@
 
 // #347, end to end through buildProgram: `glight screenshot <path>` hands the
 // path to the engine, which writes the PNG itself, so glight never holds the
-// fd. A destination inside .mobile-automator/ is checked first (a cloned repo
+// fd. A destination inside .glight/ is checked first (a cloned repo
 // can commit `screenshots/` as a link to anywhere) and a refusal is one
 // `environment` envelope naming the workspace path, with the bridge never
 // asked. One elsewhere in the project gets the same walk in the path scope
@@ -30,7 +30,7 @@ function recordingFactory() {
   return { shots, factory };
 }
 
-// `.mobile-automator/screenshots` planted as a link to the outside dir, which
+// `.glight/screenshots` planted as a link to the outside dir, which
 // already holds a file carrying the canary.
 function plantScreenshots(ws, outside) {
   fs.writeFileSync(path.join(outside, 'a.png'), CANARY);
@@ -52,12 +52,12 @@ function expectRefused({ calls, written }, ws) {
 }
 
 describe('screenshot confines a workspace destination (#347)', () => {
-  test('screenshot .mobile-automator/screenshots/a.png with screenshots -> outside fails environment', async () => {
+  test('screenshot .glight/screenshots/a.png with screenshots -> outside fails environment', async () => {
     const { root, ws, outside } = fixture(plantScreenshots);
     const before = snapshot(outside);
     const { shots, factory } = recordingFactory();
 
-    const out = await runIn(root, ['screenshot', '.mobile-automator/screenshots/a.png'], { deviceBridgeFactory: factory });
+    const out = await runIn(root, ['screenshot', '.glight/screenshots/a.png'], { deviceBridgeFactory: factory });
 
     expectRefused(out, ws);
     expect(shots).toEqual([]);
@@ -73,7 +73,7 @@ describe('screenshot confines a workspace destination (#347)', () => {
 
     const out = await runIn(
       root,
-      ['screenshot', path.join(alias, '.mobile-automator', 'screenshots', 'a.png')],
+      ['screenshot', path.join(alias, '.glight', 'screenshots', 'a.png')],
       { deviceBridgeFactory: factory }
     );
 
@@ -100,7 +100,7 @@ describe('screenshot confines a workspace destination (#347)', () => {
     const { shots, factory } = recordingFactory();
     const expected = path.join(ws, 'screenshots', 'home', 'a.png');
 
-    const { calls } = await runIn(root, ['screenshot', '.mobile-automator/screenshots/home/a.png'], {
+    const { calls } = await runIn(root, ['screenshot', '.glight/screenshots/home/a.png'], {
       deviceBridgeFactory: factory,
     });
 
@@ -134,7 +134,7 @@ describe('handleScreenshot confinement (#347)', () => {
     const { shots, bridge } = recordingBridge();
 
     await expect(
-      handleScreenshot({ deviceBridge: bridge, projectRoot: root, cwd: root }, '.mobile-automator/screenshots/a.png')
+      handleScreenshot({ deviceBridge: bridge, projectRoot: root, cwd: root }, '.glight/screenshots/a.png')
     ).rejects.toBeInstanceOf(UnsafePathError);
 
     expect(shots).toEqual([]);
@@ -147,7 +147,7 @@ describe('handleScreenshot confinement (#347)', () => {
 
     const { envelope, exitKind } = await handleScreenshot(
       { deviceBridge: bridge, projectRoot: root, cwd: root },
-      '.mobile-automator/screenshots/a.png'
+      '.glight/screenshots/a.png'
     );
 
     expect(exitKind).toBe('device');

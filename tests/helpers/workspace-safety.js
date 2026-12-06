@@ -55,7 +55,7 @@ function snapshot(dir) {
 // canary. `plant(ws, outside)` adds the symlink under test.
 function fixture(plant) {
   const root = tmpDir();
-  const ws = path.join(root, '.mobile-automator');
+  const ws = path.join(root, '.glight');
   const outside = path.join(root, 'outside');
   fs.mkdirSync(ws);
   fs.mkdirSync(outside);

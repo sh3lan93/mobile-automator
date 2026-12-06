@@ -226,7 +226,7 @@ describe('loadScenario expands calls (#446)', () => {
   beforeEach(() => {
     base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-expand-')));
     root = path.join(base, 'project');
-    subs = path.join(root, '.mobile-automator', 'subscenarios');
+    subs = path.join(root, '.glight', 'subscenarios');
     fs.mkdirSync(subs, { recursive: true });
   });
   afterEach(() => fs.rmSync(base, { recursive: true, force: true }));
@@ -372,7 +372,7 @@ describe('nested calls (#450)', () => {
   let subs;
   beforeEach(() => {
     root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-nest-')));
-    subs = path.join(root, '.mobile-automator', 'subscenarios');
+    subs = path.join(root, '.glight', 'subscenarios');
     fs.mkdirSync(subs, { recursive: true });
   });
   afterEach(() => fs.rmSync(root, { recursive: true, force: true }));
@@ -576,7 +576,7 @@ describe('typed inputs through `with` (#448)', () => {
   let subs;
   beforeEach(() => {
     root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-inputs-')));
-    subs = path.join(root, '.mobile-automator', 'subscenarios');
+    subs = path.join(root, '.glight', 'subscenarios');
     fs.mkdirSync(subs, { recursive: true });
   });
   afterEach(() => fs.rmSync(root, { recursive: true, force: true }));
@@ -711,7 +711,7 @@ describe('typed outputs through `outputs` (#449)', () => {
   let subs;
   beforeEach(() => {
     root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-outputs-')));
-    subs = path.join(root, '.mobile-automator', 'subscenarios');
+    subs = path.join(root, '.glight', 'subscenarios');
     fs.mkdirSync(subs, { recursive: true });
   });
   afterEach(() => fs.rmSync(root, { recursive: true, force: true }));

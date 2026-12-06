@@ -96,7 +96,7 @@ Once identified as an assertion, map to the most specific type using the decisio
 
 ### Reuse subscenarios
 
-A subscenario is a reusable block of steps with typed inputs and outputs, saved as `.mobile-automator/subscenarios/<subscenario_id>.json`. A scenario calls one with a `run_scenario` step instead of repeating its steps.
+A subscenario is a reusable block of steps with typed inputs and outputs, saved as `.glight/subscenarios/<subscenario_id>.json`. A scenario calls one with a `run_scenario` step instead of repeating its steps.
 
 **Before you record**, run `glight subscenario list`. Each entry in `data.subscenarios` has an `id`, a `file`, and `valid`. When a valid entry's `description`, `inputs` and `outputs` match a flow the user's steps describe (signing in, dismissing onboarding), call it:
 
@@ -108,7 +108,7 @@ A subscenario is a reusable block of steps with typed inputs and outputs, saved 
 
 **How to write one.** Read the format with `glight schema subscenario`. The file name is `<subscenario_id>.json`. Declare each value the caller should choose as an input with a `type`, and give it a `default` when one value fits most callers. Inside the subscenario, steps read inputs as `${name}`. Declare each value it returns as an output whose name is a variable one of its `capture_value` steps captures (`capture_to`). A subscenario has no `platform`, `app_package`, `metadata` or `preconditions`. Validate it with `glight validate <path>` and fix every finding before a scenario calls it.
 
-A subscenario file, `.mobile-automator/subscenarios/sign_in.json`:
+A subscenario file, `.glight/subscenarios/sign_in.json`:
 
 ```json
 {
@@ -165,7 +165,7 @@ For each step the user provided:
 1. **Find the target:** Run `glight elements` to list the UI elements on screen and locate the target.
 2. **Execute the action:** Run the appropriate `glight` verb. Resolve coordinates for taps from the `glight elements` output and pass them with `glight tap --at <x,y>`.
 3. **Wait for stability:** Poll `glight elements` until loading indicators ({{loading_indicators}}) have disappeared.
-4. **Capture screenshot:** Run `glight screenshot .mobile-automator/screenshots/<scenario_id>/step_<step_id>.png` (where `step_id` is the step's named string ID, e.g., `step_tap_login.png`).
+4. **Capture screenshot:** Run `glight screenshot .glight/screenshots/<scenario_id>/step_<step_id>.png` (where `step_id` is the step's named string ID, e.g., `step_tap_login.png`).
 5. **Report back:** Describe what you see on screen after the action.
    > "Step tap_login done: Tapped 'Login' — now showing the login form with email and password fields."
 6. **Record the step** with: action type, semantic target description, value used, and a rich `expected_state` description of the resulting screen.
@@ -290,14 +290,14 @@ After all steps are executed and recorded:
 5. **Assertions reference steps by name** (`"after_step": "tap_login"`) — never by number.
 6. Auto-populate metadata from the current session:
    - `app_version` — from the installed app
-   - `environment` — ask the user or use `default_environment` from `.mobile-automator/config.json`
+   - `environment` — ask the user or use `default_environment` from `.glight/config.json`
    - Do NOT include `device_model`, `api_level`, or `timestamp` in metadata — these belong in the result schema, not the scenario.
 7. Validate the assembled scenario with `glight validate <path>` against `glight schema scenario`. If it returns `data.warnings`, revise the scenario to drop each `unsupported_action` step, or tell the user the step needs manual handling; for a `launch_cold_implicit` entry, set the step's `cold` explicitly (`false` when it means returning to the already-open app, `true` when it means a restart). Fix every reference finding before you save, using its `path`: `duplicate_step_id` — rename the step so every id is unique; `dangling_after_step` — point the assertion's `after_step` at a step that exists; `missing_target` — give the step the `target` it acts on; `undeclared_capture_variable` — declare the variable in the root `variables` block; `dangling_condition_step` — point the `previous_step_skipped` condition's `step_id` at an earlier step; `cross_scope_reference` — anchor the assertion or condition to the subscenario call step itself, not to a step inside the call; `missing_input`, `unknown_input` and `input_type_mismatch` — pass each of the subscenario's required inputs in the call's `with`, only names it declares, each a value of its declared type; `unknown_output` and `output_type_mismatch` — map in the call's `outputs` only outputs the subscenario declares, each to a variable declared in the root `variables` block with the output's type; `missing_wait_config` — add a `wait_config` with an explicit `timeout_ms`.
-8. Save to `.mobile-automator/scenarios/<scenario_id>.json`.
+8. Save to `.glight/scenarios/<scenario_id>.json`.
 9. Present summary:
-   > "Scenario saved: `.mobile-automator/scenarios/<scenario_id>.json`
+   > "Scenario saved: `.glight/scenarios/<scenario_id>.json`
    > - Steps: [N] | Checkpoints: [N] screenshots | Assertions: [N] | Tags: [tag1, tag2]
-   > - Screenshots: `.mobile-automator/screenshots/<scenario_id>/`"
+   > - Screenshots: `.glight/screenshots/<scenario_id>/`"
 
 ## Step Translation Guide
 
@@ -393,12 +393,12 @@ Translate user language to `glight` verbs and schema actions:
 
 ### DON'T
 - Add extra steps the user didn't ask for.
-- Modify app source code, including the protected directories set as `protected_directories` in `.mobile-automator/config.json`.
+- Modify app source code, including the protected directories set as `protected_directories` in `.glight/config.json`.
 - Hardcode coordinates — derive them from `glight elements`.
 - Skip screenshots — every step gets one.
 - Ignore errors — report failures immediately and ask the user how to proceed.
 
 ## Resources
-- **.mobile-automator/config.json**: Project configuration. Read it for any placeholder that was not filled in this guide.
+- **.glight/config.json**: Project configuration. Read it for any placeholder that was not filled in this guide.
 - **`glight schema scenario`**: JSON schema for test scenarios. Use this when generating new scenarios and validating them with `glight validate <path>`.
 {{additional_resources}}

@@ -38,7 +38,7 @@ function reportStatRefusal(flag, reportPath) {
 }
 
 // The rules for a report path in the project, before the run: the workspace
-// ones in .mobile-automator/ (#347), the path-scope ones anywhere else in the
+// ones in .glight/ (#347), the path-scope ones anywhere else in the
 // project (#362). The stat checks above follow links, so a report directory
 // planted as a link would pass them and be refused only by the write, after
 // the device work. userFile's preflight walks the report's directory as the

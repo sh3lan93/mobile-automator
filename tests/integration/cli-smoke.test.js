@@ -33,7 +33,7 @@ function runCli(args, opts = {}) {
   return { status: res.status, stdout: res.stdout || '', stderr: res.stderr || '' };
 }
 
-// Create a fresh temp workspace (a directory that will hold .mobile-automator/).
+// Create a fresh temp workspace (a directory that will hold .glight/).
 function makeWorkspace() {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'glight-smoke-'));
 }
@@ -72,7 +72,7 @@ describe('cli smoke (integration)', () => {
   //
   // Asserted via `config set` rather than `type` so the test needs no device.
   test('the POSIX `--` separator protects a leading-dash value from the version flag', () => {
-    const configDir = path.join(workspace, '.mobile-automator');
+    const configDir = path.join(workspace, '.glight');
     fs.mkdirSync(configDir, { recursive: true });
     fs.copyFileSync(CONFIG_FIXTURE, path.join(configDir, 'config.json'));
 
@@ -211,7 +211,7 @@ describe('cli smoke (integration)', () => {
 
   test('config get mode reads the workspace config value', () => {
     // Hand-write a workspace config (mirrors what `glight setup` produces).
-    const configDir = path.join(workspace, '.mobile-automator');
+    const configDir = path.join(workspace, '.glight');
     fs.mkdirSync(configDir, { recursive: true });
     fs.copyFileSync(CONFIG_FIXTURE, path.join(configDir, 'config.json'));
 
@@ -226,7 +226,7 @@ describe('cli smoke (integration)', () => {
   // #251: an engine switch clears the persisted device selection (ids differ
   // between engines) and says so in the envelope. Device-free.
   test('config set engine legacy clears the device selection and explains why', () => {
-    const configDir = path.join(workspace, '.mobile-automator');
+    const configDir = path.join(workspace, '.glight');
     fs.mkdirSync(path.join(configDir, '.session'), { recursive: true });
     fs.copyFileSync(CONFIG_FIXTURE, path.join(configDir, 'config.json'));
     const selection = path.join(configDir, '.session', 'selection.json');
@@ -261,7 +261,7 @@ describe('cli smoke (integration)', () => {
       ['add-crash', ['--crash-id', 'c1']],
       ['finalize', ['--status', 'passed']],
     ])('result %s --run-id ../escape is invalid_input, exit 3, and writes nothing', (verb, rest) => {
-      const configDir = path.join(workspace, '.mobile-automator');
+      const configDir = path.join(workspace, '.glight');
       fs.mkdirSync(configDir, { recursive: true });
       fs.copyFileSync(CONFIG_FIXTURE, path.join(configDir, 'config.json'));
       const before = fs.readdirSync(workspace).sort();
@@ -281,7 +281,7 @@ describe('cli smoke (integration)', () => {
 
   describe('result export --format junit', () => {
     function writeWorkspaceResult() {
-      const configDir = path.join(workspace, '.mobile-automator');
+      const configDir = path.join(workspace, '.glight');
       fs.mkdirSync(path.join(configDir, 'results'), { recursive: true });
       fs.copyFileSync(CONFIG_FIXTURE, path.join(configDir, 'config.json'));
       fs.writeFileSync(
@@ -353,7 +353,7 @@ describe('cli smoke (integration)', () => {
     ])('a result file holding %s is invalid_input, exit 3', (_label, value) => {
       writeWorkspaceResult();
       fs.writeFileSync(
-        path.join(workspace, '.mobile-automator', 'results', `${FAILED_RESULT.run_id}.json`),
+        path.join(workspace, '.glight', 'results', `${FAILED_RESULT.run_id}.json`),
         JSON.stringify(typeof value === 'function' ? value() : value)
       );
       const r = runCli(['result', 'export', '--run-id', FAILED_RESULT.run_id, '--format', 'junit'], { cwd: workspace });
@@ -382,7 +382,7 @@ describe('cli smoke (integration)', () => {
     ])('a result file holding %s exports red, exit 0', (_label, value) => {
       writeWorkspaceResult();
       fs.writeFileSync(
-        path.join(workspace, '.mobile-automator', 'results', `${FAILED_RESULT.run_id}.json`),
+        path.join(workspace, '.glight', 'results', `${FAILED_RESULT.run_id}.json`),
         JSON.stringify(value())
       );
       const r = runCli(['result', 'export', '--run-id', FAILED_RESULT.run_id, '--format', 'junit'], { cwd: workspace });
@@ -400,8 +400,8 @@ describe('cli smoke (integration)', () => {
     test.each(['run_20261109_120000', 'ci-build-42'])(
       'a run recorded by add-step + finalize without --scenario-id exports (%s)',
       (runId) => {
-        fs.mkdirSync(path.join(workspace, '.mobile-automator'), { recursive: true });
-        fs.copyFileSync(CONFIG_FIXTURE, path.join(workspace, '.mobile-automator', 'config.json'));
+        fs.mkdirSync(path.join(workspace, '.glight'), { recursive: true });
+        fs.copyFileSync(CONFIG_FIXTURE, path.join(workspace, '.glight', 'config.json'));
 
         const add = runCli(['result', 'add-step', '--run-id', runId, '--step-id', 's1', '--status', 'fail'], { cwd: workspace });
         expect(JSON.parse(add.stdout).ok).toBe(true);
@@ -438,7 +438,7 @@ describe('cli smoke (integration)', () => {
   // device: both happen before anything connects.
   describe('run', () => {
     test('refuses a schema-invalid scenario with invalid_input (exit 3) in a workspace, no device needed', () => {
-      const configDir = path.join(workspace, '.mobile-automator');
+      const configDir = path.join(workspace, '.glight');
       fs.mkdirSync(configDir, { recursive: true });
       fs.copyFileSync(CONFIG_FIXTURE, path.join(configDir, 'config.json'));
       const invalid = path.join(workspace, 'invalid.json');
@@ -460,7 +460,7 @@ describe('cli smoke (integration)', () => {
       const env = JSON.parse(r.stdout);
       expect(env.error.kind).toBe('environment');
       expect(env.hint).toMatch(/glight setup/);
-      expect(fs.existsSync(path.join(workspace, '.mobile-automator'))).toBe(false);
+      expect(fs.existsSync(path.join(workspace, '.glight'))).toBe(false);
     });
 
     test('is listed in --help', () => {
@@ -474,7 +474,7 @@ describe('cli smoke (integration)', () => {
   // A whole suite on a fake bridge is tests/unit/cli/suite-verb.test.js.
   describe('suite', () => {
     test('refuses a directory holding a schema-invalid scenario with invalid_input (exit 3), running nothing', () => {
-      const configDir = path.join(workspace, '.mobile-automator');
+      const configDir = path.join(workspace, '.glight');
       fs.mkdirSync(configDir, { recursive: true });
       fs.copyFileSync(CONFIG_FIXTURE, path.join(configDir, 'config.json'));
       const flows = path.join(workspace, 'flows');

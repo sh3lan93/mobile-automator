@@ -41,7 +41,7 @@ const TOPICS = {
   execute:
     'Run a scenario. The agent replays each step through `glight` action verbs, evaluates checks with `glight assert`, and records progress with `glight result add-step` / `glight result finalize`.',
   setup:
-    'Initialise the workspace. `glight setup` scaffolds the .mobile-automator/ workspace and a config; `glight config get/set` reads and updates it.',
+    'Initialise the workspace. `glight setup` scaffolds the .glight/ workspace and a config; `glight config get/set` reads and updates it.',
 };
 
 function emitGuide(topic, { mode = 'platform-aware', projectRoot } = {}) {

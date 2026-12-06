@@ -384,8 +384,8 @@ describe('cli handlers', () => {
       };
       const workspace = () => {
         const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-expanded-')));
-        fs.mkdirSync(path.join(root, '.mobile-automator', 'subscenarios'), { recursive: true });
-        fs.writeFileSync(path.join(root, '.mobile-automator', 'subscenarios', 'login.json'), JSON.stringify(SUB));
+        fs.mkdirSync(path.join(root, '.glight', 'subscenarios'), { recursive: true });
+        fs.writeFileSync(path.join(root, '.glight', 'subscenarios', 'login.json'), JSON.stringify(SUB));
         return root;
       };
       const caller = () => {
@@ -414,7 +414,7 @@ describe('cli handlers', () => {
 
       test('a subscenario: data.subscenario, beside kind', () => {
         const root = workspace();
-        const file = path.join(root, '.mobile-automator', 'subscenarios', 'login.json');
+        const file = path.join(root, '.glight', 'subscenarios', 'login.json');
         const { envelope } = handleValidate({ validators: createValidators(), projectRoot: root }, file, { expanded: true });
         expect(envelope.data).toEqual({ valid: true, kind: 'subscenario', subscenario: SUB });
         fs.rmSync(root, { recursive: true, force: true });
@@ -1111,7 +1111,7 @@ describe('cli handlers', () => {
     test('threads a corruption warning into the success envelope hint', () => {
       const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-cli-'));
       const runId = 'run_20260614_130000';
-      const dir = path.join(projectRoot, '.mobile-automator', 'results');
+      const dir = path.join(projectRoot, '.glight', 'results');
       fs.mkdirSync(dir, { recursive: true });
       fs.writeFileSync(path.join(dir, `${runId}.json`), '{ truncated <<<');
 
@@ -1136,13 +1136,13 @@ describe('cli handlers', () => {
         scenarioId: 'login_smoke',
         stepId: 'verify_home',
         status: 'fail',
-        screenshot: '.mobile-automator/screenshots/verify_home.png',
+        screenshot: '.glight/screenshots/verify_home.png',
         errorMessage: 'Login button not found',
         observation: ['regression:logo is gone', 'state_context:dark mode was active'],
         capture: ['order_id=A-1729'],
       });
       expect(a.exitKind).toBe('ok');
-      expect(a.envelope.data.step.screenshot).toBe('.mobile-automator/screenshots/verify_home.png');
+      expect(a.envelope.data.step.screenshot).toBe('.glight/screenshots/verify_home.png');
       expect(a.envelope.data.step.error_message).toBe('Login button not found');
 
       const f = handleResultFinalize(deps, { runId, status: 'failed', duration: 3 });
@@ -1177,7 +1177,7 @@ describe('cli handlers', () => {
         observation: ['typo:something'],
       });
       // The rejected invocation must not have half-recorded the step.
-      const file = path.join(deps.projectRoot, '.mobile-automator', 'results', `${runId}.json`);
+      const file = path.join(deps.projectRoot, '.glight', 'results', `${runId}.json`);
       expect(fs.existsSync(file)).toBe(false);
     });
 
@@ -1254,7 +1254,7 @@ describe('cli handlers', () => {
   // about the app, not a reason to lose the record of it.
   describe('handleResultFinalize exit code follows the finalized status', () => {
     const resultFile = (deps, runId) =>
-      path.join(deps.projectRoot, '.mobile-automator', 'results', `${runId}.json`);
+      path.join(deps.projectRoot, '.glight', 'results', `${runId}.json`);
 
     test('status passed -> ok, exit 0', () => {
       const deps = tmpDeps();
@@ -1280,7 +1280,7 @@ describe('cli handlers', () => {
       expect(f.envelope.data.steps_executed).toHaveLength(1);
       // Default hint: where to look, since there is no store/memory warning.
       expect(f.envelope.hint).toContain('steps_executed');
-      expect(f.envelope.hint).toContain(`.mobile-automator/results/${runId}.json`);
+      expect(f.envelope.hint).toContain(`.glight/results/${runId}.json`);
 
       // The data IS the persisted result — not a summary of it.
       const onDisk = JSON.parse(fs.readFileSync(resultFile(deps, runId), 'utf8'));
@@ -1387,7 +1387,7 @@ describe('cli handlers', () => {
   // PROVIDED-but-empty value is not an omitted one; only absence derives.
   describe('handleResultFinalize rejects a --status outside the schema enum', () => {
     const resultFile = (deps, runId) =>
-      path.join(deps.projectRoot, '.mobile-automator', 'results', `${runId}.json`);
+      path.join(deps.projectRoot, '.glight', 'results', `${runId}.json`);
 
     test.each(['FAILED', 'bogus', ''])('--status %j -> invalid_input, exit 3, nothing written', (status) => {
       const deps = tmpDeps();
@@ -1412,7 +1412,7 @@ describe('cli handlers', () => {
   // composite flags.
   describe('handleResultAddStep rejects an unknown --status', () => {
     const resultFile = (deps, runId) =>
-      path.join(deps.projectRoot, '.mobile-automator', 'results', `${runId}.json`);
+      path.join(deps.projectRoot, '.glight', 'results', `${runId}.json`);
 
     test.each(['FAILED', 'bogus', 'constructor', '__proto__', 'toString'])('--status %j -> invalid_input, exit 3, no file', (status) => {
       const deps = tmpDeps();
@@ -1451,13 +1451,13 @@ describe('cli handlers', () => {
   describe('measured duration', () => {
     function project() {
       const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-finalize-'));
-      fs.mkdirSync(path.join(root, '.mobile-automator', '.logs'), { recursive: true });
+      fs.mkdirSync(path.join(root, '.glight', '.logs'), { recursive: true });
       return root;
     }
 
     function trace(root, runId, stamps) {
       fs.writeFileSync(
-        path.join(root, '.mobile-automator', '.logs', `run-${runId}.ndjson`),
+        path.join(root, '.glight', '.logs', `run-${runId}.ndjson`),
         stamps
           .map((s) => JSON.stringify({ ts: s.ts, v: 1, src: 'cli', event: s.event || 'verb.end', ...s }))
           .join('\n') + '\n'
@@ -1544,7 +1544,7 @@ describe('cli handlers', () => {
     (process.getuid() === 0 ? test.skip : test)('never lets an unreadable trace fail the finalize', () => {
       const root = project();
       // A trace nobody may read: the open fails EACCES.
-      const file = path.join(root, '.mobile-automator', '.logs', 'run-run_20260905_141506.ndjson');
+      const file = path.join(root, '.glight', '.logs', 'run-run_20260905_141506.ndjson');
       fs.writeFileSync(file, '{}\n');
       fs.chmodSync(file, 0o000);
       const r = handleResultFinalize(deps(root), { runId: 'run_20260905_141506', duration: '9' });
@@ -1557,14 +1557,14 @@ describe('cli handlers', () => {
     // without writing the result.
     test('a refused trace fails the finalize environment', () => {
       const root = project();
-      fs.mkdirSync(path.join(root, '.mobile-automator', '.logs', 'run-run_20260905_141508.ndjson'));
+      fs.mkdirSync(path.join(root, '.glight', '.logs', 'run-run_20260905_141508.ndjson'));
       expect(() => handleResultFinalize(deps(root), { runId: 'run_20260905_141508', duration: '9' }))
         .toThrow(expect.objectContaining({ code: 'EUNSAFEPATH', kind: 'environment' }));
     });
 
     test('prunes stale traces but never the one it just measured', () => {
       const root = project();
-      const dir = path.join(root, '.mobile-automator', '.logs');
+      const dir = path.join(root, '.glight', '.logs');
       for (let i = 0; i < 25; i += 1) {
         const f = path.join(dir, `run-old${i}.ndjson`);
         fs.writeFileSync(f, '{}\n');
@@ -1659,7 +1659,7 @@ describe('cli handlers', () => {
     test('requires the discovery result: there is no fabricated default', () => {
       const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-setup-'));
       expect(() => handleSetup({ projectRoot }, { mode: 'aware' })).toThrow(/requires the discovery result/);
-      expect(fs.existsSync(path.join(projectRoot, '.mobile-automator'))).toBe(false);
+      expect(fs.existsSync(path.join(projectRoot, '.glight'))).toBe(false);
     });
 
     test('scaffolds into an injected projectRoot and maps aware->platform-aware', () => {
@@ -1669,14 +1669,14 @@ describe('cli handlers', () => {
       expect(envelope.ok).toBe(true);
       expect(envelope.data.mode).toBe('platform-aware');
       expect(envelope.data.next).toContain('glight guide setup');
-      expect(fs.existsSync(path.join(projectRoot, '.mobile-automator', 'scenarios'))).toBe(true);
+      expect(fs.existsSync(path.join(projectRoot, '.glight', 'scenarios'))).toBe(true);
     });
 
     test('maps agnostic->platform-agnostic and writes config mode', () => {
       const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-setup-'));
       const { envelope } = handleSetup({ projectRoot, workspace: noWorkspace(projectRoot) }, { mode: 'agnostic' });
       expect(envelope.data.mode).toBe('platform-agnostic');
-      const cfg = JSON.parse(fs.readFileSync(path.join(projectRoot, '.mobile-automator', 'config.json'), 'utf8'));
+      const cfg = JSON.parse(fs.readFileSync(path.join(projectRoot, '.glight', 'config.json'), 'utf8'));
       expect(cfg.mode).toBe('platform-agnostic');
     });
 
@@ -1686,7 +1686,7 @@ describe('cli handlers', () => {
       const { exitKind, envelope } = handleSetup({ projectRoot, workspace }, { mode: 'aware' });
       expect(exitKind).toBe('environment');
       expect(envelope.error.message).toContain('legacy');
-      expect(fs.existsSync(path.join(projectRoot, '.mobile-automator'))).toBe(false);
+      expect(fs.existsSync(path.join(projectRoot, '.glight'))).toBe(false);
     });
 
     test('scaffolds normally when discovery found nothing', () => {
@@ -1711,7 +1711,7 @@ describe('cli handlers', () => {
       expect(exitKind).toBe('ok');
       expect(envelope.data.mode).toBe('platform-agnostic');
       expect(envelope.data.mode_changed).toBeNull();
-      const cfg = JSON.parse(fs.readFileSync(path.join(projectRoot, '.mobile-automator', 'config.json'), 'utf8'));
+      const cfg = JSON.parse(fs.readFileSync(path.join(projectRoot, '.glight', 'config.json'), 'utf8'));
       expect(cfg.mode).toBe('platform-agnostic');
     });
 
@@ -1737,7 +1737,7 @@ describe('cli handlers', () => {
       const { exitKind, envelope } = handleSetup({ projectRoot, workspace }, { mode });
       expect(exitKind).toBe('invalid_input');
       expect(envelope.error.kind).toBe('invalid_input');
-      const cfg = JSON.parse(fs.readFileSync(path.join(projectRoot, '.mobile-automator', 'config.json'), 'utf8'));
+      const cfg = JSON.parse(fs.readFileSync(path.join(projectRoot, '.glight', 'config.json'), 'utf8'));
       expect(cfg.mode).toBe('platform-agnostic');
     });
 
@@ -1768,9 +1768,9 @@ describe('cli handlers', () => {
       // An existing workspace whose committed config opts in.
       function optedInWorkspace() {
         const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-setup-optin-'));
-        fs.mkdirSync(path.join(projectRoot, '.mobile-automator'), { recursive: true });
+        fs.mkdirSync(path.join(projectRoot, '.glight'), { recursive: true });
         fs.writeFileSync(
-          path.join(projectRoot, '.mobile-automator', 'config.json'),
+          path.join(projectRoot, '.glight', 'config.json'),
           JSON.stringify({ mode: 'platform-aware', telemetry: { enabled: true } }, null, 2)
         );
         return projectRoot;
@@ -1825,9 +1825,9 @@ describe('cli handlers', () => {
 
       test('false invalidates a cached decision for that project at once', () => {
         const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-cfg-tel-'));
-        fs.mkdirSync(path.join(projectRoot, '.mobile-automator'), { recursive: true });
+        fs.mkdirSync(path.join(projectRoot, '.glight'), { recursive: true });
         fs.writeFileSync(
-          path.join(projectRoot, '.mobile-automator', 'config.json'),
+          path.join(projectRoot, '.glight', 'config.json'),
           JSON.stringify({ telemetry: { enabled: true } }, null, 2)
         );
         const env = userConfigEnv({ GLIGHT_TELEMETRY_TOKEN: 'phc_real' });
@@ -1848,9 +1848,9 @@ describe('cli handlers', () => {
       // new object opts in.
       test('the parent `telemetry` invalidates the cached decision and hints when it opts in', () => {
         const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-cfg-tel-'));
-        fs.mkdirSync(path.join(projectRoot, '.mobile-automator'), { recursive: true });
+        fs.mkdirSync(path.join(projectRoot, '.glight'), { recursive: true });
         fs.writeFileSync(
-          path.join(projectRoot, '.mobile-automator', 'config.json'),
+          path.join(projectRoot, '.glight', 'config.json'),
           JSON.stringify({ telemetry: { enabled: true } }, null, 2)
         );
         const env = userConfigEnv({ GLIGHT_TELEMETRY_TOKEN: 'phc_real' });
@@ -1906,7 +1906,7 @@ describe('cli handlers', () => {
       expect(setR.envelope.data.value).toEqual(['stagingDebug', 'productionRelease']);
       // And it is a real JSON array on disk.
       const onDisk = JSON.parse(
-        fs.readFileSync(path.join(projectRoot, '.mobile-automator', 'config.json'), 'utf8')
+        fs.readFileSync(path.join(projectRoot, '.glight', 'config.json'), 'utf8')
       );
       expect(onDisk.environments).toEqual(['stagingDebug', 'productionRelease']);
     });
@@ -1941,7 +1941,7 @@ describe('cli handlers', () => {
       expect(r.envelope.hint).toMatch(/glight schema config/);
       // Nothing was written.
       expect(
-        fs.existsSync(path.join(projectRoot, '.mobile-automator', 'config.json'))
+        fs.existsSync(path.join(projectRoot, '.glight', 'config.json'))
       ).toBe(false);
     });
 
@@ -1953,7 +1953,7 @@ describe('cli handlers', () => {
       expect(r.envelope.error.kind).toBe('invalid_input');
       // Nothing was written.
       expect(
-        fs.existsSync(path.join(projectRoot, '.mobile-automator', 'config.json'))
+        fs.existsSync(path.join(projectRoot, '.glight', 'config.json'))
       ).toBe(false);
     });
 
@@ -1975,8 +1975,8 @@ describe('cli handlers', () => {
 
     test('a rejected set against an EXISTING config leaves the file byte-identical (Minor 7)', () => {
       const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-cfg-'));
-      fs.mkdirSync(path.join(projectRoot, '.mobile-automator'), { recursive: true });
-      const configPath = path.join(projectRoot, '.mobile-automator', 'config.json');
+      fs.mkdirSync(path.join(projectRoot, '.glight'), { recursive: true });
+      const configPath = path.join(projectRoot, '.glight', 'config.json');
       const before = JSON.stringify({ project_name: 'Demo', mode: 'platform-aware' });
       fs.writeFileSync(configPath, before);
       const r = handleConfigSet({ projectRoot }, 'mode', 'windows');
@@ -1989,9 +1989,9 @@ describe('cli handlers', () => {
 
     test('an unrelated pre-existing bad value does not block a valid write', () => {
       const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-cfg-'));
-      fs.mkdirSync(path.join(projectRoot, '.mobile-automator'), { recursive: true });
+      fs.mkdirSync(path.join(projectRoot, '.glight'), { recursive: true });
       fs.writeFileSync(
-        path.join(projectRoot, '.mobile-automator', 'config.json'),
+        path.join(projectRoot, '.glight', 'config.json'),
         JSON.stringify({ platform_details: 42 })
       );
       const r = handleConfigSet({ projectRoot }, 'project_name', 'Demo');
@@ -2003,8 +2003,8 @@ describe('cli handlers', () => {
       const PROTO_HINT = '`__proto__`, `constructor` and `prototype` are not config keys';
       const seeded = () => {
         const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-cfg-proto-'));
-        fs.mkdirSync(path.join(projectRoot, '.mobile-automator'), { recursive: true });
-        const configPath = path.join(projectRoot, '.mobile-automator', 'config.json');
+        fs.mkdirSync(path.join(projectRoot, '.glight'), { recursive: true });
+        const configPath = path.join(projectRoot, '.glight', 'config.json');
         const before = JSON.stringify({ project_name: 'Demo', mode: 'platform-aware' });
         fs.writeFileSync(configPath, before);
         return { projectRoot, configPath, before };
@@ -2169,10 +2169,10 @@ describe('cli handlers', () => {
   // #426: `glight config unset <key>`.
   describe('handleConfigUnset', () => {
     const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'glight-cfg-unset-'));
-    const cfgFile = (root) => path.join(root, '.mobile-automator', 'config.json');
+    const cfgFile = (root) => path.join(root, '.glight', 'config.json');
     const seed = (config) => {
       const projectRoot = tmp();
-      fs.mkdirSync(path.join(projectRoot, '.mobile-automator'), { recursive: true });
+      fs.mkdirSync(path.join(projectRoot, '.glight'), { recursive: true });
       fs.writeFileSync(cfgFile(projectRoot), JSON.stringify(config));
       return projectRoot;
     };
@@ -3144,10 +3144,10 @@ describe('cli handlers', () => {
     function tmpRoot() {
       const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-failcap-cli-'));
       // A real workspace: the capture and the trace sink both treat an
-      // existing .mobile-automator/ as the permission to write (#188). A bare
+      // existing .glight/ as the permission to write (#188). A bare
       // root leaves both silent — which is the no-workspace behavior, not
       // the one under test here.
-      fs.mkdirSync(path.join(root, '.mobile-automator'), { recursive: true });
+      fs.mkdirSync(path.join(root, '.glight'), { recursive: true });
       return root;
     }
 
@@ -3163,7 +3163,7 @@ describe('cli handlers', () => {
     }
 
     function traceEvents(root, runId) {
-      const file = path.join(root, '.mobile-automator', '.logs', `run-${runId}.ndjson`);
+      const file = path.join(root, '.glight', '.logs', `run-${runId}.ndjson`);
       return fs.existsSync(file)
         ? fs.readFileSync(file, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l))
         : [];
@@ -3280,7 +3280,7 @@ describe('cli handlers', () => {
     // run correlation, matching the plan's own probeCrashes signature/tests,
     // neither of which take a runId.
     function mainLogEvents(root) {
-      const file = path.join(root, '.mobile-automator', '.logs', 'mauto.ndjson');
+      const file = path.join(root, '.glight', '.logs', 'mauto.ndjson');
       return fs.existsSync(file)
         ? fs.readFileSync(file, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l))
         : [];
@@ -3759,7 +3759,7 @@ describe('cli handlers', () => {
           '--step-id', 'step_1',
           '--status', 'fail',
           '--attempts', '3',
-          '--screenshot', '.mobile-automator/screenshots/step_1.png',
+          '--screenshot', '.glight/screenshots/step_1.png',
           '--error-message', 'button not found',
           '--observation', 'regression:logo is gone',
           '--observation', 'state_context:dark mode was active',
@@ -3780,7 +3780,7 @@ describe('cli handlers', () => {
           step_id: 'step_1',
           status: 'failed',
           attempts: 3,
-          screenshot: '.mobile-automator/screenshots/step_1.png',
+          screenshot: '.glight/screenshots/step_1.png',
           error_message: 'button not found',
         },
       ]);
@@ -3957,8 +3957,8 @@ describe('glight telemetry', () => {
 
   function workspace(config = {}) {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-tv-'));
-    fs.mkdirSync(path.join(root, '.mobile-automator'), { recursive: true });
-    fs.writeFileSync(path.join(root, '.mobile-automator', 'config.json'), JSON.stringify(config, null, 2));
+    fs.mkdirSync(path.join(root, '.glight'), { recursive: true });
+    fs.writeFileSync(path.join(root, '.glight', 'config.json'), JSON.stringify(config, null, 2));
     return root;
   }
 
@@ -4021,14 +4021,14 @@ describe('glight telemetry', () => {
     const { envelope } = handleTelemetryEnable({ projectRoot: root, env });
     expect(envelope.ok).toBe(true);
     expect(envelope.data.enabled).toBe(true);
-    const cfg = JSON.parse(fs.readFileSync(path.join(root, '.mobile-automator', 'config.json'), 'utf8'));
+    const cfg = JSON.parse(fs.readFileSync(path.join(root, '.glight', 'config.json'), 'utf8'));
     expect(cfg.telemetry.enabled).toBe(true);
     expect(hasLocalConsent(root, { env })).toBe(true);
     // The record is in this user's config dir, never in the workspace.
     const record = consentPath({ env });
     expect(record.startsWith(env.XDG_CONFIG_HOME + path.sep)).toBe(true);
     expect(fs.existsSync(record)).toBe(true);
-    expect(fs.existsSync(path.join(root, '.mobile-automator', 'telemetry-consent.json'))).toBe(false);
+    expect(fs.existsSync(path.join(root, '.glight', 'telemetry-consent.json'))).toBe(false);
   });
 
   it('enable under the 1.x kill switch stays off and names the variable that is set', () => {
@@ -4054,7 +4054,7 @@ describe('glight telemetry', () => {
     expect(envelope.hint).toMatch(/enabled for this project/);
     // The durable intent is still recorded — the env var is this shell's
     // override, not a rewrite of what the project owner asked for.
-    const cfg = JSON.parse(fs.readFileSync(path.join(root, '.mobile-automator', 'config.json'), 'utf8'));
+    const cfg = JSON.parse(fs.readFileSync(path.join(root, '.glight', 'config.json'), 'utf8'));
     expect(cfg.telemetry.enabled).toBe(true);
     expect(hasLocalConsent(root, { env })).toBe(true);
   });
@@ -4066,7 +4066,7 @@ describe('glight telemetry', () => {
     expect(handleTelemetryStatus({ projectRoot: root, env }).envelope.data.enabled).toBe(true);
     const { envelope } = handleTelemetryDisable({ projectRoot: root, env });
     expect(envelope.data.enabled).toBe(false);
-    const cfg = JSON.parse(fs.readFileSync(path.join(root, '.mobile-automator', 'config.json'), 'utf8'));
+    const cfg = JSON.parse(fs.readFileSync(path.join(root, '.glight', 'config.json'), 'utf8'));
     expect(cfg.telemetry.enabled).toBe(false);
     expect(hasLocalConsent(root, { env })).toBe(false);
   });

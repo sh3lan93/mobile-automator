@@ -1,6 +1,6 @@
 'use strict';
 
-// #345, end to end through buildProgram: a checked-in `.mobile-automator/` can
+// #345, end to end through buildProgram: a checked-in `.glight/` can
 // ship a symlink to anywhere the user can read or write. Every store verb must
 // refuse it with an `environment` envelope that names the path, never print
 // what the link points at, and never touch the outside target.
@@ -205,7 +205,7 @@ describe('connectBridge closes the connection on a failure after connect', () =>
 
 // #346: discovery refuses a symlinked workspace directory, so a gated verb
 // fails environment before any store is touched.
-describe('a symlinked .mobile-automator/ (#346)', () => {
+describe('a symlinked .glight/ (#346)', () => {
   test.each([
     ['memory show', ['memory', 'show']],
     ['config get mode', ['config', 'get', 'mode']],
@@ -214,7 +214,7 @@ describe('a symlinked .mobile-automator/ (#346)', () => {
     const real = path.join(root, 'real-ws');
     fs.mkdirSync(real);
     fs.writeFileSync(path.join(real, 'config.json'), JSON.stringify({ mode: CANARY }));
-    fs.symlinkSync(real, path.join(root, '.mobile-automator'));
+    fs.symlinkSync(real, path.join(root, '.glight'));
 
     const { calls, written } = await runIn(root, argv);
 
@@ -223,7 +223,7 @@ describe('a symlinked .mobile-automator/ (#346)', () => {
     expect(r.exitKind).toBe('environment');
     expect(r.envelope.ok).toBe(false);
     expect(r.envelope.error.kind).toBe('environment');
-    expect(r.envelope.error.message).toContain(path.join(root, '.mobile-automator'));
+    expect(r.envelope.error.message).toContain(path.join(root, '.glight'));
     expect(r.envelope.error.message).toContain('(symlink)');
     expect(JSON.stringify(calls)).not.toContain(CANARY);
     expect(written).not.toContain(CANARY);
@@ -242,10 +242,10 @@ describe('a tolerant device verb in an unsafe workspace (#346)', () => {
     fs.mkdirSync(real);
     fs.writeFileSync(path.join(real, 'config.json'), JSON.stringify({ mode: 'platform-aware' }));
     if (kind === 'symlink') {
-      fs.symlinkSync(real, path.join(root, '.mobile-automator'));
+      fs.symlinkSync(real, path.join(root, '.glight'));
     } else {
-      fs.renameSync(real, path.join(root, '.mobile-automator'));
-      fs.chmodSync(path.join(root, '.mobile-automator'), 0o777);
+      fs.renameSync(real, path.join(root, '.glight'));
+      fs.chmodSync(path.join(root, '.glight'), 0o777);
     }
     return root;
   }
@@ -255,7 +255,7 @@ describe('a tolerant device verb in an unsafe workspace (#346)', () => {
 
   test.each(kinds)('%s: elements connects with autostart false and creates nothing', async (_n, kind) => {
     const root = plant(kind);
-    const target = kind === 'symlink' ? path.join(root, 'real-ws') : path.join(root, '.mobile-automator');
+    const target = kind === 'symlink' ? path.join(root, 'real-ws') : path.join(root, '.glight');
     const before = snapshot(target);
     const seen = [];
     const factory = async (opts) => {
@@ -278,7 +278,7 @@ describe('a tolerant device verb in an unsafe workspace (#346)', () => {
     const { calls } = await runIn(root, ['memory', 'show']);
     expect(calls).toHaveLength(1);
     expect(calls[0].exitKind).toBe('environment');
-    expect(calls[0].envelope.error.message).toContain(path.join(root, '.mobile-automator'));
+    expect(calls[0].envelope.error.message).toContain(path.join(root, '.glight'));
     expect(calls[0].envelope.error.message).toContain('(world_writable)');
   });
 });
@@ -294,7 +294,7 @@ describe('setup in or below a refused workspace (#346)', () => {
     const real = path.join(root, 'real-ws');
     fs.mkdirSync(real);
     fs.writeFileSync(path.join(real, 'config.json'), JSON.stringify({ mode: 'platform-aware' }));
-    fs.symlinkSync(real, path.join(root, '.mobile-automator'));
+    fs.symlinkSync(real, path.join(root, '.glight'));
     const sub = path.join(root, 'pkg');
     fs.mkdirSync(sub);
     return { root, real, sub };
@@ -311,10 +311,10 @@ describe('setup in or below a refused workspace (#346)', () => {
     expect(r.exitKind).toBe('environment');
     expect(r.envelope.ok).toBe(false);
     expect(r.envelope.error.kind).toBe('environment');
-    expect(r.envelope.error.message).toContain(path.join(root, '.mobile-automator'));
+    expect(r.envelope.error.message).toContain(path.join(root, '.glight'));
     expect(r.envelope.error.message).toContain('(symlink)');
     expect(r.envelope.hint).toBeTruthy();
-    expect(fs.existsSync(path.join(sub, '.mobile-automator'))).toBe(false);
+    expect(fs.existsSync(path.join(sub, '.glight'))).toBe(false);
     expect(snapshot(real)).toEqual(before);
   });
 

@@ -63,8 +63,8 @@ describe('pngSize reads through the checked walk (#363)', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-scale-'));
     const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-scale-out-'));
     const secret = writePng(path.join(outside, 's.png'), solidPng(30, 12));
-    fs.mkdirSync(path.join(dir, '.mobile-automator'));
-    fs.symlinkSync(secret, path.join(dir, '.mobile-automator', 'a.png'));
-    expect(() => pngSize(dir, path.join(dir, '.mobile-automator', 'a.png'))).toThrow(UnsafePathError);
+    fs.mkdirSync(path.join(dir, '.glight'));
+    fs.symlinkSync(secret, path.join(dir, '.glight', 'a.png'));
+    expect(() => pngSize(dir, path.join(dir, '.glight', 'a.png'))).toThrow(UnsafePathError);
   });
 });

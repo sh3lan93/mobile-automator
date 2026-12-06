@@ -129,7 +129,7 @@ describe('a scenario calling a subscenario (#446)', () => {
   const CONFIG_FIXTURE = path.join(REPO_ROOT, 'tests', 'fixtures', 'config.platform-aware.json');
   let subs;
   beforeEach(() => {
-    const ws = path.join(dir, '.mobile-automator');
+    const ws = path.join(dir, '.glight');
     subs = path.join(ws, 'subscenarios');
     fs.mkdirSync(subs, { recursive: true });
     fs.copyFileSync(CONFIG_FIXTURE, path.join(ws, 'config.json'));
@@ -275,7 +275,7 @@ describe('recording a call by hand, with the expanded ids (#452)', () => {
   const RUN_ID = 'run_20261206_120000';
   let file;
   beforeEach(() => {
-    const ws = path.join(dir, '.mobile-automator');
+    const ws = path.join(dir, '.glight');
     fs.mkdirSync(path.join(ws, 'subscenarios'), { recursive: true });
     fs.copyFileSync(CONFIG_FIXTURE, path.join(ws, 'config.json'));
     fs.writeFileSync(path.join(ws, 'subscenarios', 'login.json'), JSON.stringify(SUB));
@@ -346,9 +346,9 @@ describe('recording a call by hand, with the expanded ids (#452)', () => {
 // an entry is invalid; no workspace fails environment like every workspace verb.
 describe('glight subscenario list', () => {
   const workspace = () => {
-    fs.mkdirSync(path.join(dir, '.mobile-automator', 'subscenarios'), { recursive: true });
-    fs.writeFileSync(path.join(dir, '.mobile-automator', 'config.json'), '{}');
-    return path.join(dir, '.mobile-automator', 'subscenarios');
+    fs.mkdirSync(path.join(dir, '.glight', 'subscenarios'), { recursive: true });
+    fs.writeFileSync(path.join(dir, '.glight', 'config.json'), '{}');
+    return path.join(dir, '.glight', 'subscenarios');
   };
 
   test('lists a valid and an invalid subscenario, exit 0', () => {

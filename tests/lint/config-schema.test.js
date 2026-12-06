@@ -81,7 +81,7 @@ describe('config schema — structural agreement', () => {
       const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-lint-'));
       scaffold(root, { mode });
       const cfg = JSON.parse(
-        fs.readFileSync(path.join(root, '.mobile-automator', 'config.json'), 'utf8')
+        fs.readFileSync(path.join(root, '.glight', 'config.json'), 'utf8')
       );
       for (const key of Object.keys(cfg)) {
         const { valid, errors } = validateAt(key, cfg[key]);
@@ -102,7 +102,7 @@ describe('config schema — structural agreement', () => {
     // Optional: a fresh scaffold must not carry it, so old workspaces are untouched.
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-lint-run-'));
     scaffold(root, { mode: 'platform-agnostic' });
-    const cfg = JSON.parse(fs.readFileSync(path.join(root, '.mobile-automator', 'config.json'), 'utf8'));
+    const cfg = JSON.parse(fs.readFileSync(path.join(root, '.glight', 'config.json'), 'utf8'));
     expect(cfg).not.toHaveProperty('run');
   });
 

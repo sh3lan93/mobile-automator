@@ -59,7 +59,7 @@ async function run(scenario, methods = {}, { input = {}, deps = {}, elements = [
   return { r, bridge, data: r.envelope.data };
 }
 
-const resultPath = () => path.join(root, '.mobile-automator', 'results', `${RUN_ID}.json`);
+const resultPath = () => path.join(root, '.glight', 'results', `${RUN_ID}.json`);
 const resultFile = () => JSON.parse(fs.readFileSync(resultPath(), 'utf8'));
 const stepOf = (id) => resultFile().steps_executed.find((s) => s.step_id === id);
 const assertionOf = (id) => resultFile().assertion_results.find((a) => a.assertion_id === id);

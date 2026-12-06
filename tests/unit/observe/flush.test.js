@@ -18,9 +18,9 @@ const TOKEN = userConfigEnv({ GLIGHT_TELEMETRY_TOKEN: 'phc_real' });
 // "enabled" now means the config key and the per-user record.
 function workspace({ enabled = true } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-flush-'));
-  fs.mkdirSync(path.join(root, '.mobile-automator'), { recursive: true });
+  fs.mkdirSync(path.join(root, '.glight'), { recursive: true });
   fs.writeFileSync(
-    path.join(root, '.mobile-automator', 'config.json'),
+    path.join(root, '.glight', 'config.json'),
     JSON.stringify({ telemetry: { enabled } }, null, 2)
   );
   if (enabled) grantLocalConsent(root, TOKEN);
@@ -65,8 +65,8 @@ describe('telemetry flush', () => {
 
   it('never touches the transport for a committed opt-in this user never made (#348)', async () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-flush-'));
-    fs.mkdirSync(path.join(root, '.mobile-automator'), { recursive: true });
-    fs.writeFileSync(path.join(root, '.mobile-automator', 'config.json'), JSON.stringify({ telemetry: { enabled: true } }));
+    fs.mkdirSync(path.join(root, '.glight'), { recursive: true });
+    fs.writeFileSync(path.join(root, '.glight', 'config.json'), JSON.stringify({ telemetry: { enabled: true } }));
     spoolN(root, 2);
     const transport = {
       postBatch: () => {
@@ -210,7 +210,7 @@ describe('telemetry flush', () => {
   // A daemon builds ONE flusher and drains with it for its whole life, so a
   // decision taken by the first flush must not outlive a withdrawal (#348).
   describe('re-checks consent at egress, without a memo (#348)', () => {
-    const configFile = (root) => path.join(root, '.mobile-automator', 'config.json');
+    const configFile = (root) => path.join(root, '.glight', 'config.json');
 
     it('flusher uploads nothing after config flips to disabled mid-daemon', async () => {
       const root = workspace();

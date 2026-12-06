@@ -18,7 +18,7 @@ describe('setup/scaffold', () => {
     const root = tmpRoot();
     scaffold(root, { mode: 'platform-aware' });
     for (const d of ['scenarios', 'screenshots', 'results']) {
-      expect(fs.existsSync(path.join(root, '.mobile-automator', d))).toBe(true);
+      expect(fs.existsSync(path.join(root, '.glight', d))).toBe(true);
     }
   });
 
@@ -46,9 +46,9 @@ describe('setup/scaffold', () => {
 
   it('does not clobber an existing config but sets the mode', () => {
     const root = tmpRoot();
-    fs.mkdirSync(path.join(root, '.mobile-automator'), { recursive: true });
+    fs.mkdirSync(path.join(root, '.glight'), { recursive: true });
     fs.writeFileSync(
-      path.join(root, '.mobile-automator', 'config.json'),
+      path.join(root, '.glight', 'config.json'),
       JSON.stringify({ mode: 'platform-aware', project_name: 'Existing', app_package: 'com.x' })
     );
     const r = scaffold(root, { mode: 'platform-agnostic' });
@@ -78,8 +78,8 @@ describe('setup/scaffold', () => {
 describe('setup/scaffold mode on an existing workspace (#333)', () => {
   function existingConfig(cfg) {
     const root = tmpRoot();
-    fs.mkdirSync(path.join(root, '.mobile-automator'), { recursive: true });
-    const p = path.join(root, '.mobile-automator', 'config.json');
+    fs.mkdirSync(path.join(root, '.glight'), { recursive: true });
+    const p = path.join(root, '.glight', 'config.json');
     fs.writeFileSync(p, JSON.stringify(cfg, null, 2) + '\n');
     return { root, p };
   }
@@ -141,11 +141,11 @@ function set_app_package(root) {
 }
 
 describe('workspace .gitignore', () => {
-  it('writes .mobile-automator/.gitignore covering the runtime dirs', () => {
+  it('writes .glight/.gitignore covering the runtime dirs', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-scaffold-'));
     scaffold(root, { mode: 'platform-aware' });
 
-    const gi = path.join(root, '.mobile-automator', '.gitignore');
+    const gi = path.join(root, '.glight', '.gitignore');
     const body = fs.readFileSync(gi, 'utf8');
     expect(body).toContain('.session/');
     expect(body).toContain('.logs/');
@@ -191,7 +191,7 @@ describe('workspace .gitignore', () => {
     execFileSync('git', ['init', '-q'], { cwd: root });
     scaffold(root, { mode: 'platform-aware' });
 
-    const ws = path.join(root, '.mobile-automator');
+    const ws = path.join(root, '.glight');
     const files = {
       reference: 'screenshots/reference/s1/a1.png',
       actual: 'screenshots/s1/run_x/assert_a1.png',
@@ -205,7 +205,7 @@ describe('workspace .gitignore', () => {
     }
     const ignored = (rel) => {
       try {
-        execFileSync('git', ['check-ignore', '-q', path.join('.mobile-automator', rel)], { cwd: root });
+        execFileSync('git', ['check-ignore', '-q', path.join('.glight', rel)], { cwd: root });
         return true;
       } catch (err) {
         if (err.status === 1) return false;
@@ -218,15 +218,15 @@ describe('workspace .gitignore', () => {
     expect(ignored(files.log)).toBe(true);
 
     const status = execFileSync('git', ['status', '--porcelain', '--untracked-files=all'], { cwd: root, encoding: 'utf8' });
-    expect(status).toContain(`.mobile-automator/${files.reference}`);
-    expect(status).not.toContain(`.mobile-automator/${files.actual}`);
+    expect(status).toContain(`.glight/${files.reference}`);
+    expect(status).not.toContain(`.glight/${files.actual}`);
   });
 
   for (const [i, shipped] of GITIGNORE_BODIES.slice(0, -1).entries()) {
     it(`upgrades a pristine .gitignore holding shipped body #${i}`, () => {
       const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-scaffold-'));
-      fs.mkdirSync(path.join(root, '.mobile-automator'), { recursive: true });
-      const gi = path.join(root, '.mobile-automator', '.gitignore');
+      fs.mkdirSync(path.join(root, '.glight'), { recursive: true });
+      const gi = path.join(root, '.glight', '.gitignore');
       fs.writeFileSync(gi, shipped);
 
       const { created, upgraded } = scaffold(root, { mode: 'platform-aware' });
@@ -239,8 +239,8 @@ describe('workspace .gitignore', () => {
 
   it('leaves a .gitignore already holding the current body alone', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-scaffold-'));
-    fs.mkdirSync(path.join(root, '.mobile-automator'), { recursive: true });
-    const gi = path.join(root, '.mobile-automator', '.gitignore');
+    fs.mkdirSync(path.join(root, '.glight'), { recursive: true });
+    const gi = path.join(root, '.glight', '.gitignore');
     const current = GITIGNORE_BODIES[GITIGNORE_BODIES.length - 1];
     fs.writeFileSync(gi, current);
 
@@ -253,8 +253,8 @@ describe('workspace .gitignore', () => {
 
   it('keeps an edited .gitignore byte-for-byte and does not upgrade it', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-scaffold-'));
-    fs.mkdirSync(path.join(root, '.mobile-automator'), { recursive: true });
-    const gi = path.join(root, '.mobile-automator', '.gitignore');
+    fs.mkdirSync(path.join(root, '.glight'), { recursive: true });
+    const gi = path.join(root, '.glight', '.gitignore');
     const edited = '# mine\n.session/\nscreenshots/\n*.tmp\n';
     fs.writeFileSync(gi, edited);
 
@@ -267,13 +267,13 @@ describe('workspace .gitignore', () => {
   it('reports the .gitignore in created[] on first write', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-scaffold-'));
     const { created } = scaffold(root, { mode: 'platform-aware' });
-    expect(created.some((p) => p.endsWith(path.join('.mobile-automator', '.gitignore')))).toBe(true);
+    expect(created.some((p) => p.endsWith(path.join('.glight', '.gitignore')))).toBe(true);
   });
 
   it('never clobbers a .gitignore the user has edited', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-scaffold-'));
-    fs.mkdirSync(path.join(root, '.mobile-automator'), { recursive: true });
-    const gi = path.join(root, '.mobile-automator', '.gitignore');
+    fs.mkdirSync(path.join(root, '.glight'), { recursive: true });
+    const gi = path.join(root, '.glight', '.gitignore');
     fs.writeFileSync(gi, '# mine\n');
 
     scaffold(root, { mode: 'platform-aware' });
@@ -286,26 +286,26 @@ describe('telemetry default', () => {
   it('writes a visible false rather than relying on an absent key', () => {
     const root = tmpRoot();
     scaffold(root, { mode: 'platform-aware' });
-    const cfg = JSON.parse(fs.readFileSync(path.join(root, '.mobile-automator', 'config.json'), 'utf8'));
+    const cfg = JSON.parse(fs.readFileSync(path.join(root, '.glight', 'config.json'), 'utf8'));
     expect(cfg.telemetry).toEqual({ enabled: false });
   });
 
   it('never rewrites an existing config\'s telemetry choice', () => {
     const root = tmpRoot();
-    fs.mkdirSync(path.join(root, '.mobile-automator'), { recursive: true });
+    fs.mkdirSync(path.join(root, '.glight'), { recursive: true });
     fs.writeFileSync(
-      path.join(root, '.mobile-automator', 'config.json'),
+      path.join(root, '.glight', 'config.json'),
       JSON.stringify({ mode: 'platform-aware', telemetry: { enabled: true } }, null, 2)
     );
     scaffold(root, { mode: 'platform-agnostic' });
-    const cfg = JSON.parse(fs.readFileSync(path.join(root, '.mobile-automator', 'config.json'), 'utf8'));
+    const cfg = JSON.parse(fs.readFileSync(path.join(root, '.glight', 'config.json'), 'utf8'));
     // Re-running setup must not silently revoke — or silently grant — consent.
     expect(cfg.telemetry.enabled).toBe(true);
     expect(cfg.mode).toBe('platform-agnostic');
   });
 });
 
-// #347: a cloned repo can commit .mobile-automator/ (or any path under it) as
+// #347: a cloned repo can commit .glight/ (or any path under it) as
 // a symlink. scaffold creates and writes only through safe-fs, so a link is
 // refused with UnsafePathError and its target is never written or created.
 describe('scaffold refuses a symlinked workspace path (#347)', () => {
@@ -318,7 +318,7 @@ describe('scaffold refuses a symlinked workspace path (#347)', () => {
     const outside = path.join(base, 'outside');
     fs.mkdirSync(root);
     fs.mkdirSync(outside);
-    return { root, ws: path.join(root, '.mobile-automator'), outside };
+    return { root, ws: path.join(root, '.glight'), outside };
   }
 
   function scaffoldError(root) {
@@ -330,7 +330,7 @@ describe('scaffold refuses a symlinked workspace path (#347)', () => {
     return undefined;
   }
 
-  it('.mobile-automator -> outside dir is refused and nothing is created there', () => {
+  it('.glight -> outside dir is refused and nothing is created there', () => {
     const { root, ws, outside } = project();
     fs.symlinkSync(outside, ws);
 
@@ -342,7 +342,7 @@ describe('scaffold refuses a symlinked workspace path (#347)', () => {
     expect(fs.readdirSync(outside)).toEqual([]);
   });
 
-  it('.mobile-automator/screenshots -> outside dir is refused and the outside dir is unchanged', () => {
+  it('.glight/screenshots -> outside dir is refused and the outside dir is unchanged', () => {
     const { root, ws, outside } = project();
     fs.writeFileSync(path.join(outside, 'keep.txt'), CANARY);
     fs.mkdirSync(ws);

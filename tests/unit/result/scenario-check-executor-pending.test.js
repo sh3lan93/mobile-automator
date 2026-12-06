@@ -229,10 +229,10 @@ describe('pendingHint (#275)', () => {
   // pending, so one could only replace the runner's entry and drop its
   // screenshot paths (ResultStore#addAssertion replaces in place).
   describe('a pending screenshot_match (#327)', () => {
-    const capture = '.mobile-automator/screenshots/runs/login/run_20261111_120000/home_matches.actual.png';
+    const capture = '.glight/screenshots/runs/login/run_20261111_120000/home_matches.actual.png';
     const shot = {
       assertion_id: 'home_matches', status: 'needs_agent', step_id: 's3', type: 'screenshot_match',
-      reference_screenshot: '.mobile-automator/screenshots/reference/login/home_matches.png', actual_screenshot: capture,
+      reference_screenshot: '.glight/screenshots/reference/login/home_matches.png', actual_screenshot: capture,
     };
     const scenarioPath = path.join(projectRoot, 'scenarios', 'login.json');
     const runner = { kind: 'runner', scenario_path: 'scenarios/login.json' };

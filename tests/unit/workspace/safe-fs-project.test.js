@@ -261,7 +261,7 @@ describe('UnsafePathError in the path scope (a project file, a user-chosen file)
     (reason) => {
       // The escape hatch's variable name is the one mention allowed.
       const hint = scoped(reason).hint.replace('GLIGHT_TRUST_WORKSPACE_OWNER', '');
-      expect(hint).not.toMatch(/workspace|\.mobile-automator/i);
+      expect(hint).not.toMatch(/workspace|\.glight/i);
     }
   );
 });

@@ -153,7 +153,7 @@ describe('handleResultExport', () => {
 
     test('a ../ id is refused even when the file it would name exists', () => {
       const root = tmpRoot();
-      // results/../escape.json is .mobile-automator/escape.json.
+      // results/../escape.json is .glight/escape.json.
       fs.writeFileSync(path.join(workspaceDir(root), 'escape.json'), JSON.stringify({ ...PASSED, run_id: '../escape' }));
       expectInvalid(exportWith(root, { runIds: ['../escape'], format: 'junit' }), /invalid run id "\.\.\/escape"/);
     });

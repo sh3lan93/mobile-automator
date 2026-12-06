@@ -22,7 +22,7 @@ describe('TypedRefusal: the one base every typed refusal extends (#347)', () => 
 
     expect(isTypedRefusal(new InvalidRunIdError('/p', 'bad/id'))).toBe(true);
 
-    const unsafe = new UnsafePathError('/p/.mobile-automator/x', 'symlink');
+    const unsafe = new UnsafePathError('/p/.glight/x', 'symlink');
     expect(isTypedRefusal(unsafe)).toBe(true);
     expect(unsafe).toMatchObject({ name: 'UnsafePathError', code: 'EUNSAFEPATH', kind: 'environment', reason: 'symlink' });
     const scoped = unsafe.inScope('path');

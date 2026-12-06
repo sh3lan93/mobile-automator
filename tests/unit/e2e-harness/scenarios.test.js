@@ -50,15 +50,15 @@ const scenarioFiles = jsonFileNames(SCENARIOS);
 const subscenarioFiles = jsonFileNames(SUBSCENARIOS);
 
 // A scratch workspace laid out as run-e2e.mjs lays it out: the subscenarios
-// in .mobile-automator/subscenarios/, so a scenario's calls resolve through
+// in .glight/subscenarios/, so a scenario's calls resolve through
 // the CLI's own loader (`glight validate` / `glight run`), never a hand-rolled
 // expansion.
 let root;
 beforeAll(() => {
   root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-e2e-scenarios-')));
-  const subDir = path.join(root, '.mobile-automator', 'subscenarios');
+  const subDir = path.join(root, '.glight', 'subscenarios');
   fs.mkdirSync(subDir, { recursive: true });
-  fs.copyFileSync(CONFIG_FIXTURE, path.join(root, '.mobile-automator', 'config.json'));
+  fs.copyFileSync(CONFIG_FIXTURE, path.join(root, '.glight', 'config.json'));
   for (const f of subscenarioFiles) fs.copyFileSync(path.join(SUBSCENARIOS, f), path.join(subDir, f));
 });
 afterAll(() => {
@@ -212,7 +212,7 @@ describe('subscenario_tabs against the probe screens', () => {
       },
       { scenario: loaded.scenario, runId, file: path.join(SCENARIOS, 'subscenario_tabs.json'), sha256: loaded.sha256, deviceId: null }
     );
-    const result = JSON.parse(fs.readFileSync(path.join(root, '.mobile-automator', 'results', `${runId}.json`), 'utf8'));
+    const result = JSON.parse(fs.readFileSync(path.join(root, '.glight', 'results', `${runId}.json`), 'utf8'));
 
     expect(r.exitKind).toBe('ok');
     // The input "More" reached open_tab's tap: it hit the More nav item.

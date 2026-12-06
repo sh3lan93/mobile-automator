@@ -12,7 +12,7 @@ function data(over = {}) {
     run_id: 'run_20261115_120000',
     scenario_id: 'demo',
     status: 'passed',
-    result_path: '.mobile-automator/results/run_20261115_120000.json',
+    result_path: '.glight/results/run_20261115_120000.json',
     duration_seconds: 12.43,
     steps: { total: 2, passed: 2, failed: 0, error: 0, skipped: 0, needs_agent: 0 },
     assertions: { total: 1, passed: 1, failed: 0, skipped: 0, needs_agent: 0 },
@@ -31,7 +31,7 @@ test('a passed run: the headline, the counts and the result; empty sections omit
     'run run_20261115_120000 (demo): passed in 12.4s',
     'steps: 2 total, 2 passed, 0 failed, 0 error, 0 skipped, 0 needs agent',
     'assertions: 1 total, 1 passed, 0 failed, 0 skipped, 0 needs agent',
-    'result: .mobile-automator/results/run_20261115_120000.json',
+    'result: .glight/results/run_20261115_120000.json',
   ].join('\n'));
 });
 
@@ -53,7 +53,7 @@ test('a failed run: the error line first, then the failed step, failures, junit,
     'failures:',
     '  - step tap_more (tap): not found',
     '  - assertion a1: nope',
-    'result: .mobile-automator/results/run_20261115_120000.json',
+    'result: .glight/results/run_20261115_120000.json',
     'junit: /abs/report.xml',
     'html: /abs/report.html',
     'hint: See data.failures.',
@@ -75,7 +75,7 @@ test('a run the engine timed out on never says the app failed (#387)', () => {
     'stopped at step: tap_more',
     'engine timeouts:',
     '  - step tap_more (tap): no answer',
-    'result: .mobile-automator/results/run_20261115_120000.json',
+    'result: .glight/results/run_20261115_120000.json',
     'hint: See data.failures.',
   ].join('\n'));
 });

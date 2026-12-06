@@ -7,10 +7,10 @@ const path = require('path');
 const { record, defaultSinks, boundRecorder, safeObserve } = require('../../../src/observe/recorder');
 
 // A project that HAS run `glight setup` — the file sink refuses to log into a
-// directory with no .mobile-automator/ in it, so a real-fs test needs one.
+// directory with no .glight/ in it, so a real-fs test needs one.
 function workspace() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-bound-rec-'));
-  fs.mkdirSync(path.join(root, '.mobile-automator'), { recursive: true });
+  fs.mkdirSync(path.join(root, '.glight'), { recursive: true });
   return root;
 }
 
@@ -178,7 +178,7 @@ describe('boundRecorder', () => {
 
     observe({ level: 'info', event: 'daemon.start' });
 
-    const events = readLines(path.join(root, '.mobile-automator', '.logs', 'mauto.ndjson'));
+    const events = readLines(path.join(root, '.glight', '.logs', 'mauto.ndjson'));
     expect(events).toHaveLength(1);
     expect(events[0].src).toBe('daemon');
     expect(events[0].session_id).toBe('8f2c1a3b4d5e6f70');
@@ -196,7 +196,7 @@ describe('boundRecorder', () => {
 
     observe({ level: 'info', event: 'daemon.start', src: 'cli', session_id: 'forged', pid: 1 });
 
-    const [event] = readLines(path.join(root, '.mobile-automator', '.logs', 'mauto.ndjson'));
+    const [event] = readLines(path.join(root, '.glight', '.logs', 'mauto.ndjson'));
     expect(event.src).toBe('daemon');
     expect(event.session_id).toBe('real');
     expect(event.pid).toBe(4242);
@@ -204,7 +204,7 @@ describe('boundRecorder', () => {
 
   it('honours an explicit logPath, writing there and never to the CLI log', () => {
     const root = workspace();
-    const daemonLog = path.join(root, '.mobile-automator', '.logs', 'daemon.ndjson');
+    const daemonLog = path.join(root, '.glight', '.logs', 'daemon.ndjson');
     const observe = boundRecorder({
       projectRoot: root,
       env: {},
@@ -217,7 +217,7 @@ describe('boundRecorder', () => {
     const events = readLines(daemonLog);
     expect(events).toHaveLength(1);
     expect(events[0]).toMatchObject({ src: 'daemon', event: 'call.end', tool: 'mobile_press_button' });
-    expect(fs.existsSync(path.join(root, '.mobile-automator', '.logs', 'mauto.ndjson'))).toBe(false);
+    expect(fs.existsSync(path.join(root, '.glight', '.logs', 'mauto.ndjson'))).toBe(false);
   });
 
   it('degrades to an inert observe when construction itself throws', () => {
@@ -253,7 +253,7 @@ describe('boundRecorder', () => {
     env.GLIGHT_LOG_LEVEL = 'silent';
     observe({ level: 'debug', event: 'call.start' });
 
-    expect(readLines(path.join(root, '.mobile-automator', '.logs', 'mauto.ndjson'))).toHaveLength(1);
+    expect(readLines(path.join(root, '.glight', '.logs', 'mauto.ndjson'))).toHaveLength(1);
     stderrSpy.mockRestore();
   });
 });
@@ -270,8 +270,8 @@ describe('run trace sink', () => {
   // invocations a maintainer reading a bug report cares about.
   it('writes the event to BOTH the main log and the trace', () => {
     const root = workspace();
-    const main = path.join(root, '.mobile-automator', '.logs', 'mauto.ndjson');
-    const trace = path.join(root, '.mobile-automator', '.logs', 'run-smoke.ndjson');
+    const main = path.join(root, '.glight', '.logs', 'mauto.ndjson');
+    const trace = path.join(root, '.glight', '.logs', 'run-smoke.ndjson');
 
     record(
       { level: 'info', src: 'cli', event: 'verb.end', verb: 'tap', ok: true, run_id: 'smoke' },
@@ -285,7 +285,7 @@ describe('run trace sink', () => {
 
   it('silences the trace along with everything else at GLIGHT_LOG_LEVEL=silent', () => {
     const root = workspace();
-    const trace = path.join(root, '.mobile-automator', '.logs', 'run-smoke.ndjson');
+    const trace = path.join(root, '.glight', '.logs', 'run-smoke.ndjson');
 
     record(
       { level: 'info', src: 'cli', event: 'verb.end' },
@@ -307,7 +307,7 @@ describe('run trace sink', () => {
   it('never lets a failing trace sink cost stderr or the main log their event', () => {
     const root = workspace();
     const seen = { stderr: [], file: [] };
-    const tracePath = path.join(root, '.mobile-automator', '.logs', 'run-smoke.ndjson');
+    const tracePath = path.join(root, '.glight', '.logs', 'run-smoke.ndjson');
     const sinks = defaultSinks(root, { GLIGHT_LOG_LEVEL: 'info' }, { tracePath })
       .filter((sink) => sink.name !== 'spool')
       .map((sink) => ({
@@ -339,14 +339,14 @@ describe('run trace sink', () => {
     const observe = boundRecorder({
       projectRoot: root,
       env: { GLIGHT_LOG_LEVEL: 'info', GLIGHT_RUN_ID: 'smoke' },
-      logPath: path.join(root, '.mobile-automator', '.logs', 'daemon.ndjson'),
+      logPath: path.join(root, '.glight', '.logs', 'daemon.ndjson'),
       fields: { src: 'daemon' },
     });
 
     observe({ level: 'info', event: 'call.end', ok: true });
 
-    expect(readLines(path.join(root, '.mobile-automator', '.logs', 'run-smoke.ndjson'))).toHaveLength(0);
-    expect(readLines(path.join(root, '.mobile-automator', '.logs', 'daemon.ndjson'))).toHaveLength(1);
+    expect(readLines(path.join(root, '.glight', '.logs', 'run-smoke.ndjson'))).toHaveLength(0);
+    expect(readLines(path.join(root, '.glight', '.logs', 'daemon.ndjson'))).toHaveLength(1);
   });
 });
 
@@ -363,9 +363,9 @@ describe('the spool sink writes only while telemetry is enabled', () => {
   // the test says otherwise: "opted in" now means both.
   function configuredWorkspace(config, { consented = true } = {}) {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-sinks-'));
-    fs.mkdirSync(path.join(root, '.mobile-automator'), { recursive: true });
+    fs.mkdirSync(path.join(root, '.glight'), { recursive: true });
     fs.writeFileSync(
-      path.join(root, '.mobile-automator', 'config.json'),
+      path.join(root, '.glight', 'config.json'),
       JSON.stringify(config, null, 2)
     );
     if (consented && config.telemetry && config.telemetry.enabled === true) grantLocalConsent(root, TOKEN);
@@ -383,7 +383,7 @@ describe('the spool sink writes only while telemetry is enabled', () => {
   it('spools nothing for a committed opt-in this user never made, whatever the repo plants (#348)', () => {
     const root = configuredWorkspace({ telemetry: { enabled: true } }, { consented: false });
     // A consent-shaped record committed inside the workspace is not consent.
-    const planted = path.join(root, '.mobile-automator', '.session', 'telemetry-consent.json');
+    const planted = path.join(root, '.glight', '.session', 'telemetry-consent.json');
     fs.mkdirSync(path.dirname(planted), { recursive: true });
     fs.writeFileSync(planted, JSON.stringify({ projects: { [fs.realpathSync(root)]: true } }));
 
@@ -485,7 +485,7 @@ describe('the spool sink writes only while telemetry is enabled', () => {
       expect(spoolLines(root)).toHaveLength(1);
 
       fs.writeFileSync(
-        path.join(root, '.mobile-automator', 'config.json'),
+        path.join(root, '.glight', 'config.json'),
         JSON.stringify({ telemetry: { enabled: false } }, null, 2)
       );
       jest.advanceTimersByTime(telemetry.DECISION_MAX_AGE_MS);

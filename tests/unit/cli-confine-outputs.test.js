@@ -2,7 +2,7 @@
 
 // #347, end to end through buildProgram: the verbs that write a file the
 // caller named. A cloned repo can commit a link anywhere in
-// .mobile-automator/, so a path that lands there gets the workspace rules and
+// .glight/, so a path that lands there gets the workspace rules and
 // a refusal is one `environment` envelope with the refusal's own hint. A path
 // elsewhere in the project gets the same walk in the path scope (#362); one
 // outside the project keeps the verb's own rule.
@@ -29,7 +29,7 @@ function crashFactory() {
   return { asked, factory };
 }
 
-// `.mobile-automator/crash.txt` planted as a link to an outside file that
+// `.glight/crash.txt` planted as a link to an outside file that
 // already holds the canary.
 function plantCrashLeaf(ws, outside) {
   fs.writeFileSync(path.join(outside, 'target.txt'), CANARY);
@@ -51,12 +51,12 @@ function expectRefused({ calls, written }, refusedPath) {
 }
 
 describe('crash get --out confines a workspace destination (#347)', () => {
-  test('--out .mobile-automator/crash.txt that links to an outside file fails environment, the file unchanged', async () => {
+  test('--out .glight/crash.txt that links to an outside file fails environment, the file unchanged', async () => {
     const { root, ws, outside } = fixture(plantCrashLeaf);
     const before = snapshot(outside);
     const { factory } = crashFactory();
 
-    const out = await runIn(root, ['crash', 'get', 'r1', '--out', '.mobile-automator/crash.txt'], {
+    const out = await runIn(root, ['crash', 'get', 'r1', '--out', '.glight/crash.txt'], {
       deviceBridgeFactory: factory,
     });
 
@@ -73,7 +73,7 @@ describe('crash get --out confines a workspace destination (#347)', () => {
 
     const out = await runIn(
       root,
-      ['crash', 'get', 'r1', '--out', path.join(alias, '.mobile-automator', 'crash.txt')],
+      ['crash', 'get', 'r1', '--out', path.join(alias, '.glight', 'crash.txt')],
       { deviceBridgeFactory: factory }
     );
 
@@ -85,13 +85,13 @@ describe('crash get --out confines a workspace destination (#347)', () => {
     const { root, ws } = fixture(() => {});
     const { asked, factory } = crashFactory();
 
-    const { calls } = await runIn(root, ['crash', 'get', 'r1', '--out', '.mobile-automator/crashes/r1.txt'], {
+    const { calls } = await runIn(root, ['crash', 'get', 'r1', '--out', '.glight/crashes/r1.txt'], {
       deviceBridgeFactory: factory,
     });
 
     expect(calls).toHaveLength(1);
     expect(calls[0].exitKind).toBe('ok');
-    expect(calls[0].envelope.data).toEqual({ crash_id: 'r1', path: '.mobile-automator/crashes/r1.txt', truncated: false });
+    expect(calls[0].envelope.data).toEqual({ crash_id: 'r1', path: '.glight/crashes/r1.txt', truncated: false });
     expect(asked).toEqual(['r1']);
     expect(fs.readFileSync(path.join(ws, 'crashes', 'r1.txt'), 'utf8')).toBe(REPORT);
   });
@@ -100,7 +100,7 @@ describe('crash get --out confines a workspace destination (#347)', () => {
 describe('result export --out confines a workspace destination (#347)', () => {
   const PASSED = require('./result/fixtures/passed.json');
 
-  // A finalized result to export, plus `.mobile-automator/reports` planted as
+  // A finalized result to export, plus `.glight/reports` planted as
   // a link to the outside dir, which already holds the canary.
   function withResult(plant = () => {}) {
     return fixture((ws, outside) => {
@@ -111,14 +111,14 @@ describe('result export --out confines a workspace destination (#347)', () => {
   }
   const exportArgv = (out) => ['result', 'export', '--run-id', PASSED.run_id, '--format', 'junit', '--out', out];
 
-  test('--out .mobile-automator/reports/r.xml with reports -> outside fails environment, the outside unchanged', async () => {
+  test('--out .glight/reports/r.xml with reports -> outside fails environment, the outside unchanged', async () => {
     const { root, ws, outside } = withResult((w, o) => {
       fs.writeFileSync(path.join(o, 'r.xml'), CANARY);
       fs.symlinkSync(o, path.join(w, 'reports'));
     });
     const before = snapshot(outside);
 
-    const out = await runIn(root, exportArgv('.mobile-automator/reports/r.xml'));
+    const out = await runIn(root, exportArgv('.glight/reports/r.xml'));
 
     expectRefused(out, path.join(ws, 'reports'));
     expect(snapshot(outside)).toEqual(before);

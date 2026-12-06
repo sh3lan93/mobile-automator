@@ -14,7 +14,7 @@ const { requireSection } = require('../../lint/markdown');
 const CONTENT = path.join(__dirname, '../../../src/guide/content');
 const SENTENCE_VALUED = ['business_domain', 'protected_directories'];
 const DONT_LINE = '- Modify app source code, including the protected directories '
-  + 'set as `protected_directories` in `.mobile-automator/config.json`.';
+  + 'set as `protected_directories` in `.glight/config.json`.';
 
 describe('sentence-valued placeholders never sit mid-sentence (#424)', () => {
   const files = fs.readdirSync(CONTENT).filter((f) => f.endsWith('.md'));

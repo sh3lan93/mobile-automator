@@ -17,9 +17,9 @@ const { coerceValue } = require('../../../src/config/coerce');
 function tmpRoot(config) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-engine-'));
   if (config !== undefined) {
-    fs.mkdirSync(path.join(root, '.mobile-automator'), { recursive: true });
+    fs.mkdirSync(path.join(root, '.glight'), { recursive: true });
     fs.writeFileSync(
-      path.join(root, '.mobile-automator', 'config.json'),
+      path.join(root, '.glight', 'config.json'),
       typeof config === 'string' ? config : JSON.stringify(config)
     );
   }

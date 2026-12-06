@@ -23,8 +23,8 @@ const dataUriOf = (bytes) => `data:image/png;base64,${bytes.toString('base64')}`
 const stepResult = (shot) => ({ steps_executed: [{ step_id: 's1', status: 'passed', screenshot: shot }] });
 
 test('a project-relative PNG becomes a data URI', () => {
-  writePng(path.join(root, '.mobile-automator', 'screenshots', 'a.png'), png);
-  const rel = path.join('.mobile-automator', 'screenshots', 'a.png');
+  writePng(path.join(root, '.glight', 'screenshots', 'a.png'), png);
+  const rel = path.join('.glight', 'screenshots', 'a.png');
   const images = loadReportImages(root, [stepResult(rel)]);
   expect(images).toBeInstanceOf(Map);
   expect(images.get(rel)).toEqual({ dataUri: dataUriOf(png) });

@@ -148,7 +148,7 @@ describe('readHandle refuses a symlinked handle (#345)', () => {
     const outside = path.join(root, 'outside');
     fs.mkdirSync(outside);
     fs.writeFileSync(path.join(outside, 'session.json'), JSON.stringify({ pid: 1 }));
-    fs.mkdirSync(path.join(root, '.mobile-automator'));
+    fs.mkdirSync(path.join(root, '.glight'));
     fs.symlinkSync(outside, paths.sessionDir(root));
     expect(() => readHandle(root)).toThrow(UnsafePathError);
   });

@@ -14,7 +14,13 @@ const os = require('os');
 const fs = require('fs');
 const path = require('path');
 
-const { findWorkspaceRoot, foundRoot, noWorkspaceFailure, workspaceFailure } = require('../../../src/workspace/discover');
+const {
+  findWorkspaceRoot,
+  foundRoot,
+  noWorkspaceFailure,
+  previousWorkspaceFailure,
+  workspaceFailure,
+} = require('../../../src/workspace/discover');
 
 function tmpProject({ git = 'dir' } = {}) {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-discover-')));
@@ -24,13 +30,19 @@ function tmpProject({ git = 'dir' } = {}) {
 }
 
 function makeWorkspace(dir) {
-  fs.mkdirSync(path.join(dir, '.mobile-automator'), { recursive: true });
-  fs.writeFileSync(path.join(dir, '.mobile-automator', 'config.json'), '{"mode":"platform-aware"}\n');
+  fs.mkdirSync(path.join(dir, '.glight'), { recursive: true });
+  fs.writeFileSync(path.join(dir, '.glight', 'config.json'), '{"mode":"platform-aware"}\n');
 }
 
 function makeLegacy(dir) {
   fs.mkdirSync(path.join(dir, 'mobile-automator'), { recursive: true });
   fs.writeFileSync(path.join(dir, 'mobile-automator', 'config.json'), '{"mode":"platform-aware"}\n');
+}
+
+// A 1.x workspace: the hidden folder under its previous name.
+function makePrevious(dir, config = '{"mode":"platform-aware"}\n') {
+  fs.mkdirSync(path.join(dir, '.mobile-automator'), { recursive: true });
+  fs.writeFileSync(path.join(dir, '.mobile-automator', 'config.json'), config);
 }
 
 function mkdirp(...parts) {
@@ -55,10 +67,10 @@ describe('findWorkspaceRoot', () => {
     expect(r.searched).toEqual([deep, path.join(root, 'src', 'deep'), path.join(root, 'src'), root]);
   });
 
-  test('finds the workspace when started inside .mobile-automator/scenarios/', () => {
+  test('finds the workspace when started inside .glight/scenarios/', () => {
     const root = tmpProject();
     makeWorkspace(root);
-    const scenarios = mkdirp(root, '.mobile-automator', 'scenarios');
+    const scenarios = mkdirp(root, '.glight', 'scenarios');
     expect(findWorkspaceRoot(scenarios).root).toBe(root);
   });
 
@@ -91,11 +103,11 @@ describe('findWorkspaceRoot', () => {
     expect(findWorkspaceRoot(sub).root).toBe(root);
   });
 
-  test('a bare .mobile-automator/ directory without config.json is ignored', () => {
+  test('a bare .glight/ directory without config.json is ignored', () => {
     // The false positive the marker exists to prevent: an unrelated directory
     // that merely shares the workspace's name.
     const root = tmpProject();
-    fs.mkdirSync(path.join(root, '.mobile-automator'));
+    fs.mkdirSync(path.join(root, '.glight'));
     const sub = mkdirp(root, 'src');
     const r = findWorkspaceRoot(sub);
     expect(r.kind).toBe('none');
@@ -196,6 +208,90 @@ describe('findWorkspaceRoot legacy detection', () => {
   });
 });
 
+// The 1.x folder name (.mobile-automator/). Reported, never adopted and never
+// read: `glight migrate` is the only thing that touches it.
+describe('findWorkspaceRoot previous-workspace detection', () => {
+  test('a .mobile-automator workspace is reported as previous, not adopted', () => {
+    const root = tmpProject();
+    makePrevious(root);
+    const r = findWorkspaceRoot(root);
+    expect(r).toEqual({ kind: 'previous', dir: root, searched: [root] });
+    expect(foundRoot(r)).toBeNull();
+  });
+
+  test('.glight wins when both sit in one directory', () => {
+    const root = tmpProject();
+    makePrevious(root);
+    makeWorkspace(root);
+    expect(findWorkspaceRoot(root)).toEqual({ kind: 'found', root, searched: [root] });
+  });
+
+  test('a previous workspace ends the walk before a new one further up', () => {
+    const root = tmpProject();
+    makeWorkspace(root);
+    const child = mkdirp(root, 'app');
+    makePrevious(child);
+    expect(findWorkspaceRoot(child)).toEqual({ kind: 'previous', dir: child, searched: [child] });
+  });
+
+  test('a previous workspace is found from a subdirectory', () => {
+    const root = tmpProject();
+    makePrevious(root);
+    const deep = mkdirp(root, 'app', 'src');
+    expect(findWorkspaceRoot(deep)).toMatchObject({ kind: 'previous', dir: root });
+  });
+
+  test('a nearer new workspace wins over a previous one above it', () => {
+    const root = tmpProject();
+    makePrevious(root);
+    const app = mkdirp(root, 'app');
+    makeWorkspace(app);
+    expect(findWorkspaceRoot(app)).toMatchObject({ kind: 'found', root: app });
+  });
+
+  test('previous wins over legacy when both sit in one directory', () => {
+    const root = tmpProject();
+    makeLegacy(root);
+    makePrevious(root);
+    expect(findWorkspaceRoot(root).kind).toBe('previous');
+  });
+
+  test('a previous folder without config.json is not a workspace', () => {
+    const root = tmpProject();
+    fs.mkdirSync(path.join(root, '.mobile-automator'));
+    expect(findWorkspaceRoot(root).kind).toBe('none');
+  });
+
+  test('is not reported above the .git boundary', () => {
+    const outer = tmpProject({ git: 'none' });
+    makePrevious(outer);
+    const repo = mkdirp(outer, 'repo');
+    fs.mkdirSync(path.join(repo, '.git'));
+    expect(findWorkspaceRoot(mkdirp(repo, 'a')).kind).toBe('none');
+  });
+
+  // Never read: the only fs call that may touch the previous folder is the
+  // existsSync probe of its marker. A symlinked or unparseable one is reported
+  // the same way, without being opened, vetted or followed.
+  test('the previous folder is only probed, never opened or stat-ed', () => {
+    const root = tmpProject();
+    makePrevious(root, 'not json');
+    const touched = [];
+    const spy = new Proxy(fs, {
+      get(target, prop) {
+        const value = target[prop];
+        if (typeof value !== 'function') return value;
+        return (...args) => {
+          if (typeof args[0] === 'string' && args[0].includes('.mobile-automator')) touched.push(prop);
+          return value.apply(target, args);
+        };
+      },
+    });
+    expect(findWorkspaceRoot(root, { fs: spy }).kind).toBe('previous');
+    expect(touched).toEqual(['existsSync']);
+  });
+});
+
 // The one place a result becomes a root: only `found` has one, and a refused
 // or legacy workspace never lends its directory to a verb.
 describe('foundRoot', () => {
@@ -205,6 +301,7 @@ describe('foundRoot', () => {
 
   test.each([
     [{ kind: 'legacy', dir: '/p', searched: ['/p'] }],
+    [{ kind: 'previous', dir: '/p', searched: ['/p'] }],
     [{ kind: 'unsafe', refusal: new Error('x'), searched: ['/p'] }],
     [{ kind: 'none', searched: ['/p'] }],
   ])('is null for %j', (ws) => {
@@ -217,15 +314,30 @@ describe('workspaceFailure', () => {
     const r = workspaceFailure({ kind: 'legacy', dir: '/p', searched: ['/p'] });
     expect(r.exitKind).toBe('environment');
     expect(r.envelope.error.message).toContain('/p/mobile-automator/');
-    expect(r.envelope.error.message).toContain('.mobile-automator/');
+    expect(r.envelope.error.message).toContain('.glight/');
     expect(r.envelope.hint).toContain('pkill -f mauto-session-daemon');
-    expect(r.envelope.hint).toContain('mv mobile-automator .mobile-automator');
+    expect(r.envelope.hint).toContain('mv mobile-automator .glight');
     expect(r.envelope.hint).not.toMatch(/session end/);
+  });
+
+  test('the previous failure names migrate and the old daemon', () => {
+    const { envelope, exitKind } = previousWorkspaceFailure('/p');
+    expect(exitKind).toBe('environment');
+    expect(envelope.ok).toBe(false);
+    expect(envelope.error.kind).toBe('environment');
+    expect(envelope.error.message).toContain('/p/.mobile-automator/');
+    expect(envelope.error.message).toContain('.glight/');
+    expect(envelope.hint).toContain('glight migrate');
+    expect(envelope.hint).toContain('pkill -f mauto-session-daemon');
+  });
+
+  test('previous is the previous-workspace failure', () => {
+    expect(workspaceFailure({ kind: 'previous', dir: '/p', searched: ['/p'] })).toEqual(previousWorkspaceFailure('/p'));
   });
 
   test('none is the plain no-workspace failure', () => {
     const r = workspaceFailure({ kind: 'none', searched: ['/p/a', '/p'] });
-    expect(r.envelope.error.message).toMatch(/\.mobile-automator/);
+    expect(r.envelope.error.message).toMatch(/\.glight/);
     expect(r.envelope.error.message).not.toContain('legacy');
     for (const p of ['/p/a', '/p']) expect(r.envelope.hint).toContain(p);
   });
@@ -251,7 +363,7 @@ describe('noWorkspaceFailure', () => {
     expect(r.exitKind).toBe('environment');
     expect(r.envelope.ok).toBe(false);
     expect(r.envelope.error.kind).toBe('environment');
-    expect(r.envelope.error.message).toMatch(/\.mobile-automator/);
+    expect(r.envelope.error.message).toMatch(/\.glight/);
     for (const p of ['/p/a/b', '/p/a', '/p']) expect(r.envelope.hint).toContain(p);
     expect(r.envelope.hint).toMatch(/glight setup/);
   });
@@ -275,7 +387,7 @@ describe('findWorkspaceRoot refuses an unsafe workspace (#346)', () => {
     return wrapped;
   };
 
-  test('a foreign-owned .mobile-automator is refused, naming both uids', () => {
+  test('a foreign-owned .glight is refused, naming both uids', () => {
     const root = tmpProject();
     makeWorkspace(root);
     const r = findWorkspaceRoot(root, { fs: asUid(FOREIGN_UID, ['lstatSync']) });
@@ -300,33 +412,33 @@ describe('findWorkspaceRoot refuses an unsafe workspace (#346)', () => {
     expect(r.refusal.reason).toBe('foreign_owner');
   });
 
-  test('a symlinked .mobile-automator is refused', () => {
+  test('a symlinked .glight is refused', () => {
     const root = tmpProject();
     const elsewhere = tmpProject();
     makeWorkspace(elsewhere);
-    fs.symlinkSync(path.join(elsewhere, '.mobile-automator'), path.join(root, '.mobile-automator'));
+    fs.symlinkSync(path.join(elsewhere, '.glight'), path.join(root, '.glight'));
     const r = findWorkspaceRoot(root);
     expect(r.kind).toBe('unsafe');
     expect(r.refusal.reason).toBe('symlink');
-    expect(r.refusal.path).toBe(path.join(root, '.mobile-automator'));
+    expect(r.refusal.path).toBe(path.join(root, '.glight'));
   });
 
   test('a symlinked config.json is refused', () => {
     const root = tmpProject();
     makeWorkspace(root);
     const real = path.join(root, 'real.json');
-    fs.renameSync(path.join(root, '.mobile-automator', 'config.json'), real);
-    fs.symlinkSync(real, path.join(root, '.mobile-automator', 'config.json'));
+    fs.renameSync(path.join(root, '.glight', 'config.json'), real);
+    fs.symlinkSync(real, path.join(root, '.glight', 'config.json'));
     const r = findWorkspaceRoot(root);
     expect(r.kind).toBe('unsafe');
     expect(r.refusal.reason).toBe('symlink');
   });
 
-  test('a world-writable .mobile-automator is refused; group-writable is adopted', () => {
+  test('a world-writable .glight is refused; group-writable is adopted', () => {
     if (MY_UID === 0) return;
     const root = tmpProject();
     makeWorkspace(root);
-    const ws = path.join(root, '.mobile-automator');
+    const ws = path.join(root, '.glight');
     fs.chmodSync(ws, 0o777);
     const bad = findWorkspaceRoot(root);
     expect(bad.kind).toBe('unsafe');
@@ -343,7 +455,7 @@ describe('findWorkspaceRoot refuses an unsafe workspace (#346)', () => {
     const r = findWorkspaceRoot(child, { fs: asUid(FOREIGN_UID, ['lstatSync']) });
     // every directory is foreign under the injected uid; the NEAREST decides
     expect(r.kind).toBe('unsafe');
-    expect(r.refusal.path).toBe(path.join(child, '.mobile-automator'));
+    expect(r.refusal.path).toBe(path.join(child, '.glight'));
     expect(r.searched).toEqual([child]);
   });
 

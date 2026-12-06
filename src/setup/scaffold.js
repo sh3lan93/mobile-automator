@@ -2,14 +2,14 @@
 
 // Workspace scaffolding for `glight setup`.
 //
-// Creates the .mobile-automator/{scenarios,screenshots,results} tree and a
+// Creates the .glight/{scenarios,screenshots,results} tree and a
 // skeleton config.json. Idempotent: re-running never clobbers an existing
 // config's other fields, and changes its `mode` only when one is requested
 // explicitly (#333) — DEFAULT_MODE is for a new workspace, never a reset.
 //
 // The workspace may already exist in a cloned repo, symlinks included, so
 // every directory is created and every file read and written through safe-fs
-// (#347): a link anywhere under .mobile-automator/, or .mobile-automator/
+// (#347): a link anywhere under .glight/, or .glight/
 // itself, throws UnsafePathError and its target is never written or created.
 
 const fs = require('fs');

@@ -40,7 +40,7 @@ let outside;
 beforeEach(() => {
   base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-subload-')));
   root = path.join(base, 'project');
-  dir = path.join(root, '.mobile-automator', 'subscenarios');
+  dir = path.join(root, '.glight', 'subscenarios');
   outside = path.join(base, 'outside');
   fs.mkdirSync(dir, { recursive: true });
   fs.mkdirSync(outside);
@@ -196,11 +196,11 @@ describe('subscenario store', () => {
 
   test('no subscenarios/ directory -> not-found, and nothing is created', () => {
     fs.rmSync(dir, { recursive: true });
-    const before = fs.readdirSync(path.join(root, '.mobile-automator'));
+    const before = fs.readdirSync(path.join(root, '.glight'));
     const r = readSubscenario(validator, root, 'login');
     expect(r.failure.exitKind).toBe('invalid_input');
     expect(r.failure.envelope.error.message).toMatch(/^no subscenario "login"/);
-    expect(fs.readdirSync(path.join(root, '.mobile-automator'))).toEqual(before);
+    expect(fs.readdirSync(path.join(root, '.glight'))).toEqual(before);
   });
 
   test('a linked subscenarios/ directory is refused environment', () => {

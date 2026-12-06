@@ -13,7 +13,7 @@ const socketDeps = useSocketDeps();
 
 function workspace() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-dflush-'));
-  fs.mkdirSync(path.join(root, '.mobile-automator'), { recursive: true });
+  fs.mkdirSync(path.join(root, '.glight'), { recursive: true });
   return root;
 }
 

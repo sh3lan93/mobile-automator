@@ -101,7 +101,7 @@ describe('compareScreenshots', () => {
     const actualPath = file('act.png', solidPng(10, 10, BLACK));
     const r = compareScreenshots({ projectRoot: dir, referencePath, actualPath });
     expect(r.diffPath).toBeNull();
-    expect(fs.readdirSync(dir).sort()).toEqual(['.mobile-automator', 'act.png', 'ref.png']);
+    expect(fs.readdirSync(dir).sort()).toEqual(['.glight', 'act.png', 'ref.png']);
     expect(fs.readdirSync(shots)).toEqual([]);
   });
 

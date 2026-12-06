@@ -264,7 +264,7 @@ describe('session-log', () => {
   test('a symlinked .session degrades to IGNORED and creates nothing where it points', () => {
     const root = newRoot();
     const outside = newRoot();
-    fs.mkdirSync(path.join(root, '.mobile-automator'));
+    fs.mkdirSync(path.join(root, '.glight'));
     fs.symlinkSync(outside, sessionDir(root));
 
     expect(openDaemonLog(root)).toBe(IGNORED);

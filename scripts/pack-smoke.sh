@@ -128,8 +128,8 @@ SUB_STDERR="$TMP_DIR/subscenario.stderr"
 SUB_STATUS=0
 SUB_OUT=""
 SUB_VERB=""
-mkdir -p "$RUN_DIR/.mobile-automator/subscenarios"
-cat >"$RUN_DIR/.mobile-automator/subscenarios/login.json" <<'JSON'
+mkdir -p "$RUN_DIR/.glight/subscenarios"
+cat >"$RUN_DIR/.glight/subscenarios/login.json" <<'JSON'
 {
   "$schema_version": "2.2",
   "subscenario_id": "login",

@@ -26,8 +26,8 @@ beforeEach(() => {
   saved = Object.fromEntries(ENV_KEYS.map((k) => [k, process.env[k]]));
   for (const k of ENV_KEYS) delete process.env[k];
   root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-suite-verb-'));
-  fs.mkdirSync(path.join(root, '.mobile-automator'));
-  fs.writeFileSync(path.join(root, '.mobile-automator', 'config.json'), '{}');
+  fs.mkdirSync(path.join(root, '.glight'));
+  fs.writeFileSync(path.join(root, '.glight', 'config.json'), '{}');
 });
 afterEach(() => {
   for (const k of ENV_KEYS) {
@@ -78,7 +78,7 @@ async function suiteCli(args, { bridge = makeFakeBridge({ elements: [homeElement
 }
 
 const results = () => {
-  const dir = path.join(root, '.mobile-automator', 'results');
+  const dir = path.join(root, '.glight', 'results');
   return fs.existsSync(dir) ? fs.readdirSync(dir).sort() : [];
 };
 
@@ -120,7 +120,7 @@ describe('glight suite — refusals before any device work', () => {
   });
 
   test('outside a workspace it fails environment', async () => {
-    fs.rmSync(path.join(root, '.mobile-automator'), { recursive: true });
+    fs.rmSync(path.join(root, '.glight'), { recursive: true });
     const emitted = [];
     await buildProgram({ cwd: root, workspace: { kind: 'none', searched: [root] }, emit: (r) => emitted.push(r), platform: 'darwin' })
       .parseAsync(['node', 'glight', 'suite', path.join(root, 'a.json')]);
@@ -171,7 +171,7 @@ describe('glight suite — a suite', () => {
   // #454: each result renders through the one report path, so a call's
   // inner step reaches the merged reports beside a plain scenario's suite.
   test('a scenario with a failing subscenario call: the merged reports show the inner step it stopped at', async () => {
-    write('.mobile-automator/subscenarios/login.json', {
+    write('.glight/subscenarios/login.json', {
       $schema_version: '2.2',
       subscenario_id: 'login',
       steps: [
