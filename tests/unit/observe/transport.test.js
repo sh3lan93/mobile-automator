@@ -63,7 +63,7 @@ describe('telemetry transport', () => {
     expect(ev.event).toBe('verb.end');
     expect(ev.timestamp).toBe('2026-09-05T10:00:00.000Z');
     expect(ev.uuid).toBe(MSG_A);
-    expect(ev.properties.distinct_id).toBe('mauto-anonymous');
+    expect(ev.properties.distinct_id).toBe('glight-anonymous');
     expect(ev.properties.$process_person_profile).toBe(false);
     // The remaining spool keys ride through as properties, verbatim...
     expect(ev.properties.verb).toBe('tap');
@@ -78,7 +78,7 @@ describe('telemetry transport', () => {
     const f = fakeFetch(() => res(200));
     await transport.postBatch(PAYLOADS, { fetchImpl: f, env: { GLIGHT_TELEMETRY_TOKEN: 'phc_real' } });
     const ids = f.calls[0].body.batch.map((e) => e.properties.distinct_id);
-    expect(new Set(ids)).toEqual(new Set(['mauto-anonymous']));
+    expect(new Set(ids)).toEqual(new Set(['glight-anonymous']));
   });
 
   it('treats 4xx as permanent so a revoked token cannot retry forever', async () => {

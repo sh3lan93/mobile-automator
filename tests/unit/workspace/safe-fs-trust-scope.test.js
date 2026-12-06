@@ -93,7 +93,7 @@ describe('outside the project the override never applies', () => {
   // override its rule refuses. The consent read is readOwnedLeaf's default
   // (consent.js), a GLIGHT_LOG_DIR leaf is a userDirLeaves leaf (append.js).
   it('a strict-leaf refusal says neither "workspace path" nor the override', () => {
-    const consentFile = path.join(outside, 'xdg', 'mauto', 'telemetry-consent.json');
+    const consentFile = path.join(outside, 'xdg', 'glight', 'telemetry-consent.json');
     fs.mkdirSync(path.dirname(consentFile), { recursive: true });
     fs.writeFileSync(consentFile, '{}');
     const logs = path.join(outside, 'logs');

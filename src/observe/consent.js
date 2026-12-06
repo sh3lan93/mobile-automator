@@ -43,6 +43,7 @@ const { isPlainObject } = require('../util/is-plain-object');
 const { ownValue } = require('../util/own-key');
 const { realOrResolved } = require('../util/real-or-resolved');
 const { readOwnedLeaf } = require('../workspace/safe-fs');
+const { USER_DIRNAME, PREVIOUS } = require('../brand');
 
 const FILE_NAME = 'telemetry-consent.json';
 
@@ -51,14 +52,27 @@ const FILE_NAME = 'telemetry-consent.json';
 // larger was not written by mauto, and refusing it must cost nothing.
 const CONSENT_MAX_BYTES = 64 * 1024;
 
-// $XDG_CONFIG_HOME/mauto/telemetry-consent.json, else
-// ~/.config/mauto/telemetry-consent.json. The XDG spec says a relative
+// The record's file under a per-user directory name:
+// $XDG_CONFIG_HOME/<dirname>/telemetry-consent.json, else
+// ~/.config/<dirname>/telemetry-consent.json. The XDG spec says a relative
 // XDG_CONFIG_HOME is invalid and must be ignored, so only an absolute one is
 // used.
-function consentPath({ env = process.env, homedir = os.homedir } = {}) {
+function consentPathUnder(dirname, { env = process.env, homedir = os.homedir } = {}) {
   const xdg = env && env.XDG_CONFIG_HOME;
   const base = typeof xdg === 'string' && path.isAbsolute(xdg) ? xdg : path.join(homedir(), '.config');
-  return path.join(base, 'mauto', FILE_NAME);
+  return path.join(base, dirname, FILE_NAME);
+}
+
+// Where the record lives: under USER_DIRNAME (src/brand.js).
+function consentPath(deps) {
+  return consentPathUnder(USER_DIRNAME, deps);
+}
+
+// Where 1.x kept it. Nothing here reads consent from this path (there is no
+// fallback to an old name); it is exported so the migrate verb can copy a
+// project's entry across.
+function previousConsentPath(deps) {
+  return consentPathUnder(PREVIOUS.USER_DIRNAME, deps);
 }
 
 // The parsed record, or null when there is no usable one.
@@ -121,4 +135,4 @@ function setLocalConsent(projectRoot, value, { env = process.env, homedir = os.h
   atomicUserLeafWrite(file, `${JSON.stringify(doc, null, 2)}\n`, { mode: 0o600 });
 }
 
-module.exports = { CONSENT_MAX_BYTES, consentPath, hasLocalConsent, setLocalConsent };
+module.exports = { CONSENT_MAX_BYTES, consentPath, previousConsentPath, hasLocalConsent, setLocalConsent };
