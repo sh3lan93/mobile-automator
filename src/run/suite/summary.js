@@ -1,7 +1,7 @@
 'use strict';
 
-// The `data` of every `mauto suite` envelope (#438), frozen: exactly
-// SUITE_DATA_KEYS, in that order, as `mauto run`'s RUN_DATA_KEYS are
+// The `data` of every `glight suite` envelope (#438), frozen: exactly
+// SUITE_DATA_KEYS, in that order, as `glight run`'s RUN_DATA_KEYS are
 // (src/run/summary.js). A CI job parses it, so a key is never added, dropped or
 // renamed without a deliberate change here and in its test
 // (tests/unit/run/suite-summary.test.js). Each scenario entry is SCENARIO_KEYS
@@ -14,7 +14,7 @@
 //   scenarios         one entry per selected scenario, in run order: its
 //                     result file's status, or `not_run` (run_id and
 //                     result_path null) for one the suite never started, and
-//                     the kind `mauto run` would have exited with (null when
+//                     the kind `glight run` would have exited with (null when
 //                     it passed or did not run)
 //   junit_path, ...   one key per REPORTS entry (its dataKey): the merged
 //                     report's path, null when not written

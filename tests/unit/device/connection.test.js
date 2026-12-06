@@ -80,7 +80,7 @@ describe('connection', () => {
     // #251: a live daemon reports the engine it was spawned with (handle), and
     // the workspace reports what the next spawn would use (resolution).
     test('reports engine + engine_source from the handle of a running daemon', async () => {
-      const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-conn-status-'));
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-conn-status-'));
       fs.mkdirSync(paths.sessionDir(root), { recursive: true });
       fs.writeFileSync(paths.handlePath(root), JSON.stringify({ pid: 1, engine: 'legacy', engine_source: 'config' }));
       const client = { getSessionStatus: async () => ({ running: true, in_flight: 0, device: null }) };
@@ -98,7 +98,7 @@ describe('connection', () => {
       [{ timeout_scale: 3 }, 3],
       [{}, 1], // a daemon older than the field
     ])('reports timeout_scale from the handle %p of a running daemon', async (fields, expected) => {
-      const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-conn-status-'));
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-conn-status-'));
       fs.mkdirSync(paths.sessionDir(root), { recursive: true });
       fs.writeFileSync(paths.handlePath(root), JSON.stringify({ pid: 1, ...fields }));
       const client = { getSessionStatus: async () => ({ running: true, in_flight: 0, device: null }) };
@@ -107,7 +107,7 @@ describe('connection', () => {
     });
 
     test('reports timeout_scale null when not running, and the resolved scale from the environment', async () => {
-      const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-conn-status-'));
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-conn-status-'));
       fs.mkdirSync(paths.sessionDir(root), { recursive: true });
       fs.writeFileSync(paths.handlePath(root), JSON.stringify({ pid: 1, timeout_scale: 3 }));
       const client = { getSessionStatus: async () => ({ running: false, in_flight: null, device: null }) };
@@ -123,7 +123,7 @@ describe('connection', () => {
     });
 
     test('reports engine null when not running, but still the resolved engine', async () => {
-      const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-conn-status-'));
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-conn-status-'));
       fs.mkdirSync(paths.sessionDir(root), { recursive: true });
       fs.writeFileSync(paths.handlePath(root), JSON.stringify({ pid: 1, engine: 'legacy' }));
       const client = { getSessionStatus: async () => ({ running: false, in_flight: null, device: null }) };
@@ -159,7 +159,7 @@ describe('connection', () => {
     });
 
     test('reports session_id from the handle of a running daemon', async () => {
-      const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-conn-status-'));
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-conn-status-'));
       fs.mkdirSync(paths.sessionDir(root), { recursive: true });
       fs.writeFileSync(
         paths.handlePath(root),
@@ -174,7 +174,7 @@ describe('connection', () => {
     // handle behind, so reporting that id next to running:false would name a
     // session that does not exist.
     test('reports session_id null when not running, even if a stale handle survives', async () => {
-      const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-conn-status-'));
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-conn-status-'));
       fs.mkdirSync(paths.sessionDir(root), { recursive: true });
       fs.writeFileSync(
         paths.handlePath(root),

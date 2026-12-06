@@ -238,7 +238,7 @@ describe('daemon workspace marker (#156, #236)', () => {
     }
   });
 
-  // #237: a daemon started by mauto <= 0.27.x carries no marker at all. Telling
+  // #237: a daemon started by glight <= 0.27.x carries no marker at all. Telling
   // "names no workspace" apart from "names ANOTHER workspace" is what lets
   // `session end` report the former as 'unproven' with a `kill <pid>` hint
   // (never signalled, #344) instead of as another workspace's daemon.
@@ -270,19 +270,19 @@ describe('daemon workspace marker (#156, #236)', () => {
 // so the path relative to the root reaches the same file.
 describe('argvPath (#236)', () => {
   test('a file under the project root is passed relative to it', () => {
-    const bin = '/a/proj/node_modules/mobile-automator/bin/glight-session-daemon.js';
+    const bin = '/a/proj/node_modules/glight-cli/bin/glight-session-daemon.js';
     expect(paths.argvPath('/a/proj', bin)).toBe(
-      path.join('node_modules', 'mobile-automator', 'bin', 'glight-session-daemon.js')
+      path.join('node_modules', 'glight-cli', 'bin', 'glight-session-daemon.js')
     );
   });
 
   test('a trailing-slash root resolves the same', () => {
-    const bin = '/a/proj/node_modules/mobile-automator/bin/glight-session-daemon.js';
+    const bin = '/a/proj/node_modules/glight-cli/bin/glight-session-daemon.js';
     expect(paths.argvPath('/a/proj/', bin)).toBe(paths.argvPath('/a/proj', bin));
   });
 
   test('a file outside the root (e.g. a global install) stays absolute', () => {
-    const bin = '/usr/local/lib/node_modules/mobile-automator/bin/glight-session-daemon.js';
+    const bin = '/usr/local/lib/node_modules/glight-cli/bin/glight-session-daemon.js';
     expect(paths.argvPath('/a/proj', bin)).toBe(bin);
   });
 
@@ -298,8 +298,8 @@ describe('argvPath (#236)', () => {
   // root may arrive as either spelling and the file as the other; comparing
   // realpaths keeps the relative form either way.
   test('a symlinked root still yields the relative form', () => {
-    const real = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-argv-real-')));
-    const link = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-argv-link-')), 'proj');
+    const real = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-argv-real-')));
+    const link = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-argv-link-')), 'proj');
     fs.symlinkSync(real, link);
     fs.mkdirSync(path.join(real, 'bin'));
     const file = path.join(real, 'bin', 'x.js');

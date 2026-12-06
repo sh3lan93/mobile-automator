@@ -1,7 +1,7 @@
 'use strict';
 
 // Ajv error -> one human-readable sentence. Shared by the scenario validator
-// (`mauto validate`) and the config validator (`mauto config set`) so a schema
+// (`glight validate`) and the config validator (`glight config set`) so a schema
 // violation reads the same wherever it surfaces.
 function formatError(err) {
   const where = err.instancePath || '(root)';

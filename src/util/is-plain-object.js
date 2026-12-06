@@ -1,6 +1,6 @@
 'use strict';
 
-// Whether a value parsed from a file mauto does not fully trust is a JSON
+// Whether a value parsed from a file glight does not fully trust is a JSON
 // object: not null, not an array, not a primitive. A shared predicate, used by
 // the telemetry spool (src/observe/event.js), the consent record
 // (src/observe/consent.js), the JUnit export (src/result/junit.js) and the

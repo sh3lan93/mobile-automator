@@ -153,7 +153,7 @@ describe('the typed timeout error', () => {
     expect(err.kind).toBe('timeout');
     expect(err.hint).toMatch(/may have partially executed/);
     expect(err.hint).toContain(SLOW_HOST_HINT);
-    expect(err.hint).toContain('mauto session end');
+    expect(err.hint).toContain('glight session end');
   });
 
   test('isTimeoutError goes by the kind alone, never the message', () => {

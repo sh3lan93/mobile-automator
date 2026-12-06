@@ -1,7 +1,7 @@
 'use strict';
 
-// `mauto assert screenshot_match` (#281): capture a stable screenshot and
-// compare it against `--reference`, through the same decision `mauto run`
+// `glight assert screenshot_match` (#281): capture a stable screenshot and
+// compare it against `--reference`, through the same decision `glight run`
 // uses (./reference-assertion.js), fed the same evaluator input (the flags
 // through src/assertion/fields.js fromCliFlags). The capture and its diff land
 // under <workspace>/screenshots/assert/<id>/ (./screenshots.js
@@ -48,7 +48,7 @@ async function handleAssertReference(
       envelope: fail(
         'environment',
         `${type} needs a workspace: its screenshots are written under the workspace directory`,
-        'Run `mauto setup` in the project root first, or run this from inside an existing workspace.'
+        'Run `glight setup` in the project root first, or run this from inside an existing workspace.'
       ),
       exitKind: 'environment',
     };
@@ -97,7 +97,7 @@ async function handleAssertReference(
   // assertion pending (`--pass pending` records needs_agent, judge none).
   const verdict = needsAgent ? 'pending' : String(data.pass);
   const recordCommand =
-    `mauto result add-assertion --run-id <run_id> --step-id <step_id> ` +
+    `glight result add-assertion --run-id <run_id> --step-id <step_id> ` +
     `--type ${type} --pass ${verdict} --message "<why>" ` +
     `--reference-screenshot ${shellQuote(v.reference_screenshot)} --actual-screenshot ${shellQuote(v.actual_screenshot)}` +
     (v.diff_screenshot === null ? '' : ` --diff-screenshot ${shellQuote(v.diff_screenshot)}`) +

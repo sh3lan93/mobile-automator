@@ -23,7 +23,7 @@ describe('named devices over a session daemon (#396)', () => {
   let opened;
 
   beforeEach(() => {
-    root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-named-'));
+    root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-named-'));
     daemon = null;
     engineCalls = [];
     oneShots = [];

@@ -15,7 +15,7 @@ const { createWorkspaceFile, UnsafePathError } = require('../workspace/safe-fs')
 // The lock path sits in a checked-in workspace, so whatever is there may have
 // been planted (#345). The entry is inspected with lstat, never stat: a
 // symlink, FIFO or other non-regular entry at the lock path is not a lock any
-// mauto process made, so it is unlinked (the link itself, never its target)
+// glight process made, so it is unlinked (the link itself, never its target)
 // and the acquire retries at once. When that unlink fails ENOENT, a concurrent
 // process already removed the entry, so the acquire retries at once as well.
 // When it fails otherwise (a directory: EPERM on macOS, EISDIR on Linux) the

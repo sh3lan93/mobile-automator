@@ -21,8 +21,8 @@ const { isFailingStep, isFailingAssertion } = require('../result/outcome');
 const configManager = require('../config/manager');
 
 // Write every report asked for, in REPORTS order (src/result/reports.js):
-// each is what `mauto result export --format <format>` would render for
-// `results` (one run's result for `mauto run`, every scenario's for `mauto
+// each is what `glight result export --format <format>` would render for
+// `results` (one run's result for `glight run`, every scenario's for `glight
 // suite`, #438), and `requested` holds its path under its `option`. Returns
 // { paths }, the written reports' paths by option (null when not written), or
 // { paths, failed: { err, label, file } } for the first write that failed,
@@ -70,7 +70,7 @@ function reportWriteFailure({ err, label, file }, { data, hints, saved }) {
   };
 }
 
-// `mauto run`'s reports: writeReports for its one result, a failed write
+// `glight run`'s reports: writeReports for its one result, a failed write
 // carrying the run's frozen data with the reports written before it.
 function writeRunReports({ projectRoot, writeFile, result, data, hints }, requested) {
   const written = writeReports({ projectRoot, writeFile, results: [result] }, requested);
@@ -92,9 +92,9 @@ function hasEarlierFailure(store) {
   return steps.some(isFailingStep) || assertions.some(isFailingAssertion);
 }
 
-// `mauto run` (replay PRD #271, slice R1 #278): replay a scenario in-process
+// `glight run` (replay PRD #271, slice R1 #278): replay a scenario in-process
 // against the one bridge connectBridge holds open, then finalize through the
-// same finalizeRun `mauto result finalize` uses — injected by src/cli.js,
+// same finalizeRun `glight result finalize` uses — injected by src/cli.js,
 // which owns it, so this module never requires the CLI. No --status: the
 // store derives it from the recorded steps and assertions, and the exit code
 // is keyed on that derived status, as finalize's is, but for a run the engine
@@ -103,7 +103,7 @@ function hasEarlierFailure(store) {
 // and sha256, and the run id — plus the device id the CLI resolved (null when
 // mobile-mcp auto-selects) and the device's record (lookUpDevice; null when the
 // platform is unknown). The result records them as its executor (#275).
-// Returns the run outcome, shared by `mauto run` and `mauto suite` (#438):
+// Returns the run outcome, shared by `glight run` and `glight suite` (#438):
 // { result, data, exitKind, hints, timeoutHint }. `result` is the result it
 // finalized; `data` the run's frozen data (runData) with no report named;
 // `exitKind` what the run came to (ok, incomplete, timeout for no verdict,
@@ -207,7 +207,7 @@ function exitKindOf(status, noVerdict) {
   return noVerdict ? 'timeout' : 'test_failed';
 }
 
-// `mauto run`'s envelope for a run outcome, its reports already written:
+// `glight run`'s envelope for a run outcome, its reports already written:
 // `data` names them.
 function runEnvelope({ result, data, exitKind, hints, timeoutHint }, { projectRoot }) {
   const runId = result.run_id;

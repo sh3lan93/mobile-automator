@@ -42,7 +42,7 @@ function snapshot(file) {
 }
 
 const before = snapshot(realConsentFile);
-const isolatedConfigHome = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-xdg-'));
+const isolatedConfigHome = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-xdg-'));
 process.env.XDG_CONFIG_HOME = isolatedConfigHome;
 
 afterAll(() => {

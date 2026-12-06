@@ -8,10 +8,10 @@ const {
   flakyMessage,
   flakyAnnotation,
 } = require('../../../sample-app/scripts/lib/retry');
-const { MautoError } = require('../../../sample-app/scripts/lib/mauto');
+const { GlightError } = require('../../../sample-app/scripts/lib/glight');
 
 const failure = (kind, message = `${kind} happened`) =>
-  new MautoError(`mauto run failed: ${kind}: ${message}`, {
+  new GlightError(`glight run failed: ${kind}: ${message}`, {
     verb: 'run',
     args: ['run'],
     envelope: { ok: false, error: { kind, message } },
@@ -36,7 +36,7 @@ describe('e2eRetries', () => {
 });
 
 describe('isEngineTimeout', () => {
-  test('true only for a mauto failure whose envelope error kind is timeout', () => {
+  test('true only for a glight failure whose envelope error kind is timeout', () => {
     expect(isEngineTimeout(failure('timeout'))).toBe(true);
     expect(isEngineTimeout(failure('device'))).toBe(false);
     expect(isEngineTimeout(failure('environment'))).toBe(false);
@@ -105,8 +105,8 @@ describe('runWithRetry', () => {
     expect(h.calls).toEqual(['attempt 1']);
   });
 
-  test('a non-mauto error (no envelope) is never retried', async () => {
-    const err = new Error('mauto run answered junit_path null');
+  test('a non-glight error (no envelope) is never retried', async () => {
+    const err = new Error('glight run answered junit_path null');
     const h = harness([err, { status: 'passed' }]);
     await expect(runWithRetry({ retries: 1, ...h })).rejects.toBe(err);
     expect(h.calls).toEqual(['attempt 1']);
@@ -139,7 +139,7 @@ describe('flaky reporting', () => {
   });
 
   test('the annotation is a warning with a comma-free title and an escaped message', () => {
-    const a = flakyAnnotation('smoke_nav', 'mauto run failed: timeout: 50%\nmore');
+    const a = flakyAnnotation('smoke_nav', 'glight run failed: timeout: 50%\nmore');
     expect(a).toMatch(/^::warning title=[^,:]+::smoke_nav: /);
     expect(a).toContain('50%25%0Amore');
     expect(a.split('\n')).toHaveLength(1);

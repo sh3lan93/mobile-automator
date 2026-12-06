@@ -7,7 +7,7 @@ const { MemoryStore } = require('../../../src/memory/store');
 const { memoryFile } = require('../../../src/memory/paths');
 
 function tmpRoot() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-mem-'));
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'glight-mem-'));
 }
 
 function readHistory(root) {
@@ -105,7 +105,7 @@ describe('MemoryStore.render', () => {
       { type: 'flakiness', step_id: 'tap_pay', message: 'flaky' },
     ] });
     const md = store.render();
-    expect(md).toMatch(/mauto memory · run-history: 1 entrie/);
+    expect(md).toMatch(/glight memory · run-history: 1 entrie/);
     expect(md).toContain('## checkout_flow');
     expect(md).toContain('app-knowledge: 0');
     expect(md).toContain('preferences: 0');

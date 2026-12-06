@@ -2,7 +2,7 @@
 
 // What an agent must do to complete a run that is waiting for its judgment
 // (#275): the pending assertions, the `incomplete` message and hint, and the
-// envelope built from them. Shared by `result finalize` and `mauto run`.
+// envelope built from them. Shared by `result finalize` and `glight run`.
 
 const path = require('path');
 
@@ -12,7 +12,7 @@ const { isPendingAssertion, isPendingStep, deepestStop } = require('./outcome');
 const { hasUnrecorded, describeUnrecorded } = require('./scenario-check');
 
 // The assertions a finalized result is still waiting on, as `{assertion_id,
-// step_id, type}` — what `mauto run` puts in data.pending.
+// step_id, type}` — what `glight run` puts in data.pending.
 function pendingAssertions(result) {
   return (result.assertion_results || [])
     .filter(isPendingAssertion)
@@ -31,7 +31,7 @@ function pendingByClass(result) {
 
 // The message part counting what `result finalize --scenario` found the
 // scenario declares and the run never recorded (#335, unrecordedEntries in
-// src/result/scenario-check.js), or null. `mauto run` passes no list, and its
+// src/result/scenario-check.js), or null. `glight run` passes no list, and its
 // output is unchanged.
 function gapCount(unrecorded) {
   if (!hasUnrecorded(unrecorded)) return null;
@@ -44,7 +44,7 @@ function gapCount(unrecorded) {
 }
 
 // The error message of an `incomplete` run, shared by `result finalize` and
-// `mauto run`. Counts the pending assertions by class, then the declared
+// `glight run`. Counts the pending assertions by class, then the declared
 // entries never recorded; a run pending only on a step names no count.
 function incompleteMessage(result, { unrecorded } = {}) {
   const { judged, references } = pendingByClass(result);
@@ -69,7 +69,7 @@ function judgedBlock(judged, { runId }) {
     `Pending agent judgment: ${judged.map((a) => a.assertion_id).join(', ')}. Decide each, then re-finalize:`,
     ...judged.map(
       (a) =>
-        `mauto result add-assertion --run-id ${runId} --step-id ${a.step_id == null ? '<step_id>' : arg(a.step_id)} ` +
+        `glight result add-assertion --run-id ${runId} --step-id ${a.step_id == null ? '<step_id>' : arg(a.step_id)} ` +
         `--assertion-id ${arg(a.assertion_id)} --type ${a.type == null ? '<type>' : arg(a.type)} ` +
         '--pass <true|false> --judge agent --message "<why>"'
     ),
@@ -90,7 +90,7 @@ function referenceBlock(references, { projectRoot, scenario }) {
     ),
     'Once the user confirms the screen is correct, record the baselines under a new run id ' +
       '(this re-records every screenshot_match in the scenario):',
-    `mauto run ${scenario} --update-references`,
+    `glight run ${scenario} --update-references`,
     'Otherwise leave it pending; the run stays incomplete. Re-finalize once the run is decided:',
   ];
 }
@@ -105,7 +105,7 @@ function subStepLine(step) {
   const stopped = sub.stopped.step_id;
   const ran = sub.ran.map((s) => s.step_id);
   return [
-    `Step ${step.step_id} stopped at its sub-step ${stopped}; mauto run already ran ${ran.length ? ran.join(', ') : 'none of the others'}. ` +
+    `Step ${step.step_id} stopped at its sub-step ${stopped}; glight run already ran ${ran.length ? ran.join(', ') : 'none of the others'}. ` +
       `Do ${stopped} and every later sub-step of ${step.step_id}, then record ${step.step_id} once (not its sub-steps):`,
   ];
 }
@@ -121,9 +121,9 @@ function stepBlock(steps, { runId }) {
     ...steps.flatMap((s) => [
       `Pending step ${s.step_id}: ${s.error_message || 'needs an agent'}`,
       ...subStepLine(s),
-      `mauto result add-step --run-id ${runId} --step-id ${arg(s.step_id)} --status <pass|fail|skipped>`,
+      `glight result add-step --run-id ${runId} --step-id ${arg(s.step_id)} --status <pass|fail|skipped>`,
     ]),
-    'mauto run stops at a pending step, so no step after it ran: perform each later step and its assertions with ' +
+    'glight run stops at a pending step, so no step after it ran: perform each later step and its assertions with ' +
       'one-shot verbs, recording each the same way. A step whose condition does not hold is recorded skipped; ' +
       'its assertions still apply.',
   ];
@@ -137,10 +137,10 @@ function unrecordedBlock(unrecorded, { runId }) {
   const { steps, assertions } = unrecorded;
   return [
     `Never recorded: ${describeUnrecorded(unrecorded)}. Perform each step with one-shot verbs and record it, and record each assertion after its step:`,
-    ...steps.map((id) => `mauto result add-step --run-id ${runId} --step-id ${arg(id)} --status <pass|fail|skipped>`),
+    ...steps.map((id) => `glight result add-step --run-id ${runId} --step-id ${arg(id)} --status <pass|fail|skipped>`),
     ...assertions.map(
       (a) =>
-        `mauto result add-assertion --run-id ${runId} --step-id ${arg(a.step_id)} --assertion-id ${arg(a.assertion_id)} ` +
+        `glight result add-assertion --run-id ${runId} --step-id ${arg(a.step_id)} --assertion-id ${arg(a.assertion_id)} ` +
         `--type ${arg(a.type)} --pass <true|false> --message "<why>"`
     ),
     'A step whose condition does not hold, or that was optional and missed, is recorded --status skipped; its assertions still apply.',
@@ -170,12 +170,12 @@ function pendingHint(result, { projectRoot, unrecorded }) {
     ...judgedBlock(judged, { runId }),
     ...referenceBlock(references, { projectRoot, scenario }),
     ...(nothingPending ? [lastWord] : []),
-    `mauto result finalize --run-id ${runId} --scenario ${scenario}`,
+    `glight result finalize --run-id ${runId} --scenario ${scenario}`,
   ].join('\n');
 }
 
 // The `incomplete` (exit 7) envelope, shared by `result finalize` and
-// `mauto run`: the message, the store's hints, then the commands that complete
+// `glight run`: the message, the store's hints, then the commands that complete
 // the run. `data` is what the envelope carries; `unrecorded` is what
 // `result finalize --scenario` found never recorded (#335).
 function incompleteEnvelope(result, { hints, projectRoot, data, unrecorded }) {

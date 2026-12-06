@@ -13,7 +13,7 @@ const paths = require('../../../src/device/session-paths');
 const { IGNORED, daemonLogHint } = require('../../../src/device/session-log');
 
 function tmpRoot() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-resolve-'));
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'glight-resolve-'));
 }
 
 // Write a handle so handleDeviceFacts() reflects the daemon's device pin.
@@ -545,7 +545,7 @@ describe('resolve-connection', () => {
         expect(seen[0].stderr).toBe(FD);
         expect(log.events.map(([e]) => e)).toEqual(['write', 'createCall', 'close']);
         expect(log.events[0][1]).toMatch(
-          new RegExp(`^\\n=== mauto one-shot \\d{4}-\\d\\d-\\d\\dT[\\d:.]+Z pid=${process.pid} ===\\n$`)
+          new RegExp(`^\\n=== glight one-shot \\d{4}-\\d\\d-\\d\\dT[\\d:.]+Z pid=${process.pid} ===\\n$`)
         );
       });
 
@@ -607,7 +607,7 @@ describe('resolve-connection', () => {
         return { call: async () => {}, close: async () => {} };
       };
       await resolveDeviceConnection({ projectRoot: root, client: fakeClient(), spawn: { spawnDaemon: async () => false }, createCall });
-      expect(fs.readFileSync(paths.logFilePath(root), 'utf8')).toMatch(/=== mauto one-shot .* ===\nengine says hi\n$/);
+      expect(fs.readFileSync(paths.logFilePath(root), 'utf8')).toMatch(/=== glight one-shot .* ===\nengine says hi\n$/);
     });
 
     // autostart:false means no workspace was discovered (#188).

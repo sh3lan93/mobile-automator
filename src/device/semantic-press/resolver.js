@@ -19,8 +19,8 @@ class SemanticResolutionError extends Error {
 // is listed this way; a Flutter app's is not listed at all.
 const IOS_KEYBOARD_KEY = 'Key';
 
-// How long a one-shot `mauto press` waits to see its effect, and the gap
-// between two looks. `mauto run` waits on the step's own budget instead.
+// How long a one-shot `glight press` waits to see its effect, and the gap
+// between two looks. `glight run` waits on the step's own budget instead.
 const ONE_SHOT_WAIT_MS = 3000;
 const ONE_SHOT_LOOK_MS = 500;
 

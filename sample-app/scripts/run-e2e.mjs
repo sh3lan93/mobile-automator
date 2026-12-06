@@ -1,20 +1,20 @@
-// Real-device E2E: drive the SHIPPED `mauto` CLI against the Sample Shop app.
+// Real-device E2E: drive the SHIPPED `glight` CLI against the Sample Shop app.
 //
-//   GLIGHT_BIN=<prefix>/node_modules/.bin/mauto node sample-app/scripts/run-e2e.mjs
+//   GLIGHT_BIN=<prefix>/node_modules/.bin/glight node sample-app/scripts/run-e2e.mjs
 //
 // GLIGHT_BIN       required. The binary under test — in CI the packed tarball
 //                 installed to a temp prefix, locally an `npm link`ed checkout.
 // E2E_SCENARIOS   optional comma list of scenario ids (default: all, in order).
 // E2E_ENGINE      optional device engine, `mobilecli` (default) or `legacy`
-//                 (#251). Applied with `mauto config set engine` in the scratch
+//                 (#251). Applied with `glight config set engine` in the scratch
 //                 workspace — never MOBILEMCP_LEGACY_ROBOT, which the harness
 //                 scrubs — and it selects which known failures apply.
 //                 The platform that selects them is the one each run reports
 //                 in its envelope (`data.executor.platform`, #415), never a
 //                 label the leg sets.
 // E2E_RETRIES     optional, `0` (default) or `1` (#404). With `1`, a scenario
-//                 whose `mauto run` fails with error kind `timeout` runs once
-//                 more after `mauto session end`, under a fresh run id and
+//                 whose `glight run` fails with error kind `timeout` runs once
+//                 more after `glight session end`, under a fresh run id and
 //                 JUnit path; a pass or XFAIL on that retry is reported FLAKY
 //                 (summary line, summary.json, a GitHub warning), not a job
 //                 failure. Set on the iOS leg only (./lib/retry.js).
@@ -23,8 +23,8 @@
 //                 report is written to <E2E_ARTIFACTS_DIR>/junit, and the
 //                 suite's merged reports to <E2E_ARTIFACTS_DIR>/suite.
 //
-// A thin caller of the shipped `mauto run` verb (#283): every scenario is one
-// `mauto run <file> --run-id <id> --junit <path>`, classified off the run data
+// A thin caller of the shipped `glight run` verb (#283): every scenario is one
+// `glight run <file> --run-id <id> --junit <path>`, classified off the run data
 // in its envelope; the result file it wrote feeds the golden comparison. The
 // harness executes no step and resolves no
 // target itself, so a green job proves the SHIPPED runner on whichever engine
@@ -32,7 +32,7 @@
 // golden comparison, envelope handling) lives in ./lib (CommonJS, unit-tested
 // under tests/unit/e2e-harness).
 //
-// Then the same scenarios once more as one `mauto suite <files> --junit
+// Then the same scenarios once more as one `glight suite <files> --junit
 // <path> --html <path>` (#465), on every leg: its exit code, entries and
 // totals are checked against the install's own rules (exitCodeFor,
 // suiteExitKind, scenarioOutcome), each scenario must end as its standalone
@@ -54,7 +54,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
-const { createMauto } = require('./lib/mauto.js');
+const { createGlight } = require('./lib/glight.js');
 const { goldenProblems } = require('./lib/golden.js');
 const { classify, isJobFailure, outcomeMessage, reportedPlatform, failedAssertionIds } = require('./lib/known-failures.js');
 const { e2eEngine, assertSessionEngine } = require('./lib/engine.js');
@@ -77,14 +77,14 @@ const die = (msg) => {
 // --- The binary under test ------------------------------------------------
 
 const bin = process.env.GLIGHT_BIN;
-if (!bin) die('GLIGHT_BIN is not set. Point it at the mauto binary under test (e.g. <prefix>/node_modules/.bin/mauto).');
+if (!bin) die('GLIGHT_BIN is not set. Point it at the glight binary under test (e.g. <prefix>/node_modules/.bin/glight).');
 try {
   fs.accessSync(bin, fs.constants.X_OK);
 } catch (err) {
   die(`GLIGHT_BIN=${bin} is not an executable file (${err.code || err.message}).`);
 }
 
-// `.bin/mauto` is a symlink to <pkg>/bin/mauto.js in a tarball install, and
+// `.bin/glight` is a symlink to <pkg>/bin/glight.js in a tarball install, and
 // resolves into the checkout for `npm link`; either way the package root is
 // two levels above the real file.
 const pkgDir = path.dirname(path.dirname(fs.realpathSync(bin)));
@@ -94,22 +94,22 @@ try {
 } catch {
   /* reported below */
 }
-if (pkgName !== 'mobile-automator') {
-  die(`GLIGHT_BIN resolves to ${fs.realpathSync(bin)}, which is not inside a mobile-automator package (found ${pkgDir}).`);
+if (pkgName !== 'glight-cli') {
+  die(`GLIGHT_BIN resolves to ${fs.realpathSync(bin)}, which is not inside a glight-cli package (found ${pkgDir}).`);
 }
-// The run-id format is the install's own, and it shipped with `mauto run`
+// The run-id format is the install's own, and it shipped with `glight run`
 // itself (replay R1, #278): an install without it cannot run a scenario.
 if (!fs.existsSync(path.join(pkgDir, 'src/run/run-id.js'))) {
-  die(`${pkgDir} has no src/run/run-id.js; it predates mauto run (#278).`);
+  die(`${pkgDir} has no src/run/run-id.js; it predates glight run (#278).`);
 }
 const { makeRunId } = require(path.join(pkgDir, 'src/run/run-id.js'));
 // Which assertions did not pass is the install's own verdict, read the way
 // its run summary reads it — never a second copy of the status rule.
 const { isPassedAssertion } = require(path.join(pkgDir, 'src/result/outcome.js'));
-// The same for `mauto suite` (#465): what each scenario came to and the exit
+// The same for `glight suite` (#465): what each scenario came to and the exit
 // code the suite must end with are the install's rules, never a copy.
 if (!fs.existsSync(path.join(pkgDir, 'src/run/suite/summary.js'))) {
-  die(`${pkgDir} has no src/run/suite/summary.js; it predates mauto suite (#438).`);
+  die(`${pkgDir} has no src/run/suite/summary.js; it predates glight suite (#438).`);
 }
 const { exitCodeFor } = require(path.join(pkgDir, 'src/output/envelope.js'));
 const { suiteExitKind, scenarioOutcome, NOT_RUN } = require(path.join(pkgDir, 'src/run/suite/summary.js'));
@@ -119,7 +119,7 @@ if (!fs.existsSync(path.join(pkgDir, 'src/util/json-file-names.js'))) {
   die(`${pkgDir} has no src/util/json-file-names.js; it predates subscenarios (#443).`);
 }
 const { jsonFileNames } = require(path.join(pkgDir, 'src/util/json-file-names.js'));
-log(`mauto under test: ${fs.realpathSync(bin)} (package ${pkgDir})`);
+log(`glight under test: ${fs.realpathSync(bin)} (package ${pkgDir})`);
 
 // --- The engine, validated against the install under test's config schema ---
 
@@ -162,16 +162,16 @@ try {
 
 // --- Scratch project ---------------------------------------------------------
 
-const projectDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-e2e-'));
+const projectDir = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-e2e-'));
 const workspace = path.join(projectDir, '.mobile-automator');
-const mauto = createMauto({ bin, cwd: projectDir, log });
+const glight = createGlight({ bin, cwd: projectDir, log });
 
 // One JUnit report per scenario, beside the other artifacts when there are
-// any. `mauto run --junit` does not create the directory.
+// any. `glight run --junit` does not create the directory.
 const junitDir = process.env.E2E_ARTIFACTS_DIR
   ? path.join(process.env.E2E_ARTIFACTS_DIR, 'junit')
   : path.join(projectDir, 'junit');
-// The suite's merged reports (#465); `mauto suite` does not create it either.
+// The suite's merged reports (#465); `glight suite` does not create it either.
 const suiteDir = process.env.E2E_ARTIFACTS_DIR
   ? path.join(process.env.E2E_ARTIFACTS_DIR, 'suite')
   : path.join(projectDir, 'suite');
@@ -213,7 +213,7 @@ function writeSummary(summary, suite) {
   );
 }
 
-// One `mauto suite` over the scenarios the loop ran (#465), checked by
+// One `glight suite` over the scenarios the loop ran (#465), checked by
 // lib/suite.js against the install's own rules and against `standalone`
 // (scenario id -> its standalone run's `{ status, error_kind }`, null for a
 // harness error).
@@ -229,18 +229,18 @@ async function runSuite(ids, files, standalone) {
   };
   const junitPath = path.join(suiteDir, 'suite.xml');
   const htmlPath = path.join(suiteDir, 'suite.html');
-  log(`=== mauto suite (${ids.join(', ')}) ===`);
+  log(`=== glight suite (${ids.join(', ')}) ===`);
   try {
     fs.mkdirSync(suiteDir, { recursive: true });
     const { data: answer, firstError } = await runWithRetry({
       retries,
       attempt: (n) => {
         log(`suite attempt ${n}`);
-        return mauto.run(['suite', ...files, '--junit', junitPath, '--html', htmlPath], {
+        return glight.run(['suite', ...files, '--junit', junitPath, '--html', htmlPath], {
           acceptKinds: ['test_failed', 'incomplete'],
         });
       },
-      beforeRetry: () => mauto.run(['session', 'end']),
+      beforeRetry: () => glight.run(['session', 'end']),
       log,
     });
     const { data, code } = answer;
@@ -287,10 +287,10 @@ function nextRunId() {
 
 async function main() {
   log(`scratch project: ${projectDir}`);
-  await mauto.run(['setup', '--mode', 'agnostic']);
+  await glight.run(['setup', '--mode', 'agnostic']);
   // Before any device verb, so no session ever starts on the other engine.
-  await mauto.run(['config', 'set', 'engine', engine]);
-  assertSessionEngine(await mauto.run(['session', 'status']), engine);
+  await glight.run(['config', 'set', 'engine', engine]);
+  assertSessionEngine(await glight.run(['session', 'status']), engine);
 
   // Subscenarios first, so a scenario that calls one validates (#455). They
   // are never run on their own: discovery below is the install's jsonFileNames
@@ -301,7 +301,7 @@ async function main() {
   for (const f of jsonFileNames(SUBSCENARIOS_DIR)) {
     const dest = path.join(subscenariosDest, f);
     fs.copyFileSync(path.join(SUBSCENARIOS_DIR, f), dest);
-    await mauto.run(['validate', '--strict', dest]);
+    await glight.run(['validate', '--strict', dest]);
   }
 
   const files = jsonFileNames(SCENARIOS_DIR);
@@ -312,7 +312,7 @@ async function main() {
     fs.copyFileSync(path.join(SCENARIOS_DIR, f), dest);
     // Strict: a scenario the harness runs must not lean on an action the
     // engine cannot replay.
-    await mauto.run(['validate', '--strict', dest]);
+    await glight.run(['validate', '--strict', dest]);
     const sc = JSON.parse(fs.readFileSync(dest, 'utf8'));
     scenarios.set(sc.scenario_id, sc);
     scenarioPaths.set(sc.scenario_id, dest);
@@ -359,21 +359,21 @@ async function main() {
         const junitPath = path.join(junitDir, `${runId}.xml`);
         log(`attempt ${n}: run id ${runId}`);
         // `{ data, code, kind }`: the run data, exit code and exit kind.
-        const answer = await mauto.run(['run', scenarioPaths.get(id), '--run-id', runId, '--junit', junitPath], {
+        const answer = await glight.run(['run', scenarioPaths.get(id), '--run-id', runId, '--junit', junitPath], {
           acceptKinds: ['test_failed', 'incomplete'],
         });
         // The report is the job's deliverable: a run that answered without
         // writing it is a contract violation, never papered over.
         const reported = answer.data.junit_path;
         if (!reported || !fs.existsSync(reported)) {
-          throw new Error(`mauto run answered junit_path ${JSON.stringify(reported)}, but no report exists at ${junitPath}`);
+          throw new Error(`glight run answered junit_path ${JSON.stringify(reported)}, but no report exists at ${junitPath}`);
         }
         return answer;
       };
       const { data: answer, firstError: attemptError } = await runWithRetry({
         retries,
         attempt,
-        beforeRetry: () => mauto.run(['session', 'end']),
+        beforeRetry: () => glight.run(['session', 'end']),
         log,
       });
       const { data, kind } = answer;
@@ -416,7 +416,7 @@ async function main() {
         log,
       });
     } catch (err) {
-      // `mauto run` failing outright (device, environment, a contract
+      // `glight run` failing outright (device, environment, a contract
       // violation) or an unreadable result is a harness-level fault.
       details = [`harness error: ${err.message}`];
       if (err && err.firstError) firstError = err.firstError;
@@ -454,7 +454,7 @@ async function main() {
   // The live daemon must have run the requested engine, not just resolved it.
   let engineProblem = null;
   try {
-    assertSessionEngine(await mauto.run(['session', 'status']), engine);
+    assertSessionEngine(await glight.run(['session', 'status']), engine);
   } catch (err) {
     engineProblem = err.message;
   }
@@ -473,16 +473,16 @@ async function main() {
     for (const s of flaky) console.log(flakyAnnotation(s.id, s.firstError));
   }
   const suiteWord = suite.problems.length ? 'FAIL' : `PASS${suite.flaky ? ' FLAKY (passed on retry after an engine timeout)' : ''}`;
-  console.log(`[e2e] mauto suite: ${suiteWord} (exit ${suite.exit_code}, ${suite.status || 'no answer'})`);
+  console.log(`[e2e] glight suite: ${suiteWord} (exit ${suite.exit_code}, ${suite.status || 'no answer'})`);
   if (suite.totals) console.log(`[e2e]     totals: ${JSON.stringify(suite.totals)}`);
   console.log(`[e2e]     junit: ${suite.junit || 'not written'}`);
   console.log(`[e2e]     html: ${suite.html || 'not written'}`);
   for (const p of suite.problems) console.log(`[e2e]     ${p}`);
   if (suite.first_error) console.log(`[e2e]     retried: the first attempt failed: ${suite.first_error}`);
-  if (suite.flaky && process.env.GITHUB_ACTIONS === 'true') console.log(flakyAnnotation('mauto suite', suite.first_error));
+  if (suite.flaky && process.env.GITHUB_ACTIONS === 'true') console.log(flakyAnnotation('glight suite', suite.first_error));
   if (engineProblem) console.log(`[e2e] engine check FAILED: ${engineProblem}`);
   const failed = summary.filter((s) => isJobFailure(s.outcome) || s.golden.length > 0);
-  const failedNames = [...failed.map((s) => s.id), ...(suite.problems.length ? ['mauto suite'] : [])];
+  const failedNames = [...failed.map((s) => s.id), ...(suite.problems.length ? ['glight suite'] : [])];
   if (failedNames.length) console.log(`[e2e] job FAILED: ${failedNames.join(', ')}`);
   return failedNames.length || engineProblem ? 1 : 0;
 }
@@ -497,7 +497,7 @@ try {
   // End the daemon first so its log is flushed and its socket is gone before
   // the session directory is copied.
   try {
-    await mauto.run(['session', 'end']);
+    await glight.run(['session', 'end']);
   } catch (err) {
     log(`session end: ${err.message}`);
   }

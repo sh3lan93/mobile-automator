@@ -1,10 +1,10 @@
 'use strict';
 
-// The reports mauto renders from finalized result files, in the order
-// `mauto run` writes them (#437). The one place a format is wired: what
-// `mauto result export --format` accepts, the flags `mauto run` checks and
+// The reports glight renders from finalized result files, in the order
+// `glight run` writes them (#437). The one place a format is wired: what
+// `glight result export --format` accepts, the flags `glight run` checks and
 // writes, and the `data` keys that carry each written path all derive from it.
-// `mauto run` registers one option per entry and passes each one's value to
+// `glight run` registers one option per entry and passes each one's value to
 // prepareRun under its format (src/run/report-options.js). Adding a format is
 // one entry here, plus its key in RUN_DATA_KEYS (src/run/summary.js), which is
 // frozen and changes only deliberately.
@@ -12,10 +12,10 @@
 // Each entry:
 //   format       the `result export --format` value; also the key of
 //                prepareRun's `reports` input carrying the flag's raw value
-//   flag         the `mauto run` flag (`--junit`), which takes a <path>
-//   description  the flag's `mauto run --help` text
+//   flag         the `glight run` flag (`--junit`), which takes a <path>
+//   description  the flag's `glight run --help` text
 //   option       the replayAndFinalize input carrying the checked path
-//   dataKey      the `mauto run` data key carrying the written path
+//   dataKey      the `glight run` data key carrying the written path
 //   documentKey  the `result export` data key carrying the document when
 //                there is no --out
 //   label        the name a failed write's message gives the report
@@ -60,7 +60,7 @@ const REPORTS = Object.freeze([
 
 const BY_FORMAT = Object.freeze(Object.fromEntries(REPORTS.map((r) => [r.format, r])));
 
-// The formats `mauto result export --format` accepts, in registry order.
+// The formats `glight result export --format` accepts, in registry order.
 const REPORT_FORMATS = Object.freeze(REPORTS.map((r) => r.format));
 
 // The registry entry for a user-given format, or undefined when there is none.

@@ -67,20 +67,20 @@ function checkedReportPath({ flag, value, projectRoot, cwd, verb }) {
     return refuse(
       'invalid_input',
       refusal,
-      `Pass ${flag} a file path whose directory already exists; mauto ${verb} writes the report there after the run.`
+      `Pass ${flag} a file path whose directory already exists; glight ${verb} writes the report there after the run.`
     );
   }
   return reportScopeRefusal(projectRoot, resolved) || { path: resolved };
 }
 
-// The values `mauto run --judge` accepts. Private: src/result/flags.js
+// The values `glight run --judge` accepts. Private: src/result/flags.js
 // exports a different JUDGES, the ones `result add-assertion` takes.
 const RUN_JUDGES = Object.freeze(['none']);
 
 // A refusal: the envelope and the exit kind it maps to.
 const refuse = (kind, message, hint) => ({ failure: { envelope: fail(kind, message, hint), exitKind: kind } });
 
-// The options `mauto run` and `mauto suite` (#438) decide before they touch a
+// The options `glight run` and `glight suite` (#438) decide before they touch a
 // device, in this order: --judge, --timeout-ms, then each report flag (--junit,
 // --html). Returns `{ timeoutMs, junitPath, htmlPath }` — `timeoutMs` and each
 // report's path (under its `option`, resolved against `cwd`) null when not
@@ -129,8 +129,8 @@ function prepareRunOptions(input) {
 
 // One scenario file, loaded strict (a blocking replayability finding
 // refuses): `{ scenario, file, sha256 }` — `sha256` is loadScenario's hash of
-// the file, for the run's executor — or `{ failure }`. What `mauto run` loads
-// for its one scenario and `mauto suite` for each selected one. `validators`
+// the file, for the run's executor — or `{ failure }`. What `glight run` loads
+// for its one scenario and `glight suite` for each selected one. `validators`
 // is loadScenario's `{ scenario, subscenario }` pair.
 function prepareScenario({ validators, projectRoot, file }) {
   const loaded = loadScenario(validators, file, { strict: true, projectRoot });
@@ -138,7 +138,7 @@ function prepareScenario({ validators, projectRoot, file }) {
   return { scenario: loaded.scenario, file, sha256: loaded.sha256 };
 }
 
-// Everything `mauto run` decides before it touches a device, in this order:
+// Everything `glight run` decides before it touches a device, in this order:
 // the options (prepareRunOptions), the scenario (prepareScenario), then the
 // run id (the --run-id flag, else GLIGHT_RUN_ID, else minted from `now()`),
 // which must name a result file. Returns `{ scenario, runId, file, sha256,

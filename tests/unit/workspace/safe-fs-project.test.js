@@ -1,7 +1,7 @@
 'use strict';
 
 // safe-fs for project files outside the workspace (#347): readProjectFile and
-// createProjectFile (the host files `mauto init` writes), bounded by the
+// createProjectFile (the host files `glight init` writes), bounded by the
 // project root, and UnsafePathError's 'path' scope wording. Fixture:
 // tests/helpers/safe-fs-fixture.js.
 
@@ -140,12 +140,12 @@ describe('readProjectFile', () => {
 
 describe('createProjectFile', () => {
   it('creates the file under missing dirs below the root, each one a real directory', () => {
-    const p = path.join(root, '.claude', 'skills', 'mobile-automator-execute', 'SKILL.md');
+    const p = path.join(root, '.claude', 'skills', 'glight-execute', 'SKILL.md');
     const fd = createProjectFile(root, p);
     fs.writeSync(fd, 'ok');
     fs.closeSync(fd);
     expect(fs.readFileSync(p, 'utf8')).toBe('ok');
-    for (const d of ['.claude', path.join('.claude', 'skills'), path.join('.claude', 'skills', 'mobile-automator-execute')]) {
+    for (const d of ['.claude', path.join('.claude', 'skills'), path.join('.claude', 'skills', 'glight-execute')]) {
       expect(fs.lstatSync(path.join(root, d)).isDirectory()).toBe(true);
     }
   });
@@ -215,7 +215,7 @@ describe('createProjectFile', () => {
     const p = path.join(root, '.mcp.json');
     const err = expectUnsafe(() => createProjectFile(root, p, {}, { fs: foreignFs(['fstatSync']) }), 'foreign_owner');
     expect(err.scope).toBe('path');
-    expect(err.hint).toMatch(/^Files mauto writes must belong/);
+    expect(err.hint).toMatch(/^Files glight writes must belong/);
   });
 });
 
@@ -229,7 +229,7 @@ describe('UnsafePathError in the path scope (a project file, a user-chosen file)
     expect(err.code).toBe('EUNSAFEPATH');
     expect(err.message).toBe('Refusing to use path /p/.claude/skills: it resolves outside the project directory (escape).');
     expect(err.hint).toBe(
-      'mauto only writes inside the project directory. Replace any link on the way with a real directory inside the project.'
+      'glight only writes inside the project directory. Replace any link on the way with a real directory inside the project.'
     );
   });
 
@@ -237,7 +237,7 @@ describe('UnsafePathError in the path scope (a project file, a user-chosen file)
     const err = scoped('symlink');
     expect(err.message).toBe('Refusing to use path /p/.claude/skills: it is a symbolic link (symlink).');
     expect(err.hint).toBe(
-      'mauto never writes through a symbolic link. Replace the link with a real directory or file, then re-run.'
+      'glight never writes through a symbolic link. Replace the link with a real directory or file, then re-run.'
     );
   });
 
@@ -245,7 +245,7 @@ describe('UnsafePathError in the path scope (a project file, a user-chosen file)
     const err = scoped('foreign_owner');
     expect(err.message).toBe('Refusing to use path /p/.claude/skills: it is owned by another user (foreign_owner).');
     expect(err.hint).toBe(
-      'Files mauto writes must belong to the user running mauto. Fix the ownership (chown), or set GLIGHT_TRUST_WORKSPACE_OWNER=1 if you trust this checkout (for example a CI container running as root); it skips only the owner check.'
+      'Files glight writes must belong to the user running glight. Fix the ownership (chown), or set GLIGHT_TRUST_WORKSPACE_OWNER=1 if you trust this checkout (for example a CI container running as root); it skips only the owner check.'
     );
   });
 

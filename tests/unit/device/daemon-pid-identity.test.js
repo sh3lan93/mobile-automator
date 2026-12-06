@@ -23,7 +23,7 @@ const { useSocketDeps } = require('../../helpers/socket-deps');
 const socketDeps = useSocketDeps();
 
 function tmpRoot() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-pid-'));
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'glight-pid-'));
 }
 
 describe('pidIdentity (#150)', () => {
@@ -58,7 +58,7 @@ describe('pidIdentity (#150)', () => {
   });
 });
 
-// #156: `session end` escalates to a process-group kill, so "a mauto daemon"
+// #156: `session end` escalates to a process-group kill, so "a glight daemon"
 // is not enough — it has to be THIS workspace's daemon. A copied workspace
 // (`cp -R` carries daemon.pid) or a recycled pid would otherwise name another
 // workspace's live daemon.
@@ -78,10 +78,10 @@ describe('pidIdentity bound to a workspace (#156)', () => {
     expect(pidIdentity(process.ppid, { projectRoot: root, readSalt: fixedSalt, execFile: () => cmd('/b/other') })).toBe('foreign');
   });
 
-  // #237: a daemon started by mauto <= 0.27.x carries no marker of either kind.
+  // #237: a daemon started by glight <= 0.27.x carries no marker of either kind.
   // It is not PROVEN foreign — it names no workspace at all — so it gets its
   // own answer and `session end` decides from the socket and the lock.
-  test('a daemon line with no workspace marker (mauto <= 0.27.x, an editor on the bin) is unmarked (#237)', () => {
+  test('a daemon line with no workspace marker (glight <= 0.27.x, an editor on the bin) is unmarked (#237)', () => {
     const bare = () => 'node /x/bin/glight-session-daemon.js\n';
     expect(pidIdentity(process.ppid, { projectRoot: root, readSalt: fixedSalt, execFile: bare })).toBe('unmarked');
     expect(pidIdentity(process.ppid, { projectRoot: root, readSalt: fixedSalt, execFile: () => 'vim bin/glight-session-daemon.js' })).toBe('unmarked');
@@ -134,7 +134,7 @@ describe('pidIdentity bound to a workspace (#156)', () => {
     expect(pidIdentity(process.ppid, { projectRoot: root, readSalt: fixedSalt, execFile: () => legacy('/b/other') })).toBe('foreign');
   });
 
-  test('a process that is not a mauto daemon at all is still other', () => {
+  test('a process that is not a glight daemon at all is still other', () => {
     expect(pidIdentity(process.ppid, { projectRoot: root, readSalt: fixedSalt, execFile: () => 'sleep 120' })).toBe('other');
   });
 
@@ -218,7 +218,7 @@ describe('cleanStale with pid identity (#150)', () => {
 // must treat that lock as stale (dead pid), not as a held lock.
 describe('stale lock from a daemon killed mid-startup (#156)', () => {
   test('a lock left by a dead daemon does not block the next start', async () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-deadlock-'));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-deadlock-'));
     fs.mkdirSync(paths.sessionDir(root), { recursive: true });
     const dead = require('child_process').spawnSync(process.execPath, ['-e', '']).pid;
     fs.writeFileSync(paths.lockPath(root), `${dead}\n`);
@@ -282,7 +282,7 @@ describe('isZombie', () => {
 describe('readPidFile (#344)', () => {
   let dir;
   beforeEach(() => {
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-readpid-'));
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-readpid-'));
   });
   afterEach(() => {
     fs.rmSync(dir, { recursive: true, force: true });

@@ -1,6 +1,6 @@
 'use strict';
 
-// The `data` of every `mauto suite` envelope (#438), frozen like `mauto run`'s
+// The `data` of every `glight suite` envelope (#438), frozen like `glight run`'s
 // RUN_DATA_KEYS: a CI job parses it, so a key is never added, dropped or
 // renamed without a deliberate change here. And the exit kind a suite ends
 // with, combined across its scenarios.

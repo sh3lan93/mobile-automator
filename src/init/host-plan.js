@@ -1,9 +1,9 @@
 'use strict';
 
-// HostPlan — the single source of "what `mauto init --agent <host>` owns".
+// HostPlan — the single source of "what `glight init --agent <host>` owns".
 //
 // Every byte init writes is a pure function of the installed package: the
-// rendered skills, the claude command bodies, the cursor rule and the `mauto`
+// rendered skills, the claude command bodies, the cursor rule and the `glight`
 // MCP server entry. None of it reads config.json. So "is this host's
 // integration stale?" is answered by "would init write different bytes?" — no
 // version stamp exists or is needed (#144).
@@ -19,11 +19,12 @@ const guideEmitter = require('../guide/emitter');
 const { renderSkill, readInvariants, SKILL_TOPICS } = require('./skill-renderer');
 const { SKILL_META } = require('./skill-meta');
 const { ownValue } = require('../util/own-key');
+const { CLI_NAME } = require('../brand');
 
 const TOPICS = ['generate', 'execute', 'setup'];
 
-// The single mauto MCP server entry merged into a vendor's mcp config.
-const MCP_SERVER_ENTRY = { command: 'mauto', args: ['mcp'] };
+// The single glight MCP server entry merged into a vendor's mcp config.
+const MCP_SERVER_ENTRY = { command: CLI_NAME, args: ['mcp'] };
 
 // Per-agent skills directory (relative to projectRoot). claude uses its own
 // namespace; cursor/gemini/copilot each use their native dir; `agents` targets
@@ -52,14 +53,14 @@ const ADVISORY_FS_CODES = new Set(['ENOENT', 'EACCES', 'EPERM', 'EISDIR', 'ENOTD
 // Claude Code merged custom commands into skills, and a same-named skill wins:
 //   "if a skill and a command share the same name, the skill takes precedence"
 //   https://code.claude.com/docs/en/skills
-// We write both `mobile-automator-<topic>.md` here and a skill folder of the
+// We write both `glight-<topic>.md` here and a skill folder of the
 // same name, so on any host with skills support THIS FILE IS NEVER READ.
 // Editing it to change agent behavior on a current host does nothing — change
 // `<topic>.invariants.md` (directives) or the guide content (workflow) instead.
 //
 // It still wins in two places, which is why it is kept and why it must not be
 // thin: a Claude Code old enough to predate skills, and a workspace whose last
-// `mauto init` predates the release that started writing skills. On both, this
+// `glight init` predates the release that started writing skills. On both, this
 // file IS the registered surface — so it renders from the same two sources the
 // skill does (`SKILL_META` + `<topic>.invariants.md`) and can never drift into
 // being the weaker of the two. The `description` frontmatter matters for the
@@ -70,7 +71,7 @@ function claudeCommandBody(topic) {
     '---\n' +
     `description: ${SKILL_META[topic].description}\n` +
     '---\n\n' +
-    `Run \`mauto guide ${topic}\` and follow it.\n\n` +
+    `Run \`glight guide ${topic}\` and follow it.\n\n` +
     '## Non-negotiable directives (always apply)\n' +
     `${readInvariants(topic)}\n`
   );
@@ -79,13 +80,13 @@ function claudeCommandBody(topic) {
 function cursorRuleBody() {
   return (
     '---\n' +
-    'description: Mobile Automator — drive mobile QA through the mauto CLI.\n' +
+    'description: Greenlight — drive mobile QA through the glight CLI.\n' +
     'alwaysApply: true\n' +
     '---\n\n' +
     guideEmitter.emitBootstrap() +
-    '\nRun `mauto guide <topic>` (generate|execute|setup) before a workflow. ' +
-    'The execute guide starts with `mauto run`. ' +
-    'Drive the device only through `mauto` verbs.\n'
+    '\nRun `glight guide <topic>` (generate|execute|setup) before a workflow. ' +
+    'The execute guide starts with `glight run`. ' +
+    'Drive the device only through `glight` verbs.\n'
   );
 }
 
@@ -99,7 +100,7 @@ function skillFiles(agent) {
 }
 
 // Everything init owns for one host, in write order. `files` are written whole;
-// `mcp` (when non-null) is the host config into which the `mauto` server entry
+// `mcp` (when non-null) is the host config into which the `glight` server entry
 // is merged. Paths are relative to the project root.
 function planHost(agent) {
   if (!Object.hasOwn(SKILL_DEST, agent)) {
@@ -110,14 +111,14 @@ function planHost(agent) {
   if (agent === 'claude') {
     for (const topic of TOPICS) {
       files.push({
-        rel: path.join('.claude', 'commands', `mobile-automator-${topic}.md`),
+        rel: path.join('.claude', 'commands', `${CLI_NAME}-${topic}.md`),
         content: claudeCommandBody(topic),
       });
     }
     mcp = '.mcp.json';
   } else if (agent === 'cursor') {
     files.push({
-      rel: path.join('.cursor', 'rules', 'mobile-automator.mdc'),
+      rel: path.join('.cursor', 'rules', `${CLI_NAME}.mdc`),
       content: cursorRuleBody(),
     });
     mcp = path.join('.cursor', 'mcp.json');
@@ -135,7 +136,7 @@ function readOrNull(file) {
   }
 }
 
-// The mauto entry is compared semantically — the user's formatting, key order
+// The glight entry is compared semantically — the user's formatting, key order
 // and other servers never make a host look stale.
 function inspectMcp(file) {
   const raw = readOrNull(file);
@@ -151,7 +152,7 @@ function inspectMcp(file) {
   }
   const servers = doc.mcpServers;
   const entry =
-    servers && typeof servers === 'object' && !Array.isArray(servers) ? servers.mauto : undefined;
+    servers && typeof servers === 'object' && !Array.isArray(servers) ? servers[CLI_NAME] : undefined;
   if (entry === undefined) return { status: 'missing', hasEntry: false };
   return {
     status: isDeepStrictEqual(entry, MCP_SERVER_ENTRY) ? 'current' : 'outdated',

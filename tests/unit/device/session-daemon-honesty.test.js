@@ -24,7 +24,7 @@ const { useSocketDeps } = require('../../helpers/socket-deps');
 const socketDeps = useSocketDeps();
 
 function tmpRoot() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-honesty-'));
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'glight-honesty-'));
 }
 
 // Stub mobile-mcp connection with failure/timing knobs.

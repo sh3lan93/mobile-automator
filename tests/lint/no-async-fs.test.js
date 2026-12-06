@@ -6,7 +6,7 @@
 // for one synchronous window and connecting by relative names
 // (src/device/session-dir.js inPinnedDir). The working directory is
 // process-wide. An async fs call runs on the libuv thread pool, so one that
-// mauto started earlier could still be resolving a RELATIVE path while the
+// glight started earlier could still be resolving a RELATIVE path while the
 // process sits in the session directory, and would read or write there
 // instead of where it meant to. No JS can run inside the window, so the only
 // way in is such an in-flight async call. Keeping src/ and bin/ to the *Sync
@@ -70,7 +70,7 @@ const files = repoFiles('src', 'bin')
 describe('src/ and bin/ use no async fs API (the session-socket pin chdirs the process, #361)', () => {
   it('scans a non-trivial number of files, including both bins', () => {
     expect(files.length).toBeGreaterThan(30);
-    expect(files).toContain('bin/mauto.js');
+    expect(files).toContain('bin/glight.js');
     expect(files).toContain('bin/glight-session-daemon.js');
     expect(files).toContain('src/device/session-dir.js');
   });

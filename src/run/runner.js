@@ -1,12 +1,12 @@
 'use strict';
 
-// The in-process scenario runner behind `mauto run`: an in-process port of
+// The in-process scenario runner behind `glight run`: an in-process port of
 // the real-device harness's executor, which was retired in replay R7 (#283) —
-// the harness now calls `mauto run` instead. It
+// the harness now calls `glight run` instead. It
 // drives one held-open DeviceBridge and records through one ResultStore. It
 // never spawns a process, never emits an envelope and never finalizes or
 // decides the run's status: the CLI's finalizeRun does that, shared with
-// `mauto result finalize`.
+// `glight result finalize`.
 //
 // Everything with a side effect is injected (bridge, store, clock, trace), which is what lets tests/unit/run drive it on a fake bridge and a
 // fake clock.
@@ -25,7 +25,7 @@ const { blockTypes } = require('../scenario/variables');
 function recordAbort(store, step, err) {
   if (!step) return;
   try {
-    store.addStep({ step_id: step.id, status: 'error', error_message: `mauto run aborted: ${err && err.message}` });
+    store.addStep({ step_id: step.id, status: 'error', error_message: `glight run aborted: ${err && err.message}` });
   } catch {
     // The original error is the one worth reporting.
   }
@@ -56,7 +56,7 @@ async function runScenario({
   const ctx = {
     scenario, bridge, store, evaluator, catalog, projectRoot, runId, clock, trace, recordFailure, settings, variables, pollUntil, state,
     declaredVariables, scope,
-    // `mauto run --update-references` (#281): every screenshot_match records
+    // `glight run --update-references` (#281): every screenshot_match records
     // its capture as the baseline instead of comparing against one.
     updateReferences,
   };

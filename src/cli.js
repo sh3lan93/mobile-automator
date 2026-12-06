@@ -45,6 +45,7 @@ const { resolveRunId } = require('./observe/settings');
 const { runTracePath } = require('./observe/paths');
 const { readTrace, deriveRun, pruneRunTraces } = require('./observe/trace');
 const { readSessionId } = require('./device/session-handle');
+const { CLI_NAME } = require('./brand');
 const { captureOnFailure } = require('./observe/failure-capture');
 const { crashTimestampMs, crashIdRefusal } = require('./device/crash-model');
 const { probeCrashes } = require('./device/failure-probe');
@@ -133,7 +134,7 @@ const SWIPE_DIRECTIONS = new Set(['up', 'down', 'left', 'right']);
 const ORIENTATIONS = new Set(['portrait', 'landscape']);
 
 // Build a human-readable usage line for a commander command, e.g.
-// "Usage: mauto result add-step [options]". Walks the parent chain so a
+// "Usage: glight result add-step [options]". Walks the parent chain so a
 // subcommand's hint names the full invocation path.
 function usageLine(cmd) {
   const names = [];
@@ -319,7 +320,7 @@ async function handleScreenshot({ deviceBridge, projectRoot, cwd = process.cwd()
 // `opts.expanded` (#452) adds the loaded document under its kind's key on
 // success: `loaded[loaded.kind]`, the very object the loader expanded (each
 // call's steps under `sub_steps` with ids `<call_id>.<inner_id>`), so the
-// agent reads the ids `mauto run` and finalize use. Without it the envelope
+// agent reads the ids `glight run` and finalize use. Without it the envelope
 // is unchanged.
 function handleValidate({ validators, projectRoot }, file, opts = {}) {
   const loaded = loadValidatable(validators, file, { strict: opts.strict, projectRoot });
@@ -330,7 +331,7 @@ function handleValidate({ validators, projectRoot }, file, opts = {}) {
   return { envelope: ok(data, loaded.hint), exitKind: 'ok' };
 }
 
-// `mauto subscenario list` (#453): the workspace's subscenarios, read-only
+// `glight subscenario list` (#453): the workspace's subscenarios, read-only
 // (src/scenario/subscenario-list.js). A file that cannot be called is listed
 // as invalid, not failed: the verb exits 0 whatever the entries say, and
 // fails only when `subscenarios/` itself is refused (a linked directory,
@@ -457,7 +458,7 @@ async function handleLaunch({ deviceBridge }, appId, { resume } = {}) {
   const id = String(appId == null ? '' : appId);
   if (!id) {
     return {
-      envelope: fail('invalid_input', 'an app id is required', 'e.g. mauto launch com.example.app'),
+      envelope: fail('invalid_input', 'an app id is required', 'e.g. glight launch com.example.app'),
       exitKind: 'invalid_input',
     };
   }
@@ -474,7 +475,7 @@ async function handleTerminate({ deviceBridge }, appId) {
   const id = String(appId == null ? '' : appId);
   if (!id) {
     return {
-      envelope: fail('invalid_input', 'an app id is required', 'e.g. mauto terminate com.example.app'),
+      envelope: fail('invalid_input', 'an app id is required', 'e.g. glight terminate com.example.app'),
       exitKind: 'invalid_input',
     };
   }
@@ -493,7 +494,7 @@ async function handleInstall({ deviceBridge, cwd = process.cwd() }, appPath) {
   const p = String(appPath == null ? '' : appPath);
   if (!p) {
     return {
-      envelope: fail('invalid_input', 'an app path is required', 'e.g. mauto install ./app.apk'),
+      envelope: fail('invalid_input', 'an app path is required', 'e.g. glight install ./app.apk'),
       exitKind: 'invalid_input',
     };
   }
@@ -510,7 +511,7 @@ async function handleUninstall({ deviceBridge }, appId) {
   const id = String(appId == null ? '' : appId);
   if (!id) {
     return {
-      envelope: fail('invalid_input', 'an app id is required', 'e.g. mauto uninstall com.example.app'),
+      envelope: fail('invalid_input', 'an app id is required', 'e.g. glight uninstall com.example.app'),
       exitKind: 'invalid_input',
     };
   }
@@ -526,7 +527,7 @@ async function handleOpenUrl({ deviceBridge }, url) {
   const u = String(url == null ? '' : url);
   if (!u) {
     return {
-      envelope: fail('invalid_input', 'a url is required', 'e.g. mauto open-url https://example.com'),
+      envelope: fail('invalid_input', 'a url is required', 'e.g. glight open-url https://example.com'),
       exitKind: 'invalid_input',
     };
   }
@@ -584,7 +585,7 @@ async function handlePress({ deviceBridge, clock }, button) {
   const b = String(button || '');
   if (!b) {
     return {
-      envelope: fail('invalid_input', 'a button name is required', 'e.g. mauto press BACK'),
+      envelope: fail('invalid_input', 'a button name is required', 'e.g. glight press BACK'),
       exitKind: 'invalid_input',
     };
   }
@@ -624,7 +625,7 @@ async function handleAssert(deps, type, flags = {}) {
   const { deviceBridge } = deps;
   if (!KNOWN_ASSERTION_TYPES.has(type)) {
     return {
-      envelope: fail('invalid_input', `unknown assertion type "${type}"`, 'Run `mauto schema scenario` for the supported assertion types.'),
+      envelope: fail('invalid_input', `unknown assertion type "${type}"`, 'Run `glight schema scenario` for the supported assertion types.'),
       exitKind: 'invalid_input',
     };
   }
@@ -648,7 +649,7 @@ async function handleAssert(deps, type, flags = {}) {
   // a mechanical one is the CLI's and claims no judge.
   const verdict = r.needs_agent ? '<true|false> --judge agent' : String(r.pass);
   const hint =
-    `Record it: mauto result add-assertion --run-id <run_id> --step-id <step_id> ` +
+    `Record it: glight result add-assertion --run-id <run_id> --step-id <step_id> ` +
     `--type ${r.type} --pass ${verdict} --message "<why>"`;
 
   const verdictData = {
@@ -754,7 +755,7 @@ function handleResultAddStep({ resultStoreFactory, projectRoot }, opts) {
 }
 
 // Persist an assertion verdict. Deliberately a separate verb rather than a
-// side effect of `mauto assert`: 12 of the 27 assertion types are Tier 2
+// side effect of `glight assert`: 12 of the 27 assertion types are Tier 2
 // (`needs_agent`, `pass: null`), so `assert` has no verdict to record at
 // return time, and a side effect would re-record on every retry — inflating
 // total_assertions past the scenario's actual assertion count (#140 D1).
@@ -771,7 +772,7 @@ function handleResultAddAssertion({ resultStoreFactory, projectRoot }, opts) {
       envelope: fail(
         'invalid_input',
         `unknown assertion type "${type}"`,
-        'Run `mauto schema scenario` for the supported assertion types.'
+        'Run `glight schema scenario` for the supported assertion types.'
       ),
       exitKind: 'invalid_input',
     };
@@ -780,7 +781,7 @@ function handleResultAddAssertion({ resultStoreFactory, projectRoot }, opts) {
   if (verdict.error) {
     return { envelope: fail('invalid_input', verdict.error, null), exitKind: 'invalid_input' };
   }
-  // A screenshot_match's comparison (#281), as `mauto assert` reports it.
+  // A screenshot_match's comparison (#281), as `glight assert` reports it.
   const similarity = parseSimilarityScore(opts.similarityScore);
   if (similarity.error) {
     return { envelope: fail('invalid_input', similarity.error, null), exitKind: 'invalid_input' };
@@ -828,7 +829,7 @@ function handleResultAddCrash({ resultStoreFactory, projectRoot }, opts = {}) {
 //
 // The measured value is a wall-clock span between two recorded events, so
 // sub-second differences are rounding rather than disagreement, and 10% absorbs
-// the honest gap between "the run" and "the part of the run mauto saw" —
+// the honest gap between "the run" and "the part of the run glight saw" —
 // setup before the first verb, and finalize's own execution after the last.
 //
 // Symmetric on purpose. An UNDER-claim means the agent lost track of its own
@@ -880,7 +881,7 @@ function measureRun({ projectRoot, runId, reported }) {
 // file (status derived when omitted), prune other runs' traces, and harvest
 // it into cross-session memory. Returns `{ result, store, hints }`; hints
 // collects the store's and memory's best-effort warnings. Shared by
-// `result finalize` and `mauto run`; flag validation and the envelope stay
+// `result finalize` and `glight run`; flag validation and the envelope stay
 // with the callers.
 function finalizeRun(
   { resultStoreFactory, memoryStoreFactory, projectRoot },
@@ -975,7 +976,7 @@ function handleResultFinalize({ resultStoreFactory, memoryStoreFactory, projectR
   );
 }
 
-// `mauto result export` (#274): render finalized result files as a CI report.
+// `glight result export` (#274): render finalized result files as a CI report.
 // Read-only by contract — tests/lint/result-coverage.test.js exempts it from
 // the capability catalog on that basis and checks the results directory is
 // unchanged afterwards. Reading (and that read-only guarantee) is
@@ -1065,7 +1066,7 @@ function storeHint(store) {
 //     discovery stops to prevent. Refused with the refusal's own message.
 //   - none: scaffold, no hint.
 // Discovery owns the walk, so setup honours the same answer every other verb
-// does: checking only cwd let `mauto setup` from a subdirectory scaffold a
+// does: checking only cwd let `glight setup` from a subdirectory scaffold a
 // nested workspace under a legacy (or refused) project.
 function handleSetup({ projectRoot, workspace, env = process.env }, opts = {}) {
   if (!workspace) throw new TypeError('handleSetup requires the discovery result (workspace)');
@@ -1099,12 +1100,12 @@ function handleSetup({ projectRoot, workspace, env = process.env }, opts = {}) {
   // #348: this used to be a hard-coded `enabled: false`. On a cloned repo whose
   // committed config opted in, that was wrong: the committed key alone turned
   // telemetry on, so the setup run that reported "off" spooled its own
-  // verb.end and the next daemon or `mauto telemetry flush` uploaded it. Now it
+  // verb.end and the next daemon or `glight telemetry flush` uploaded it. Now it
   // is the decision every verb acts on, and with consent recorded per user a
   // committed opt-in reads `not_consented_locally`.
   const decision = observeTelemetry.decideForProject(projectRoot, env);
   const hint = ancestorRoot
-    ? `An existing workspace was found in an ancestor directory (${ancestorRoot}). This new workspace in ${projectRoot} shadows it for every mauto verb run from here or below; remove it if you meant to use the ancestor's.`
+    ? `An existing workspace was found in an ancestor directory (${ancestorRoot}). This new workspace in ${projectRoot} shadows it for every glight verb run from here or below; remove it if you meant to use the ancestor's.`
     : null;
   return {
     envelope: ok(
@@ -1113,13 +1114,13 @@ function handleSetup({ projectRoot, workspace, env = process.env }, opts = {}) {
         upgraded: r.upgraded,
         mode: r.mode,
         mode_changed: r.modeChanged,
-        // A NOTICE, not a prompt. mauto verbs are invoked by an agent, so there
+        // A NOTICE, not a prompt. glight verbs are invoked by an agent, so there
         // is nobody at the keyboard to answer a question — and an agent answering
         // a consent question on a human's behalf is worse than not asking. It
         // rides in the envelope (structured, in-band) rather than as a stderr
         // banner, so the agent can surface it to the human it belongs to.
         telemetry: { enabled: decision.enabled, reason: decision.reason, notice: observeTelemetry.CONSENT_NOTICE },
-        next: 'run `mauto guide setup`',
+        next: 'run `glight guide setup`',
       },
       hint
     ),
@@ -1184,7 +1185,7 @@ const handleConfigSet = refusingForbiddenKey(({ projectRoot, env = process.env, 
       envelope: fail(
         'invalid_input',
         `invalid value for config key "${key}": ${errors.join('; ')}`,
-        'Run `mauto schema config` to see the declared type for this key. List keys accept a comma-separated value or a JSON array.'
+        'Run `glight schema config` to see the declared type for this key. List keys accept a comma-separated value or a JSON array.'
       ),
       exitKind: 'invalid_input',
     };
@@ -1228,8 +1229,8 @@ function engineSwitchEffects({ projectRoot, env, store }, previous, next) {
       : `Engine switched from ${previous} to ${next}; the next device verb restarts the session on it.`,
     'Device ids differ between engines (Android emulators: AVD name on mobilecli, adb serial on legacy) — ' +
       (cleared
-        ? 'the persisted device selection was cleared; run `mauto devices`, then `mauto devices use <id>` to pin one again.'
-        : 'if you pin a device, take its id from `mauto devices`, then `mauto devices use <id>`.'),
+        ? 'the persisted device selection was cleared; run `glight devices`, then `glight devices use <id>` to pin one again.'
+        : 'if you pin a device, take its id from `glight devices`, then `glight devices use <id>`.'),
   ];
   if (resolved.engine === 'legacy') {
     // Upstream mobilecli#470: the default engine's DeviceServer can still hold
@@ -1254,7 +1255,7 @@ function unsetFallbackHint(key, removed, fallback) {
   return `\`${key}\` now reads as its default, ${shown}.`;
 }
 
-// `mauto config unset <key>` (#426): remove a dotted-path key. An absent key
+// `glight config unset <key>` (#426): remove a dotted-path key. An absent key
 // is a no-op (removed: false; the file is not rewritten). `declared` says
 // whether config_schema.json knows the key, `default` what it now reads as
 // (null when the schema names none). Keys in CONFIG_KEY_OWNERS go through the
@@ -1311,7 +1312,7 @@ function telemetryReport({ projectRoot, env }, extra = {}) {
     fields_never_sent: observeTelemetry.neverSentFields(),
     spool: observeSpool.stats({ projectRoot, env }),
     notice: observeTelemetry.CONSENT_NOTICE,
-    enable_with: 'mauto telemetry enable',
+    enable_with: 'glight telemetry enable',
     ...extra,
   };
 }
@@ -1346,21 +1347,21 @@ function handleTelemetryEnable({ projectRoot, env = process.env }) {
 // The hint is always shown: telling whether a session is running would take a
 // daemon liveness probe, and the advice is harmless when none is. A session
 // started by this version re-checks consent before every upload (#348); one
-// started by an older mauto decided once, at start, and keeps that decision.
+// started by an older glight decided once, at start, and keeps that decision.
 const DISABLE_SESSION_HINT =
-  'A running device session re-checks consent before every upload and stops sending, but a session started by an older mauto (before 0.40.16) keeps its old decision until it ends: run `mauto session end` to be sure.';
+  'A running device session re-checks consent before every upload and stops sending, but a session started by an older glight (before 0.40.16) keeps its old decision until it ends: run `glight session end` to be sure.';
 
 function handleTelemetryDisable({ projectRoot, env = process.env }) {
   observeTelemetry.setEnabled(projectRoot, false, env);
   return { envelope: ok(telemetryReport({ projectRoot, env }), DISABLE_SESSION_HINT), exitKind: 'ok' };
 }
 
-// `mauto config set telemetry.enabled <value>` (#348). By decision it changes
+// `glight config set telemetry.enabled <value>` (#348). By decision it changes
 // the project's config and nothing else, so setting the opt-in key here
 // records no consent. Said in-band, because the write succeeding reads like
 // telemetry turning on.
 const CONFIG_OPT_IN_HINT =
-  'This changes only the project config; it records no consent. Telemetry stays off on this machine unless `mauto telemetry enable` has recorded your consent, outside the repository.';
+  'This changes only the project config; it records no consent. Telemetry stays off on this machine unless `glight telemetry enable` has recorded your consent, outside the repository.';
 
 // `key` is `telemetry.enabled`, or its parent `telemetry` with an object
 // value that may carry the opt-in.
@@ -1387,7 +1388,7 @@ async function handleTelemetryFlush({ projectRoot, env = process.env, flusher })
     r.dropped > 0
       ? `${r.dropped} event${r.dropped === 1 ? '' : 's'} permanently discarded — the endpoint rejected them (revoked token, wrong host, or a non-retryable status). They will not be retried.`
       : r.kept > 0
-        ? `${r.kept} batch${r.kept === 1 ? '' : 'es'} (${r.kept_events} events) kept for retry — the next daemon drain or mauto telemetry flush will resend them.`
+        ? `${r.kept} batch${r.kept === 1 ? '' : 'es'} (${r.kept_events} events) kept for retry — the next daemon drain or glight telemetry flush will resend them.`
         : undefined;
   return {
     envelope: ok({
@@ -1405,7 +1406,7 @@ async function handleTelemetryFlush({ projectRoot, env = process.env, flusher })
 
 // RAW content on success; fail envelope only when the topic is unknown.
 //
-// #144: when a host integration `mauto init` wrote is missing or out of date,
+// #144: when a host integration `glight init` wrote is missing or out of date,
 // a notice is prepended. It lives HERE and never inside emitter.emitGuide /
 // emitBootstrap: init embeds emitBootstrap in the cursor rule and the MCP
 // prompts server serves emitGuide, so putting it there would make init's
@@ -1531,9 +1532,9 @@ function handleMemoryForget({ memoryStoreFactory, projectRoot }, opts = {}) {
 
 // --- Slice 7: vendor init -------------------------------------------------
 //
-// `mauto init --agent <claude|cursor>` writes per-vendor artifacts in the
+// `glight init --agent <claude|cursor>` writes per-vendor artifacts in the
 // vendor's own namespace. Adapters are injectable for tests; the device is
-// never exposed as MCP tools — the `mauto mcp` server advertises prompts only.
+// never exposed as MCP tools — the `glight mcp` server advertises prompts only.
 // Apply one adapter, converting any throw (perms, corrupt host config, missing
 // asset) into a per-agent record so a mid-batch failure never escapes as a bare
 // stack trace. Writers are idempotent/content-addressed, so a failed agent is
@@ -1643,7 +1644,7 @@ function handleInit({ projectRoot, adapters = ADAPTERS, inspect = inspectHosts }
   };
 }
 
-// `mauto doctor` (#144): report whether the host integration `mauto init`
+// `glight doctor` (#144): report whether the host integration `glight init`
 // wrote is missing or out of date. A report, not a gate — always ok. The
 // report itself (data + hint) lives in src/init/doctor.js; this is the
 // handler-shape adapter to the emit contract. An unexpected fs error from the
@@ -1655,7 +1656,7 @@ function handleDoctor({ projectRoot, inspect = inspectHosts }) {
 
 // --- Issue #91: persistent device session daemon -------------------------
 //
-// `mauto session start|status|end` manage the per-workspace daemon that holds
+// `glight session start|status|end` manage the per-workspace daemon that holds
 // ONE mobile-mcp connection and serves every one-shot device verb over a Unix
 // domain socket. Device verbs still autostart a daemon transparently; these
 // verbs give an agent explicit lifecycle control. The handlers own only the
@@ -1707,8 +1708,8 @@ async function handleSessionStart(
             ? `a device session is already running, pinned to ${pinned} — not ${device}`
             : `a device session is already running and is not pinned to a device, so it cannot be started pinned to ${device}`,
           pinned
-            ? `Run \`mauto session end\` first, then \`mauto session start --device ${device}\` to repin. Omit --device to reuse the running session.`
-            : `Omit --device to reuse the running session; a verb can name the device (\`--device ${device}\`). To pin the session, run \`mauto session end\` first, then \`mauto session start --device ${device}\`.`,
+            ? `Run \`glight session end\` first, then \`glight session start --device ${device}\` to repin. Omit --device to reuse the running session.`
+            : `Omit --device to reuse the running session; a verb can name the device (\`--device ${device}\`). To pin the session, run \`glight session end\` first, then \`glight session start --device ${device}\`.`,
           { started: false, already_running: true, pinned, requested: device }
         ),
         exitKind: 'device',
@@ -1778,16 +1779,16 @@ const SESSION_END_FAILURE_HINTS = {
     `It is still alive after SIGTERM and SIGKILL and may still hold the workspace lock. Check it with \`ps -p ${pid}\` and stop it with \`kill -9 ${pid}\` (pidfile: ${pidFile}).`,
   foreign: (pid, pidFile) =>
     `Something answered the shutdown, but this pid cannot be tied to this workspace, so it was not signalled: its command line names another workspace. Check it with \`ps -p ${pid}\` and stop it manually (pidfile: ${pidFile}).`,
-  // #237/#344: a daemon started by mauto <= 0.27.x carries no workspace marker,
+  // #237/#344: a daemon started by glight <= 0.27.x carries no workspace marker,
   // and nothing else proves it ours — an ack or a lock can be forged by the
   // workspace — so it is never signalled, acked or not. SIGTERM first: it lets
   // the daemon tear its engine down. It is often stuck (its SIGTERM handler
   // never runs), so the hint escalates to a group SIGKILL: 0.27.x spawned it
   // detached, so its process group holds its engine too.
   unproven: (pid, pidFile) =>
-    `Its command line carries no workspace marker (a daemon started by mauto < 0.28), so this workspace cannot prove it is its own and it was not signalled. It may still hold the workspace lock. Check it with \`ps -p ${pid}\`. If it is this workspace's daemon, stop it with \`kill ${pid}\`; if it is still alive a few seconds later, run \`kill -9 -- -${pid}\` (its process group, which includes its engine) (pidfile: ${pidFile}).`,
+    `Its command line carries no workspace marker (a daemon started by glight < 0.28), so this workspace cannot prove it is its own and it was not signalled. It may still hold the workspace lock. Check it with \`ps -p ${pid}\`. If it is this workspace's daemon, stop it with \`kill ${pid}\`; if it is still alive a few seconds later, run \`kill -9 -- -${pid}\` (its process group, which includes its engine) (pidfile: ${pidFile}).`,
   unverified: (pid, pidFile) =>
-    `It could not be identified (\`ps\` failed), so it was not signalled. Check it with \`ps -p ${pid}\` and stop it manually if it is this workspace's mauto daemon (pidfile: ${pidFile}).`,
+    `It could not be identified (\`ps\` failed), so it was not signalled. Check it with \`ps -p ${pid}\` and stop it manually if it is this workspace's glight daemon (pidfile: ${pidFile}).`,
 };
 
 async function handleSessionEnd(
@@ -1827,9 +1828,9 @@ async function handleSessionEnd(
 
 // --- Issue #92: device discovery + persisted selection -------------------
 //
-// `mauto devices` lists connected devices/simulators (id/name/platform/state)
-// via mobile-mcp. `mauto devices use <id>` persists a selection so subsequent
-// one-shot verbs don't need --device; `mauto devices clear` removes it. A
+// `glight devices` lists connected devices/simulators (id/name/platform/state)
+// via mobile-mcp. `glight devices use <id>` persists a selection so subsequent
+// one-shot verbs don't need --device; `glight devices clear` removes it. A
 // per-verb --device flag remains a per-call OVERRIDE that never writes the
 // store. All deps (deviceBridge, store) are injectable for testing.
 
@@ -1857,7 +1858,7 @@ async function handleDevicesUse({ deviceBridge, store = selectionStore, projectR
   const wanted = String(id == null ? '' : id);
   if (!wanted) {
     return {
-      envelope: fail('invalid_input', 'a device id is required', 'Run `mauto devices` to see ids, then `mauto devices use <id>`.'),
+      envelope: fail('invalid_input', 'a device id is required', 'Run `glight devices` to see ids, then `glight devices use <id>`.'),
       exitKind: 'invalid_input',
     };
   }
@@ -1874,7 +1875,7 @@ async function handleDevicesUse({ deviceBridge, store = selectionStore, projectR
 
   if (!devices.length) {
     return {
-      envelope: fail('device', 'no devices are connected', 'Connect a device or simulator, then run `mauto devices`.'),
+      envelope: fail('device', 'no devices are connected', 'Connect a device or simulator, then run `glight devices`.'),
       exitKind: 'device',
     };
   }
@@ -1905,7 +1906,7 @@ async function handleDevicesClear({
   // Clearing selection.json only forgets the *persisted* choice; a running
   // daemon keeps the pin it was started with (its handle pin is the truth, and
   // rewriting the handle would lie between file and reality). Surface that so
-  // the agent knows `mauto session end` is required to switch; an unpinned one
+  // the agent knows `glight session end` is required to switch; an unpinned one
   // serves whatever device a verb names (#396).
   const alive = await isAlive(projectRoot);
   if (!alive) {
@@ -1917,7 +1918,7 @@ async function handleDevicesClear({
     envelope: ok(
       { cleared: previous || null, daemon_still_pinned: pinned },
       pinned
-        ? `a running device session is still pinned to ${pinned} — run \`mauto session end\` to switch devices`
+        ? `a running device session is still pinned to ${pinned} — run \`glight session end\` to switch devices`
         : 'the running device session is not pinned to a device — a verb can name one with `--device <id>`'
     ),
     exitKind: 'ok',
@@ -1932,7 +1933,7 @@ async function handleDevicesClear({
 
 const CRASH_REPORT_HEAD_LINES = 200;
 const CRASH_LIST_HINT =
-  'The device engine could not read crash reports. Run `mauto devices` to confirm the device is reachable; crash reporting needs the helper binary that ships with the device engine.';
+  'The device engine could not read crash reports. Run `glight devices` to confirm the device is reachable; crash reporting needs the helper binary that ships with the device engine.';
 
 // Default watermark: when a device session is live, its handle already records
 // started_at (src/device/session-daemon.js). Bind, do not copy — there is no new
@@ -2051,7 +2052,7 @@ async function handleCrashGet({ deviceBridge, projectRoot, cwd = process.cwd(), 
       envelope: fail(
         'invalid_input',
         `crash id ${shown} is not a report name: ${refusal}`,
-        'Pass an id exactly as `mauto crash list` reports it.'
+        'Pass an id exactly as `glight crash list` reports it.'
       ),
       exitKind: 'invalid_input',
     };
@@ -2114,10 +2115,10 @@ function realDeviceBridge(args) {
   return require('./device/connection').acquireConnection(args);
 }
 
-// The metadata flags `mauto run` and `mauto result finalize` share.
+// The metadata flags `glight run` and `glight result finalize` share.
 const APP_VERSION_OPTION = ['--app-version <v>', 'app version under test'];
 const ENVIRONMENT_OPTION = ['--environment <v>', "target environment (e.g. 'staging')"];
-// The replay options `mauto run` and `mauto suite` (#438) share.
+// The replay options `glight run` and `glight suite` (#438) share.
 const TIMEOUT_MS_OPTION = ['--timeout-ms <ms>', 'cap, in milliseconds, on how long any one step waits (a positive integer)'];
 const UPDATE_REFERENCES_OPTION = ['--update-references', 'record each screenshot_match capture as its reference image instead of comparing'];
 const JUDGE_OPTION = ['--judge <who>', 'who decides the assertions only an agent can judge (accepted: none)', 'none'];
@@ -2177,20 +2178,20 @@ function buildProgram(deps = {}) {
     emit = emitters.emit,
     // Host OS, for the unsupported-host gate (#165). Overridable in tests.
     platform = process.platform,
-    // `{ now, sleep }` for `mauto run`'s polls and retry backoff. Overridable
+    // `{ now, sleep }` for `glight run`'s polls and retry backoff. Overridable
     // in tests, which run on a fake clock.
     clock = realClock,
   } = deps;
 
   const program = new LeftoverCommand();
   program
-    .name('mauto')
+    .name(CLI_NAME)
     .description('Platform-agnostic mobile automation CLI')
     // Commander owns `-V, --version` rather than a hand-rolled argv pre-scan.
     // A scan like `argv.some((a) => a === '--version')` is positionally blind:
     // it cannot honor the POSIX `--` separator, which is a state transition in
     // the parser (everything after it is an operand), not a token to match. It
-    // therefore hijacked the value in `mauto type -- --version`, making a
+    // therefore hijacked the value in `glight type -- --version`, making a
     // literal "--version" impossible to type into a device by ANY invocation.
     // Commander tracks that state, so `--` works and the version flag still
     // resolves anywhere else. Emits `commander.version` via exitOverride, which
@@ -2400,7 +2401,7 @@ function buildProgram(deps = {}) {
     .command('validate <file>')
     .description('Validate a scenario or subscenario JSON file against its schema')
     .option('--strict', 'fail (instead of warn) when the scenario cannot replay unattended')
-    .option('--expanded', 'also return the document with every subscenario call expanded, as mauto run executes it')
+    .option('--expanded', 'also return the document with every subscenario call expanded, as glight run executes it')
     .action(withEnvelope((file, opts) => {
       const r = handleValidate({ validators, projectRoot: foundRoot }, file, {
         strict: Boolean(opts && opts.strict), expanded: Boolean(opts && opts.expanded),
@@ -2424,7 +2425,7 @@ function buildProgram(deps = {}) {
   const withBridge = (explicitDevice, fn) =>
     connectBridge(resolveVerbDevice(explicitDevice), fn);
 
-  // What `mauto run` and `mauto suite` share once every refusal is made: one
+  // What `glight run` and `glight suite` share once every refusal is made: one
   // bridge, one device lookup (its failure is the verb's), then `fn(replayDeps,
   // shared)` with the replay deps replayAndFinalize takes (src/run/handle.js)
   // and the input the device and the flags resolve to. The device id is
@@ -2445,7 +2446,7 @@ function buildProgram(deps = {}) {
     });
   };
 
-  // `mauto run <scenario>` (replay R1, #278; graduated in #284). prepareRun
+  // `glight run <scenario>` (replay R1, #278; graduated in #284). prepareRun
   // (src/run/prepare.js) makes every refusal before connectBridge, so none
   // touches a device. Its report options (--junit, --html) and their values
   // come from the report registry (src/run/report-options.js).
@@ -2481,9 +2482,9 @@ function buildProgram(deps = {}) {
       }));
     })));
 
-  // `mauto suite <path...>` (#438): several scenarios, one invocation, one
+  // `glight suite <path...>` (#438): several scenarios, one invocation, one
   // merged report per format. Every refusal comes before connectBridge: the
-  // options (prepareRunOptions, as `mauto run` checks them), then the
+  // options (prepareRunOptions, as `glight run` checks them), then the
   // selection, every scenario loaded strict (selectScenarios). One bridge and
   // one device lookup for the whole suite; each scenario its own run id and
   // run trace (handleSuite, src/run/suite/handle.js).
@@ -2675,7 +2676,7 @@ function buildProgram(deps = {}) {
     .requiredOption('--run-id <id>', 'run identifier (run_YYYYMMDD_HHMMSS)')
     .option('--scenario-id <id>', 'scenario identifier')
     .requiredOption('--step-id <id>', 'step this assertion belongs to')
-    .requiredOption('--type <t>', 'assertion type (see `mauto schema scenario`)')
+    .requiredOption('--type <t>', 'assertion type (see `glight schema scenario`)')
     .requiredOption('--pass <verdict>', 'true | false | pending — the verdict, or pending for an agent to decide later')
     .option('--judge <who>', 'agent | none — who decided (pending implies none)')
     .option('--assertion-id <id>', 'stable assertion identifier (derived when omitted)')
@@ -2714,12 +2715,12 @@ function buildProgram(deps = {}) {
     .description('Record an app crash observed during the run')
     .requiredOption('--run-id <id>', 'run identifier (run_YYYYMMDD_HHMMSS)')
     .option('--scenario-id <id>', 'scenario identifier')
-    .requiredOption('--crash-id <id>', 'device-local report id (from `mauto crash list`)')
+    .requiredOption('--crash-id <id>', 'device-local report id (from `glight crash list`)')
     .option('--step-id <id>', 'step in flight when the crash was observed')
     .option('--process <name>', 'package/bundle identifier of the process that died')
     .option('--crash-timestamp <iso>', "the device's own time for the report")
     .option('--excerpt <text>', 'head of the crash report (stored capped at 2000 chars)')
-    .option('--report-path <path>', 'path to the full report written by `mauto crash get --out`')
+    .option('--report-path <path>', 'path to the full report written by `glight crash get --out`')
     .action(withEnvelope(requireWorkspace((opts) => {
       const r = handleResultAddCrash(
         { resultStoreFactory, projectRoot },
@@ -2814,7 +2815,7 @@ function buildProgram(deps = {}) {
     .action(withEnvelope(requireWorkspace((key) => emit(handleConfigGet({ projectRoot }, key), humanFlag()))));
   config
     .command('set <key> <value>')
-    .description('Set a dotted-path config value (coerced to its declared type per `mauto schema config`)')
+    .description('Set a dotted-path config value (coerced to its declared type per `glight schema config`)')
     .action(withEnvelope(requireWorkspace((key, value) => emit(handleConfigSet({ projectRoot }, key, value), humanFlag()))));
   config
     .command('unset <key>')
@@ -2882,10 +2883,10 @@ function buildProgram(deps = {}) {
     }));
 
   // No requireWorkspace: like guide, doctor runs on the discovered workspace
-  // or cwd, and must work before `mauto setup` has ever run.
+  // or cwd, and must work before `glight setup` has ever run.
   program
     .command('doctor')
-    .description("Report whether this project's agent integration (mauto init) is missing or out of date")
+    .description("Report whether this project's agent integration (glight init) is missing or out of date")
     .action(withEnvelope(() => emit(handleDoctor({ projectRoot }), humanFlag())));
 
   // --- Issue #91: device session lifecycle ---------------------------------
@@ -3019,10 +3020,10 @@ function buildProgram(deps = {}) {
 
   program
     .command('mcp')
-    .description('Run the MCP prompts server (stdio) exposing the mauto workflows as prompts')
+    .description('Run the MCP prompts server (stdio) exposing the glight workflows as prompts')
     .action(withEnvelope(async () => {
       // Long-lived: connect the stdio transport and serve until the client
-      // closes. Loaded lazily so the MCP SDK is only required for `mauto mcp`.
+      // closes. Loaded lazily so the MCP SDK is only required for `glight mcp`.
       const { runServer } = require('./mcp/server');
       await runServer({ projectRoot });
     }));
@@ -3056,7 +3057,7 @@ function makeEmitters({ projectRoot = process.cwd() } = {}) {
   // Deliberately not `process.argv[2]`: event.js marks `verb` as `sends: true`
   // on the grounds that it is "a fixed vocabulary we ship", and slice 5 ships
   // it to a third party on that justification. argv[2] is arbitrary user text —
-  // `mauto --human config get mode` recorded `--human`.
+  // `glight --human config get mode` recorded `--human`.
   let resolvedVerb = null;
 
   // The run this invocation belongs to, and the daemon lifetime it used.
@@ -3075,7 +3076,7 @@ function makeEmitters({ projectRoot = process.cwd() } = {}) {
   let resolvedSessionId = null;
 
   // THE process-ending path: every way this CLI terminates goes through here,
-  // so "is this invocation observable" has exactly one answer. Only `mauto mcp`
+  // so "is this invocation observable" has exactly one answer. Only `glight mcp`
   // is outside it — it serves until its client disconnects and then returns,
   // with no termination to record.
   //
@@ -3089,7 +3090,7 @@ function makeEmitters({ projectRoot = process.cwd() } = {}) {
   // dur_ms uses process.uptime() (seconds since THIS process started, no state
   // needed). A Date.now() stamped at require time would measure from whenever
   // cli.js was loaded, which is not process start for anything that requires it
-  // first (a test harness, bin/mauto.js's own guards).
+  // first (a test harness, bin/glight.js's own guards).
   function finish({ text = '', exitKind, ok: succeeded, errorKind, runOutcome, exitCode = exitCodeFor(exitKind) }) {
     // The flag-resolved id when a command parsed, the environment otherwise: a
     // parse failure reaches no preAction hook and so has no flag, but it is
@@ -3133,7 +3134,7 @@ function makeEmitters({ projectRoot = process.cwd() } = {}) {
   }
 
   // `renderHuman` is a handler's own --human rendering of its envelope (only
-  // `mauto run` has one, src/output/run-human.js); without --human, or
+  // `glight run` has one, src/output/run-human.js); without --human, or
   // without one, the generic render. JSON output is the same either way.
   const fromEnvelope = (envelope, exitKind, human, renderHuman) => ({
     text: human && typeof renderHuman === 'function' ? renderHuman(envelope) : render(envelope, { human }),
@@ -3184,7 +3185,7 @@ function makeEmitters({ projectRoot = process.cwd() } = {}) {
   };
 }
 
-// bin/mauto.js registers the exported emitFatal as a PROCESS-wide
+// bin/glight.js registers the exported emitFatal as a PROCESS-wide
 // unhandledRejection handler, which can fire before run() has built anything —
 // so it needs a module-level way to reach the invocation in flight. A pointer to
 // the per-invocation instance, not a second copy of its state: an unhandled
@@ -3199,7 +3200,7 @@ async function run(argv) {
   // happens before any `.action` callback, so only this outer try/catch can
   // convert it into the envelope contract. (A corrupt bundled schema no longer
   // lands here: validators compile on their first validate(), inside a verb.) The matching
-  // `unhandledRejection` guard lives in bin/mauto.js (the process entry point),
+  // `unhandledRejection` guard lives in bin/glight.js (the process entry point),
   // not here, so calling run() in tests never installs a global exit-on-reject
   // listener that would leak across the suite.
   //

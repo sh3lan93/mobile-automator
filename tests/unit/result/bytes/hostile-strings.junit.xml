@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuites name="mauto" tests="2" failures="2" skipped="0" errors="0" time="1">
+<testsuites name="glight" tests="2" failures="2" skipped="0" errors="0" time="1">
   <testsuite name="search_&lt;&amp;&gt;&quot;&apos;" tests="2" failures="2" skipped="0" errors="0" time="1" timestamp="2026-10-27T10:03:00.000Z" file="scenarios/a&amp;b &quot;&lt;s&gt;&quot;.json">
     <properties>
       <property name="run_id" value="run_20261027_100300"/>

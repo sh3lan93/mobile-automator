@@ -15,13 +15,13 @@ const { solidPng, writePng } = require('../../helpers/png');
 
 let root;
 beforeEach(() => {
-  root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-shots-'));
+  root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-shots-'));
 });
 
 // An outside directory holding a canary: a refused write must leave it
 // byte-identical (snapshot before and after).
 function outsideDir() {
-  const dir = tmpDir('mauto-shots-outside-');
+  const dir = tmpDir('glight-shots-outside-');
   fs.writeFileSync(path.join(dir, 'keep.png'), CANARY);
   return dir;
 }

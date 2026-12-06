@@ -9,7 +9,7 @@ const { MAX_TIMEOUT_SCALE } = require('../../../src/device/timeout-scale');
 const paths = require('../../../src/device/session-paths');
 
 function tmpRoot() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-handle-'));
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'glight-handle-'));
 }
 
 function writeHandle(root, handle) {

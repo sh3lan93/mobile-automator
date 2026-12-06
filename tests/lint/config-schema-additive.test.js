@@ -3,7 +3,7 @@
 // Structural guard: the config schema may only ever GROW (#372).
 //
 // config.json is committed in users' repos and edited by hand, by
-// `mauto config set` and by agents. Dropping a key, narrowing its type,
+// `glight config set` and by agents. Dropping a key, narrowing its type,
 // removing an enum value (a `mode` or `engine`), adding a `required` key, or
 // closing an object that accepts unknown keys would reject a config that loads
 // today. The root is `additionalProperties: true` on purpose, so agents can

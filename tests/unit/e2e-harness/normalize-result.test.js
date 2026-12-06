@@ -63,7 +63,7 @@ describe('normalizeResult', () => {
     expect(diffNormalized(normalizeResult(result()), normalizeResult(b))).toEqual([]);
   });
 
-  // `mauto run` (#278) results carry assertion provenance and an executor
+  // `glight run` (#278) results carry assertion provenance and an executor
   // block. The deterministic part (type, mechanical, who judged) is a fact a
   // run must reproduce; the executor, judge version, screenshot paths and
   // similarity score are not.
@@ -74,7 +74,7 @@ describe('normalizeResult', () => {
         kind: 'runner',
         mauto_version: '0.40.0-rc.8',
         device_id: 'emulator-5554',
-        scenario_path: '/tmp/mauto-e2e-abc/.mobile-automator/scenarios/golden_search_empty.json',
+        scenario_path: '/tmp/glight-e2e-abc/.mobile-automator/scenarios/golden_search_empty.json',
       },
       steps_executed: [
         { step_id: 'launch', status: 'passed', screenshot: null, error_message: null, step_duration_ms: 900 },
@@ -206,10 +206,10 @@ describe('diffNormalized', () => {
     expect(diffNormalized(a, b)).toEqual(['steps_executed[0]._extra: unexpected 1']);
   });
 
-  // Each assertion is recorded the way `mauto run` records a mechanical one
+  // Each assertion is recorded the way `glight run` records a mechanical one
   // (src/run/assertions.js): its after_step as step_id, its type, decided by
   // the CLI's own evaluator.
-  test('the checked-in golden matches a passing `mauto run` of its own steps', () => {
+  test('the checked-in golden matches a passing `glight run` of its own steps', () => {
     const golden = require('../../../sample-app/scenarios/golden/golden_search_empty.result.json');
     const scenario = require('../../../sample-app/scenarios/golden_search_empty.json');
     expect(typeof golden._provenance).toBe('string');

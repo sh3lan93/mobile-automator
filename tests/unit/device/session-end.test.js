@@ -84,11 +84,11 @@ describe('session-end', () => {
       expect(d.log.find((e) => e[0] === 'terminate')).toBeUndefined();
     });
 
-    // #344: a daemon started by mauto <= 0.27.x carries no workspace marker, so
+    // #344: a daemon started by glight <= 0.27.x carries no workspace marker, so
     // its command line proves nothing. Neither does an ack nor the lock: both
     // are workspace files/sockets that a committed or planted workspace can
     // forge. So a marker-less daemon is never signalled, acked or not.
-    describe('an unmarked daemon (mauto <= 0.27.x, #237, #344)', () => {
+    describe('an unmarked daemon (glight <= 0.27.x, #237, #344)', () => {
       const terminations = (d) => d.log.filter((e) => e[0] === 'terminate');
 
       // endSession no longer reads the lock at all, so "the lock names this
@@ -159,7 +159,7 @@ describe('session-end', () => {
     // #387: a daemon at a larger scale may drain for longer than this verb's own
     // bound. Its stop() removes the handle, so the scale is read before asking.
     test('the budget follows the scale in the handle, read before the shutdown', async () => {
-      const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-end-'));
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-end-'));
       fs.mkdirSync(paths.sessionDir(root), { recursive: true });
       fs.writeFileSync(paths.handlePath(root), JSON.stringify({ pid: 4000, timeout_scale: 3 }));
       const d = deps();
@@ -175,13 +175,13 @@ describe('session-end', () => {
     test('the budget follows our own scale when there is no handle', async () => {
       const d = deps();
       delete d.opts.budgetMs;
-      await endSession('/nonexistent-mauto-root', { ...d.opts, timeoutScale: 2 });
+      await endSession('/nonexistent-glight-root', { ...d.opts, timeoutScale: 2 });
       expect(d.log).toContainEqual(['wait', 4000, endBudgetMs(2)]);
     });
 
     test('defaults: a workspace with no pidfile behaves as before', async () => {
       const client = { requestShutdown: async () => true };
-      expect(await endSession('/nonexistent-mauto-root', { client })).toEqual({ ...ok, pid: null });
+      expect(await endSession('/nonexistent-glight-root', { client })).toEqual({ ...ok, pid: null });
     });
   });
 

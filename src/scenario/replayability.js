@@ -4,9 +4,9 @@
 // scenario will do on replay; this module reports three kinds of gap:
 //
 // - `unsupported_action` (#166): the schema accepts every action in its enum,
-//   but the action catalog marks some `unsupported`. no `mauto` verb reaches
+//   but the action catalog marks some `unsupported`. no `glight` verb reaches
 //   them, whether or not the engine has a primitive, so the step can never
-//   replay unattended. Blocking: `mauto validate --strict` fails on it.
+//   replay unattended. Blocking: `glight validate --strict` fails on it.
 // - `launch_cold_implicit` (#255): a catalog `stepFlags` entry marked
 //   `warnWhenUnset`. A step after the first that leaves the marked field to its
 //   schema default is ambiguous about the author's intent. Advisory: it never
@@ -41,7 +41,7 @@ const CODES = {
   unsupported_action: {
     blocking: true,
     clause: (n) => `${n} action(s) cannot replay unattended`,
-    message: (f) => `${f.action} has no execution path in mauto; this step cannot replay unattended`,
+    message: (f) => `${f.action} has no execution path in glight; this step cannot replay unattended`,
   },
   launch_cold_implicit: {
     blocking: false,

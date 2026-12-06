@@ -59,7 +59,7 @@ describe('parse-xml helper rejects what it should', () => {
 // valid against the shipped schema (schema-provenance.test.js validates each
 // file in fixtures/ against it).
 test.each(Object.entries(FIXTURES))('fixture %s is a finalized result readFinalizedResult accepts', (_name, result) => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-junit-fixture-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-junit-fixture-'));
   fs.mkdirSync(path.join(workspaceDir(root), 'results'), { recursive: true });
   fs.writeFileSync(resultFile(root, result.run_id), JSON.stringify(result));
   expect(readFinalizedResult(root, result.run_id)).toEqual({ result });
@@ -616,7 +616,7 @@ describe('toJUnit', () => {
     const report = toJUnit([PASSED, FAILED, NOTHING_RECORDED]);
     expect(report).toEqual({ xml: report.xml, suites: 3, tests: 12, failures: 4, skipped: 1 });
     const root = parseXml(report.xml);
-    expect(root.attrs).toMatchObject({ name: 'mauto', tests: '12', failures: '4', skipped: '1', errors: '0', time: '42.5' });
+    expect(root.attrs).toMatchObject({ name: 'glight', tests: '12', failures: '4', skipped: '1', errors: '0', time: '42.5' });
   });
 
   test('an empty result list is still a valid, empty report', () => {

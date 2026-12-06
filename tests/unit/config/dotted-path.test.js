@@ -70,7 +70,7 @@ describe('setPath', () => {
   );
 });
 
-// #426: the walker behind `mauto config unset`.
+// #426: the walker behind `glight config unset`.
 describe('deletePath', () => {
   it('removes a top-level key and keeps its siblings', () => {
     const cfg = { mode: 'platform-agnostic', project_name: 'Demo' };

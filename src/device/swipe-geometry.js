@@ -3,7 +3,7 @@
 // Geometry for a direction-only swipe: start at centre + 30% of the axis
 // dimension and travel 60% of it, i.e. centre ± 30% (#199).
 //
-// Why mauto computes this instead of letting the engine choose: mobile-mcp
+// Why glight computes this instead of letting the engine choose: mobile-mcp
 // 0.0.55's adb and WDA robots used exactly this proportional travel, but 1.0.5
 // routes every device through mobilecli, whose direction-only swipe is a fixed
 // 400px centred stroke — about a third of the old travel on a phone, so

@@ -7,7 +7,7 @@ const path = require('path');
 const { load, resolveMode, get, set, unset } = require('../../../src/config/manager');
 
 function tmpRoot() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-cfg-'));
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'glight-cfg-'));
 }
 
 function configPath(root) {
@@ -50,7 +50,7 @@ describe('config/manager', () => {
   });
 
   // One source for the default mode: the schema's `default` (#426), which is
-  // also what `mauto config unset mode` reports.
+  // also what `glight config unset mode` reports.
   it('DEFAULT_MODE is the schema default for mode', () => {
     const { DEFAULT_MODE } = require('../../../src/config/manager');
     const { CONFIG_SCHEMA_PATH } = require('../../../src/config/schema');
@@ -136,7 +136,7 @@ describe('config/manager', () => {
     });
   });
 
-  // #426: `mauto config unset`.
+  // #426: `glight config unset`.
   describe('unset', () => {
     it('removes the key, keeps every other field, and returns true', () => {
       const root = tmpRoot();

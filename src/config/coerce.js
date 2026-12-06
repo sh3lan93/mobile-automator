@@ -8,7 +8,7 @@
 //                     healing values written before the schema existed (#136).
 //
 // The comma-splitting rule is what makes the setup guide's long-standing
-// `mauto config set environments <env1,env2,...>` prose correct instead of
+// `glight config set environments <env1,env2,...>` prose correct instead of
 // silently producing a string.
 
 const { declaredTypesAt, LIST_KEY_PATHS } = require('./schema');

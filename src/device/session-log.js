@@ -20,6 +20,7 @@ const { openWorkspaceFile } = require('../workspace/safe-fs');
 // wants the identical policy. Re-exported below so this module's public surface
 // is unchanged for its existing callers.
 const { MAX_LOG_BYTES, rotateIfLarge } = require('../util/log-rotate');
+const { CLI_NAME } = require('../brand');
 
 // The degraded handle, expressed as a VALUE so callers never branch on null.
 // `stdio: 'ignore'` is the behaviour that predates #163.
@@ -29,7 +30,7 @@ const IGNORED = Object.freeze({ stdio: 'ignore', stderr: 'ignore', write() {}, c
 // 'daemon' (bin/glight-session-daemon.js, written by the daemon itself) or
 // 'one-shot' (resolve-connection.js, written by the verb, whose pid it names).
 function logBanner(kind, now = new Date()) {
-  return `\n=== mauto ${kind} ${now.toISOString()} pid=${process.pid} ===\n`;
+  return `\n=== ${CLI_NAME} ${kind} ${now.toISOString()} pid=${process.pid} ===\n`;
 }
 
 // The one sentence pointing a user at the captured output of the daemon (#163)

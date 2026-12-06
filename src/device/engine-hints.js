@@ -11,8 +11,8 @@ const path = require('path');
 // mobile-mcp 1.0.13 (#248), which installs the agent itself, so that hint now
 // covers only a failed automatic install.
 //
-// mauto only TELLS the user which command to run; it never runs mobilecli
-// itself (the device is driven only through mauto verbs, which wrap
+// glight only TELLS the user which command to run; it never runs mobilecli
+// itself (the device is driven only through glight verbs, which wrap
 // mobile-mcp).
 
 // The mobilecli that the pinned mobile-mcp actually spawns — resolved from
@@ -63,8 +63,8 @@ function deviceNotFoundHint(id) {
     `Device "${id}" is not known to the current engine. Device ids differ between engines: ` +
     'the default mobilecli engine lists Android emulators by AVD name (e.g. Pixel_9_Pro), while the ' +
     'legacy engine uses the adb serial (e.g. emulator-5554). Check which engine this workspace uses with ' +
-    '`mauto config get engine` and change it with `mauto config set engine <mobilecli|legacy>`; an exported ' +
-    'MOBILEMCP_LEGACY_ROBOT overrides that key. Then run `mauto devices` and `mauto devices use` with an id ' +
+    '`glight config get engine` and change it with `glight config set engine <mobilecli|legacy>`; an exported ' +
+    'MOBILEMCP_LEGACY_ROBOT overrides that key. Then run `glight devices` and `glight devices use` with an id ' +
     'from that list (or pass that id to --device).'
   );
 }
@@ -82,7 +82,7 @@ const OUTSIDE_ALLOWED_DIRS_HINT =
 const BACKSPACE_REFUSED = /Button "BACKSPACE" is not supported/;
 const BACKSPACE_HINT =
   'The legacy engine cannot press BACKSPACE, and clear_text needs the default engine. Check which engine this ' +
-  'workspace uses with `mauto config get engine` and switch with `mauto config set engine mobilecli`; an exported ' +
+  'workspace uses with `glight config get engine` and switch with `glight config set engine mobilecli`; an exported ' +
   'MOBILEMCP_LEGACY_ROBOT overrides that key.';
 
 // #422 (upstream mobilecli#470, only partly fixed): on Android the

@@ -7,7 +7,7 @@
 // signal on some PRs rather than part of the suite every change runs. It
 // installed `ajv ajv-formats` with a bare `npm install`, outside the lockfile,
 // and compiled with different options than the CLI does — so "the workflow is
-// green" said nothing about what `mauto validate` would do. And its third step
+// green" said nothing about what `glight validate` would do. And its third step
 // validated a `prototypes/` directory that no longer exists, so it passed
 // vacuously. Worse, it compiled with `strict: false`, which lets a misspelled
 // keyword like `"requird": [...]` through as an unknown annotation: the schema

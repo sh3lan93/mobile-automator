@@ -20,7 +20,7 @@ const server = (mode, pidFile) => ({
   command: process.execPath,
   args: pidFile ? [FIXTURE, mode, pidFile] : [FIXTURE, mode],
 });
-const pidFileIn = () => path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-engine-')), 'engine.pid');
+const pidFileIn = () => path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-engine-')), 'engine.pid');
 const enginePid = (file) => Number(fs.readFileSync(file, 'utf8'));
 
 // Slack for spawning the fixture and polling; the bound under test is the sum.

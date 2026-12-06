@@ -28,7 +28,7 @@ function resolveSingleDevice(devices) {
   const ids = list.map((d) => (d && d.name ? `${d.id} (${d.name})` : d.id)).join(', ');
   throw new DeviceResolutionError(
     `Multiple active devices: ${ids}.`,
-    'Pick one with --device <id> or persist it via `mauto devices use <id>`.'
+    'Pick one with --device <id> or persist it via `glight devices use <id>`.'
   );
 }
 

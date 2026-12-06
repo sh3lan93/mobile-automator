@@ -1,6 +1,6 @@
 'use strict';
 
-// Workspace scaffolding for `mauto setup`.
+// Workspace scaffolding for `glight setup`.
 //
 // Creates the .mobile-automator/{scenarios,screenshots,results} tree and a
 // skeleton config.json. Idempotent: re-running never clobbers an existing
@@ -34,9 +34,10 @@ const SUBDIRS = ['scenarios', 'screenshots', 'results', 'memory'];
 // excluded, so `!screenshots/reference/` only works when the directory itself
 // is left un-ignored and its children are ignored instead.
 //
-// Every body `mauto setup` has shipped, oldest first. The last entry is what
-// setup writes; a file byte-identical to an earlier entry was never edited and
-// is upgraded to the last. To change the body, APPEND a new entry. Never edit
+// Every body setup has shipped, oldest first. The first two carry the 1.x
+// command name, and it stays in them: they are matched byte for byte. The last
+// entry is what setup writes; a file byte-identical to an earlier entry was
+// never edited and is upgraded to the last. To change the body, APPEND a new entry. Never edit
 // or remove a shipped one; tests/unit/setup/scaffold.test.js pins them.
 const GITIGNORE_BODIES = [
   // 0.25.0 → 0.40.2 (b684f38): ignored all of screenshots/, baselines included.
@@ -50,6 +51,16 @@ const GITIGNORE_BODIES = [
   // 0.40.3 (#328): reference baselines tracked.
   [
     '# Managed by `mauto setup`. Runtime artifacts are ignored; reference screenshots are kept.',
+    '.session/',
+    '.logs/',
+    '# `screenshots/*`, not `screenshots/`, so the `reference/` exception below can apply.',
+    'screenshots/*',
+    '!screenshots/reference/',
+    '',
+  ].join('\n'),
+  // 2.0.0 (#486): the same rules; the header names the command as `glight`.
+  [
+    '# Managed by `glight setup`. Runtime artifacts are ignored; reference screenshots are kept.',
     '.session/',
     '.logs/',
     '# `screenshots/*`, not `screenshots/`, so the `reference/` exception below can apply.',

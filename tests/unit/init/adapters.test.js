@@ -18,7 +18,7 @@ function invariantLines(topic) {
 }
 
 function tmpRoot() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-init-'));
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'glight-init-'));
 }
 
 function readJson(p) {
@@ -33,10 +33,10 @@ describe('ADAPTERS.claude.apply', () => {
 
     const topics = ['generate', 'execute', 'setup'];
     for (const topic of topics) {
-      const f = path.join(projectRoot, '.claude', 'commands', `mobile-automator-${topic}.md`);
+      const f = path.join(projectRoot, '.claude', 'commands', `glight-${topic}.md`);
       expect(fs.existsSync(f)).toBe(true);
       const body = fs.readFileSync(f, 'utf8');
-      expect(body).toContain(`mauto guide ${topic}`);
+      expect(body).toContain(`glight guide ${topic}`);
       // No leaked placeholders or mcp tool names.
       expect(body).not.toContain('{{');
       expect(body).not.toMatch(/\bmobile_[a-z_]+/);
@@ -46,7 +46,7 @@ describe('ADAPTERS.claude.apply', () => {
 
   // Drift guard for #139. A same-named skill takes precedence over a command,
   // so `.claude/commands/*.md` only ever wins where no skill is installed —
-  // pre-skills Claude Code, or a workspace whose last `mauto init` predates the
+  // pre-skills Claude Code, or a workspace whose last `glight init` predates the
   // release that started writing skills. Those users must not be handed a
   // weaker surface than the skill they are standing in for, so the command body
   // is DERIVED from the same two sources the skill renders from. Asserting the
@@ -59,7 +59,7 @@ describe('ADAPTERS.claude.apply', () => {
 
     for (const topic of ['generate', 'execute', 'setup']) {
       const body = fs.readFileSync(
-        path.join(projectRoot, '.claude', 'commands', `mobile-automator-${topic}.md`),
+        path.join(projectRoot, '.claude', 'commands', `glight-${topic}.md`),
         'utf8'
       );
 
@@ -74,15 +74,15 @@ describe('ADAPTERS.claude.apply', () => {
       }
 
       // Still points at the live, mode-aware instruction surface.
-      expect(body).toContain(`mauto guide ${topic}`);
+      expect(body).toContain(`glight guide ${topic}`);
     }
   });
 
-  test('creates .mcp.json with the mauto server entry', () => {
+  test('creates .mcp.json with the glight server entry', () => {
     const projectRoot = tmpRoot();
     ADAPTERS.claude.apply({ projectRoot });
     const mcp = readJson(path.join(projectRoot, '.mcp.json'));
-    expect(mcp.mcpServers.mauto).toEqual({ command: 'mauto', args: ['mcp'] });
+    expect(mcp.mcpServers.glight).toEqual({ command: 'glight', args: ['mcp'] });
   });
 
   test('merge preserves a pre-existing other server and other fields', () => {
@@ -100,9 +100,9 @@ describe('ADAPTERS.claude.apply', () => {
     // Other server + top-level field survive.
     expect(mcp.mcpServers.other).toEqual({ command: 'other-bin', args: ['serve'] });
     expect(mcp.$schema).toBe('https://example/schema.json');
-    // mauto added.
-    expect(mcp.mcpServers.mauto).toEqual({ command: 'mauto', args: ['mcp'] });
-    // The merge added the mauto entry to a file that lacked it.
+    // glight added.
+    expect(mcp.mcpServers.glight).toEqual({ command: 'glight', args: ['mcp'] });
+    // The merge added the glight entry to a file that lacked it.
     expect(res.changes.find((c) => c.path === mcpPath).status).toBe('updated');
   });
 
@@ -130,19 +130,19 @@ describe('ADAPTERS.claude.apply', () => {
     ADAPTERS.claude.apply({ projectRoot });
     const firstMcp = fs.readFileSync(path.join(projectRoot, '.mcp.json'), 'utf8');
     const firstCmd = fs.readFileSync(
-      path.join(projectRoot, '.claude', 'commands', 'mobile-automator-generate.md'),
+      path.join(projectRoot, '.claude', 'commands', 'glight-generate.md'),
       'utf8'
     );
     ADAPTERS.claude.apply({ projectRoot });
     const secondMcp = fs.readFileSync(path.join(projectRoot, '.mcp.json'), 'utf8');
     const secondCmd = fs.readFileSync(
-      path.join(projectRoot, '.claude', 'commands', 'mobile-automator-generate.md'),
+      path.join(projectRoot, '.claude', 'commands', 'glight-generate.md'),
       'utf8'
     );
     expect(secondMcp).toBe(firstMcp);
     expect(secondCmd).toBe(firstCmd);
     const mcp = readJson(path.join(projectRoot, '.mcp.json'));
-    expect(Object.keys(mcp.mcpServers)).toEqual(['mauto']);
+    expect(Object.keys(mcp.mcpServers)).toEqual(['glight']);
   });
 });
 
@@ -151,15 +151,15 @@ describe('ADAPTERS.cursor.apply', () => {
     const projectRoot = tmpRoot();
     const res = ADAPTERS.cursor.apply({ projectRoot });
     expect(res.agent).toBe('cursor');
-    const rule = path.join(projectRoot, '.cursor', 'rules', 'mobile-automator.mdc');
+    const rule = path.join(projectRoot, '.cursor', 'rules', 'glight.mdc');
     expect(fs.existsSync(rule)).toBe(true);
     const body = fs.readFileSync(rule, 'utf8');
-    expect(body).toContain('mauto');
+    expect(body).toContain('glight');
     expect(body).not.toContain('{{');
     expect(res.changes.find((c) => c.path === rule).status).toBe('created');
   });
 
-  test('merges the mauto server into .cursor/mcp.json preserving others', () => {
+  test('merges the glight server into .cursor/mcp.json preserving others', () => {
     const projectRoot = tmpRoot();
     const mcpPath = path.join(projectRoot, '.cursor', 'mcp.json');
     fs.mkdirSync(path.dirname(mcpPath), { recursive: true });
@@ -170,7 +170,7 @@ describe('ADAPTERS.cursor.apply', () => {
     ADAPTERS.cursor.apply({ projectRoot });
     const mcp = readJson(mcpPath);
     expect(mcp.mcpServers.other).toEqual({ command: 'x' });
-    expect(mcp.mcpServers.mauto).toEqual({ command: 'mauto', args: ['mcp'] });
+    expect(mcp.mcpServers.glight).toEqual({ command: 'glight', args: ['mcp'] });
   });
 
   test('is idempotent', () => {
@@ -195,11 +195,11 @@ describe('skill installation across agents', () => {
       const res = require('../../../src/init/adapters').ADAPTERS[agent].apply({ projectRoot });
       expect(res.agent).toBe(agent);
       for (const topic of SKILL_TOPICS) {
-        const f = path.join(projectRoot, SKILL_DEST[agent], `mobile-automator-${topic}`, 'SKILL.md');
+        const f = path.join(projectRoot, SKILL_DEST[agent], `glight-${topic}`, 'SKILL.md');
         expect(fs.existsSync(f)).toBe(true);
         const body = fs.readFileSync(f, 'utf8');
-        expect(body).toContain(`name: mobile-automator-${topic}`);
-        expect(body).toContain(`mauto guide ${topic}`);
+        expect(body).toContain(`name: glight-${topic}`);
+        expect(body).toContain(`glight guide ${topic}`);
         expect(body).not.toContain('{{');
       }
     });
@@ -208,7 +208,7 @@ describe('skill installation across agents', () => {
       const projectRoot = tmpRoot();
       const A = require('../../../src/init/adapters').ADAPTERS[agent];
       A.apply({ projectRoot });
-      const f = path.join(projectRoot, SKILL_DEST[agent], 'mobile-automator-execute', 'SKILL.md');
+      const f = path.join(projectRoot, SKILL_DEST[agent], 'glight-execute', 'SKILL.md');
       const first = fs.readFileSync(f, 'utf8');
       A.apply({ projectRoot });
       expect(fs.readFileSync(f, 'utf8')).toBe(first);
@@ -262,7 +262,7 @@ describe('apply: per-file changes + full idempotence (#144)', () => {
     });
   }
 
-  test('mcp merge into an existing file without a mauto entry reports updated', () => {
+  test('mcp merge into an existing file without a glight entry reports updated', () => {
     const projectRoot = tmpRoot();
     const mcpPath = path.join(projectRoot, '.mcp.json');
     fs.writeFileSync(mcpPath, JSON.stringify({ mcpServers: { other: { command: 'x' } } }));
@@ -281,7 +281,7 @@ describe('apply refuses a symlinked host path (#347)', () => {
 
   // A real project dir plus a sibling outside/ the links point into.
   function project() {
-    const base = tmpDir('mauto-init-confine-');
+    const base = tmpDir('glight-init-confine-');
     const projectRoot = path.join(base, 'project');
     const outside = path.join(base, 'outside');
     fs.mkdirSync(projectRoot);
@@ -329,7 +329,7 @@ describe('apply refuses a symlinked host path (#347)', () => {
     const { projectRoot, outside } = project();
     const target = path.join(outside, 'cmd.md');
     fs.writeFileSync(target, `${CANARY}\n`);
-    const leaf = path.join(projectRoot, '.claude', 'commands', 'mobile-automator-generate.md');
+    const leaf = path.join(projectRoot, '.claude', 'commands', 'glight-generate.md');
     fs.mkdirSync(path.dirname(leaf), { recursive: true });
     fs.symlinkSync(target, leaf);
     const before = snapshot(outside);
@@ -346,7 +346,7 @@ describe('apply refuses a symlinked host path (#347)', () => {
   test('a dangling leaf symlink is refused and its target is not created', () => {
     const { projectRoot, outside } = project();
     const target = path.join(outside, 'created-by-init.md');
-    const leaf = path.join(projectRoot, '.claude', 'commands', 'mobile-automator-generate.md');
+    const leaf = path.join(projectRoot, '.claude', 'commands', 'glight-generate.md');
     fs.mkdirSync(path.dirname(leaf), { recursive: true });
     fs.symlinkSync(target, leaf);
 
@@ -381,7 +381,7 @@ describe('apply refuses a symlinked host path (#347)', () => {
     const { projectRoot, outside } = project();
     const target = path.join(outside, 'cmd.md');
     fs.writeFileSync(target, `${CANARY}\n`);
-    const leaf = path.join(projectRoot, '.claude', 'commands', 'mobile-automator-generate.md');
+    const leaf = path.join(projectRoot, '.claude', 'commands', 'glight-generate.md');
     fs.mkdirSync(path.dirname(leaf), { recursive: true });
     fs.linkSync(target, leaf);
     const before = snapshot(outside);

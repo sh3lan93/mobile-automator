@@ -1,6 +1,6 @@
 'use strict';
 
-// #371: `mauto crash get <id>` forwards the id to the engine, which reads an
+// #371: `glight crash get <id>` forwards the id to the engine, which reads an
 // iOS-simulator report from a directory by that name. crashIdRefusal accepts
 // only a single path segment the engine could have listed itself.
 

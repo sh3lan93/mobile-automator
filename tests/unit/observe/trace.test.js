@@ -8,7 +8,7 @@ const { readTrace, deriveRun, pruneRunTraces, KEEP_RUN_TRACES } = require('../..
 const { MAX_LOG_BYTES } = require('../../../src/util/log-rotate');
 
 function logsRoot() {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-trace-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-trace-'));
   fs.mkdirSync(path.join(root, '.mobile-automator', '.logs'), { recursive: true });
   return root;
 }
@@ -68,7 +68,7 @@ describe('readTrace refuses a linked trace (#363)', () => {
 
   it('a trace leaf that is a link', () => {
     const root = logsRoot();
-    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-trace-out-'));
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-trace-out-'));
     fs.writeFileSync(path.join(outside, 't.ndjson'), `${JSON.stringify(at('2026-09-05T10:00:00.000Z'))}\n`);
     const file = path.join(root, '.mobile-automator', '.logs', 'run-x.ndjson');
     fs.symlinkSync(path.join(outside, 't.ndjson'), file);
@@ -77,7 +77,7 @@ describe('readTrace refuses a linked trace (#363)', () => {
 
   it('a .logs/ directory that is a link', () => {
     const root = logsRoot();
-    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-trace-out-'));
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-trace-out-'));
     fs.writeFileSync(path.join(outside, 'run-x.ndjson'), `${JSON.stringify(at('2026-09-05T10:00:00.000Z'))}\n`);
     fs.rmSync(path.join(root, '.mobile-automator', '.logs'), { recursive: true });
     fs.symlinkSync(outside, path.join(root, '.mobile-automator', '.logs'));
@@ -109,7 +109,7 @@ describe('readTrace in a GLIGHT_LOG_DIR in the project, outside the workspace (#
 
   it('reads the trace the sink wrote through a linked logs directory', () => {
     const root = logsRoot();
-    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-trace-out-'));
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-trace-out-'));
     const logs = path.join(root, 'logs');
     fs.symlinkSync(outside, logs);
     const tracePath = path.join(logs, 'run-x.ndjson');
@@ -274,7 +274,7 @@ describe('pruneRunTraces', () => {
   // deleted and the prune reports 0.
   it('deletes nothing through a .logs -> outside link', () => {
     const { tmpDir, snapshot } = require('../../helpers/workspace-safety');
-    const base = tmpDir('mauto-trace-confine-');
+    const base = tmpDir('glight-trace-confine-');
     const root = path.join(base, 'project');
     const outside = path.join(base, 'outside');
     fs.mkdirSync(path.join(root, '.mobile-automator'), { recursive: true });
@@ -291,7 +291,7 @@ describe('pruneRunTraces', () => {
   });
 
   it('is never load-bearing — a missing or unreadable logs dir is a no-op', () => {
-    const bare = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-trace-bare-'));
+    const bare = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-trace-bare-'));
     expect(() => pruneRunTraces(bare, { except: 'x', env: {} })).not.toThrow();
     expect(pruneRunTraces(bare, { except: 'x', env: {} })).toBe(0);
   });

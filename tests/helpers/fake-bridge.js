@@ -38,7 +38,7 @@ function probe(name) {
   return normalize(JSON.parse(fs.readFileSync(path.join(PROBE_DIR, name), 'utf8')));
 }
 
-// Real `mauto elements` output for the sample app's Home and More screens.
+// Real `glight elements` output for the sample app's Home and More screens.
 const homeElements = () => probe('home.mobilecli.raw.json');
 const moreElements = () => probe('more.mobilecli.raw.json');
 

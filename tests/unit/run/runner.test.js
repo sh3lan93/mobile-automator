@@ -1,9 +1,9 @@
 'use strict';
 
-// The in-process runner behind `mauto run`, ported case for case from the
+// The in-process runner behind `glight run`, ported case for case from the
 // real-device harness's executor tests (retired with the executor in replay
-// R7, #283, when the harness became a caller of `mauto run`).
-// The harness drove `mauto` subprocesses; the runner drives a DeviceBridge and
+// R7, #283, when the harness became a caller of `glight run`).
+// The harness drove `glight` subprocesses; the runner drives a DeviceBridge and
 // a ResultStore directly, so these tests use a scripted fake bridge and a real
 // ResultStore on a temp workspace, and assert on the result file it writes.
 
@@ -34,7 +34,7 @@ function scenario(steps, assertions = []) {
 
 let projectRoot;
 beforeEach(() => {
-  projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-run-'));
+  projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-run-'));
 });
 afterEach(() => {
   fs.rmSync(projectRoot, { recursive: true, force: true });
@@ -59,7 +59,7 @@ async function exec(sc, bridge, extra = {}) {
   // What the runner recorded, before anything finalizes it.
   const file = JSON.parse(fs.readFileSync(store.file, 'utf8'));
   // The run status is not the runner's to decide: finalize derives it from
-  // the records (deriveRunStatus), exactly as finalizeRun does for `mauto run`.
+  // the records (deriveRunStatus), exactly as finalizeRun does for `glight run`.
   const finalized = store.finalize();
   return { outcome: r, ...r, failures: r.failures.map((f) => f.message), file, finalized, traced, store };
 }
@@ -212,7 +212,7 @@ describe('runScenario', () => {
       b
     );
     expect(r.finalized.status).toBe('failed');
-    expect(r.failures.join('\n')).toContain('action "teleport" is not supported by mauto run yet');
+    expect(r.failures.join('\n')).toContain('action "teleport" is not supported by glight run yet');
     expect(r.file.steps_executed[0].retry_count).toBe(0);
     // Nothing reached the device except the failure evidence.
     expect(b.methods()).toEqual(['screenshot']);
@@ -295,7 +295,7 @@ describe('runScenario', () => {
   // `screenshots -> elsewhere` would land it there. The refusal is noted on
   // the step like any capture failure; the device is never asked.
   test('a screenshots/ dir planted as a link is refused: no capture, a note on the step, outside empty', async () => {
-    const outside = tmpDir('mauto-run-outside-');
+    const outside = tmpDir('glight-run-outside-');
     fs.mkdirSync(workspaceDir(projectRoot), { recursive: true });
     fs.symlinkSync(outside, path.join(workspaceDir(projectRoot), 'screenshots'));
     const b = makeFakeBridge({ elements: [[el('Home')]] });
@@ -373,7 +373,7 @@ describe('runScenario', () => {
     const file = JSON.parse(fs.readFileSync(store.file, 'utf8'));
     expect(file.steps_executed.map((s) => [s.step_id, s.status, s.error_message])).toEqual([
       ['tap_more', 'passed', null],
-      ['tap_more', 'error', 'mauto run aborted: disk full'],
+      ['tap_more', 'error', 'glight run aborted: disk full'],
     ]);
   });
 
@@ -468,7 +468,7 @@ describe('runScenario', () => {
       expect(r.file.assertion_results[0]).toMatchObject({ status: 'passed', mechanical: true, judge: { by: 'mauto' } });
     });
 
-    // R5a (#276): screen_title is decided by mauto against the screen size,
+    // R5a (#276): screen_title is decided by glight against the screen size,
     // which is fetched only for the types that need it. Each case runs in its
     // own workspace (beforeEach), so its verdict is assertion_results[0].
     const titled = (expected_text) => scenario(

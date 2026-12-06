@@ -1,6 +1,6 @@
 'use strict';
 
-// Persisted device selection for the `mauto` CLI.
+// Persisted device selection for the `glight` CLI.
 //
 // A chosen device id is remembered across separate one-shot verb invocations so
 // the agent does not have to re-pass --device every call. The selection lives in

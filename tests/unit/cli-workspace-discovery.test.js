@@ -13,7 +13,7 @@ const { buildProgram } = require('../../src/cli');
 const { UnsafePathError } = require('../../src/workspace/safe-fs');
 
 function tmpDir() {
-  return fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-cli-ws-')));
+  return fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-cli-ws-')));
 }
 
 // Emitters double: captures both the envelope path and the raw-content path
@@ -37,7 +37,7 @@ function captureEmitters() {
 
 async function runIn({ workspace, cwd }, ...argv) {
   const { calls, emitters } = captureEmitters();
-  await buildProgram({ workspace, cwd, emitters }).parseAsync(['node', 'mauto', ...argv]);
+  await buildProgram({ workspace, cwd, emitters }).parseAsync(['node', 'glight', ...argv]);
   return calls;
 }
 
@@ -93,7 +93,7 @@ describe('buildProgram workspace wiring (#188)', () => {
         cwd,
         emitters,
         deviceBridgeFactory: async () => ({ bridge: {}, close: async () => {} }),
-      }).parseAsync(['node', 'mauto', 'assert', 'screenshot_match', '--reference', 'r.png', '--device', 'emulator-5554']);
+      }).parseAsync(['node', 'glight', 'assert', 'screenshot_match', '--reference', 'r.png', '--device', 'emulator-5554']);
       expect(calls).toHaveLength(1);
       expect(calls[0].exitKind).toBe('environment');
       expect(calls[0].envelope.error.message).toMatch(/needs a workspace/);
@@ -111,7 +111,7 @@ describe('buildProgram workspace wiring (#188)', () => {
           factoryArgs.push(args);
           return { bridge: { listDevices: async () => [] }, close: async () => {} };
         },
-      }).parseAsync(['node', 'mauto', 'devices']);
+      }).parseAsync(['node', 'glight', 'devices']);
       expect(factoryArgs).toEqual([{ device: null, projectRoot: cwd, autostart: false }]);
       expect(calls[0].envelope.ok).toBe(true);
       expect(fs.existsSync(path.join(cwd, '.mobile-automator'))).toBe(false);
@@ -163,7 +163,7 @@ describe('buildProgram workspace wiring (#188)', () => {
           factoryArgs.push(args);
           return { bridge: { listDevices: async () => [] }, close: async () => {} };
         },
-      }).parseAsync(['node', 'mauto', 'devices']);
+      }).parseAsync(['node', 'glight', 'devices']);
       expect(factoryArgs).toEqual([{ device: null, projectRoot: cwd, autostart: false }]);
     });
 
@@ -205,7 +205,7 @@ describe('buildProgram workspace wiring (#188)', () => {
           factoryArgs.push(args);
           return { bridge: { listDevices: async () => [] }, close: async () => {} };
         },
-      }).parseAsync(['node', 'mauto', 'devices']);
+      }).parseAsync(['node', 'glight', 'devices']);
       expect(factoryArgs).toEqual([{ device: null, projectRoot: root, autostart: true }]);
     });
 

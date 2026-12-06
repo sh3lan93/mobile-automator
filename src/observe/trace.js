@@ -57,7 +57,7 @@ function parseTrace(text) {
 // The most readTrace takes in. The sink stops appending at MAX_LOG_BYTES (its
 // 'cap' bound), but the check is before a line, so the last line can run past
 // the cap; a MiB of headroom covers any line it writes. A trace larger than
-// that was not written by mauto, and is refused (too_large).
+// that was not written by glight, and is refused (too_large).
 const TRACE_READ_MAX_BYTES = MAX_LOG_BYTES + 1024 * 1024;
 
 // The run trace at `tracePath`, read as the sink wrote it (#363): the same
@@ -148,7 +148,7 @@ function deriveRun(trace) {
 // Keep the `keep` most recent run traces; delete the rest.
 //
 // Called at finalize and NOWHERE else. Off the hot path — a readdir per
-// `mauto tap` would put directory scanning inside the tightest loop the tool
+// `glight tap` would put directory scanning inside the tightest loop the tool
 // has — and finalize is the only moment a run is known to be over. Keying the
 // prune on OTHER runs' traces also handles the crashed-run case: a run that
 // never finalized leaves an orphan, which is simply an older file the next

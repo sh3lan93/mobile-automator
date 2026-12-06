@@ -9,7 +9,7 @@ const MAX_NOTES = 10;
 
 const HEADER = '# Run History';
 const HEADER_COMMENT =
-  '<!-- Managed by `mauto memory`. Auto-harvested on `result finalize`. -->';
+  '<!-- Managed by `glight memory`. Auto-harvested on `result finalize`. -->';
 
 // `## <scenarioId>  (last N runs: P F ...)`  — scenarioId is everything before
 // the two-space gap that precedes the "(last".

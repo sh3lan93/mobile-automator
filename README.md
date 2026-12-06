@@ -55,7 +55,7 @@ flowchart LR
 ## Requirements
 
 - Node ≥ 22.12
-- macOS or Linux. Windows is not supported; use WSL2 ([details](TROUBLESHOOTING.md#-mauto-refuses-to-run-on-windows)).
+- macOS or Linux. Windows is not supported; use WSL2 ([details](TROUBLESHOOTING.md#-glight-refuses-to-run-on-windows)).
 - For iOS: a macOS host with Xcode.
 - A running emulator or simulator, or a connected device.
 - An AI coding agent.

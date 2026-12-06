@@ -1,10 +1,10 @@
 'use strict';
 
-// `mauto mcp` — the MCP prompts server.
+// `glight mcp` — the MCP prompts server.
 //
 // Advertises the PROMPTS capability only. The four mobile-QA workflows are
 // surfaced as user-controlled prompts (see src/mcp/prompts.js); the device is
-// NOT exposed as MCP tools — it stays behind the `mauto` CLI verbs by design.
+// NOT exposed as MCP tools — it stays behind the `glight` CLI verbs by design.
 //
 // The SDK exports CJS entry points under ./<sub>; the exact paths were
 // confirmed via require.resolve at build time:
@@ -19,6 +19,7 @@ const {
 } = require('@modelcontextprotocol/sdk/types.js');
 
 const { buildPromptHandlers } = require('./prompts');
+const { CLI_NAME } = require('../brand');
 
 // Construct the Server, register the prompt request handlers, but DO NOT
 // connect a transport — separated so it can be exercised in tests without
@@ -27,7 +28,7 @@ function buildServer({ projectRoot } = {}) {
   const handlers = buildPromptHandlers({ projectRoot });
 
   const server = new Server(
-    { name: 'mauto', version: require('../../package.json').version },
+    { name: CLI_NAME, version: require('../../package.json').version },
     { capabilities: { prompts: {} } }
   );
 

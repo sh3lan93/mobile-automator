@@ -63,7 +63,7 @@ const FILE = 'sample-app/scenarios/golden/known-failures.json';
 // The platforms an entry may be scoped to.
 const PLATFORMS = Object.freeze(['android', 'ios']);
 
-// The platform a run drove, as `mauto run` reports it in its envelope's
+// The platform a run drove, as `glight run` reports it in its envelope's
 // `data.executor` (src/run/handle.js), or null when the bridge could not
 // report one.
 function reportedPlatform(executor) {

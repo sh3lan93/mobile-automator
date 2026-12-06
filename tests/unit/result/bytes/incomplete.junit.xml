@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuites name="mauto" tests="5" failures="0" skipped="3" errors="0" time="8">
+<testsuites name="glight" tests="5" failures="0" skipped="3" errors="0" time="8">
   <testsuite name="profile_flow" tests="5" failures="0" skipped="3" errors="0" time="8" timestamp="2026-11-11T10:00:00.000Z" file="scenarios/profile_flow.json">
     <properties>
       <property name="run_id" value="run_20261111_100000"/>

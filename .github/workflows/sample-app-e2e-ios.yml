@@ -2,7 +2,7 @@ name: Sample App E2E — iOS
 
 # The iOS-simulator leg of the sample-app real-device E2E (#404, 1.0 gate
 # #267): the same `sample-app/scripts/run-e2e.mjs` the Android leg runs,
-# driving the shipped mauto tarball against the Sample Shop app.
+# driving the shipped glight tarball against the Sample Shop app.
 #
 # Weekly, on demand, and on PRs that touch the app or this leg only — never on
 # `src/**` and never a required check (#404 decision). A macOS runner is slow
@@ -18,7 +18,7 @@ on:
   pull_request:
     paths:
       - 'sample-app/**'
-      - 'scripts/install-packed-mauto.sh'
+      - 'scripts/install-packed-glight.sh'
       - '.github/workflows/sample-app-e2e-ios.yml'
       - 'tests/lint/sample-app-e2e-ios-workflow.test.js'
 
@@ -33,7 +33,7 @@ jobs:
   smoke-ios:
     # mobilecli only: the legacy engine covers Android and real iOS devices,
     # not simulators (see .github/CLAUDE.md).
-    name: iOS simulator E2E via the shipped mauto CLI (mobilecli engine)
+    name: iOS simulator E2E via the shipped glight CLI (mobilecli engine)
     runs-on: macos-latest
     timeout-minutes: 45
 
@@ -60,15 +60,15 @@ jobs:
           cache: npm
           cache-dependency-path: package-lock.json
 
-      - name: Install mauto dependencies
+      - name: Install glight dependencies
         run: npm ci
 
       # The E2E drives the SHIPPED CLI, so it runs the packed tarball installed
       # into a fresh prefix by the repo's one pack-and-install, the script
       # scripts/pack-smoke.sh also uses.
-      - name: Pack and install the mauto tarball
+      - name: Pack and install the glight tarball
         run: |
-          GLIGHT_BIN="$(./scripts/install-packed-mauto.sh "$RUNNER_TEMP/mauto-prefix")"
+          GLIGHT_BIN="$(./scripts/install-packed-glight.sh "$RUNNER_TEMP/glight-prefix")"
           "$GLIGHT_BIN" --version
           echo "GLIGHT_BIN=$GLIGHT_BIN" >> "$GITHUB_ENV"
 
@@ -113,7 +113,7 @@ jobs:
           # A hosted macOS runner can be slow to answer: wait up to 3x longer (#387).
           GLIGHT_TIMEOUT_SCALE: '3'
           # An engine timeout that still happens is retried once, after
-          # `mauto session end`; a pass on the retry is reported FLAKY, not
+          # `glight session end`; a pass on the retry is reported FLAKY, not
           # hidden. Android legs never retry (guard rule k).
           E2E_RETRIES: '1'
         run: node sample-app/scripts/run-e2e.mjs

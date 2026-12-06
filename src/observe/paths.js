@@ -42,7 +42,7 @@ function mainLogPath(projectRoot, env = process.env) {
 // What this does NOT do is make rotation single-writer, and an earlier version
 // of this comment claimed it did. rotateIfLarge is lstatSync-then-renameSync, so
 // concurrent rotations can clobber a generation — but mauto.ndjson is ALREADY
-// multi-writer (any two concurrent `mauto` verbs race it), and daemon.ndjson is
+// multi-writer (any two concurrent `glight` verbs race it), and daemon.ndjson is
 // not strictly single-writer either, because a spawn-race lock loser also runs
 // bin/glight-session-daemon.js and writes daemon.lock_conflict here. Splitting
 // the files removes the daemon from one instance of that race; it does not

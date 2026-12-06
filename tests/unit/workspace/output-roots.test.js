@@ -19,13 +19,13 @@ const { tmpDir } = require('../../helpers/workspace-safety');
 // A project one level below its own temp dir, plus a temp dir, a home and an
 // outside dir: four different places, none of them the real host's.
 function setup() {
-  const base = tmpDir('mauto-out-roots-');
+  const base = tmpDir('glight-out-roots-');
   const root = path.join(base, 'project');
   fs.mkdirSync(path.join(root, '.mobile-automator'), { recursive: true });
-  const tmp = tmpDir('mauto-out-roots-tmp-');
-  const home = tmpDir('mauto-out-roots-home-');
-  const outside = tmpDir('mauto-out-roots-outside-');
-  const host = { tmpdir: () => tmp, platform: 'linux', darwinTmp: tmpDir('mauto-out-roots-slash-tmp-'), homedir: () => home };
+  const tmp = tmpDir('glight-out-roots-tmp-');
+  const home = tmpDir('glight-out-roots-home-');
+  const outside = tmpDir('glight-out-roots-outside-');
+  const host = { tmpdir: () => tmp, platform: 'linux', darwinTmp: tmpDir('glight-out-roots-slash-tmp-'), homedir: () => home };
   return { base, root, tmp, home, outside, host };
 }
 
@@ -89,7 +89,7 @@ describe('crashOutRoots', () => {
 
     it('home reached through a link is compared by realpath', () => {
       const s = setup();
-      const alias = path.join(tmpDir('mauto-out-roots-alias-'), 'home');
+      const alias = path.join(tmpDir('glight-out-roots-alias-'), 'home');
       fs.symlinkSync(s.root, alias);
       expect(crashOutRoots(s.root, { ...s.host, homedir: () => alias }).projectTooBroad).toBe(true);
     });
@@ -204,7 +204,7 @@ describe('crashOutTarget', () => {
 
     it('a workspace path reached through an alias of the project root is re-rooted', () => {
       const s = setup();
-      const alias = path.join(tmpDir('mauto-out-roots-root-alias-'), 'p');
+      const alias = path.join(tmpDir('glight-out-roots-root-alias-'), 'p');
       fs.symlinkSync(s.root, alias);
       const t = crashOutTarget(s.root, path.join(alias, '.mobile-automator', 'c.txt'), s.host);
       expect(t).toMatchObject({ path: path.join(s.root, '.mobile-automator', 'c.txt') });

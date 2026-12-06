@@ -29,7 +29,7 @@ const OWNER_DIR = 'src/workspace/';
 const BRAND_FILE = 'src/brand.js';
 
 // A quoted/backticked literal that begins with the directory name and either
-// ends there or continues into a path. `'mobile-automator-execute'` and URLs
+// ends there or continues into a path. `'glight-execute'` and URLs
 // (the name is not at the start of the literal) do not match.
 const LITERAL = /['"`]\.?mobile-automator(?:['"`]|\/)/;
 const CONSTANT = /\b(?:LEGACY_)?WORKSPACE_DIRNAME\b/;
@@ -76,7 +76,7 @@ describe('workspace directory has a single source', () => {
     expect(offendingLines("path.join(root, 'mobile-automator')", LITERAL)).toHaveLength(1);
     expect(offendingLines('".mobile-automator"', LITERAL)).toHaveLength(1);
     expect(offendingLines('`mobile-automator/results`', LITERAL)).toHaveLength(1);
-    expect(offendingLines("'mobile-automator-execute'", LITERAL)).toEqual([]);
+    expect(offendingLines("'glight-execute'", LITERAL)).toEqual([]);
     expect(offendingLines("'https://github.com/sh3lan93/mobile-automator'", LITERAL)).toEqual([]);
     expect(offendingLines('// mobile-automator/ tree', LITERAL)).toEqual([]);
     expect(offendingLines("/* 'mobile-automator' */", LITERAL)).toEqual([]);

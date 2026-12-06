@@ -1,6 +1,6 @@
 'use strict';
 
-// `mauto suite --human` (#438).
+// `glight suite --human` (#438).
 
 const { renderSuiteHuman } = require('../../../src/output/suite-human');
 const { ok, fail } = require('../../../src/output/envelope');

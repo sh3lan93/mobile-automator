@@ -59,7 +59,7 @@ describe('guide emitter — emitted output is well-formed', () => {
           expect(offenders).toEqual([]);
         });
 
-        // `the `mauto` CLI(not configured …).` — an optional inline tail whose
+        // `the `glight` CLI(not configured …).` — an optional inline tail whose
         // unset rendering was jammed onto the preceding word.
         it('never jams an unset fallback against the preceding word', () => {
           const jammed = new RegExp(`[A-Za-z0-9)]${FALLBACK.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`);
@@ -70,7 +70,7 @@ describe('guide emitter — emitted output is well-formed', () => {
   }
 });
 
-// #144: `mauto guide` prepends this notice to emitted output when a host
+// #144: `glight guide` prepends this notice to emitted output when a host
 // integration is stale, so it is part of what the agent reads.
 describe('stale-integration notice is well-formed', () => {
   it('contains no {{ token', () => {

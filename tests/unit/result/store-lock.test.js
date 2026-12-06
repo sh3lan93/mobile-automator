@@ -8,7 +8,7 @@ const { ResultStore } = require('../../../src/result/store');
 const { acquire, release } = require('../../../src/util/lock');
 
 function tmpRoot() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-store-lock-'));
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'glight-store-lock-'));
 }
 
 function resultsDir(projectRoot) {

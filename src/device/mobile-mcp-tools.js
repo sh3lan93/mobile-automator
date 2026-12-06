@@ -1,6 +1,6 @@
 'use strict';
 
-// The mobile-mcp primitives mauto actually calls, as a closed set.
+// The mobile-mcp primitives glight actually calls, as a closed set.
 //
 // It exists so `tool` can be sends:true in the event catalog. That field's
 // justification — an enumerated primitive name — is only true if the recorded

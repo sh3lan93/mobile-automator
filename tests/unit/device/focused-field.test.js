@@ -83,7 +83,7 @@ describe('recorded element lists', () => {
     expect(a.calls).toEqual(b.calls);
   });
 
-  test('mauto elements still carries neither focused nor value', () => {
+  test('glight elements still carries neither focused nor value', () => {
     for (const e of normalize(parseElements(captured('ios-sim.filled')))) {
       expect(Object.keys(e)).toEqual(['text', 'accessibility_label', 'bounds', 'center', 'type']);
     }

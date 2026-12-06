@@ -1,6 +1,6 @@
 'use strict';
 
-// Integration smoke suite: spawns the REAL CLI (`node bin/mauto.js`) as a child
+// Integration smoke suite: spawns the REAL CLI (`node bin/glight.js`) as a child
 // process and asserts stable, no-device behaviors against the JSON envelope
 // contract. Each test runs in a fresh temp workspace so no state leaks between
 // cases. These deliberately avoid anything that needs a connected device or
@@ -16,7 +16,7 @@ const { spawnSync } = require('child_process');
 // with cwd set to a temp workspace while the script itself resolves from the
 // checkout — a bare relative script path would be looked up against cwd.
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
-const CLI = path.join(REPO_ROOT, 'bin', 'mauto.js');
+const CLI = path.join(REPO_ROOT, 'bin', 'glight.js');
 
 const VALID_SCENARIO = path.join(__dirname, 'fixtures', 'scenario-valid.json');
 const CONFIG_FIXTURE = path.join(REPO_ROOT, 'tests', 'fixtures', 'config.platform-aware.json');
@@ -35,7 +35,7 @@ function runCli(args, opts = {}) {
 
 // Create a fresh temp workspace (a directory that will hold .mobile-automator/).
 function makeWorkspace() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-smoke-'));
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'glight-smoke-'));
 }
 
 describe('cli smoke (integration)', () => {
@@ -65,7 +65,7 @@ describe('cli smoke (integration)', () => {
   // (`argv.some((a) => a === '--version')`) running ahead of commander. That
   // scan is positionally blind — it cannot honor the POSIX `--` separator,
   // which is a parser state transition rather than a matchable token — so it
-  // hijacked `--version` even when supplied as an operand. `mauto type --
+  // hijacked `--version` even when supplied as an operand. `glight type --
   // --version` printed the version and exited 0 instead of typing the text,
   // and NO invocation could pass the literal value. Commander's own
   // `.version()` tracks that state, so the escape works again.
@@ -157,27 +157,27 @@ describe('cli smoke (integration)', () => {
     expect(r.stdout).not.toContain('{{');
   });
 
-  // #144: a workspace initialised by a pre-0.21 `mauto init --agent claude`
+  // #144: a workspace initialised by a pre-0.21 `glight init --agent claude`
   // (one-line command files, no skills) is flagged by guide and doctor, and a
   // re-run of init clears both.
   test('stale pre-0.21 claude integration: guide notice + doctor, cleared by init', () => {
     for (const topic of ['generate', 'execute', 'setup']) {
-      const f = path.join(workspace, '.claude', 'commands', `mobile-automator-${topic}.md`);
+      const f = path.join(workspace, '.claude', 'commands', `glight-${topic}.md`);
       fs.mkdirSync(path.dirname(f), { recursive: true });
       fs.writeFileSync(
         f,
-        `Run \`mauto guide ${topic}\` and follow it. Drive the device only through \`mauto\` verbs (never assume resource-ids).\n`
+        `Run \`glight guide ${topic}\` and follow it. Drive the device only through \`glight\` verbs (never assume resource-ids).\n`
       );
     }
     fs.writeFileSync(
       path.join(workspace, '.mcp.json'),
-      JSON.stringify({ mcpServers: { mauto: { command: 'mauto', args: ['mcp'] } } }, null, 2) + '\n'
+      JSON.stringify({ mcpServers: { glight: { command: 'glight', args: ['mcp'] } } }, null, 2) + '\n'
     );
 
     const staleGuide = runCli(['guide', 'execute'], { cwd: workspace });
     expect(staleGuide.status).toBe(0);
     expect(staleGuide.stdout.startsWith('> **Notice')).toBe(true);
-    expect(staleGuide.stdout).toContain('`mauto init --agent claude`');
+    expect(staleGuide.stdout).toContain('`glight init --agent claude`');
 
     const staleDoctor = runCli(['doctor'], { cwd: workspace });
     expect(staleDoctor.status).toBe(0);
@@ -185,7 +185,7 @@ describe('cli smoke (integration)', () => {
     expect(before.ok).toBe(true);
     expect(before.data.initialised).toBe(true);
     expect(before.data.stale).toEqual(['claude']);
-    expect(before.hint).toBe('run `mauto init --agent claude`');
+    expect(before.hint).toBe('run `glight init --agent claude`');
 
     const init = runCli(['init', '--agent', 'claude'], { cwd: workspace });
     expect(init.status).toBe(0);
@@ -206,11 +206,11 @@ describe('cli smoke (integration)', () => {
     expect(r.status).toBe(0);
     const env = JSON.parse(r.stdout);
     expect(env.data).toEqual({ initialised: false, hosts: [], stale: [] });
-    expect(env.hint).toMatch(/mauto init --agent <host>/);
+    expect(env.hint).toMatch(/glight init --agent <host>/);
   });
 
   test('config get mode reads the workspace config value', () => {
-    // Hand-write a workspace config (mirrors what `mauto setup` produces).
+    // Hand-write a workspace config (mirrors what `glight setup` produces).
     const configDir = path.join(workspace, '.mobile-automator');
     fs.mkdirSync(configDir, { recursive: true });
     fs.copyFileSync(CONFIG_FIXTURE, path.join(configDir, 'config.json'));
@@ -244,7 +244,7 @@ describe('cli smoke (integration)', () => {
       previous: 'mobilecli',
       device_selection_cleared: true,
     });
-    expect(parsed.hint).toContain('`mauto devices use <id>`');
+    expect(parsed.hint).toContain('`glight devices use <id>`');
     expect(fs.existsSync(selection)).toBe(false);
 
     const again = JSON.parse(runCli(['config', 'set', 'engine', 'legacy'], { cwd: workspace, env }).stdout);
@@ -434,7 +434,7 @@ describe('cli smoke (integration)', () => {
     });
   });
 
-  // `mauto run` (replay R1, #278; graduated in #284). Neither refusal needs a
+  // `glight run` (replay R1, #278; graduated in #284). Neither refusal needs a
   // device: both happen before anything connects.
   describe('run', () => {
     test('refuses a schema-invalid scenario with invalid_input (exit 3) in a workspace, no device needed', () => {
@@ -459,7 +459,7 @@ describe('cli smoke (integration)', () => {
       expect(r.status).toBe(5);
       const env = JSON.parse(r.stdout);
       expect(env.error.kind).toBe('environment');
-      expect(env.hint).toMatch(/mauto setup/);
+      expect(env.hint).toMatch(/glight setup/);
       expect(fs.existsSync(path.join(workspace, '.mobile-automator'))).toBe(false);
     });
 
@@ -470,7 +470,7 @@ describe('cli smoke (integration)', () => {
       expect(r.stdout).toMatch(/^\s+validate\b/m);
     });
   });
-  // `mauto suite` (#438): its refusals happen before anything connects too.
+  // `glight suite` (#438): its refusals happen before anything connects too.
   // A whole suite on a fake bridge is tests/unit/cli/suite-verb.test.js.
   describe('suite', () => {
     test('refuses a directory holding a schema-invalid scenario with invalid_input (exit 3), running nothing', () => {

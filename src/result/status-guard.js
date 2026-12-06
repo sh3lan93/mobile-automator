@@ -38,7 +38,7 @@ function resolveRunStatus({ status, steps = [], assertions = [], scenario } = {}
   if (status === 'passed' && empty && !declaresNoAssertions) {
     throw new StatusRefusedError(
       'cannot finalize --status passed: nothing recorded for this run (no steps and no assertions)',
-      'Record the run with `mauto result add-step` / `add-assertion` first, or omit --status. ' +
+      'Record the run with `glight result add-step` / `add-assertion` first, or omit --status. ' +
         'An empty run may be finalized passed only with --scenario naming a scenario that declares no assertions.'
     );
   }
@@ -52,7 +52,7 @@ function resolveRunStatus({ status, steps = [], assertions = [], scenario } = {}
     throw new StatusRefusedError(
       `cannot finalize --status ${status}: the scenario declares entries this run never recorded: ${describeUnrecorded(unrecorded)}`,
       'A run that never recorded part of its scenario derives "incomplete". Record each with ' +
-        '`mauto result add-step` / `add-assertion` (a step that did not apply is recorded --status skipped), ' +
+        '`glight result add-step` / `add-assertion` (a step that did not apply is recorded --status skipped), ' +
         'omit --status, or finalize --status incomplete, failed or error.'
     );
   }

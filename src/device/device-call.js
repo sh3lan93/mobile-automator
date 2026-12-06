@@ -43,7 +43,7 @@ const { SLOW_HOST_HINT } = require('./timeout-scale');
 // surprising: the variable is read when the daemon starts.
 const TIMEOUT_HINT =
   'the action may have partially executed on the device — verify state before retrying. ' +
-  `${SLOW_HOST_HINT} A running session keeps the value it started with, so run \`mauto session end\` first.`;
+  `${SLOW_HOST_HINT} A running session keeps the value it started with, so run \`glight session end\` first.`;
 
 function timeoutError(message) {
   const e = new Error(message);

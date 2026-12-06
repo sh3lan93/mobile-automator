@@ -21,7 +21,7 @@ const { REPO_ROOT, isHistorical, repoFiles } = require('./docs-corpus');
 const RETIRED_GATES = [
   // Observability, graduated in 0.26.0.
   { name: 'MAUTO_OBSERVE', removed: [] },
-  // Replay (`mauto run`, PRD #271), graduated in 0.40.0 (#284).
+  // Replay (`glight run`, PRD #271), graduated in 0.40.0 (#284).
   { name: 'MAUTO_REPLAY', removed: ['src/run/gate.js'] },
 ];
 

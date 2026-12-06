@@ -8,7 +8,7 @@ const { captureOnFailure, isCapturable } = require('../../../src/observe/failure
 const { tmpDir, snapshot } = require('../../helpers/workspace-safety');
 
 function workspace() {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-failcap-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-failcap-'));
   fs.mkdirSync(path.join(root, '.mobile-automator'), { recursive: true });
   return root;
 }
@@ -124,7 +124,7 @@ describe('screenshot on device failure', () => {
   // a failing verb would mkdir screenshots/ into an undiscoverable tree, the
   // #188 pathology.
   it('captures nothing when no .mobile-automator/ workspace exists at projectRoot', async () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-failcap-nows-'));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-failcap-nows-'));
     const bridge = fakeBridge();
     const shot = await captureOnFailure({
       bridge, result: failing('device'), projectRoot: root, runId: 'smoke', verb: 'tap', env: ENV,
@@ -202,7 +202,7 @@ describe('screenshot on device failure', () => {
 
     it('refuses screenshots/ planted as a link to a world-writable outside dir', async () => {
       const root = workspace();
-      const outside = tmpDir('mauto-failcap-outside-');
+      const outside = tmpDir('glight-failcap-outside-');
       fs.chmodSync(outside, 0o777);
       fs.symlinkSync(outside, path.join(root, '.mobile-automator', 'screenshots'));
       const result = failing('device');

@@ -14,7 +14,7 @@ describe('SKILL_META', () => {
   for (const topic of TOPICS) {
     it(`${topic} name is valid and topic-derived`, () => {
       const { name } = SKILL_META[topic];
-      expect(name).toBe(`mobile-automator-${topic}`);
+      expect(name).toBe(`glight-${topic}`);
       expect(name).toMatch(NAME_RE);
       expect(name.length).toBeLessThanOrEqual(64);
       expect(name).not.toMatch(RESERVED);

@@ -38,7 +38,7 @@ let root;
 let dir;
 let outside;
 beforeEach(() => {
-  base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-subload-')));
+  base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-subload-')));
   root = path.join(base, 'project');
   dir = path.join(root, '.mobile-automator', 'subscenarios');
   outside = path.join(base, 'outside');

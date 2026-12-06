@@ -27,7 +27,7 @@ function captureProgram(projectRoot, extraDeps = {}) {
   return { program, calls };
 }
 
-const argv = (...rest) => ['node', 'mauto', ...rest];
+const argv = (...rest) => ['node', 'glight', ...rest];
 
 describe('envelope boundary (#120)', () => {
   describe('toEnvelope classifier', () => {
@@ -95,7 +95,7 @@ describe('envelope boundary (#120)', () => {
   });
 
   test('(a) corrupt config.json -> one invalid_input envelope (config get)', async () => {
-    const root = tmpRoot('mauto-b120-cfg-');
+    const root = tmpRoot('glight-b120-cfg-');
     fs.mkdirSync(path.join(root, '.mobile-automator'), { recursive: true });
     fs.writeFileSync(path.join(root, '.mobile-automator', 'config.json'), '{ not: valid json');
     const { program, calls } = captureProgram(root);
@@ -109,7 +109,7 @@ describe('envelope boundary (#120)', () => {
   });
 
   test('(a2) corrupt config.json also caught on guide (config.load before the handler try)', async () => {
-    const root = tmpRoot('mauto-b120-guide-');
+    const root = tmpRoot('glight-b120-guide-');
     fs.mkdirSync(path.join(root, '.mobile-automator'), { recursive: true });
     fs.writeFileSync(path.join(root, '.mobile-automator', 'config.json'), '{{ broken');
     const { program, calls } = captureProgram(root);
@@ -121,7 +121,7 @@ describe('envelope boundary (#120)', () => {
   });
 
   test('(c) malformed existing .mcp.json on init -> one invalid_input envelope', async () => {
-    const root = tmpRoot('mauto-b120-init-');
+    const root = tmpRoot('glight-b120-init-');
     fs.writeFileSync(path.join(root, '.mcp.json'), '{ broken json');
     const { program, calls } = captureProgram(root);
 
@@ -135,7 +135,7 @@ describe('envelope boundary (#120)', () => {
   // Read-only FS perms don't constrain root; skip when uid 0 (some CI images).
   const isRoot = typeof process.getuid === 'function' && process.getuid() === 0;
   (isRoot ? test.skip : test)('(d) setup on a read-only project root -> one environment envelope', async () => {
-    const root = tmpRoot('mauto-b120-ro-');
+    const root = tmpRoot('glight-b120-ro-');
     fs.chmodSync(root, 0o555);
     try {
       const { program, calls } = captureProgram(root);
@@ -151,7 +151,7 @@ describe('envelope boundary (#120)', () => {
   });
 
   test('(f) bridge-connect rejection -> one device envelope (exit 2), not internal', async () => {
-    const root = tmpRoot('mauto-b120-bridge-');
+    const root = tmpRoot('glight-b120-bridge-');
     const deviceBridgeFactory = async () => {
       throw Object.assign(new Error('mobile-mcp failed to spawn'), {
         hint: 'Ensure a device or simulator is connected.',
@@ -169,7 +169,7 @@ describe('envelope boundary (#120)', () => {
   });
 
   test('(f2) bridge-connect rejection on an action verb (tap) -> device envelope', async () => {
-    const root = tmpRoot('mauto-b120-bridge2-');
+    const root = tmpRoot('glight-b120-bridge2-');
     const deviceBridgeFactory = async () => {
       throw new Error('no device connected');
     };
@@ -183,7 +183,7 @@ describe('envelope boundary (#120)', () => {
   });
 
   test('(g) bridge-connect rejection on devices list -> device envelope', async () => {
-    const root = tmpRoot('mauto-b120-devs-');
+    const root = tmpRoot('glight-b120-devs-');
     const deviceBridgeFactory = async () => {
       throw new Error('mobile-mcp unreachable');
     };
@@ -197,7 +197,7 @@ describe('envelope boundary (#120)', () => {
   });
 
   test('success path still emits exactly one envelope (no double-emit through the boundary)', async () => {
-    const root = tmpRoot('mauto-b120-ok-');
+    const root = tmpRoot('glight-b120-ok-');
     const deviceBridgeFactory = async () => ({
       bridge: { listElements: async () => [] },
       close: async () => {},
@@ -246,7 +246,7 @@ describe('run() top-level boundary (#120 escape class b)', () => {
         });
 
       try {
-        await cli.run(['node', 'mauto', 'elements']);
+        await cli.run(['node', 'glight', 'elements']);
       } finally {
         stdoutSpy.mockRestore();
         exitSpy.mockRestore();

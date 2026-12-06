@@ -23,7 +23,7 @@ const BIN = path.resolve(__dirname, '../../../bin/glight-session-daemon.js');
 
 let base;
 beforeEach(() => {
-  base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-daemon-fail-')));
+  base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-daemon-fail-')));
 });
 afterEach(() => {
   fs.rmSync(base, { recursive: true, force: true });
@@ -32,9 +32,9 @@ afterEach(() => {
 describe('writeStartFailure', () => {
   test('writes the message, then the hint on its own line', () => {
     const lines = [];
-    writeStartFailure(new UnsafePathError('/x/mauto', 'world_writable'), (t) => lines.push(t));
+    writeStartFailure(new UnsafePathError('/x/glight', 'world_writable'), (t) => lines.push(t));
     expect(lines).toEqual([
-      'glight-session-daemon: Refusing to use workspace path /x/mauto: it is writable by every user (world_writable).\n',
+      'glight-session-daemon: Refusing to use workspace path /x/glight: it is writable by every user (world_writable).\n',
       expect.stringMatching(/^glight-session-daemon: hint: .*chmod o-w <path>.*\n$/),
     ]);
   });
@@ -72,7 +72,7 @@ describe('bin/glight-session-daemon start failure', () => {
 
     expect(r.status).toBe(1);
     // The banner opens the process's output (#163).
-    expect(r.stderr).toMatch(new RegExp(`^\\n=== mauto daemon \\S+Z pid=${r.pid} ===\\n`));
+    expect(r.stderr).toMatch(new RegExp(`^\\n=== glight daemon \\S+Z pid=${r.pid} ===\\n`));
     expect(r.stderr).toContain(
       `glight-session-daemon: Refusing to use session socket directory ${sockDir}: other users can access it (not_private).\n` +
         "glight-session-daemon: hint: Other users could reach the device session's socket through it."

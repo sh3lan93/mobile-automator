@@ -20,7 +20,7 @@ Before installing mobile-automator, ensure you have:
 
 `mauto` runs on macOS and Linux only. Its device session is built on POSIX primitives (a Unix domain socket, `ps`, process-group signals), so on native Windows npm refuses the install with `EBADPLATFORM`. Install and run `mauto` inside a WSL2 Linux distribution instead.
 
-The device or emulator must be reachable from inside WSL — for example, pass a USB device through with [`usbipd-win`](https://github.com/dorssel/usbipd-win), or `adb connect` to an emulator running on the Windows side. WSL2 is the expected route, but it is not exercised in CI. See [Troubleshooting](https://github.com/sh3lan93/mobile-automator/blob/main/TROUBLESHOOTING.md#-mauto-refuses-to-run-on-windows).
+The device or emulator must be reachable from inside WSL — for example, pass a USB device through with [`usbipd-win`](https://github.com/dorssel/usbipd-win), or `adb connect` to an emulator running on the Windows side. WSL2 is the expected route, but it is not exercised in CI. See [Troubleshooting](https://github.com/sh3lan93/mobile-automator/blob/main/TROUBLESHOOTING.md#-glight-refuses-to-run-on-windows).
 
 ### Platform-Specific Requirements
 

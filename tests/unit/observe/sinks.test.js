@@ -8,7 +8,7 @@ const stderrSink = require('../../../src/observe/sinks/stderr');
 const fileSink = require('../../../src/observe/sinks/file');
 const { MAX_LOG_BYTES } = require('../../../src/device/session-log');
 
-// A project that HAS run `mauto setup`: .mobile-automator/ exists, so the file
+// A project that HAS run `glight setup`: .mobile-automator/ exists, so the file
 // sink is allowed to log into it.
 function workspace() {
   const root = bareDir();
@@ -16,9 +16,9 @@ function workspace() {
   return root;
 }
 
-// A project that has NOT: any directory a user happens to run `mauto` from.
+// A project that has NOT: any directory a user happens to run `glight` from.
 function bareDir() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-observe-'));
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'glight-observe-'));
 }
 
 describe('stderr sink', () => {
@@ -93,10 +93,10 @@ describe('file sink', () => {
     expect(fs.readFileSync(logPath, 'utf8')).toContain('after-rotate');
   });
 
-  // "No workspace, no file log." mauto is a CLI a user runs from any directory;
+  // "No workspace, no file log." glight is a CLI a user runs from any directory;
   // creating .mobile-automator/ as a side effect of logging would litter every
   // repo it is invoked in. Worse, it would create the directory WITHOUT the
-  // .gitignore that `mauto setup` writes, so a project that never ran setup
+  // .gitignore that `glight setup` writes, so a project that never ran setup
   // ends up with an untracked, un-ignored directory holding device serials.
   describe('the workspace gates file logging', () => {
     it('writes nothing when .mobile-automator/ does not exist', () => {
@@ -239,7 +239,7 @@ describe('file sink bounding modes', () => {
   const { MAX_LOG_BYTES: MAX_LOG_BYTES_CANONICAL } = require('../../../src/util/log-rotate');
 
   function boundedWorkspace() {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-sink-bound-'));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-sink-bound-'));
     fs.mkdirSync(path.join(root, '.mobile-automator'), { recursive: true });
     return root;
   }
@@ -312,7 +312,7 @@ describe('file sink bounding modes', () => {
   });
 
   it("'cap' still respects the no-workspace rule", () => {
-    const bare = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-sink-bare-'));
+    const bare = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-sink-bare-'));
     const target = path.join(bare, '.mobile-automator', '.logs', 'run-smoke.ndjson');
 
     fileSink.write(event, { projectRoot: bare, env: {}, logPath: target, bound: 'cap' });
@@ -330,7 +330,7 @@ describe('file sink never follows a link (#347)', () => {
   const { MAX_LOG_BYTES: CAP } = require('../../../src/util/log-rotate');
 
   function project() {
-    const base = tmpDir('mauto-sink-confine-');
+    const base = tmpDir('glight-sink-confine-');
     const root = path.join(base, 'project');
     const outside = path.join(base, 'outside');
     fs.mkdirSync(path.join(root, '.mobile-automator'), { recursive: true });
@@ -386,7 +386,7 @@ describe('file sink never follows a link (#347)', () => {
 
   it("GLIGHT_LOG_DIR outside the workspace is the user's own call and still logs", () => {
     const { root } = project();
-    const elsewhere = path.join(tmpDir('mauto-sink-elsewhere-'), 'logs');
+    const elsewhere = path.join(tmpDir('glight-sink-elsewhere-'), 'logs');
 
     fileSink.write(event, { projectRoot: root, env: { GLIGHT_LOG_DIR: elsewhere } });
 

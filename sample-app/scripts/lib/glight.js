@@ -1,23 +1,23 @@
 'use strict';
 
-// One-shot `mauto` invocations for the real-device E2E harness.
+// One-shot `glight` invocations for the real-device E2E harness.
 //
 // The harness exists to prove the SHIPPED CLI drives a device (#94), so it
-// never talks to mobile-mcp itself: every device action is a `mauto <verb>`
+// never talks to mobile-mcp itself: every device action is a `glight <verb>`
 // subprocess, and every answer is read off the uniform envelope
 // `{ok,data,error,hint,schema_version}` — exactly what an agent sees.
 //
 // A failure is loud and self-describing. `ok:false`, stdout that is not an
-// envelope, and a non-zero exit all throw a MautoError carrying the verb, the
+// envelope, and a non-zero exit all throw a GlightError carrying the verb, the
 // envelope's error and hint, and the tail of stderr (where the CLI's own
 // diagnostics go), so a red CI log says WHICH verb broke and why without
 // re-running anything.
 //
 // One exception, opted into per call: `opts.acceptKinds`. Since #273 a failed
-// `mauto assert` and the `result finalize` of a failed run answer `ok:false`
+// `glight assert` and the `result finalize` of a failed run answer `ok:false`
 // with `error.kind: 'test_failed'`, exit 6, and the verdict / full result in
 // `data` — so CI can tell "the app is broken" from "the tool is broken". For
-// those calls the test outcome IS the answer, not a tool error. `mauto run`
+// those calls the test outcome IS the answer, not a tool error. `glight run`
 // (#278) uses the same shape for a failed run (`test_failed`, exit 6) and for
 // an `incomplete` one (exit 7: a step or assertion needed an agent), both with
 // the run summary in `data`. An accepted kind must still look like the
@@ -37,10 +37,10 @@ const STDERR_TAIL_LINES = 15;
 
 const LEGACY_ROBOT_ENV = 'MOBILEMCP_LEGACY_ROBOT';
 
-class MautoError extends Error {
+class GlightError extends Error {
   constructor(message, { verb, args, envelope = null, stderr = '', code = null } = {}) {
     super(message);
-    this.name = 'MautoError';
+    this.name = 'GlightError';
     this.verb = verb;
     this.args = args;
     this.envelope = envelope;
@@ -93,12 +93,12 @@ function describeError(error) {
   return error.kind ? `${error.kind}: ${error.message}` : String(error.message || JSON.stringify(error));
 }
 
-function createMauto({ bin, cwd, env = {}, log = () => {}, exec = defaultExec } = {}) {
-  if (!bin) throw new Error('createMauto requires the path to the mauto binary');
+function createGlight({ bin, cwd, env = {}, log = () => {}, exec = defaultExec } = {}) {
+  if (!bin) throw new Error('createGlight requires the path to the glight binary');
 
   async function run(args, opts = {}) {
     const verb = verbOf(args);
-    log(`$ mauto ${args.join(' ')}`);
+    log(`$ glight ${args.join(' ')}`);
     const childEnv = {
       ...process.env,
       ...env,
@@ -119,8 +119,8 @@ function createMauto({ bin, cwd, env = {}, log = () => {}, exec = defaultExec } 
     const withStderr = (msg) => (stderrTail ? `${msg}\n  stderr (tail):\n${stderrTail}` : msg);
 
     if (!envelope) {
-      throw new MautoError(
-        withStderr(`mauto ${verb}: stdout is not a JSON envelope (exit ${code}): ${tail(stdout, 5) || '<empty>'}`),
+      throw new GlightError(
+        withStderr(`glight ${verb}: stdout is not a JSON envelope (exit ${code}): ${tail(stdout, 5) || '<empty>'}`),
         context
       );
     }
@@ -130,19 +130,19 @@ function createMauto({ bin, cwd, env = {}, log = () => {}, exec = defaultExec } 
     const answer = (data, acceptedKind = null) => (acceptsKinds ? { data, code, kind: acceptedKind } : data);
     if (!envelope.ok && kind && acceptKinds.includes(kind)) {
       if (code === 0) {
-        throw new MautoError(withStderr(`mauto ${verb} reported ${kind} but exited 0`), context);
+        throw new GlightError(withStderr(`glight ${verb} reported ${kind} but exited 0`), context);
       }
       if (!Object.prototype.hasOwnProperty.call(envelope, 'data')) {
-        throw new MautoError(withStderr(`mauto ${verb} reported ${kind} (exit ${code}) with no data`), context);
+        throw new GlightError(withStderr(`glight ${verb} reported ${kind} (exit ${code}) with no data`), context);
       }
       return answer(envelope.data, kind);
     }
     if (!envelope.ok) {
       const hint = envelope.hint ? `\n  hint: ${envelope.hint}` : '';
-      throw new MautoError(withStderr(`mauto ${verb} failed: ${describeError(envelope.error)}${hint}`), context);
+      throw new GlightError(withStderr(`glight ${verb} failed: ${describeError(envelope.error)}${hint}`), context);
     }
     if (code !== 0) {
-      throw new MautoError(withStderr(`mauto ${verb} reported ok but exited ${code}`), context);
+      throw new GlightError(withStderr(`glight ${verb} reported ok but exited ${code}`), context);
     }
     return answer(envelope.data);
   }
@@ -150,4 +150,4 @@ function createMauto({ bin, cwd, env = {}, log = () => {}, exec = defaultExec } 
   return { run };
 }
 
-module.exports = { createMauto, MautoError, defaultExec };
+module.exports = { createGlight, GlightError, defaultExec };

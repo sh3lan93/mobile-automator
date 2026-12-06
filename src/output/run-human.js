@@ -1,6 +1,6 @@
 'use strict';
 
-// `mauto run --human` (replay R6, #282): the run's envelope as a short summary
+// `glight run --human` (replay R6, #282): the run's envelope as a short summary
 // a person reads in a CI log. src/cli.js attaches it only to what handleRun
 // returns, and every such envelope carries the run's frozen data
 // (src/run/summary.js); a refusal, a connect or device-lookup failure or a thrown

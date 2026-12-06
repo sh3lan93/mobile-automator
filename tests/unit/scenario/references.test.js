@@ -382,7 +382,7 @@ describe('scope of an expanded call', () => {
       ...extraInner,
     ],
   });
-  // The call itself is unsupported by mauto run yet; these are about references.
+  // The call itself is unsupported by glight run yet; these are about references.
   const refCodes = (doc) => codesOf(doc).filter((c) => c !== 'unsupported_action');
   const scenario = ({ steps = [], assertions = [], variables = { user_name: {} } } = {}) => ({
     variables,

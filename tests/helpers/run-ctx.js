@@ -1,6 +1,6 @@
 'use strict';
 
-// The ctx a `mauto run` handler receives, for unit tests that drive one
+// The ctx a `glight run` handler receives, for unit tests that drive one
 // handler directly: the same settings, variables and `pollUntil` runScenario
 // builds, over a fake bridge and clock. `extra` overrides any field;
 // `pollUntil` is derived from the FINAL settings and clock unless given.

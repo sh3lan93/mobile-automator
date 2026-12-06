@@ -94,7 +94,7 @@ const VERDICT_STATUSES = { true: 'passed', false: 'failed', pending: 'needs_agen
 
 // Who an agent may say decided a verdict (`--judge`). The schema's judge.by
 // enum also has `mauto`, which only the in-process runner writes: an agent
-// claiming mauto decided would be the self-attestation the field exists to
+// claiming glight decided would be the self-attestation the field exists to
 // expose.
 const JUDGES = ['agent', 'none'];
 
@@ -117,7 +117,7 @@ function parseAssertionVerdict(passRaw, judgeRaw) {
 }
 
 // `result add-assertion --similarity-score` (#281): a screenshot_match's
-// measured similarity, as `mauto assert` reports it. Absent is `{ value: null }`
+// measured similarity, as `glight assert` reports it. Absent is `{ value: null }`
 // (nothing to record); otherwise a number in [0, 1].
 function parseSimilarityScore(raw) {
   if (raw === undefined) return { value: null };

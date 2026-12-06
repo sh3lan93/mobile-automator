@@ -11,18 +11,18 @@ describe('renderSkill', () => {
     const { dirName, content } = renderSkill(topic);
 
     it(`${topic}: dirName matches the skill name`, () => {
-      expect(dirName).toBe(`mobile-automator-${topic}`);
+      expect(dirName).toBe(`glight-${topic}`);
     });
 
     it(`${topic}: has YAML frontmatter with name and description`, () => {
       expect(content.startsWith('---\n')).toBe(true);
-      expect(content).toMatch(new RegExp(`name: mobile-automator-${topic}\\n`));
+      expect(content).toMatch(new RegExp(`name: glight-${topic}\\n`));
       expect(content).toMatch(/\ndescription: /);
     });
 
     it(`${topic}: body inlines invariants and points to the guide`, () => {
       expect(content).toContain('Non-negotiable directives');
-      expect(content).toContain(`mauto guide ${topic}`);
+      expect(content).toContain(`glight guide ${topic}`);
     });
 
     it(`${topic}: leaks no placeholder and no mobile_ tool name`, () => {

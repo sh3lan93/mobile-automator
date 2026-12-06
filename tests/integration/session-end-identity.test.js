@@ -20,7 +20,7 @@ const { ensureSalt, readSalt } = require('../../src/device/session-salt');
 jest.setTimeout(15000);
 
 function workspace() {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-end-id-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-end-id-'));
   fs.mkdirSync(paths.sessionDir(root), { recursive: true });
   return root;
 }
@@ -31,9 +31,9 @@ function workspace() {
 // never acknowledge a shutdown: the path that escalates. `argv` defaults to the
 // marker the real spawn emits, keyed with the workspace's real salt (#236) so
 // `session end` can recognise it; a test passes the legacy one to stand in for a
-// daemon started by an older mauto.
+// daemon started by an older glight.
 function standIn(servesRoot, argv = paths.daemonArgv(servesRoot, ensureSalt(servesRoot))) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-standin-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-standin-'));
   const bin = path.join(dir, 'glight-session-daemon.js');
   fs.writeFileSync(bin, "process.on('SIGTERM', () => process.exit(0));\nsetInterval(() => {}, 1000);\n");
   const child = spawn(process.execPath, [bin, ...argv], {
@@ -72,7 +72,7 @@ test("a pidfile naming another workspace's live daemon is never signalled", asyn
 test("a cp -R'd workspace (salt and pidfile copied) never signals the original's daemon (#236)", async () => {
   const theirs = workspace();
   const daemon = standIn(theirs);
-  const mine = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-end-copy-'));
+  const mine = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-end-copy-'));
   try {
     fs.writeFileSync(paths.pidFilePath(theirs), `${daemon.pid}\n`);
     fs.cpSync(path.join(theirs, '.mobile-automator'), path.join(mine, '.mobile-automator'), { recursive: true });
@@ -112,11 +112,11 @@ test("a legacy --project-root daemon for this workspace is still escalated (#236
   }
 });
 
-// #237: daemons started by mauto <= 0.27.x carry no workspace marker at all. One
+// #237: daemons started by glight <= 0.27.x carry no workspace marker at all. One
 // too stuck to answer the shutdown used to be reported 'already_stopped' while
 // cleanStale (which asks without a root) still respected its lock, so the next
 // spawn failed. It is now a failure naming the pid, and it is never signalled.
-test("an unanswering marker-less daemon (mauto <= 0.27.x) is unproven, never signalled, never called stopped (#237)", async () => {
+test("an unanswering marker-less daemon (glight <= 0.27.x) is unproven, never signalled, never called stopped (#237)", async () => {
   const mine = workspace();
   const daemon = standIn(mine, []);
   try {
@@ -139,7 +139,7 @@ test("an unanswering marker-less daemon (mauto <= 0.27.x) is unproven, never sig
 // so an absolute path on either line fails.
 test("no command line in the daemon's process group reveals the workspace path (#236)", async () => {
   const mine = workspace();
-  const bin = path.join(mine, 'node_modules', 'mobile-automator', 'bin', 'glight-session-daemon.js');
+  const bin = path.join(mine, 'node_modules', 'glight-cli', 'bin', 'glight-session-daemon.js');
   const engineEntry = path.join(mine, 'node_modules', '@mobilenext', 'mobile-mcp', 'lib', 'index.js');
   fs.mkdirSync(path.dirname(bin), { recursive: true });
   fs.mkdirSync(path.dirname(engineEntry), { recursive: true });

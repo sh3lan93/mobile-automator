@@ -1,13 +1,13 @@
 'use strict';
 
-// #347, end to end through buildProgram: `mauto screenshot <path>` hands the
-// path to the engine, which writes the PNG itself, so mauto never holds the
+// #347, end to end through buildProgram: `glight screenshot <path>` hands the
+// path to the engine, which writes the PNG itself, so glight never holds the
 // fd. A destination inside .mobile-automator/ is checked first (a cloned repo
 // can commit `screenshots/` as a link to anywhere) and a refusal is one
 // `environment` envelope naming the workspace path, with the bridge never
 // asked. One elsewhere in the project gets the same walk in the path scope
 // (#362). A destination outside the project is the user's own call and
-// reaches the bridge exactly as resolved (Review Focus 5: `mauto screenshot
+// reaches the bridge exactly as resolved (Review Focus 5: `glight screenshot
 // /tmp/x.png`).
 
 const fs = require('fs');
@@ -67,7 +67,7 @@ describe('screenshot confines a workspace destination (#347)', () => {
   test('the same plant reached through an alias of the project root is refused the same way', async () => {
     const { root, ws, outside } = fixture(plantScreenshots);
     const before = snapshot(outside);
-    const alias = path.join(tmpDir('mauto-cli-alias-'), 'project');
+    const alias = path.join(tmpDir('glight-cli-alias-'), 'project');
     fs.symlinkSync(root, alias);
     const { shots, factory } = recordingFactory();
 
@@ -84,7 +84,7 @@ describe('screenshot confines a workspace destination (#347)', () => {
 
   test('a destination outside the project reaches the bridge exactly as given', async () => {
     const { root } = fixture(() => {});
-    const elsewhere = path.join(tmpDir('mauto-cli-elsewhere-'), 'a.png');
+    const elsewhere = path.join(tmpDir('glight-cli-elsewhere-'), 'a.png');
     const { shots, factory } = recordingFactory();
 
     const { calls } = await runIn(root, ['screenshot', elsewhere], { deviceBridgeFactory: factory });
@@ -172,7 +172,7 @@ describe('handleScreenshot confinement (#347)', () => {
 describe('screenshot checks a project destination outside the workspace (#362)', () => {
   test('screenshot reports/a.png with reports -> outside fails environment, the bridge never asked', async () => {
     const { root, outside } = fixture(() => {});
-    const elsewhere = tmpDir('mauto-cli-shot-362-');
+    const elsewhere = tmpDir('glight-cli-shot-362-');
     fs.symlinkSync(elsewhere, path.join(root, 'reports'));
     const before = snapshot(outside);
     const { shots, factory } = recordingFactory();

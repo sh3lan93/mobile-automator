@@ -57,7 +57,7 @@ describe('session-log', () => {
   const roots = [];
 
   function newRoot() {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-log-'));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-log-'));
     roots.push(root);
     return root;
   }
@@ -331,7 +331,7 @@ describe('session-log', () => {
 
   test('logBanner names the writer, the time and this process', () => {
     const now = new Date('2026-11-30T10:00:00.000Z');
-    expect(logBanner('one-shot', now)).toBe(`\n=== mauto one-shot 2026-11-30T10:00:00.000Z pid=${process.pid} ===\n`);
-    expect(logBanner('daemon', now)).toBe(`\n=== mauto daemon 2026-11-30T10:00:00.000Z pid=${process.pid} ===\n`);
+    expect(logBanner('one-shot', now)).toBe(`\n=== glight one-shot 2026-11-30T10:00:00.000Z pid=${process.pid} ===\n`);
+    expect(logBanner('daemon', now)).toBe(`\n=== glight daemon 2026-11-30T10:00:00.000Z pid=${process.pid} ===\n`);
   });
 });

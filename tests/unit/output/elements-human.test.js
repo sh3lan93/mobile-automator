@@ -1,6 +1,6 @@
 'use strict';
 
-// renderElementsHuman: `mauto elements --human` (#425). The element list reads
+// renderElementsHuman: `glight elements --human` (#425). The element list reads
 // one element per line instead of collapsing to a count. Only handleElements'
 // success envelope reaches it (src/cli.js attaches it there); a failure takes
 // the generic render.

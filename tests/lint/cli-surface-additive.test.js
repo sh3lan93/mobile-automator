@@ -1,15 +1,15 @@
 'use strict';
 
-// Structural guard: the `mauto` command-line surface may only ever GROW (#372).
+// Structural guard: the `glight` command-line surface may only ever GROW (#372).
 //
-// Agents, CI scripts and host files (slash commands, rules, skills) call mauto
+// Agents, CI scripts and host files (slash commands, rules, skills) call glight
 // by verb path, positional and flag. Removing or renaming any of them, or
 // making an optional positional required, breaks a caller that works today.
 // Nothing else pins this: action-coverage.test.js reads the verb set but does
 // not freeze it.
 //
-// The baseline is tests/fixtures/cli_surface_v1.json: every command path
-// (subcommands included, `mauto` being the root), its positional arguments in
+// The baseline is tests/fixtures/cli_surface_v2.json: every command path
+// (subcommands included, `glight` being the root), its positional arguments in
 // order (name, required, variadic) and its long option flags with the value
 // each takes, read from buildProgram(). An option's arity is one of
 // commander's spellings: `none` (a boolean flag), `[value]`, `<value>`,
@@ -42,7 +42,7 @@ const { ROOT, surface, breakingChanges, readBaseline, main } = require('../../sc
 
 const baseline = readBaseline();
 
-describe('CLI surface is additive over v1', () => {
+describe('CLI surface is additive over v2', () => {
   const current = surface();
 
   it('has a non-trivial baseline to compare against', () => {
@@ -110,7 +110,7 @@ describe('breakingChanges()', () => {
 
 // The regenerate script must not be a way around the guard above: it compares
 // before it writes, and only --allow-breaking overrides that. Driven against a
-// temp copy, never tests/fixtures/cli_surface_v1.json.
+// temp copy, never tests/fixtures/cli_surface_v2.json.
 describe('scripts/cli-surface-baseline.js main()', () => {
   const base = {
     [ROOT]: { arguments: [], options: { '--human': 'none' } },

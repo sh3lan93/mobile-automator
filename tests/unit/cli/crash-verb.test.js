@@ -17,7 +17,7 @@ const CRASHES = [
 const bridgeReturning = (crashes) => ({ listCrashes: async () => crashes });
 
 function tmpRoot() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-crash-verb-'));
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'glight-crash-verb-'));
 }
 
 describe('handleCrashList', () => {
@@ -62,7 +62,7 @@ describe('handleCrashList', () => {
     expect(r.envelope.ok).toBe(false);
     expect(r.envelope.error.kind).toBe('device');
     expect(r.envelope.error.message).toMatch(/mobilecli is not available/);
-    expect(r.envelope.hint).toMatch(/mauto devices/);
+    expect(r.envelope.hint).toMatch(/glight devices/);
     // The hint must not teach the engine's vocabulary to the user.
     expect(r.envelope.hint).not.toMatch(/mobile_/);
   });
@@ -96,7 +96,7 @@ describe('handleCrashList', () => {
     expect(r.exitKind).toBe('device');
     expect(r.envelope.ok).toBe(false);
     expect(r.envelope.error.kind).toBe('device');
-    expect(r.envelope.hint).toContain('mauto config set engine mobilecli');
+    expect(r.envelope.hint).toContain('glight config set engine mobilecli');
     expect(r.envelope.hint).not.toMatch(/mobile_/);
   });
 
@@ -179,7 +179,7 @@ describe('handleCrashGet when the engine\'s crash tool cannot find the device (#
     const r = await handleCrashGet({ deviceBridge: bridge }, 'r1');
     expect(r.exitKind).toBe('device');
     expect(r.envelope.error.kind).toBe('device');
-    expect(r.envelope.hint).toContain('mauto config set engine mobilecli');
+    expect(r.envelope.hint).toContain('glight config set engine mobilecli');
   });
 });
 
@@ -196,7 +196,7 @@ describe('handleCrashGet refuses an id that is not a report name (#371)', () => 
     expect(r.envelope.ok).toBe(false);
     expect(r.envelope.error.kind).toBe('invalid_input');
     expect(r.envelope.error.message).toMatch(/is not a report name/);
-    expect(r.envelope.hint).toMatch(/mauto crash list/);
+    expect(r.envelope.hint).toMatch(/glight crash list/);
     expect(bridge.calls).toEqual([]);
   });
 
@@ -236,14 +236,14 @@ describe('handleCrashGet --out confinement (#347)', () => {
   // an outside dir holding the canary, and the temp and home dirs the handler
   // is told about: four different places.
   function setup() {
-    const base = tmpDir('mauto-crash-out-');
+    const base = tmpDir('glight-crash-out-');
     const root = path.join(base, 'project');
     const ws = path.join(root, '.mobile-automator');
     fs.mkdirSync(ws, { recursive: true });
-    const outside = tmpDir('mauto-crash-outside-');
+    const outside = tmpDir('glight-crash-outside-');
     fs.writeFileSync(path.join(outside, 'target.txt'), CANARY);
-    const tmp = tmpDir('mauto-crash-tmp-');
-    const home = tmpDir('mauto-crash-home-');
+    const tmp = tmpDir('glight-crash-tmp-');
+    const home = tmpDir('glight-crash-home-');
     return { base, root, ws, outside, tmp, home };
   }
 
@@ -474,7 +474,7 @@ describe('interaction with the failure-path crash probe', () => {
       projectRoot: root,
       deviceBridgeFactory,
       emit: (r) => emitted.push(r),
-    }).parseAsync(['node', 'mauto', 'crash', 'get', 'c-bad-id']);
+    }).parseAsync(['node', 'glight', 'crash', 'get', 'c-bad-id']);
 
     expect(listCrashesCalls).toHaveLength(0);
     expect(emitted).toHaveLength(1);

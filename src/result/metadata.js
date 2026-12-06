@@ -14,7 +14,7 @@ const UNKNOWN = 'unknown';
 // Every field, from `valueOf(field)`; one without a value is 'unknown'.
 const allFields = (valueOf) => Object.fromEntries(METADATA_FIELDS.map((field) => [field, valueOf(field) || UNKNOWN]));
 
-// All the fields of a writer that supplies each of them, as `mauto run` does.
+// All the fields of a writer that supplies each of them, as `glight run` does.
 function completeMetadata(partial) {
   return allFields((field) => partial[field]);
 }

@@ -15,14 +15,14 @@ describe('guide/emitter', () => {
           const out = emitGuide(topic, { mode });
           expect(typeof out).toBe('string');
           expect(out.trim().length).toBeGreaterThan(0);
-          expect(out).toContain('mauto');
+          expect(out).toContain('glight');
           expect(out).toContain(topic);
         });
       }
     }
 
     it('defaults mode to platform-aware', () => {
-      expect(emitGuide('setup')).toContain('mauto');
+      expect(emitGuide('setup')).toContain('glight');
     });
 
     it('contains no placeholder tokens', () => {
@@ -89,17 +89,17 @@ describe('guide/emitter', () => {
       }
     });
 
-    // `mauto run` is where execution starts (#284); a verb missing from the
+    // `glight run` is where execution starts (#284); a verb missing from the
     // map is undiscoverable by an agent that reads only the bootstrap.
     it('lists the unattended runner with its four outcome exit codes', () => {
-      const line = emitBootstrap().split('\n').find((l) => l.startsWith('- `mauto run` — '));
+      const line = emitBootstrap().split('\n').find((l) => l.startsWith('- `glight run` — '));
       expect(line).toBeDefined();
       expect(line).toContain(`exit ${EXIT.OK} passed, ${EXIT.TEST_FAILED} test_failed, ${EXIT.INCOMPLETE} incomplete, ${EXIT.DEVICE} no verdict: an engine timeout or a device failure)`);
     });
 
     it('states the invariants', () => {
       const out = emitBootstrap().toLowerCase();
-      expect(out).toContain('mauto guide');
+      expect(out).toContain('glight guide');
       expect(out).toContain('envelope');
     });
 

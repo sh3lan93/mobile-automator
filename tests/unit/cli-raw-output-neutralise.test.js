@@ -21,7 +21,7 @@ const { captureProcessIO } = require('../helpers/cli-harness');
 const CONTROL = /[\x00-\x08\x0b-\x1f\x7f-\x9f]/;
 
 function makeRoot(config = { mode: 'platform-aware' }) {
-  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-s7-')));
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-s7-')));
   fs.mkdirSync(path.join(root, '.mobile-automator', 'memory'), { recursive: true });
   fs.writeFileSync(path.join(root, '.mobile-automator', 'config.json'), JSON.stringify(config) + '\n');
   return root;
@@ -31,7 +31,7 @@ function makeRoot(config = { mode: 'platform-aware' }) {
 // emitRaw -> finish -> process.stdout.write is the path under test.
 async function runCli(root, argv) {
   const { writes, errWrites, exitCodes } = await captureProcessIO(() =>
-    cli.buildProgram({ projectRoot: root }).parseAsync(['node', 'mauto', ...argv])
+    cli.buildProgram({ projectRoot: root }).parseAsync(['node', 'glight', ...argv])
   );
   return { stdout: writes.join(''), stderr: errWrites.join(''), exitCodes };
 }

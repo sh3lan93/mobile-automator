@@ -1,6 +1,6 @@
 'use strict';
 
-// #144 — the stale-integration notice `mauto guide` prepends, rendered for the
+// #144 — the stale-integration notice `glight guide` prepends, rendered for the
 // widest input (every host stale, every status kind present) so the guide lint
 // guards can hold it to the same standard as the guide prose it precedes.
 // Not a test file (no `.test.js`), so jest does not run it on its own.

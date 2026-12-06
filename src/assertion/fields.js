@@ -3,18 +3,18 @@
 // The single scenario <-> evaluator <-> CLI mapping for assertions.
 //
 // A scenario assertion names its fields one way (`element_description`,
-// `expected_value`, `expected_count`, ...), `mauto assert` takes flags
+// `expected_value`, `expected_count`, ...), `glight assert` takes flags
 // (`--target`, `--expected`, `--count`, ...), and the pure evaluator in
 // ./evaluator.js reads a third shape (`target`, `expected`, `count`, ...).
 // Every path to a verdict goes through this module, so an agent driving
-// `mauto assert` and `mauto run` evaluating in-process cannot build different
+// `glight assert` and `glight run` evaluating in-process cannot build different
 // evaluator inputs from the same scenario assertion.
 
 const { ownValue } = require('../util/own-key');
 
 // Which scenario field carries the expected value for each mechanical type,
 // per the execute guide's assertion table. `--expected` is the one flag
-// `mauto assert` reads it from.
+// `glight assert` reads it from.
 const EXPECTED_FIELD = Object.freeze({
   element_text: 'expected_value',
   text_contains: 'expected_substring',
@@ -25,9 +25,9 @@ const EXPECTED_FIELD = Object.freeze({
   screen_title: 'expected_text',
 });
 
-// One row per evaluator input, in `mauto assert` argv order:
+// One row per evaluator input, in `glight assert` argv order:
 //   scenario  the scenario field (or a function of the assertion naming it)
-//   flag      the `mauto assert` flag, without `--` (also commander's option key)
+//   flag      the `glight assert` flag, without `--` (also commander's option key)
 //   input     the evaluator input key
 //   coerce    how the evaluator wants the flag's string value, when not as-is
 const EXPECTED = Object.freeze({ scenario: (a) => ownValue(EXPECTED_FIELD, a.type), flag: 'expected', input: 'expected' });
@@ -41,7 +41,7 @@ const FIELDS = Object.freeze([
   // screenshot_match (#281): the baseline and the similarity it must reach.
   // The pure evaluator never reads them; the shared reference-screenshot
   // decision (src/run/reference-assertion.js) reads them from this input on
-  // both paths (`mauto run` via toEvaluatorInput, `mauto assert` via
+  // both paths (`glight run` via toEvaluatorInput, `glight assert` via
   // fromCliFlags). `tolerance` stays the string a command line carries: the
   // decision's toleranceOf parses and range-checks it, so both paths refuse
   // the same values with the same message.
@@ -63,7 +63,7 @@ function scenarioValue(row, assertion) {
 }
 
 // Scenario assertion -> the option object commander would parse from its
-// `mauto assert` flags. Only provided keys.
+// `glight assert` flags. Only provided keys.
 function cliOptionsOf(assertion) {
   const options = {};
   for (const row of FIELDS) {
@@ -73,13 +73,13 @@ function cliOptionsOf(assertion) {
   return options;
 }
 
-// Scenario assertion -> `mauto assert` argv (after the type). Every value is
+// Scenario assertion -> `glight assert` argv (after the type). Every value is
 // stringified: that is what reaches the verb on a command line.
 function toCliFlags(assertion) {
   return Object.entries(cliOptionsOf(assertion)).flatMap(([flag, value]) => [`--${flag}`, value]);
 }
 
-// `mauto assert` parsed options -> evaluator input. Only provided keys.
+// `glight assert` parsed options -> evaluator input. Only provided keys.
 function fromCliFlags(type, flags = {}) {
   const input = { type };
   for (const row of FIELDS) {
@@ -98,7 +98,7 @@ function toEvaluatorInput(assertion) {
 }
 
 // The expected value a result records for this assertion (the `--expected`
-// of `mauto result add-assertion`), stringified; null when its type has no
+// of `glight result add-assertion`), stringified; null when its type has no
 // expected field or the assertion does not carry one.
 function expectedOf(assertion) {
   const value = scenarioValue(EXPECTED, assertion);

@@ -1,6 +1,6 @@
 'use strict';
 
-// Scenario action -> how `mauto run` performs it. Each handler is
+// Scenario action -> how `glight run` performs it. Each handler is
 // `async (step, ctx)`: resolves on success, throws on failure (a throw with
 // `fatal: true` is not retried). `ctx.observe(message)` notes something worth
 // knowing about a step that did not fail it; runStep records each note as a
@@ -41,7 +41,7 @@ const ACTION_HANDLERS = Object.freeze({
 });
 
 function unsupported(step) {
-  return Promise.reject(new FatalStepError(`action "${step.action}" is not supported by mauto run yet`));
+  return Promise.reject(new FatalStepError(`action "${step.action}" is not supported by glight run yet`));
 }
 
 function handlerFor(action) {

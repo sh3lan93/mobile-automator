@@ -1,7 +1,7 @@
 'use strict';
 
 // Structural guard: the scenario schema's action vocabulary, the action
-// catalog, the `mauto` verb surface, and the execute guide must agree. This is
+// catalog, the `glight` verb surface, and the execute guide must agree. This is
 // the mechanical contract that stops them from drifting again (see #116/#117):
 // an action that loses a faithful execution path fails HERE instead of
 // silently degrading to the wrong gesture at replay time.
@@ -71,7 +71,7 @@ describe('action coverage — schema ↔ catalog ↔ verbs ↔ guide', () => {
         expect(bridgeSource).toContain(primitive);
         expect(MOBILE_MCP_TOOL_NAMES).toContain(primitive);
       }
-      // ...and a `mauto` verb is registered to drive it.
+      // ...and a `glight` verb is registered to drive it.
       expect(verbNames).toContain(def.verb);
     });
   });
@@ -155,7 +155,7 @@ describe('action coverage — schema ↔ catalog ↔ verbs ↔ guide', () => {
     });
   });
 
-  describe("resolution: 'semantic' — resolved via `mauto press`", () => {
+  describe("resolution: 'semantic' — resolved via `glight press`", () => {
     test.each(entries('semantic'))('%s is a known semantic action', (action) => {
       expect(Object.prototype.hasOwnProperty.call(ACTION_METHOD, action)).toBe(true);
       expect(verbNames).toContain('press');
@@ -169,17 +169,17 @@ describe('action coverage — schema ↔ catalog ↔ verbs ↔ guide', () => {
       expect(verbNames.has(action)).toBe(false);
     });
 
-    test.each(unsupported)('%s is never mapped to a `mauto` verb in the execute guide', (action) => {
+    test.each(unsupported)('%s is never mapped to a `glight` verb in the execute guide', (action) => {
       for (const guide of [guideAware, guideAgnostic]) {
         const offending = guide
           .split('\n')
-          .filter((line) => line.includes(action) && /`mauto\s+[a-z-]+/.test(line));
+          .filter((line) => line.includes(action) && /`glight\s+[a-z-]+/.test(line));
         expect(offending).toEqual([]);
       }
     });
   });
 
-  // A new verb that never reaches `mauto bootstrap` is undiscoverable by agents
+  // A new verb that never reaches `glight bootstrap` is undiscoverable by agents
   // pulling the verb map. Guard it so the map can't drift behind the catalog.
   describe('bootstrap verb map lists every verb-backed action', () => {
     const bootstrap = emitBootstrap();
@@ -187,8 +187,8 @@ describe('action coverage — schema ↔ catalog ↔ verbs ↔ guide', () => {
     // Distinct verbs (press_button shares `press` with the semantic actions).
     const distinctVerbs = [...new Set(verbDefs.map((d) => d.verb))];
 
-    test.each(distinctVerbs)('`mauto %s` appears in the bootstrap verb map', (verb) => {
-      expect(bootstrap).toContain(`\`mauto ${verb}\``);
+    test.each(distinctVerbs)('`glight %s` appears in the bootstrap verb map', (verb) => {
+      expect(bootstrap).toContain(`\`glight ${verb}\``);
     });
   });
 
@@ -202,8 +202,8 @@ describe('action coverage — schema ↔ catalog ↔ verbs ↔ guide', () => {
 
     test.each(supportedPreconditions)('%s maps to its verb in aware AND agnostic guides', (action) => {
       const verb = ACTION_CATALOG[action].verb;
-      expect(guideAware).toContain(`\`mauto ${verb}`);
-      expect(guideAgnostic).toContain(`\`mauto ${verb}`);
+      expect(guideAware).toContain(`\`glight ${verb}`);
+      expect(guideAgnostic).toContain(`\`glight ${verb}`);
     });
   });
 });
@@ -211,7 +211,7 @@ describe('action coverage — schema ↔ catalog ↔ verbs ↔ guide', () => {
 // The prose half of the #166 contract. The catalog marks some schema actions
 // `unsupported` (no verb, no primitive), so a doc that shows one as a working
 // step or precondition teaches an agent to author a scenario that can never
-// replay. `mauto validate` now warns at authoring time; this keeps the docs and
+// replay. `glight validate` now warns at authoring time; this keeps the docs and
 // guides from telling the reader to write them in the first place. The action
 // names come from the catalog, never from this file.
 describe('shipping docs never teach an unsupported action as working', () => {

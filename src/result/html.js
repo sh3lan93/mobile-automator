@@ -361,7 +361,7 @@ function toHtml(results, { images = new Map() } = {}) {
   const runs = results.map((result) => ({ result, run: classifyRun(result) }));
   const total = (key) => runs.reduce((sum, { run }) => sum + run.counts[key], 0);
   const counts = { suites: runs.length, tests: total('tests'), failures: total('failures'), skipped: total('skipped') };
-  const title = runs.length === 1 ? `mauto report: ${runs[0].run.name}` : 'mauto report';
+  const title = runs.length === 1 ? `glight report: ${runs[0].run.name}` : 'glight report';
 
   const html = [
     '<!doctype html>',
@@ -375,7 +375,7 @@ function toHtml(results, { images = new Map() } = {}) {
     '</head>',
     '<body>',
     '<main>',
-    '<h1>mauto report</h1>',
+    '<h1>glight report</h1>',
     `<p class="totals">${counts.suites} run(s), ${counts.tests} case(s), ${counts.failures} failing, ${counts.skipped} skipped or pending</p>`,
     runs.length > 1 ? summaryTable(runs) : '',
     ...runs.map((entry, index) => runHtml(entry, index, images)),

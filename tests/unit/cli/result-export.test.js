@@ -12,7 +12,7 @@ const PASSED = require('../result/fixtures/passed.json');
 const FAILED = require('../result/fixtures/failed.json');
 
 function tmpRoot() {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-result-export-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-result-export-'));
   fs.mkdirSync(path.join(workspaceDir(root), 'results'), { recursive: true });
   return root;
 }
@@ -182,7 +182,7 @@ describe('handleResultExport', () => {
       writeResult(root, { run_id: PASSED.run_id, scenario_id: 's', steps_executed: [], assertion_results: [], _in_progress: true });
       expectInvalid(
         exportWith(root, { runIds: [PASSED.run_id], format: 'junit' }),
-        new RegExp(`not finalized[\\s\\S]*mauto result finalize --run-id ${PASSED.run_id}`)
+        new RegExp(`not finalized[\\s\\S]*glight result finalize --run-id ${PASSED.run_id}`)
       );
     });
 
@@ -209,7 +209,7 @@ describe('handleResultExport', () => {
   test('an unwritable --out fails environment', () => {
     const root = tmpRoot();
     writeResult(root, PASSED);
-    const elsewhere = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-result-export-elsewhere-'));
+    const elsewhere = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-result-export-elsewhere-'));
     fs.writeFileSync(path.join(elsewhere, 'a-file'), '');
     const r = exportWith(root, { runIds: [PASSED.run_id], format: 'junit', out: path.join(elsewhere, 'a-file', 'junit.xml') });
     expect(r.exitKind).toBe('environment');

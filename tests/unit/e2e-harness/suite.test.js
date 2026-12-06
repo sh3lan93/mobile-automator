@@ -14,7 +14,7 @@ const { toHtml } = require('../../../src/result/html');
 
 const rules = { exitCodeFor, suiteExitKind, scenarioOutcome, NOT_RUN };
 
-// One `mauto suite` data.scenarios entry per outcome, as handleSuite writes it.
+// One `glight suite` data.scenarios entry per outcome, as handleSuite writes it.
 const entry = (id, outcome) => {
   const base = { scenario_id: id, file: `.mobile-automator/scenarios/${id}.json`, run_id: `run_${id}`, result_path: `.mobile-automator/results/run_${id}.json` };
   switch (outcome) {
@@ -47,7 +47,7 @@ const ranOf = (scenarios) => scenarios.filter((s) => s.status !== 'not_run');
 const junitOf = (scenarios) => toJUnit(ranOf(scenarios).map(resultFor)).xml;
 const htmlOf = (scenarios) => toHtml(ranOf(scenarios).map(resultFor), { images: new Map() }).html;
 
-// A standalone `mauto run` answer as the harness records it: its data.status
+// A standalone `glight run` answer as the harness records it: its data.status
 // and the envelope's exit kind (null for ok).
 const run = (status, errorKind) => ({ status, error_kind: errorKind });
 const standaloneFor = (s) => (s.status === 'not_run' ? null : run(s.status, s.error_kind));

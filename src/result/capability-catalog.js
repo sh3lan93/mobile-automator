@@ -3,7 +3,7 @@
 // Single source of truth binding every FACT a result file can carry to the
 // three things that must agree and never drift: the result schema (does the
 // file have a home for it), the ResultStore (does a method write it), and the
-// `mauto result` verb surface (can an agent actually supply it).
+// `glight result` verb surface (can an agent actually supply it).
 //
 // tests/lint/result-coverage.test.js derives its assertions from this map, so
 // a capability that loses its CLI reach fails the build instead of silently
@@ -94,8 +94,8 @@ const RESULT_CAPABILITIES = {
     schemaPointer: '/properties/assertion_results/items/properties/judge',
   },
   // A screenshot_match's comparison (#281): the images compared and the
-  // similarity measured. `mauto run` writes them in-process; an agent copies
-  // them from `mauto assert screenshot_match`'s hint.
+  // similarity measured. `glight run` writes them in-process; an agent copies
+  // them from `glight assert screenshot_match`'s hint.
   assertion_reference_screenshot: {
     verb: 'add-assertion',
     flags: ['--reference-screenshot'],
@@ -178,7 +178,7 @@ const RESULT_CAPABILITIES = {
     schemaPointer: '/properties/executor',
   },
   // Each subscenario the scenario reaches, with its hash (#451). No flag of
-  // its own: read from the scenario --scenario names (`mauto run` passes its
+  // its own: read from the scenario --scenario names (`glight run` passes its
   // in-memory, expanded scenario), beside the executor's scenario hash.
   executor_subscenarios: {
     verb: 'finalize',
@@ -190,7 +190,7 @@ const RESULT_CAPABILITIES = {
   },
   // The scenario's tags (#436), so a report can map the run to an external
   // case id. No flag of their own: they are read from the scenario --scenario
-  // names (`mauto run` passes its in-memory scenario's).
+  // names (`glight run` passes its in-memory scenario's).
   scenario_tags: {
     verb: 'finalize',
     flags: ['--scenario'],
@@ -221,7 +221,7 @@ const IDENTITY_FLAGS = new Set([
 ]);
 
 // Top-level result-schema properties that legitimately have no capability
-// entry: no `mauto result` flag should ever set them directly. Each entry
+// entry: no `glight result` flag should ever set them directly. Each entry
 // names why, so growing this list always carries its own justification
 // instead of becoming a silent escape hatch from the completeness guard in
 // tests/lint/result-coverage.test.js.

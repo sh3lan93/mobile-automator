@@ -23,7 +23,7 @@ const RUN_ID = 'run_20261201_110000';
 
 let root;
 beforeEach(() => {
-  root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-run-timeout-'));
+  root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-run-timeout-'));
 });
 afterEach(() => {
   fs.rmSync(root, { recursive: true, force: true });

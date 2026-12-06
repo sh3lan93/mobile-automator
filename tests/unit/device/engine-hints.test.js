@@ -14,7 +14,7 @@ const B1_MESSAGE = fs.readFileSync(
 );
 
 // mobile-mcp 1.0.5's message (#199). 1.0.13 catches `agent status`'s exit
-// itself and auto-installs, so this can no longer reach mauto from the pinned
+// itself and auto-installs, so this can no longer reach glight from the pinned
 // engine — it must not trigger the hint.
 const LEGACY_1_0_5_MESSAGE =
   'Error: Command failed: /Users/me/proj/node_modules/mobilecli/bin/mobilecli-darwin-arm64 ' +
@@ -93,13 +93,13 @@ describe('engineHint — device id not found (ids differ between engines)', () =
     expect(hint).toContain('Pixel_9_Pro');
     expect(hint).toContain('emulator-5554');
     // #251: the workspace `engine` key is the primary control...
-    expect(hint).toContain('`mauto config get engine`');
-    expect(hint).toContain('`mauto config set engine <mobilecli|legacy>`');
+    expect(hint).toContain('`glight config get engine`');
+    expect(hint).toContain('`glight config set engine <mobilecli|legacy>`');
     // ...and an exported variable still overrides it.
     expect(hint).toContain('MOBILEMCP_LEGACY_ROBOT');
     expect(hint).toMatch(/MOBILEMCP_LEGACY_ROBOT[^.]*overrides/);
-    expect(hint).toContain('`mauto devices`');
-    expect(hint).toContain('`mauto devices use');
+    expect(hint).toContain('`glight devices`');
+    expect(hint).toContain('`glight devices use');
     expect(hint).toContain('--device');
   });
 });
@@ -123,7 +123,7 @@ describe('engineHint — a button the legacy engine lacks (#378)', () => {
   it('names clear_text, the engine key and the variable that overrides it', () => {
     const hint = engineHint('Button "BACKSPACE" is not supported. Please fix the issue and try again.');
     expect(hint).toContain('clear_text needs the default engine');
-    expect(hint).toContain('mauto config set engine mobilecli');
+    expect(hint).toContain('glight config set engine mobilecli');
     expect(hint).toContain('MOBILEMCP_LEGACY_ROBOT');
     expect(hint).not.toMatch(MCP_TOOL);
   });

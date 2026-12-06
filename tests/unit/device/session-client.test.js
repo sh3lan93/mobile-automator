@@ -26,7 +26,7 @@ const { useSocketDeps } = require('../../helpers/socket-deps');
 const socketDeps = useSocketDeps();
 
 function tmpRoot() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-client-'));
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'glight-client-'));
 }
 
 // The reply a daemon of `root` holding `salt` gives a hello (#361).
@@ -287,7 +287,7 @@ function shortRoot() {
   return root;
 }
 function deepRoot() {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-client-deep-'.padEnd(60, 'x')));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-client-deep-'.padEnd(60, 'x')));
   expect(paths.socketLocation(root, socketDeps()).inWorkspace).toBe(false);
   return root;
 }

@@ -1,11 +1,11 @@
 'use strict';
 
-// VendorAdapters — `mauto init --agent <claude|cursor|gemini|copilot|agents>`.
+// VendorAdapters — `glight init --agent <claude|cursor|gemini|copilot|agents>`.
 //
 // Each adapter installs native Agent Skills (open standard: a SKILL.md folder
 // per topic) into the agent's skills directory, and is idempotent (re-running
 // yields byte-identical files). claude/cursor additionally keep writing their
-// thin slash-command/rule and merging the shared `mauto` MCP server entry.
+// thin slash-command/rule and merging the shared `glight` MCP server entry.
 // Adapters never clobber a file they don't own.
 //
 // WHAT each host owns lives in host-plan.js (`planHost`); this module only
@@ -23,6 +23,7 @@ const path = require('path');
 const { planHost, HOSTS, MCP_SERVER_ENTRY, SKILL_DEST } = require('./host-plan');
 const { readProjectFile } = require('../workspace/safe-fs');
 const { atomicProjectWrite } = require('../util/atomic');
+const { CLI_NAME } = require('../brand');
 
 // Returns 'created' | 'updated' | 'unchanged'.
 function writeIfChanged(projectRoot, filePath, content) {
@@ -52,7 +53,7 @@ function mergeMcpConfig(projectRoot, filePath) {
   if (doc.mcpServers == null || typeof doc.mcpServers !== 'object') {
     doc.mcpServers = {};
   }
-  doc.mcpServers.mauto = { ...MCP_SERVER_ENTRY };
+  doc.mcpServers[CLI_NAME] = { ...MCP_SERVER_ENTRY };
   const next = JSON.stringify(doc, null, 2) + '\n';
   if (prev === next) return { changed: false, status: 'unchanged' };
   atomicProjectWrite(projectRoot, filePath, next);

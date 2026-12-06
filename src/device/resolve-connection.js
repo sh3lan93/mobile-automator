@@ -127,7 +127,7 @@ async function resolveDeviceConnection({
   idleMs = undefined,
   // (projectRoot) => { engine, source } — the workspace's engine (#251).
   resolveEngine = readEngine,
-  // Ends a stale-engine daemon through the same honest path `mauto session end`
+  // Ends a stale-engine daemon through the same honest path `glight session end`
   // uses — session-end.js's endSession, verbatim: its signature is already
   // (projectRoot, { client }), so the seam defaults to it directly, no wrapper.
   // The restart inherits its refusal to lie about pids that will not die.

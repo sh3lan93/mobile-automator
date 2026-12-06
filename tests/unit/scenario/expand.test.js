@@ -224,7 +224,7 @@ describe('loadScenario expands calls (#446)', () => {
   let root;
   let subs;
   beforeEach(() => {
-    base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-expand-')));
+    base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-expand-')));
     root = path.join(base, 'project');
     subs = path.join(root, '.mobile-automator', 'subscenarios');
     fs.mkdirSync(subs, { recursive: true });
@@ -297,7 +297,7 @@ describe('loadScenario expands calls (#446)', () => {
     expect(r.scenario.steps.filter((s) => s.action === 'run_scenario').map((s) => s.sub_steps[0].id))
       .toEqual(['first_user.tap_sign_in', 'second_user.tap_sign_in']);
     // No duplicate ids, and the inner captures resolve in each call's scope:
-    // no findings at all, since mauto run replays a call (#447).
+    // no findings at all, since glight run replays a call (#447).
     expect(r.warnings).toEqual([]);
   });
 
@@ -309,7 +309,7 @@ describe('loadScenario expands calls (#446)', () => {
     expect(bad.warnings.filter((w) => w.code === 'cross_scope_reference').map((w) => w.assertion_id)).toEqual(['inner']);
   });
 
-  test('mauto run\'s strict load accepts a scenario with a call (#447)', () => {
+  test('glight run\'s strict load accepts a scenario with a call (#447)', () => {
     write(path.join(subs, 'login.json'), LOGIN);
     const r = load(caller([call('sign_in', 'login', WITH)]), { strict: true });
     expect(r.failure).toBeUndefined();
@@ -371,7 +371,7 @@ describe('nested calls (#450)', () => {
   let root;
   let subs;
   beforeEach(() => {
-    root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-nest-')));
+    root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-nest-')));
     subs = path.join(root, '.mobile-automator', 'subscenarios');
     fs.mkdirSync(subs, { recursive: true });
   });
@@ -575,7 +575,7 @@ describe('typed inputs through `with` (#448)', () => {
   let root;
   let subs;
   beforeEach(() => {
-    root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-inputs-')));
+    root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-inputs-')));
     subs = path.join(root, '.mobile-automator', 'subscenarios');
     fs.mkdirSync(subs, { recursive: true });
   });
@@ -704,13 +704,13 @@ describe('typed inputs through `with` (#448)', () => {
 
 // Typed outputs (#449, PRD #443 slice S5): a call's `outputs` maps the
 // subscenario's declared outputs to the caller's variables, checked before
-// any device work through the same binding mauto run returns them with.
+// any device work through the same binding glight run returns them with.
 describe('typed outputs through `outputs` (#449)', () => {
   const validators = createValidators();
   let root;
   let subs;
   beforeEach(() => {
-    root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-outputs-')));
+    root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-outputs-')));
     subs = path.join(root, '.mobile-automator', 'subscenarios');
     fs.mkdirSync(subs, { recursive: true });
   });

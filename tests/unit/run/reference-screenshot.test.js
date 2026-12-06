@@ -17,7 +17,7 @@ const BLACK = [0, 0, 0, 255];
 let dir;
 let shots;
 beforeEach(() => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-refshot-'));
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-refshot-'));
   shots = path.join(workspaceDir(dir), 'screenshots');
   fs.mkdirSync(shots, { recursive: true });
 });
@@ -109,7 +109,7 @@ describe('compareScreenshots', () => {
   // predictable name a cloned repo can plant. The atomic write's rename
   // replaces the link instead.
   test('a diff path planted as a link leaf is replaced, its outside target untouched', () => {
-    const outside = tmpDir('mauto-refshot-outside-');
+    const outside = tmpDir('glight-refshot-outside-');
     const target = path.join(outside, 'keep.png');
     fs.writeFileSync(target, CANARY);
     const before = snapshot(outside);
@@ -154,7 +154,7 @@ describe('a linked PNG is refused (#363)', () => {
     ['the baseline', 'referencePath'],
     ['the actual', 'actualPath'],
   ])('%s, as a leaf link in the workspace', (_name, which) => {
-    const outside = tmpDir('mauto-refshot-outside-');
+    const outside = tmpDir('glight-refshot-outside-');
     const secret = writePng(path.join(outside, 'secret.png'), solidPng(10, 10, BLACK));
     const paths = {
       referencePath: path.join(shots, 'ref.png'),
@@ -176,7 +176,7 @@ describe('a linked PNG is refused (#363)', () => {
   });
 
   test('a baseline under a project directory linked outside', () => {
-    const outside = tmpDir('mauto-refshot-outside-');
+    const outside = tmpDir('glight-refshot-outside-');
     writePng(path.join(outside, 'ref.png'), solidPng(10, 10, BLACK));
     fs.symlinkSync(outside, path.join(dir, 'baselines'));
     const actualPath = writePng(path.join(shots, 'act.png'), solidPng(10, 10, WHITE));

@@ -1,6 +1,6 @@
 'use strict';
 
-// Workspace config manager for the `mauto` CLI.
+// Workspace config manager for the `glight` CLI.
 //
 // Reads/writes .mobile-automator/config.json under a project root.
 // A config without an explicit `mode` is treated as `platform-aware`.
@@ -28,10 +28,10 @@ function load(projectRoot) {
   return normalizeConfig(JSON.parse(raw));
 }
 
-// The mode of a workspace that never chose one: what `mauto setup` writes into
+// The mode of a workspace that never chose one: what `glight setup` writes into
 // a NEW config when no --mode is given, and what a config predating the field
 // is read as. Read from the schema's `default` for `mode` (#426), so the
-// scaffold, the read side and `mauto config unset mode` share one source.
+// scaffold, the read side and `glight config unset mode` share one source.
 const DEFAULT_MODE = defaultAt('mode');
 
 // Default to platform-aware for null/empty/legacy configs.

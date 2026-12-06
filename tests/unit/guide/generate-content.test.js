@@ -8,7 +8,7 @@ const { emitGuide } = require('../../../src/guide/emitter');
 const { SEMANTIC_ACTIONS } = require('../../../src/device/semantic-press');
 
 function tmpProject(config) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-gen-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-gen-'));
   if (config) {
     const dir = path.join(root, '.mobile-automator');
     fs.mkdirSync(dir, { recursive: true });
@@ -37,18 +37,18 @@ describe('guide emitter — real generate content', () => {
       expect(out).toMatch(/Platform-Aware/);
     });
 
-    it('uses the mauto verb vocabulary', () => {
-      expect(out).toMatch(/mauto elements/);
-      expect(out).toMatch(/mauto tap/);
-      expect(out).toMatch(/mauto type/);
-      expect(out).toMatch(/mauto swipe/);
-      expect(out).toMatch(/mauto press/);
-      expect(out).toMatch(/mauto screenshot/);
-      expect(out).toMatch(/mauto devices/);
+    it('uses the glight verb vocabulary', () => {
+      expect(out).toMatch(/glight elements/);
+      expect(out).toMatch(/glight tap/);
+      expect(out).toMatch(/glight type/);
+      expect(out).toMatch(/glight swipe/);
+      expect(out).toMatch(/glight press/);
+      expect(out).toMatch(/glight screenshot/);
+      expect(out).toMatch(/glight devices/);
     });
 
-    it('directs scenario assembly via `mauto schema scenario`', () => {
-      expect(out).toMatch(/mauto schema scenario/);
+    it('directs scenario assembly via `glight schema scenario`', () => {
+      expect(out).toMatch(/glight schema scenario/);
     });
 
     it('contains no leaked mobile_* tool name', () => {
@@ -95,10 +95,10 @@ describe('guide emitter — real generate content', () => {
       expect(out).toMatch(/State Detective/);
     });
 
-    it('uses the mauto verb vocabulary', () => {
-      expect(out).toMatch(/mauto elements/);
-      expect(out).toMatch(/mauto tap/);
-      expect(out).toMatch(/mauto schema scenario/);
+    it('uses the glight verb vocabulary', () => {
+      expect(out).toMatch(/glight elements/);
+      expect(out).toMatch(/glight tap/);
+      expect(out).toMatch(/glight schema scenario/);
     });
 
     it('names every semantic action', () => {

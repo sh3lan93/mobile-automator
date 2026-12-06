@@ -1,6 +1,6 @@
 'use strict';
 
-// Agnostic device shape for `mauto devices`. We deliberately surface ONLY the
+// Agnostic device shape for `glight devices`. We deliberately surface ONLY the
 // four stable keys an agent needs to pick a target — id, name, platform, state
 // — and drop every other raw mobile-mcp field (no resource-id, no OS-specific
 // internals). `os` is mapped onto `platform` so the output reads the same way

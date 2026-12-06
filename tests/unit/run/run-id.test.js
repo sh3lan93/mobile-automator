@@ -18,7 +18,7 @@ describe('makeRunId', () => {
   });
 });
 
-// #438: `mauto suite` mints one id per scenario, never one already taken.
+// #438: `glight suite` mints one id per scenario, never one already taken.
 describe('nextFreeRunId', () => {
   const { nextFreeRunId } = require('../../../src/run/run-id');
   const at = new Date(Date.UTC(2026, 11, 5, 10, 59, 58));

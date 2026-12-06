@@ -12,8 +12,8 @@ describe('guide emitter — memory instruction present', () => {
     for (const mode of MODES) {
       it(`${topic} (${mode}) instructs reading + writing memory`, () => {
         const out = emitGuide(topic, { mode });
-        expect(out).toContain('mauto memory show');
-        expect(out).toContain('mauto memory add');
+        expect(out).toContain('glight memory show');
+        expect(out).toContain('glight memory add');
       });
     }
   }

@@ -20,7 +20,7 @@ const RUN_ID = 'run_20261111_110000';
 let root;
 const afterEachCleanup = [];
 beforeEach(() => {
-  root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-handle-run-'));
+  root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-handle-run-'));
 });
 afterEach(() => {
   fs.rmSync(root, { recursive: true, force: true });
@@ -96,7 +96,7 @@ test('a store whose addAssertion throws: the run is still finalized, and the ori
   expect(file.status).toBe('error');
   // The aborted run still says who ran it, against what.
   expect(file.executor).toMatchObject({ kind: 'runner', scenario_path: 'demo.json' });
-  expect(file.steps_executed.at(-1)).toMatchObject({ step_id: 'tap_more', status: 'error', error_message: 'mauto run aborted: disk full' });
+  expect(file.steps_executed.at(-1)).toMatchObject({ step_id: 'tap_more', status: 'error', error_message: 'glight run aborted: disk full' });
 });
 
 test('a finalize that also throws does not mask the original error', async () => {
@@ -139,7 +139,7 @@ describe('provenance and the incomplete run (#275)', () => {
   });
 
   test('a scenario outside the project root is recorded by its absolute path', async () => {
-    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-handle-outside-'));
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-handle-outside-'));
     try {
       const r = await replay(deps((args) => new ResultStore(args)), prepared(scenario, 'x.json', outside));
       expect(r.envelope.data.executor.scenario_path).toBe(path.join(outside, 'x.json'));
@@ -185,7 +185,7 @@ describe('provenance and the incomplete run (#275)', () => {
       pending: [{ assertion_id: 'looks', step_id: 'tap_more', type: 'visual_state' }],
     });
     expect(r.envelope.hint).toContain(`--assertion-id looks --type visual_state --pass <true|false> --judge agent`);
-    expect(r.envelope.hint).toContain(`mauto result finalize --run-id ${RUN_ID} --scenario ${path.join(root, 'demo.json')}`);
+    expect(r.envelope.hint).toContain(`glight result finalize --run-id ${RUN_ID} --scenario ${path.join(root, 'demo.json')}`);
     expect(resultFile().status).toBe('incomplete');
   });
 
@@ -196,8 +196,8 @@ describe('provenance and the incomplete run (#275)', () => {
     expect(r.exitKind).toBe('incomplete');
     expect(r.envelope.error).toMatchObject({ kind: 'incomplete', message: `run ${RUN_ID} incomplete` });
     expect(r.envelope.data).toMatchObject({ status: 'incomplete', failed_step: null, failures: [], pending: [] });
-    expect(r.envelope.hint).toContain('Pending step wifi_off: disable_wifi cannot be run by mauto');
-    expect(r.envelope.hint).toContain(`mauto result finalize --run-id ${RUN_ID} --scenario ${path.join(root, 'demo.json')}`);
+    expect(r.envelope.hint).toContain('Pending step wifi_off: disable_wifi cannot be run by glight');
+    expect(r.envelope.hint).toContain(`glight result finalize --run-id ${RUN_ID} --scenario ${path.join(root, 'demo.json')}`);
     expect(resultFile().steps_executed[0]).toMatchObject({ step_id: 'wifi_off', status: 'skipped', needs_agent: true });
   });
 
@@ -221,12 +221,12 @@ describe('provenance and the incomplete run (#275)', () => {
     d.bridge = makeFakeBridge({ elements: [[el('More')]] });
     const r = await replay(d, prepared(nested));
     expect(r.exitKind).toBe('incomplete');
-    expect(r.envelope.hint).toContain('Pending step offline: sub-step wifi_off: disable_wifi cannot be run by mauto');
+    expect(r.envelope.hint).toContain('Pending step offline: sub-step wifi_off: disable_wifi cannot be run by glight');
     expect(r.envelope.hint).toContain(
-      'Step offline stopped at its sub-step wifi_off; mauto run already ran open_more. ' +
+      'Step offline stopped at its sub-step wifi_off; glight run already ran open_more. ' +
       'Do wifi_off and every later sub-step of offline, then record offline once (not its sub-steps):'
     );
-    expect(r.envelope.hint).toContain(`mauto result add-step --run-id ${RUN_ID} --step-id offline --status <pass|fail|skipped>`);
+    expect(r.envelope.hint).toContain(`glight result add-step --run-id ${RUN_ID} --step-id offline --status <pass|fail|skipped>`);
 
     const store = new ResultStore({ runId: RUN_ID, projectRoot: root });
     store.addStep({ step_id: 'offline', status: 'pass' });
@@ -236,7 +236,7 @@ describe('provenance and the incomplete run (#275)', () => {
     expect(result.observations).toContainEqual({
       type: 'state_context',
       step_id: 'offline',
-      message: expect.stringMatching(/mauto run left step 'offline' to the agent .*sub-step wifi_off.*; it had already run sub-steps open_more\. The agent recorded it passed\./),
+      message: expect.stringMatching(/glight run left step 'offline' to the agent .*sub-step wifi_off.*; it had already run sub-steps open_more\. The agent recorded it passed\./),
     });
   });
 
@@ -422,7 +422,7 @@ describe('--html (#437)', () => {
   test.each([
     ['passed', scenario, 'ok'],
     ['failed', failing, 'test_failed'],
-  ])('a %s run writes the report mauto result export --format html would render, and names it', async (_label, sc, exitKind) => {
+  ])('a %s run writes the report glight result export --format html would render, and names it', async (_label, sc, exitKind) => {
     const htmlPath = path.join(root, 'report.html');
     const r = await replay(deps((args) => new ResultStore(args)), { ...prepared(sc), htmlPath });
     expect(r.exitKind).toBe(exitKind);
@@ -474,7 +474,7 @@ describe('--html (#437)', () => {
   });
 
   test('an HTML path through a symlinked workspace directory is refused, never followed', async () => {
-    const outside = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-handle-run-outside-')));
+    const outside = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-handle-run-outside-')));
     afterEachCleanup.push(outside);
     const ws = path.join(root, '.mobile-automator');
     fs.mkdirSync(ws);
@@ -495,7 +495,7 @@ describe('--junit (#282)', () => {
   test.each([
     ['passed', scenario, 'ok'],
     ['failed', failing, 'test_failed'],
-  ])('a %s run writes the report mauto result export would render, and names it', async (_label, sc, exitKind) => {
+  ])('a %s run writes the report glight result export would render, and names it', async (_label, sc, exitKind) => {
     const junitPath = path.join(root, 'report.xml');
     const r = await replay(deps((args) => new ResultStore(args)), { ...prepared(sc), junitPath });
     expect(r.exitKind).toBe(exitKind);
@@ -505,7 +505,7 @@ describe('--junit (#282)', () => {
 
   test('a write that fails is environment, after finalize, with the full data and junit_path null', async () => {
     // Outside the project: in it, the walk would refuse the file itself (#362).
-    const elsewhere = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-handle-run-elsewhere-'));
+    const elsewhere = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-handle-run-elsewhere-'));
     afterEachCleanup.push(elsewhere);
     const junitPath = path.join(elsewhere, 'gone', 'report.xml');
     // The parent turns into a file after prepareRun checked it.
@@ -544,7 +544,7 @@ describe('--junit (#282)', () => {
   describe('a report path inside the workspace (#347)', () => {
     let outside;
     beforeEach(() => {
-      outside = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-handle-run-outside-')));
+      outside = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-handle-run-outside-')));
       fs.writeFileSync(path.join(outside, 'r.xml'), 'SECRET-CANARY');
     });
     afterEach(() => {
@@ -586,7 +586,7 @@ describe('--junit (#282)', () => {
   });
 });
 
-// #438: the report writer both verbs share. `mauto suite` hands it every
+// #438: the report writer both verbs share. `glight suite` hands it every
 // scenario's result and gets one merged document per format.
 describe('writeReports (#438)', () => {
   const { writeReports } = require('../../../src/run/handle');
@@ -618,9 +618,9 @@ describe('writeReports (#438)', () => {
   });
 });
 
-// #438: `mauto suite` renders its merged report from what each run finalized,
+// #438: `glight suite` renders its merged report from what each run finalized,
 // never by reading the files back, so replayAndFinalize hands the result over.
-// handleRun keeps it out of what `mauto run` emits.
+// handleRun keeps it out of what `glight run` emits.
 describe('the finalized result (#438)', () => {
   const { replayAndFinalize, handleRun } = require('../../../src/run/handle');
   const failing = { ...scenario, steps: [{ ...scenario.steps[0], target: 'Nope' }] };
@@ -665,7 +665,7 @@ describe('the finalized result (#438)', () => {
 
 // #438: the hints that are about the run as a whole (the store's warnings,
 // "platform unknown"), apart from the sentences that say where to look in this
-// run's data, so `mauto suite` can carry them without those.
+// run's data, so `glight suite` can carry them without those.
 describe('the finalize-level hints (#438)', () => {
   const { replayAndFinalize, handleRun } = require('../../../src/run/handle');
   const failing = { ...scenario, steps: [{ ...scenario.steps[0], target: 'Nope' }] };
@@ -685,7 +685,7 @@ describe('the finalize-level hints (#438)', () => {
 });
 
 // #438: a run with no verdict hands over the engine timeout's own hint, so
-// `mauto suite` can carry it; any other run hands over null.
+// `glight suite` can carry it; any other run hands over null.
 describe('the engine-timeout hint (#438)', () => {
   const { replayAndFinalize } = require('../../../src/run/handle');
   const { callTimeoutError } = require('../../../src/device/device-call');

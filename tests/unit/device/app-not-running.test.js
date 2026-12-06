@@ -2,7 +2,7 @@
 
 const { isAppNotRunning } = require('../../../src/device/app-not-running');
 
-// Verbatim error.message strings captured through `mauto terminate` (#255).
+// Verbatim error.message strings captured through `glight terminate` (#255).
 const SIMCTL_NOT_RUNNING =
   'Error: Command failed: /path/to/node_modules/@mobilenext/mobilecli-darwin-arm64/mobilecli-darwin-arm64 ' +
   'apps terminate com.apple.Preferences --device 92D11D30-5566-4A86-BF94-DE09B134F59D\n' +

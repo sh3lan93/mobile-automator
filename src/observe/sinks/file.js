@@ -8,7 +8,7 @@
 // forking the implementation; it now calls it.
 //
 // Every filesystem operation is guarded: a read-only workspace or a full disk
-// must degrade to "no logging", never to a failed `mauto tap`.
+// must degrade to "no logging", never to a failed `glight tap`.
 //
 // A log under the workspace sits in a tree a cloned repo can fill with
 // symlinks (.logs -> /outside, a leaf mauto.ndjson -> a file outside), so it

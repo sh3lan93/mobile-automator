@@ -4,7 +4,7 @@
 // (and their types), and where a field reads one through `${name}`. The
 // static checks (references.js, subscenario-checks.js), the resolver
 // (expand.js) and the runner's substitution (src/run/variables.js) all take
-// these from here, so what validate checks and what mauto run substitutes
+// these from here, so what validate checks and what glight run substitutes
 // cannot drift apart (#448).
 
 const { isPlainObject } = require('../util/is-plain-object');
@@ -30,7 +30,7 @@ const ASSERTION_NAMING_FIELDS = Object.freeze(['id', 'type', 'after_step', 'desc
 const isString = (object, key) => typeof object[key] === 'string';
 
 // The fields of a step, and of an assertion, that read variables and hold a
-// string: what mauto run substitutes (src/run/variables.js) and what the
+// string: what glight run substitutes (src/run/variables.js) and what the
 // reference checks scan (references.js), from this one definition.
 const stepReferenceFields = (step) => STEP_REFERENCE_FIELDS.filter((key) => isString(step, key));
 const assertionReferenceFields = (assertion) => Object.keys(assertion)

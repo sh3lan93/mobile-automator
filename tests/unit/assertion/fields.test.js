@@ -2,13 +2,13 @@
 
 // src/assertion/fields.js is the single scenario <-> evaluator <-> CLI mapping
 // for assertions. Two paths reach the evaluator: an agent (or the E2E harness)
-// passes scenario fields to `mauto assert` as flags, and `mauto run` hands the
+// passes scenario fields to `glight assert` as flags, and `glight run` hands the
 // scenario assertion straight to the evaluator. They must build the same
 // evaluator input, or the same scenario would verdict differently by path.
 
 const { EXPECTED_FIELD, FIELDS, toEvaluatorInput, fromCliFlags, toCliFlags, expectedOf } = require('../../../src/assertion/fields');
 
-// The flag -> option-key parse commander performs for `mauto assert`.
+// The flag -> option-key parse commander performs for `glight assert`.
 // Stated by hand, not derived from FIELDS, so a renamed flag fails here.
 const FLAG_KEY = {
   '--target': 'target',
@@ -23,7 +23,7 @@ const FLAG_KEY = {
 };
 
 describe('FIELDS', () => {
-  test('is the one table, in `mauto assert` argv order', () => {
+  test('is the one table, in `glight assert` argv order', () => {
     expect(FIELDS.map((f) => `--${f.flag}`)).toEqual(Object.keys(FLAG_KEY));
     expect(FIELDS.map((f) => f.input)).toEqual([
       'target', 'expected', 'operator', 'count', 'pattern', 'variable_name', 'reference_screenshot', 'tolerance', 'permission_name',
@@ -42,7 +42,7 @@ function parsedFlagsOf(argv) {
 
 // Scenario assertions with the exact argv the E2E harness's assertFlags
 // produced for them when this module was extracted from it (the harness
-// executor was retired in replay R7, #283; the harness now calls `mauto run`).
+// executor was retired in replay R7, #283; the harness now calls `glight run`).
 const CASES = [
   {
     a: { id: 'a1', type: 'element_text', after_step: 's1', element_description: 'Title', expected_value: 'Sample Shop' },
@@ -132,7 +132,7 @@ describe('EXPECTED_FIELD', () => {
 });
 
 describe.each(CASES)('$a.type ($a.id)', ({ a, argv }) => {
-  test('toCliFlags matches what the harness passed to `mauto assert`', () => {
+  test('toCliFlags matches what the harness passed to `glight assert`', () => {
     expect(toCliFlags(a)).toEqual(argv);
   });
 
@@ -163,7 +163,7 @@ describe('toEvaluatorInput', () => {
 });
 
 describe('fromCliFlags', () => {
-  test('builds exactly the evaluator input `mauto assert` built inline', () => {
+  test('builds exactly the evaluator input `glight assert` built inline', () => {
     expect(
       fromCliFlags('element_count', { target: 'x', expected: 'e', operator: '<', count: '2', pattern: 'p', variable: 'v' })
     ).toEqual({ type: 'element_count', target: 'x', expected: 'e', operator: '<', count: 2, pattern: 'p', variable_name: 'v' });

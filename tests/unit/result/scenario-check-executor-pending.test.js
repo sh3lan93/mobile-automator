@@ -98,7 +98,7 @@ describe('scenarioMismatch (#275)', () => {
 
 describe('buildExecutor (#275)', () => {
   const root = (config) => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-exec-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-exec-'));
     if (config) {
       fs.mkdirSync(workspaceDir(dir), { recursive: true });
       fs.writeFileSync(path.join(workspaceDir(dir), 'config.json'), JSON.stringify(config));
@@ -187,9 +187,9 @@ describe('pendingHint (#275)', () => {
     const hint = pendingHint({ ...result, executor: { kind: 'runner', scenario_path: 'scenarios/login.json' } }, { projectRoot });
     expect(hint).toBe([
       'Pending agent judgment: looks_right, copy_ok. Decide each, then re-finalize:',
-      'mauto result add-assertion --run-id run_20261111_120000 --step-id s1 --assertion-id looks_right --type visual_state --pass <true|false> --judge agent --message "<why>"',
-      'mauto result add-assertion --run-id run_20261111_120000 --step-id s2 --assertion-id copy_ok --type screen_title --pass <true|false> --judge agent --message "<why>"',
-      `mauto result finalize --run-id run_20261111_120000 --scenario ${path.join(projectRoot, 'scenarios', 'login.json')}`,
+      'glight result add-assertion --run-id run_20261111_120000 --step-id s1 --assertion-id looks_right --type visual_state --pass <true|false> --judge agent --message "<why>"',
+      'glight result add-assertion --run-id run_20261111_120000 --step-id s2 --assertion-id copy_ok --type screen_title --pass <true|false> --judge agent --message "<why>"',
+      `glight result finalize --run-id run_20261111_120000 --scenario ${path.join(projectRoot, 'scenarios', 'login.json')}`,
     ].join('\n'));
   });
 
@@ -218,7 +218,7 @@ describe('pendingHint (#275)', () => {
   test('nothing pending (e.g. an explicit --status incomplete) still says how to re-finalize', () => {
     expect(pendingHint({ run_id: 'run_20261111_120000', assertion_results: [] }, { projectRoot })).toBe(
       'No assertion is pending; re-finalize once the run is decided:\n' +
-        'mauto result finalize --run-id run_20261111_120000 --scenario <scenario.json>'
+        'glight result finalize --run-id run_20261111_120000 --scenario <scenario.json>'
     );
   });
 
@@ -243,9 +243,9 @@ describe('pendingHint (#275)', () => {
         'Pending reference screenshot: home_matches. Never judge it by eye: show the user each capture.',
         `home_matches: ${path.join(projectRoot, capture)}`,
         'Once the user confirms the screen is correct, record the baselines under a new run id (this re-records every screenshot_match in the scenario):',
-        `mauto run ${scenarioPath} --update-references`,
+        `glight run ${scenarioPath} --update-references`,
         'Otherwise leave it pending; the run stays incomplete. Re-finalize once the run is decided:',
-        `mauto result finalize --run-id run_20261111_120000 --scenario ${scenarioPath}`,
+        `glight result finalize --run-id run_20261111_120000 --scenario ${scenarioPath}`,
       ].join('\n'));
     });
 
@@ -259,14 +259,14 @@ describe('pendingHint (#275)', () => {
       const hint = pendingHint(r, { projectRoot });
       expect(hint).toMatch(/^Pending agent judgment: looks_right, copy_ok\. /);
       expect(hint).toContain('--assertion-id looks_right --type visual_state --pass <true|false> --judge agent');
-      expect(hint).toContain(`mauto run ${scenarioPath} --update-references`);
+      expect(hint).toContain(`glight run ${scenarioPath} --update-references`);
       expect(hint).not.toContain('--assertion-id home_matches');
-      expect(hint.split('\n').at(-1)).toMatch(/^mauto result finalize /);
+      expect(hint.split('\n').at(-1)).toMatch(/^glight result finalize /);
     });
 
     test('without a recorded scenario path it names the placeholder', () => {
       const hint = pendingHint({ run_id: 'run_20261111_120000', assertion_results: [shot] }, { projectRoot });
-      expect(hint).toContain('mauto run <scenario.json> --update-references');
+      expect(hint).toContain('glight run <scenario.json> --update-references');
     });
 
     // The set is the evaluator's, not a copy: a new reference-screenshot type
@@ -307,7 +307,7 @@ describe('pendingHint (#275)', () => {
 });
 
 // #335: `result finalize --scenario` names what the scenario declares that the
-// run never recorded. Without `unrecorded` (how `mauto run` calls these) the
+// run never recorded. Without `unrecorded` (how `glight run` calls these) the
 // output is unchanged.
 describe('the incomplete message and hint with unrecorded entries (#335)', () => {
   const { incompleteMessage, incompleteEnvelope } = require('../../../src/result/pending-hint');
@@ -345,12 +345,12 @@ describe('the incomplete message and hint with unrecorded entries (#335)', () =>
     expect(pendingHint(clean, { projectRoot, unrecorded: gaps })).toBe([
       'Never recorded: steps tap, confirm; assertions shown. Perform each step with one-shot verbs and record it, ' +
         'and record each assertion after its step:',
-      `mauto result add-step --run-id ${runId} --step-id tap --status <pass|fail|skipped>`,
-      `mauto result add-step --run-id ${runId} --step-id confirm --status <pass|fail|skipped>`,
-      `mauto result add-assertion --run-id ${runId} --step-id confirm --assertion-id shown --type element_exists --pass <true|false> --message "<why>"`,
+      `glight result add-step --run-id ${runId} --step-id tap --status <pass|fail|skipped>`,
+      `glight result add-step --run-id ${runId} --step-id confirm --status <pass|fail|skipped>`,
+      `glight result add-assertion --run-id ${runId} --step-id confirm --assertion-id shown --type element_exists --pass <true|false> --message "<why>"`,
       'A step whose condition does not hold, or that was optional and missed, is recorded --status skipped; its assertions still apply.',
       'Re-finalize once every declared step and assertion is recorded:',
-      `mauto result finalize --run-id ${runId} --scenario ${scenarioPath}`,
+      `glight result finalize --run-id ${runId} --scenario ${scenarioPath}`,
     ].join('\n'));
   });
 
@@ -360,7 +360,7 @@ describe('the incomplete message and hint with unrecorded entries (#335)', () =>
     expect(lines[0]).toBe('Pending step launch: by hand');
     expect(lines.findIndex((l) => l.startsWith('Never recorded:'))).toBeGreaterThan(0);
     expect(lines).not.toContain('No assertion is pending; re-finalize once the run is decided:');
-    expect(lines.at(-1)).toMatch(/^mauto result finalize /);
+    expect(lines.at(-1)).toMatch(/^glight result finalize /);
   });
 
   test('declared values are shell-quoted like every other argument', () => {

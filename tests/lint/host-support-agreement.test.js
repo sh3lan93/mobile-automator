@@ -1,6 +1,6 @@
 'use strict';
 
-// Structural guard: which host OSes can run mauto (#165). For months nothing
+// Structural guard: which host OSes can run glight (#165). For months nothing
 // said — Windows installs succeeded, then every device verb failed with a
 // `device` error as if no phone were connected, because the session daemon
 // binds a Unix domain socket and the session layer leans on `ps`, process-group
@@ -37,9 +37,9 @@ const OS = pkg.os;
 // can never disagree, and a host missing a name fails both here and at render.
 
 // The heading the runtime hint in host-support.js cites.
-const TROUBLESHOOTING_HEADING = 'mauto refuses to run on Windows';
+const TROUBLESHOOTING_HEADING = 'glight refuses to run on Windows';
 
-// Docs where a user decides whether mauto will run on their machine.
+// Docs where a user decides whether glight will run on their machine.
 const INSTALL_DOCS = ['README.md', 'docs/getting-started/installation.md'];
 
 function read(rel) {

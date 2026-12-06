@@ -1,6 +1,6 @@
 'use strict';
 
-// Lookups keyed by input mauto does not control (#342).
+// Lookups keyed by input glight does not control (#342).
 //
 // `TABLE[userValue]` on a plain object also finds what the object inherits:
 // `constructor`, `toString` and `__proto__` resolve to Object.prototype

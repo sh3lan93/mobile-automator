@@ -4,7 +4,7 @@
 // PRD #443 slice S4). The one binding path: the static checks
 // (references.js) report its problems before any device work, and the
 // runner (src/run/tree.js) takes its values to build the call's scope, so
-// what validate accepts is what mauto run binds. Outputs (S5, #449) bind
+// what validate accepts is what glight run binds. Outputs (S5, #449) bind
 // the other way through bindOutputs below: the same static checks report its
 // problems, and the runner writes its pairs into the caller's variables when
 // the call passes.

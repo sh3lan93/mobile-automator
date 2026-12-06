@@ -24,7 +24,7 @@ const fs = require('fs');
 const mode = process.argv[2];
 if (process.argv[3]) fs.writeFileSync(process.argv[3], String(process.pid));
 
-if (mode === 'noisy') process.stderr.write('mauto-fixture: engine log line\n');
+if (mode === 'noisy') process.stderr.write('glight-fixture: engine log line\n');
 
 if (mode === 'never-init' || mode === 'wedged') {
   if (mode === 'wedged') process.on('SIGTERM', () => {});
@@ -33,7 +33,7 @@ if (mode === 'never-init' || mode === 'wedged') {
 } else {
   const { Server } = require('@modelcontextprotocol/sdk/server/index.js');
   const { StdioServerTransport } = require('@modelcontextprotocol/sdk/server/stdio.js');
-  const server = new Server({ name: 'mauto-fixture', version: '0.0.0' }, { capabilities: {} });
+  const server = new Server({ name: 'glight-fixture', version: '0.0.0' }, { capabilities: {} });
   if (mode === 'exit-after-init') {
     server.oninitialized = () => setTimeout(() => process.exit(0), 50);
   }

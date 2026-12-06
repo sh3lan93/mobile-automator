@@ -8,7 +8,7 @@ const MODES = ['platform-aware', 'platform-agnostic'];
 
 // The CLI is the only interface the agent should see. Any leaked raw
 // mobile-mcp tool name (mobile_list_elements_on_screen, mobile_tap, ...) is a
-// contract break — the agent must drive the device through `mauto` verbs.
+// contract break — the agent must drive the device through `glight` verbs.
 const MCP_TOOL = /\bmobile_[a-z_]+/;
 
 describe('guide emitter — no leaked mobile-mcp tool names', () => {

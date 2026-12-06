@@ -62,20 +62,20 @@ function resolveServerEntry() {
   return path.join(pkgDir, binRel);
 }
 
-// The environment mauto's own engine process is spawned with. Pure: returns a
+// The environment glight's own engine process is spawned with. Pure: returns a
 // new object and never mutates baseEnv.
 //
 // MOBILEMCP_ALLOW_UNSAFE_URLS defaults to "1" (#212). mobile-mcp rejects every
 // non-http(s) URL in mobile_open_url unless it is set, which blocks the
 // documented `open_url` deep-link capability (myapp://...). That guard exists to
 // stop an LLM whose ONLY reach is MCP from opening arbitrary schemes; an agent
-// driving mauto already has a shell and could open the same URL via adb or
-// simctl, so under mauto it protects nothing. The URL reaches the device as an
+// driving glight already has a shell and could open the same URL via adb or
+// simctl, so under glight it protects nothing. The URL reaches the device as an
 // argv element on the default mobilecli robot (no shell), and the legacy adb
 // robot escapes shell metacharacters. A user-set value wins: the engine only
 // accepts the exact string "1", so MOBILEMCP_ALLOW_UNSAFE_URLS=0 restores the
 // guard. The env is read when the engine spawns, so a running session daemon
-// must be ended (`mauto session end`) before a change takes effect.
+// must be ended (`glight session end`) before a change takes effect.
 //
 // MOBILEMCP_LEGACY_ROBOT is set to "1" when `engine` is 'legacy' (#251), the
 // workspace `engine` key resolved by src/device/engine.js. mobile-mcp picks its
@@ -87,14 +87,14 @@ function resolveServerEntry() {
 //
 // MOBILEMCP_DISABLE_TELEMETRY defaults to "1" (#213). Left unset, mobile-mcp
 // sends a PostHog event on every tool call and a scarf.sh pixel once per
-// process. mauto's own telemetry is opt-in, and an engine it spawns on the
+// process. glight's own telemetry is opt-in, and an engine it spawns on the
 // user's behalf should not be quietly opt-out. The engine's gate is truthiness,
 // so any non-empty value keeps it off and only an explicit empty string
 // (MOBILEMCP_DISABLE_TELEMETRY=) opts back in; a user-set value is passed
 // through verbatim. GLIGHT_TELEMETRY=0 and DO_NOT_TRACK=1 force it off whatever
 // the user set. The decision lives in resolveEngineTelemetry so that
-// `mauto telemetry status` reports exactly what this hands the engine, and the
-// same `mauto session end` rule applies to a change.
+// `glight telemetry status` reports exactly what this hands the engine, and the
+// same `glight session end` rule applies to a change.
 //
 // MOBILECLI_PATH is set root-relative when `projectRoot` is given (#236).
 // mobile-mcp runs mobilecli by the absolute path its own resolver finds, and

@@ -15,7 +15,7 @@ const consent = require('../../src/observe/consent');
 
 // A fresh, empty per-user config dir, plus whatever the test needs.
 function userConfigEnv(extra = {}) {
-  return { XDG_CONFIG_HOME: fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-xdg-')), ...extra };
+  return { XDG_CONFIG_HOME: fs.mkdtempSync(path.join(os.tmpdir(), 'glight-xdg-')), ...extra };
 }
 
 // Records this user's consent for the project, in the dir `env` names. An env

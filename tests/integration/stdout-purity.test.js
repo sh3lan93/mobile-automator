@@ -14,10 +14,10 @@ const { spawnSync } = require('child_process');
 const { TOKEN_PLACEHOLDER } = require('../../src/observe/transport');
 
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
-const CLI = path.join(REPO_ROOT, 'bin', 'mauto.js');
+const CLI = path.join(REPO_ROOT, 'bin', 'glight.js');
 
 function runCli(args, env = {}) {
-  const ws = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-purity-'));
+  const ws = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-purity-'));
   const res = spawnSync(process.execPath, [CLI, ...args], {
     cwd: ws,
     encoding: 'utf8',
@@ -34,7 +34,7 @@ function runCli(args, env = {}) {
 // assertion, which is exactly how this gap stayed invisible. Reuses the same
 // temp dir runCli() would have made, so cwd for the real invocation matches.
 function runCliWithWorkspace(args, env = {}) {
-  const ws = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-purity-'));
+  const ws = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-purity-'));
   const setup = spawnSync(process.execPath, [CLI, 'setup', '--mode', 'aware'], { cwd: ws, encoding: 'utf8' });
   if (setup.status !== 0) throw new Error(`workspace setup failed: ${setup.stdout}${setup.stderr}`);
   const res = spawnSync(process.execPath, [CLI, ...args], {

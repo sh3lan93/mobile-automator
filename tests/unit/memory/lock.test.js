@@ -8,7 +8,7 @@ const { acquire, release, withLock, STALE_MS } = require('../../../src/memory/lo
 // A real project root with a `.mobile-automator/` dir; the lock sits where
 // memory/paths puts it, in `.mobile-automator/.session/`.
 function tmpLock() {
-  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-lock-')));
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-lock-')));
   fs.mkdirSync(path.join(root, '.mobile-automator'));
   return { root, lp: path.join(root, '.mobile-automator', '.session', 'memory.lock') };
 }

@@ -8,7 +8,7 @@ const { MemoryStore } = require('../../../src/memory/store');
 const { ResultStore } = require('../../../src/result/store');
 
 function tmpRoot() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-memshow-'));
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'glight-memshow-'));
 }
 
 const factory = (args) => new MemoryStore(args);
@@ -21,7 +21,7 @@ describe('handleMemoryShow', () => {
     expect(r.exitKind).toBe('ok');
     expect(typeof r.raw).toBe('string');
     expect(r.raw).toContain('# Run History');
-    expect(r.raw).toContain('mauto memory ·');
+    expect(r.raw).toContain('glight memory ·');
   });
 
   test('rejects an unknown --kind with an invalid_input envelope', () => {

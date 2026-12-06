@@ -1,6 +1,6 @@
 'use strict';
 
-// makeRunTrace: the run trace `mauto run` stamps, read back through the same
+// makeRunTrace: the run trace `glight run` stamps, read back through the same
 // readTrace finalizeRun measures from.
 
 const fs = require('fs');
@@ -19,7 +19,7 @@ let saved;
 beforeEach(() => {
   saved = Object.fromEntries(ENV_KEYS.map((k) => [k, process.env[k]]));
   for (const k of ENV_KEYS) delete process.env[k];
-  root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-run-trace-'));
+  root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-run-trace-'));
   fs.mkdirSync(path.join(root, '.mobile-automator'));
   fs.writeFileSync(path.join(root, '.mobile-automator', 'config.json'), '{}');
 });

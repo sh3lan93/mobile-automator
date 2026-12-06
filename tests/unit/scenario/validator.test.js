@@ -132,7 +132,7 @@ describe('ScenarioValidator', () => {
     });
 
     test('an uncompilable schema throws at the first validate', () => {
-      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-validator-'));
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-validator-'));
       const bad = path.join(dir, 'bad.json');
       fs.writeFileSync(bad, JSON.stringify({ $ref: 'missing_schema.json#/definitions/x' }));
       const v = new ScenarioValidator({ schemaPath: bad });

@@ -17,7 +17,7 @@ const TOKEN = userConfigEnv({ GLIGHT_TELEMETRY_TOKEN: 'phc_real' });
 // An enabled workspace is also granted this user's local consent (#348):
 // "enabled" now means the config key and the per-user record.
 function workspace({ enabled = true } = {}) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-flush-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-flush-'));
   fs.mkdirSync(path.join(root, '.mobile-automator'), { recursive: true });
   fs.writeFileSync(
     path.join(root, '.mobile-automator', 'config.json'),
@@ -64,7 +64,7 @@ describe('telemetry flush', () => {
   });
 
   it('never touches the transport for a committed opt-in this user never made (#348)', async () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-flush-'));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-flush-'));
     fs.mkdirSync(path.join(root, '.mobile-automator'), { recursive: true });
     fs.writeFileSync(path.join(root, '.mobile-automator', 'config.json'), JSON.stringify({ telemetry: { enabled: true } }));
     spoolN(root, 2);
@@ -259,7 +259,7 @@ describe('telemetry flush', () => {
       const transport = {
         postBatch: async (payloads) => {
           calls.push(payloads);
-          // The user runs `mauto telemetry disable` while chunk 1 is in flight.
+          // The user runs `glight telemetry disable` while chunk 1 is in flight.
           setLocalConsent(root, false, { env: TOKEN });
           return OK;
         },

@@ -113,7 +113,7 @@ class DeviceBridge {
 
   // Swipe in a cardinal direction.
   //
-  // Direction-only (x, y and distance all undefined): mauto sends explicit
+  // Direction-only (x, y and distance all undefined): glight sends explicit
   // centre ± 30% geometry from centredSwipe rather than trusting the engine
   // default, which mobile-mcp 1.x changed from that proportional travel to a
   // fixed 400px on Android and real iOS (#199; see swipe-geometry.js). This
@@ -151,15 +151,15 @@ class DeviceBridge {
 
   _unknownPlatform(id) {
     const err = new Error(`Cannot determine the platform of device "${id}".`);
-    err.hint = 'Ensure the device is listed by `mauto devices`.';
-    // Callers that can live without a platform (mauto run's executor record)
+    err.hint = 'Ensure the device is listed by `glight devices`.';
+    // Callers that can live without a platform (glight run's executor record)
     // match on this, so every other failure still propagates.
     err.code = PLATFORM_UNKNOWN;
     return err;
   }
 
   // The current device's record with its platform lower-cased. Internal: it
-  // carries more than `mauto devices` shows.
+  // carries more than `glight devices` shows.
   async getDeviceInfo() {
     const device = await this._currentDevice();
     if (!device.platform) throw this._unknownPlatform(device.id);

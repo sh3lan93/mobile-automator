@@ -1,7 +1,7 @@
 'use strict';
 
-// #347, end to end through buildProgram: `mauto init` writes host files into
-// the checkout and `mauto setup` scaffolds .mobile-automator/, and a cloned
+// #347, end to end through buildProgram: `glight init` writes host files into
+// the checkout and `glight setup` scaffolds .mobile-automator/, and a cloned
 // repo can commit any of those paths as a symlink. A refused path is an
 // `environment` envelope that names the path, never what the link points at,
 // and the link's target is left byte-identical.
@@ -15,8 +15,8 @@ const { CANARY, snapshot, fixture, runIn } = require('../helpers/workspace-safet
 // a skill folder carrying the canary.
 function plantClaudeSkills(ws, outside) {
   const root = path.dirname(ws);
-  fs.mkdirSync(path.join(outside, 'mobile-automator-generate'));
-  fs.writeFileSync(path.join(outside, 'mobile-automator-generate', 'SKILL.md'), `${CANARY}\n`);
+  fs.mkdirSync(path.join(outside, 'glight-generate'));
+  fs.writeFileSync(path.join(outside, 'glight-generate', 'SKILL.md'), `${CANARY}\n`);
   fs.mkdirSync(path.join(root, '.claude'));
   fs.symlinkSync(outside, path.join(root, '.claude', 'skills'));
 }
@@ -62,7 +62,7 @@ describe('init refuses a symlinked host path (#347)', () => {
     for (const agent of ['cursor', 'gemini', 'copilot', 'agents']) {
       expect(byAgent[agent].ok).toBe(true);
     }
-    expect(fs.existsSync(path.join(root, '.gemini', 'skills', 'mobile-automator-generate', 'SKILL.md'))).toBe(true);
+    expect(fs.existsSync(path.join(root, '.gemini', 'skills', 'glight-generate', 'SKILL.md'))).toBe(true);
     expect(JSON.stringify(calls)).not.toContain(CANARY);
     expect(written).not.toContain(CANARY);
     expect(snapshot(outside)).toEqual(before);

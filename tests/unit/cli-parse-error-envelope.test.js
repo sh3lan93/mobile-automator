@@ -20,7 +20,7 @@ const { captureProcessIO } = require('../helpers/cli-harness');
 // captured because `diagnose()` dumps `err.stack` there for the `internal`
 // kind — so a misclassified parse failure shows up as stderr noise as well as
 // a wrong `error.kind`.
-const runCli = (argv) => captureProcessIO(() => cli.run(['node', 'mauto', ...argv]));
+const runCli = (argv) => captureProcessIO(() => cli.run(['node', 'glight', ...argv]));
 
 // The single JSON envelope line on stdout (everything else is ignored).
 function envelopeLine(writes) {
@@ -30,26 +30,26 @@ function envelopeLine(writes) {
 }
 
 describe('commander parse errors -> envelope (#146)', () => {
-  test('unknown option: `mauto elements --nonexistent-flag` -> invalid_input envelope, exit 3', async () => {
+  test('unknown option: `glight elements --nonexistent-flag` -> invalid_input envelope, exit 3', async () => {
     const { writes, exitCodes } = await runCli(['elements', '--nonexistent-flag']);
 
     const env = envelopeLine(writes);
     expect(env.ok).toBe(false);
     expect(env.error.kind).toBe('invalid_input');
     expect(env.error.message).toMatch(/unknown option '--nonexistent-flag'/);
-    expect(env.hint).toMatch(/^Usage: mauto elements/);
+    expect(env.hint).toMatch(/^Usage: glight elements/);
     expect(env.schema_version).toBe('2.1');
     expect(exitCodes).toEqual([3]);
   });
 
-  test('missing requiredOption: `mauto result add-step` (no --run-id) -> envelope, not bare text', async () => {
+  test('missing requiredOption: `glight result add-step` (no --run-id) -> envelope, not bare text', async () => {
     const { writes, exitCodes } = await runCli(['result', 'add-step']);
 
     const env = envelopeLine(writes);
     expect(env.ok).toBe(false);
     expect(env.error.kind).toBe('invalid_input');
     expect(env.error.message).toMatch(/required option '--run-id <id>' not specified/);
-    expect(env.hint).toMatch(/^Usage: mauto result add-step/);
+    expect(env.hint).toMatch(/^Usage: glight result add-step/);
     expect(exitCodes).toEqual([3]);
   });
 
@@ -59,19 +59,19 @@ describe('commander parse errors -> envelope (#146)', () => {
   // IS supplied and its VALUE is missing (`optionMissingArgument`). That second
   // code was absent from COMMANDER_PARSE_CODES, so this invocation produced
   // `kind:"internal"`, exit 1, and a 10-frame stack trace on stderr.
-  test('supplied option with no value: `mauto result add-step --run-id` -> invalid_input, clean stderr', async () => {
+  test('supplied option with no value: `glight result add-step --run-id` -> invalid_input, clean stderr', async () => {
     const { writes, errWrites, exitCodes } = await runCli(['result', 'add-step', '--run-id']);
 
     const env = envelopeLine(writes);
     expect(env.ok).toBe(false);
     expect(env.error.kind).toBe('invalid_input');
     expect(env.error.message).toMatch(/option '--run-id <id>' argument missing/);
-    expect(env.hint).toMatch(/^Usage: mauto result add-step/);
+    expect(env.hint).toMatch(/^Usage: glight result add-step/);
     expect(exitCodes).toEqual([3]);
     expect(errWrites.join('')).toBe('');
   });
 
-  test('unknown subcommand: `mauto result nope` -> envelope', async () => {
+  test('unknown subcommand: `glight result nope` -> envelope', async () => {
     const { writes, exitCodes } = await runCli(['result', 'nope']);
 
     const env = envelopeLine(writes);
@@ -81,7 +81,7 @@ describe('commander parse errors -> envelope (#146)', () => {
     expect(exitCodes).toEqual([3]);
   });
 
-  test('missing required argument: `mauto screenshot` (needs <path>) -> envelope', async () => {
+  test('missing required argument: `glight screenshot` (needs <path>) -> envelope', async () => {
     const { writes, exitCodes } = await runCli(['screenshot']);
 
     const env = envelopeLine(writes);
@@ -91,27 +91,27 @@ describe('commander parse errors -> envelope (#146)', () => {
     expect(exitCodes).toEqual([3]);
   });
 
-  test('`mauto --help` keeps human-readable help output + exit 0 (no envelope)', async () => {
+  test('`glight --help` keeps human-readable help output + exit 0 (no envelope)', async () => {
     const { writes, exitCodes } = await runCli(['--help']);
 
     const text = writes.join('');
-    expect(text).toMatch(/Usage: mauto/);
+    expect(text).toMatch(/Usage: glight/);
     // Not `/^\s*\{/` — without the `m` flag that only inspects the START of the
     // joined string, which help output never occupies, so it passed vacuously.
     expect(text).not.toContain('"schema_version"');
     expect(exitCodes).toEqual([0]);
   });
 
-  test('subcommand help: `mauto result add-step --help` -> help text + exit 0, no envelope', async () => {
+  test('subcommand help: `glight result add-step --help` -> help text + exit 0, no envelope', async () => {
     const { writes, exitCodes } = await runCli(['result', 'add-step', '--help']);
 
     const text = writes.join('');
-    expect(text).toMatch(/Usage: mauto result add-step/);
+    expect(text).toMatch(/Usage: glight result add-step/);
     expect(text).not.toContain('"schema_version"');
     expect(exitCodes).toEqual([0]);
   });
 
-  test('`mauto --version` keeps human-readable version output + exit 0 (no envelope)', async () => {
+  test('`glight --version` keeps human-readable version output + exit 0 (no envelope)', async () => {
     const { writes, exitCodes } = await runCli(['--version']);
 
     const text = writes.join('');
@@ -125,7 +125,7 @@ describe('commander parse errors -> envelope (#146)', () => {
 
     const text = writes.join('');
     expect(text).toMatch(/error \[invalid_input\]:/);
-    expect(text).toMatch(/hint: Usage: mauto elements/);
+    expect(text).toMatch(/hint: Usage: glight elements/);
     expect(text).not.toContain('"schema_version"');
     expect(exitCodes).toEqual([3]);
   });
@@ -199,7 +199,7 @@ describe('commander parse errors -> envelope (#146)', () => {
 // zsh. Commander reports an unknown option (or a missing required one, which
 // it checks first); only the hint says why.
 describe('a flag and its value in one argument -> hint names the cause (#390)', () => {
-  const TAP_USAGE = 'Usage: mauto tap [options]';
+  const TAP_USAGE = 'Usage: glight tap [options]';
   const AT_MISSING = "error: required option '--at <x,y>' not specified";
   const joinedValue = (token, flag) =>
     `\`${token}\` arrived as one argument; pass \`${flag}\` and its value separately (zsh does not split unquoted variables).`;
@@ -241,7 +241,7 @@ describe('a flag and its value in one argument -> hint names the cause (#390)', 
       'joined token after an operand',
       ['screenshot', 'out.png', '--device X'],
       "error: unknown option '--device X'\n(Did you mean --device?)",
-      `${joinedValue('--device X', '--device')} Usage: mauto screenshot [options] <path>`,
+      `${joinedValue('--device X', '--device')} Usage: glight screenshot [options] <path>`,
     ],
     [
       'joined token after a bare `-` operand',
@@ -253,13 +253,13 @@ describe('a flag and its value in one argument -> hint names the cause (#390)', 
       'boolean flag inherited from the root',
       ['elements', '--human yes'],
       "error: unknown option '--human yes'",
-      `${joinedBoolean('--human yes', '--human')} Usage: mauto elements [options]`,
+      `${joinedBoolean('--human yes', '--human')} Usage: glight elements [options]`,
     ],
     [
       'nested verb',
       ['result', 'add-step', '--run-id X'],
       "error: required option '--run-id <id>' not specified",
-      `${joinedValue('--run-id X', '--run-id')} Usage: mauto result add-step [options]`,
+      `${joinedValue('--run-id X', '--run-id')} Usage: glight result add-step [options]`,
     ],
     [
       'value with more whitespace',
@@ -325,10 +325,10 @@ describe('a flag and its value in one argument -> hint names the cause (#390)', 
   test.each([
     ['misspelled flag', ['tap', '--at', '1,2', '--devce X'], TAP_USAGE],
     ['flag the verb does not register', ['tap', '--at', '1,2', '--run-id X'], TAP_USAGE],
-    ['unknown flag without whitespace', ['elements', '--nonexistent-flag'], 'Usage: mauto elements [options]'],
+    ['unknown flag without whitespace', ['elements', '--nonexistent-flag'], 'Usage: glight elements [options]'],
     ['registered flag present, required one absent', ['tap', '--device', 'X Y'], TAP_USAGE],
     // Another commander code, with the joined token still among the leftovers.
-    ['unknown command', ['nope', '--human yes'], 'Usage: mauto [options] [command]'],
+    ['unknown command', ['nope', '--human yes'], 'Usage: glight [options] [command]'],
     // Text after `--` is an operand, although commander drops the separator.
     ['literal after `--`', ['tap', '--', '--at 1,2'], TAP_USAGE],
     ['literal after a flag and `--`', ['tap', '--device', 'X', '--', '--at 1,2'], TAP_USAGE],
@@ -346,7 +346,7 @@ describe('a flag and its value in one argument -> hint names the cause (#390)', 
     [
       'literal whose text is also an option value, on a nested verb',
       ['result', 'add-step', '--step-id', '--run-id X', '--', '--run-id X'],
-      'Usage: mauto result add-step [options]',
+      'Usage: glight result add-step [options]',
     ],
     ['operand with whitespace that is not a flag', ['tap', 'at 1,2'], TAP_USAGE],
   ])('%s keeps the usage-only hint', async (_label, argv, hint) => {
@@ -359,10 +359,10 @@ describe('a flag and its value in one argument -> hint names the cause (#390)', 
     program.commands.find((c) => c.name() === 'elements').option('--depth [n]', 'synthetic');
 
     await expect(
-      program.parseAsync(['node', 'mauto', 'elements', '--depth 3'])
+      program.parseAsync(['node', 'glight', 'elements', '--depth 3'])
     ).rejects.toMatchObject({
       code: 'commander.unknownOption',
-      hint: `${joinedValue('--depth 3', '--depth')} Usage: mauto elements [options]`,
+      hint: `${joinedValue('--depth 3', '--depth')} Usage: glight elements [options]`,
     });
   });
 

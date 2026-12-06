@@ -15,7 +15,7 @@ const { findWorkspaceRoot } = require('../../src/workspace/discover');
 const CANARY = 'SECRET-CANARY';
 
 // A fresh temp dir, realpath'd so paths compare equal to what the CLI sees.
-function tmpDir(prefix = 'mauto-cli-safety-') {
+function tmpDir(prefix = 'glight-cli-safety-') {
   return fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), prefix)));
 }
 
@@ -89,7 +89,7 @@ async function runIn(root, argv, { deviceBridgeFactory = fakeBridgeFactory, emit
       workspace: findWorkspaceRoot(cwd),
       emitters,
       deviceBridgeFactory,
-    }).parseAsync(['node', 'mauto', ...argv]);
+    }).parseAsync(['node', 'glight', ...argv]);
   } finally {
     out.mockRestore();
     err.mockRestore();

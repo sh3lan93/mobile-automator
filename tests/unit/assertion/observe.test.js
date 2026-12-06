@@ -1,6 +1,6 @@
 'use strict';
 
-// observe(): the one place `mauto assert` and `mauto run` read what the
+// observe(): the one place `glight assert` and `glight run` read what the
 // evaluator needs off the device (#276).
 
 const { observe } = require('../../../src/assertion/observe');

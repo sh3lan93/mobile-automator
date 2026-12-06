@@ -41,12 +41,12 @@ function invoke(fn) {
 }
 
 let n = 0;
-// A run `mauto run` left with `launch` pending (needs_agent), finalized
+// A run `glight run` left with `launch` pending (needs_agent), finalized
 // incomplete: it derives `incomplete`, so `--status incomplete` is allowed
 // over it — until a failed step lands.
 function pendingRun() {
   n += 1;
-  const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-status-lock-'));
+  const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-status-lock-'));
   const scenarioPath = path.join(projectRoot, 'checkout.json');
   fs.writeFileSync(scenarioPath, JSON.stringify(SCENARIO, null, 2));
   const sha = crypto.createHash('sha256').update(fs.readFileSync(scenarioPath)).digest('hex');

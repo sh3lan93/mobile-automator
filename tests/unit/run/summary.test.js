@@ -1,6 +1,6 @@
 'use strict';
 
-// runData: the frozen `data` shape of `mauto run`'s envelope (replay R6,
+// runData: the frozen `data` shape of `glight run`'s envelope (replay R6,
 // #282). The keys, their order, and the step/assertion counts — each a
 // partition, so the buckets sum to the total.
 
@@ -122,7 +122,7 @@ test('an empty run counts zero everywhere, and defaults the absent fields', () =
   expect(d.failures).toEqual([]);
 });
 
-// Only `passed` reads green. A status mauto does not recognise counts skipped,
+// Only `passed` reads green. A status glight does not recognise counts skipped,
 // as in the JUnit and HTML reports (#470); a malformed non-object entry, which
 // the reports cannot read, fails closed: error for a step, failed for an
 // assertion.

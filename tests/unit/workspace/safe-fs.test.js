@@ -899,7 +899,7 @@ describe('UnsafePathError carries its own envelope fields', () => {
       'Refusing to use workspace path /ws/.mobile-automator/memory: it resolves outside the .mobile-automator/ workspace (escape).'
     );
     expect(err.hint).toBe(
-      'mauto only reads and writes inside .mobile-automator/. Replace any link on the way with a real directory or file inside .mobile-automator/.'
+      'glight only reads and writes inside .mobile-automator/. Replace any link on the way with a real directory or file inside .mobile-automator/.'
     );
     expect(explicit.message).toBe(err.message);
     expect(explicit.hint).toBe(err.hint);

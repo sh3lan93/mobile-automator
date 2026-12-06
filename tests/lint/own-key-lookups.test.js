@@ -3,7 +3,7 @@
 // Lookups keyed by outside input go through src/util/own-key.js (#342).
 //
 // Why. `TABLE[userValue]` on a plain object also finds inherited members:
-// `mauto guide constructor` printed `function Object() { [native code] }` as a
+// `glight guide constructor` printed `function Object() { [native code] }` as a
 // guide, `setup --mode constructor` wiped the stored mode, and
 // `config set __proto__.mode x` walked a dotted path into Object.prototype and
 // polluted it. ownValue and Object.hasOwn answer only from the table's own entries,
@@ -33,7 +33,7 @@ const { REPO_ROOT, repoFiles } = require('./docs-corpus');
 const TABLE_NAME = /^[A-Z][A-Z0-9_]+$/;
 const OWN_KEY_MODULE = 'src/util/own-key.js';
 
-// Tables looked up only by keys mauto itself produces. Each entry was checked
+// Tables looked up only by keys glight itself produces. Each entry was checked
 // by reading every call path to the lookup; a table a user can reach does not
 // belong here, it goes through ownValue.
 const ALLOWLIST = [
@@ -310,7 +310,7 @@ describe('lookups keyed by outside input use own keys only (#342)', () => {
     }
     // A table a user, a file or a device can key goes through ownValue
     // (src/util/own-key.js), or Object.hasOwn for membership. Allowlist only a
-    // table keyed by mauto's own constants, with the reason.
+    // table keyed by glight's own constants, with the reason.
     expect(offenders).toEqual([]);
   });
 

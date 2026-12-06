@@ -190,7 +190,7 @@ class MemoryStore {
     });
   }
 
-  // Render the raw markdown `mauto memory show` emits: a one-line summary
+  // Render the raw markdown `glight memory show` emits: a one-line summary
   // comment (per-file entry counts + last-updated date) followed by the
   // requested file bodies. Read-only — no lock needed.
   render({ kind, scenario, cap = DEFAULT_CAP } = {}) {
@@ -212,7 +212,7 @@ class MemoryStore {
       sections.push(body.trim());
     }
 
-    let out = `<!-- mauto memory · ${summary.join(' · ')} -->\n\n${sections.join('\n\n')}\n`;
+    let out = `<!-- glight memory · ${summary.join(' · ')} -->\n\n${sections.join('\n\n')}\n`;
     if (out.length > cap) {
       out = `${out.slice(0, cap)}\n… (truncated at ${cap} chars — narrow with --kind/--scenario)\n`;
     }

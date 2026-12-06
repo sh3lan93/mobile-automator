@@ -78,7 +78,7 @@ describe('config schema — structural agreement', () => {
 
   describe.each(['platform-aware', 'platform-agnostic'])('mode: %s', (mode) => {
     test('the fresh scaffold skeleton conforms to the schema', () => {
-      const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-lint-'));
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-lint-'));
       scaffold(root, { mode });
       const cfg = JSON.parse(
         fs.readFileSync(path.join(root, '.mobile-automator', 'config.json'), 'utf8')
@@ -90,7 +90,7 @@ describe('config schema — structural agreement', () => {
     });
   });
 
-  test('the optional `run` block (mauto run timings) validates, is not written by the scaffold, and rejects bad values', () => {
+  test('the optional `run` block (glight run timings) validates, is not written by the scaffold, and rejects bad values', () => {
     const block = { poll_ms: 1500, default_timeout_ms: 30000, scroll_max_swipes: 10, loading_indicator_labels: ['Loading'] };
     expect(validateAt('run', block)).toMatchObject({ valid: true });
     expect(validateAt('run', {})).toMatchObject({ valid: true });
@@ -100,7 +100,7 @@ describe('config schema — structural agreement', () => {
       expect({ bad, valid: validateAt('run', bad).valid }).toEqual({ bad, valid: false });
     }
     // Optional: a fresh scaffold must not carry it, so old workspaces are untouched.
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-lint-run-'));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-lint-run-'));
     scaffold(root, { mode: 'platform-agnostic' });
     const cfg = JSON.parse(fs.readFileSync(path.join(root, '.mobile-automator', 'config.json'), 'utf8'));
     expect(cfg).not.toHaveProperty('run');
@@ -124,10 +124,10 @@ describe('config schema — structural agreement', () => {
   });
 
   describe.each(guideFiles)('$name', ({ text }) => {
-    test('every literal `mauto config set <key>` names a schema-declared key', () => {
-      // Matches `mauto config set some_key` but skips the generic
-      // `mauto config set <key> <value>` template form.
-      const found = [...text.matchAll(/mauto config set ([a-z_][a-z0-9_.]*)/g)].map((m) => m[1]);
+    test('every literal `glight config set <key>` names a schema-declared key', () => {
+      // Matches `glight config set some_key` but skips the generic
+      // `glight config set <key> <value>` template form.
+      const found = [...text.matchAll(/glight config set ([a-z_][a-z0-9_.]*)/g)].map((m) => m[1]);
       expect(found.length).toBeGreaterThan(0);
       const undeclared = [...new Set(found)].filter((k) => subschemaAt(k) === null);
       expect(undeclared).toEqual([]);

@@ -1,6 +1,6 @@
 'use strict';
 
-// `mauto run` decides screenshot_match against a reference image (#281,
+// `glight run` decides screenshot_match against a reference image (#281,
 // replay slice R5b), end to end through handleRun on a fake bridge serving
 // real PNGs: a missing baseline is left to an agent (the run finalizes
 // incomplete), --update-references records it, a different screen fails.
@@ -23,7 +23,7 @@ const BLACK = [0, 0, 0, 255];
 
 let root;
 beforeEach(() => {
-  root = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-run-r5b-'));
+  root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-run-r5b-'));
 });
 afterEach(() => {
   fs.rmSync(root, { recursive: true, force: true });
@@ -172,7 +172,7 @@ test('a reference outside the project root fails the assertion, not the run', as
 // target reaches the envelope.
 test('a baseline that is a link ends the run environment', async () => {
   const { UnsafePathError } = require('../../../src/workspace/safe-fs');
-  const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-run-r5b-out-'));
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-run-r5b-out-'));
   const secret = writePng(path.join(outside, 'secret.png'), solidPng(20, 20, BLACK));
   fs.mkdirSync(path.dirname(defaultRef()), { recursive: true });
   fs.symlinkSync(secret, defaultRef());

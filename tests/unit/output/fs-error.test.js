@@ -22,7 +22,7 @@ describe('isFsError', () => {
   }
 
   it('is true for the errors fs calls raise, beyond the environment set', () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-fs-error-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-fs-error-'));
     expect(isFsError(thrownBy(() => fs.readFileSync(path.join(dir, 'absent'))))).toBe(true); // ENOENT
     expect(isFsError(thrownBy(() => fs.readFileSync(dir)))).toBe(true); // EISDIR
     fs.writeFileSync(path.join(dir, 'f'), '');

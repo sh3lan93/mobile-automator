@@ -15,7 +15,7 @@ const { ResultStore } = require('../../../src/result/store');
 const { createCliAjv } = require('../../../src/schemas/cli-ajv');
 const schema = require('../../../src/schemas/result_schema.json');
 
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-subprov-'));
+const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'glight-subprov-'));
 
 const call = (id, subscenarioId, sha256) => ({
   id, action: 'run_scenario', subscenario: subscenarioId,

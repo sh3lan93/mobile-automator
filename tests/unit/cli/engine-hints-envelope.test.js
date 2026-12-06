@@ -29,7 +29,7 @@ const MOBILECLI_VERSION = JSON.parse(
 ).version;
 
 // The REAL failed automatic agent install captured against mobile-mcp 1.0.13
-// (#248) — before this fix mauto answered it with the generic hint.
+// (#248) — before this fix glight answered it with the generic hint.
 const B1_MESSAGE = fs.readFileSync(
   path.join(__dirname, '..', '..', 'fixtures', 'device', 'mobile-mcp-1.0.13', 'ios-sim.agent-install-failed.txt'),
   'utf8'
@@ -59,7 +59,7 @@ describe('device-failure envelopes carry the engine hint', () => {
     const { envelope, exitKind } = await handleTap({ deviceBridge: { tap: throwing(B2_MESSAGE) } }, '1,2');
     expect(exitKind).toBe('device');
     expect(envelope.hint).toContain('"emulator-5554"');
-    expect(envelope.hint).toContain('`mauto devices use');
+    expect(envelope.hint).toContain('`glight devices use');
   });
 
   it('screenshot (its own fail call) gets the engine hint', async () => {

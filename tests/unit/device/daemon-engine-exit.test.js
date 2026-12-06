@@ -19,7 +19,7 @@ const { useSocketDeps } = require('../../helpers/socket-deps');
 const socketDeps = useSocketDeps();
 
 function tmpRoot() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-engine-exit-'));
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'glight-engine-exit-'));
 }
 
 function collector() {

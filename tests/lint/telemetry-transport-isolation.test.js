@@ -333,7 +333,7 @@ describe('telemetry transport isolation (real tree)', () => {
 
   it('scans the bin entry points', () => {
     const rels = files.map(rel);
-    expect(rels).toContain('bin/mauto.js');
+    expect(rels).toContain('bin/glight.js');
     expect(rels).toContain('bin/glight-session-daemon.js');
   });
 

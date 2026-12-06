@@ -22,17 +22,17 @@ const SUPPORTED_HOSTS = Object.freeze([...(pkg.os || [])]);
 // platform id leaking into the user-facing error.
 const HOST_NAMES = Object.freeze({ darwin: 'macOS', linux: 'Linux' });
 
-const TROUBLESHOOTING_REF = 'see TROUBLESHOOTING.md ("mauto refuses to run on Windows")';
+const TROUBLESHOOTING_REF = 'see TROUBLESHOOTING.md ("glight refuses to run on Windows")';
 
 // Per-host guidance. Unknown hosts get the generic pointer instead of a
 // Windows-specific instruction — a freebsd user must not be told about WSL2.
 const HOST_HINTS = Object.freeze({
-  win32: `On Windows, install and run mauto inside WSL2 (a Linux distribution); ${TROUBLESHOOTING_REF}.`,
+  win32: `On Windows, install and run glight inside WSL2 (a Linux distribution); ${TROUBLESHOOTING_REF}.`,
 });
 
 // For hosts with no specific hint: point at the troubleshooting entry without
 // naming an OS-specific route.
-const GENERIC_HINT = `See TROUBLESHOOTING.md for where mauto runs and how to get there.`;
+const GENERIC_HINT = `See TROUBLESHOOTING.md for where glight runs and how to get there.`;
 
 function isSupportedHost(platform = process.platform) {
   return SUPPORTED_HOSTS.includes(platform);
@@ -41,7 +41,7 @@ function isSupportedHost(platform = process.platform) {
 function unsupportedHostError(platform = process.platform) {
   const names = SUPPORTED_HOSTS.map((p) => HOST_NAMES[p]).join(' or ');
   const err = new Error(
-    `mauto's device session needs a POSIX host (${names}); "${platform}" is not supported`
+    `glight's device session needs a POSIX host (${names}); "${platform}" is not supported`
   );
   err.kind = 'environment';
   err.hint = HOST_HINTS[platform] || GENERIC_HINT;

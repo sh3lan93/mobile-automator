@@ -110,7 +110,7 @@ describe('buildEngineEnv MOBILECLI_PATH (#236)', () => {
   });
 
   test('a binary outside the root (a global install) stays absolute', () => {
-    const outside = '/usr/local/lib/node_modules/mobile-automator/node_modules/x/mobilecli';
+    const outside = '/usr/local/lib/node_modules/glight-cli/node_modules/x/mobilecli';
     const env = buildEngineEnv({ baseEnv: {}, projectRoot: root, resolveMobilecli: () => outside });
     expect(env.MOBILECLI_PATH).toBe(outside);
   });

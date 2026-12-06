@@ -1,9 +1,9 @@
 'use strict';
 
-// The generate guide's subscenario examples must be files `mauto` accepts
+// The generate guide's subscenario examples must be files `glight` accepts
 // (#453). Each mode variant shows one subscenario file and one scenario that
 // calls it; an agent copies their shape, so a scenario written by following
-// the guide has to pass `mauto validate --strict`. This guard takes both JSON
+// the guide has to pass `glight validate --strict`. This guard takes both JSON
 // blocks from the emitted guide, writes them into a throwaway workspace and
 // runs the real CLI on them. It fails when a block is missing, so it cannot
 // pass by finding nothing to check.
@@ -18,7 +18,7 @@ const { SCHEMA_VERSION } = require('../../src/output/envelope');
 const { fencedBlocks } = require('./markdown');
 
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
-const CLI = path.join(REPO_ROOT, 'bin', 'mauto.js');
+const CLI = path.join(REPO_ROOT, 'bin', 'glight.js');
 const MODES = ['platform-aware', 'platform-agnostic'];
 
 function runCli(args, cwd) {
@@ -41,7 +41,7 @@ function examples(mode) {
 
 // A scenario assertion names its element with `element_description`
 // (src/assertion/fields.js); `target` is the CLI flag's name, which the
-// schema accepts and `mauto run` never reads, so validate cannot catch it
+// schema accepts and `glight run` never reads, so validate cannot catch it
 // (#455: the guide example once read `"target": "Cart header"`, and the docs
 // pages copied it). The ids of every assertion in `docs` that carries one.
 const assertionsWithTarget = (docs) =>
@@ -67,7 +67,7 @@ describe.each(SUBSCENARIO_DOCS)('%s: example assertions', (rel) => {
 describe.each(MODES)('generate guide (%s): the subscenario examples validate', (mode) => {
   let dir;
   beforeEach(() => {
-    dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-guide-sub-')));
+    dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-guide-sub-')));
     const ws = path.join(dir, '.mobile-automator');
     fs.mkdirSync(path.join(ws, 'subscenarios'), { recursive: true });
     fs.mkdirSync(path.join(ws, 'scenarios'), { recursive: true });

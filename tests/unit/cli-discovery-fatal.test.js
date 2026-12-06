@@ -13,7 +13,7 @@ const { captureProcessIO } = require('../helpers/cli-harness');
 
 let base;
 beforeEach(() => {
-  base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-discovery-fatal-')));
+  base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-discovery-fatal-')));
 });
 afterEach(() => {
   jest.restoreAllMocks();
@@ -32,7 +32,7 @@ test('a discovery error yields one fatal envelope and exit 1', async () => {
     jest.spyOn(process, 'cwd').mockReturnValue(base);
 
     // A rejection here would fail the test: run() must resolve.
-    const result = await captureProcessIO(() => cli.run(['node', 'mauto', 'config', 'get', 'mode']));
+    const result = await captureProcessIO(() => cli.run(['node', 'glight', 'config', 'get', 'mode']));
 
     const json = result.writes.filter((w) => w.trim().startsWith('{'));
     expect(json).toHaveLength(1);

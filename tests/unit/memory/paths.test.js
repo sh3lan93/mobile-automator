@@ -29,7 +29,7 @@ describe('memory/paths', () => {
   });
 
   test('scaffold creates .mobile-automator/memory/', () => {
-    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-scaffold-'));
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-scaffold-'));
     scaffold(tmpRoot, { mode: 'platform-aware' });
     expect(fs.existsSync(path.join(tmpRoot, '.mobile-automator', 'memory'))).toBe(true);
   });

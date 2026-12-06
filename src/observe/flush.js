@@ -26,7 +26,7 @@ const FLUSH_INTERVAL_MS = 60 * 1000;
 const MAX_FLUSH_INTERVAL_MS = 30 * 60 * 1000;
 
 // A permanently-offline machine converges to <= 256 KiB of spool plus this many
-// claimed batches, all inside .logs/, which `mauto setup` gitignores.
+// claimed batches, all inside .logs/, which `glight setup` gitignores.
 const MAX_CLAIMED = 3;
 
 function chunk(items, size) {
@@ -39,7 +39,7 @@ function chunk(items, size) {
 //
 //   done       every chunk was posted or permanently dropped; unlink the file.
 //   retry      a chunk failed retryably; the file stays claimed for later.
-//   withdrawn  consent was withdrawn before a chunk (`mauto telemetry
+//   withdrawn  consent was withdrawn before a chunk (`glight telemetry
 //              disable` while a batch is in flight); `reason` is why.
 //
 // `status` is the last HTTP status seen, or undefined when nothing was posted.
@@ -90,7 +90,7 @@ function makeFlusher({
     // decideNow, never the cached decideForProject, here and before every
     // postBatch below (#348). The daemon builds one flusher and drains with it
     // for its whole life; a memo once pinned the first flush's decision for that
-    // life, so `mauto telemetry disable` never reached a daemon that was
+    // life, so `glight telemetry disable` never reached a daemon that was
     // already running, and it kept uploading. Re-reading consent before every
     // upload is what makes a withdrawal reach it. The cost is two small file
     // reads per chunk, once a minute at most.

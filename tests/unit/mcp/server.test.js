@@ -21,9 +21,9 @@ describe('mcp server module', () => {
     expect(typeof server.connect).toBe('function');
   });
 
-  // Load-bearing for #212: mauto runs its engine with MOBILEMCP_ALLOW_UNSAFE_URLS=1
-  // because the device is reachable only through `mauto` verbs, which need a
-  // shell. Exposing device tools over `mauto mcp` would let an MCP-only client
+  // Load-bearing for #212: glight runs its engine with MOBILEMCP_ALLOW_UNSAFE_URLS=1
+  // because the device is reachable only through `glight` verbs, which need a
+  // shell. Exposing device tools over `glight mcp` would let an MCP-only client
   // open arbitrary URL schemes — revisit buildEngineEnv before changing this.
   // Asserted over the protocol (a real client handshake), not the Server's
   // private state, because the handshake is what an MCP client actually sees.
@@ -32,7 +32,7 @@ describe('mcp server module', () => {
     const { InMemoryTransport } = require('@modelcontextprotocol/sdk/inMemory.js');
     const { server } = serverMod.buildServer({ projectRoot: process.cwd() });
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-    const client = new Client({ name: 'mauto-server-test', version: '0.0.0' }, { capabilities: {} });
+    const client = new Client({ name: 'glight-server-test', version: '0.0.0' }, { capabilities: {} });
     await server.connect(serverTransport);
     await client.connect(clientTransport);
     try {
@@ -40,6 +40,30 @@ describe('mcp server module', () => {
       expect(caps).toHaveProperty('prompts');
       expect(caps).not.toHaveProperty('tools');
       await expect(client.listTools()).rejects.toThrow();
+    } finally {
+      await client.close();
+    }
+  });
+
+  // #486: the name a client sees in the handshake is the command name, the
+  // same name `init` registers the server under in a host's MCP config.
+  test('introduces itself as glight, the name init registers it under', async () => {
+    const { Client } = require('@modelcontextprotocol/sdk/client/index.js');
+    const { InMemoryTransport } = require('@modelcontextprotocol/sdk/inMemory.js');
+    const { CLI_NAME } = require('../../../src/brand');
+    const { MCP_SERVER_ENTRY } = require('../../../src/init/host-plan');
+    const { server } = serverMod.buildServer({ projectRoot: process.cwd() });
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+    const client = new Client({ name: 'glight-server-test', version: '0.0.0' }, { capabilities: {} });
+    await server.connect(serverTransport);
+    await client.connect(clientTransport);
+    try {
+      expect(client.getServerVersion()).toEqual({
+        name: 'glight',
+        version: require('../../../package.json').version,
+      });
+      expect(CLI_NAME).toBe('glight');
+      expect(MCP_SERVER_ENTRY).toEqual({ command: 'glight', args: ['mcp'] });
     } finally {
       await client.close();
     }

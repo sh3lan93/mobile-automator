@@ -26,7 +26,7 @@
 //
 // What is compared is DERIVED, not hand-restated: every DeviceBridge method is
 // driven against a recording rawCall behind production's makeCall, so the keys
-// on the right-hand side are the ones mauto would put on the wire, including
+// on the right-hand side are the ones glight would put on the wire, including
 // the `device` makeCall injects (and withholds from NO_DEVICE_TOOLS).
 
 const fs = require('fs');
@@ -55,7 +55,7 @@ const CANNED = {
 
 // Drive every DeviceBridge method that reaches the engine, and every optional
 // argument shape, so the recorded key set per tool is the UNION of everything
-// mauto can send. Returns Map<toolName, Set<key>>.
+// glight can send. Returns Map<toolName, Set<key>>.
 async function recordWhatTheBridgeSends() {
   const sent = new Map();
   const rawCall = async (toolName, args = {}) => {
@@ -108,7 +108,7 @@ describe('pinned mobile-mcp engine contract (integration)', () => {
       // The server announces itself on stderr; keep it out of jest output.
       stderr: 'ignore',
     });
-    client = new Client({ name: 'mauto-contract-test', version: '0.0.0' }, { capabilities: {} });
+    client = new Client({ name: 'glight-contract-test', version: '0.0.0' }, { capabilities: {} });
     await client.connect(transport);
     const { tools } = await client.listTools();
     serverTools = new Map(tools.map((t) => [t.name, t.inputSchema || {}]));
@@ -119,17 +119,17 @@ describe('pinned mobile-mcp engine contract (integration)', () => {
     if (client) await client.close();
   });
 
-  it('registers every primitive mauto calls', () => {
+  it('registers every primitive glight calls', () => {
     const missing = MOBILE_MCP_TOOL_NAMES.filter((name) => !serverTools.has(name));
     expect(missing).toEqual([]);
   });
 
-  it('exercised every primitive mauto calls (none slips past the argument check)', () => {
+  it('exercised every primitive glight calls (none slips past the argument check)', () => {
     const unexercised = MOBILE_MCP_TOOL_NAMES.filter((name) => !sent.has(name));
     expect(unexercised).toEqual([]);
   });
 
-  it('accepts every argument mauto sends, and requires none mauto omits', () => {
+  it('accepts every argument glight sends, and requires none glight omits', () => {
     const violations = [];
     for (const [tool, keys] of sent) {
       const schema = serverTools.get(tool);
@@ -139,7 +139,7 @@ describe('pinned mobile-mcp engine contract (integration)', () => {
         if (!accepted.has(key)) violations.push(`${tool}: sends "${key}", engine does not accept it`);
       }
       for (const key of schema.required || []) {
-        if (!keys.has(key)) violations.push(`${tool}: engine requires "${key}", mauto never sends it`);
+        if (!keys.has(key)) violations.push(`${tool}: engine requires "${key}", glight never sends it`);
       }
     }
     expect(violations).toEqual([]);
