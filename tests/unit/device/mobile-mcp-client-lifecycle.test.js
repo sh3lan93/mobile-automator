@@ -37,8 +37,9 @@ function fakeSdk({ connect = 'ok', pid = 4321, callTool = null } = {}) {
     }
   }
   class Client {
-    constructor() {
+    constructor(info) {
       this.onclose = undefined;
+      made.clientInfo = info;
       made.client = this;
     }
     async connect(transport, options) {
@@ -85,6 +86,13 @@ function fakeReaper({ dies = true } = {}) {
 const server = { command: 'fake-node', args: ['fake-entry.js'] };
 
 describe('createCall lifecycle (#156)', () => {
+  // #485: the name the engine sees in the MCP handshake is the current one.
+  test('introduces itself to the engine as glight', async () => {
+    const { sdk, made } = fakeSdk();
+    await createCall({ sdk, server, reaper: fakeReaper() });
+    expect(made.clientInfo.name).toBe('glight');
+  });
+
   test('forwards the connect timeout to client.connect', async () => {
     const { sdk, made } = fakeSdk();
     await createCall({ sdk, server, connectTimeoutMs: 1234, reaper: fakeReaper() });
