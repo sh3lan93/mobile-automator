@@ -148,6 +148,47 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   installing, and `npx -p glight-cli glight <verb>` is no longer needed. The
   release notes' "run without installing" line now says
   `npx glight-cli init --agent claude`.
+- **`glight migrate` moves a 1.x project to the 2.0 names** (slice S5,
+  [#488](https://github.com/sh3lan93/mobile-automator/issues/488)). This is
+  the verb the `.mobile-automator/` failure hint names, and it replaces the
+  manual `mv` given in the workspace-folder entry above. Run it once in each
+  project, from the project root or any directory below it; it takes no
+  flags, prints one envelope and is safe to run again. **It moves** the
+  workspace: `.mobile-automator/` is renamed to `.glight/`, and nothing
+  inside is rewritten (scenarios, results, memory and `config.json` are the
+  same bytes). **It copies** this project's telemetry consent entry from the
+  1.x per-user record (`mauto/telemetry-consent.json` in your config
+  directory) to the 2.0 one; other projects' entries are not copied, an
+  entry already in the 2.0 record is never overwritten, and the 1.x file is
+  left as it is. **It replaces host files:** for each host that still has
+  what 1.x `init` generated (the `mobile-automator-<topic>` skills and
+  commands, `mobile-automator.mdc`, the `mauto` MCP server entry), it writes
+  what `glight init` writes for that host, then removes those 1.x files and
+  the skill folders they leave empty. The `mauto` entry is removed from
+  `.mcp.json` / `.cursor/mcp.json` only when it is exactly the one 1.x wrote;
+  an entry you edited is left in place and the hint says so. A host with
+  nothing from 1.x is not touched. **It only reports**, and never edits, the
+  lines in the project `.gitignore` that name `.mobile-automator`
+  (`data.leftovers.gitignore`) and the `MAUTO_*` variables that are set
+  (`data.leftovers.env`, by name; the hint gives each new name). The hint
+  also names the 1.x daemon to stop (`pkill -f mauto-session-daemon`), which
+  2.0 cannot identify. `data` is `{status, root, renamed, consent,
+  host_files: {written, removed}, leftovers: {gitignore, env}}`; on a
+  migrated project `renamed` is `null`, and `status` is `nothing_to_do` when
+  the run changed nothing. **It refuses** with `error.kind: "environment"`
+  (exit 5), before touching anything, when both `.mobile-automator/` and
+  `.glight/` exist (the message names both), when there is no 1.x workspace
+  at or above the current directory up to the repository root, and when
+  `.mobile-automator` is a symbolic link, is not a directory, belongs to
+  another user or is writable by every user. The folder is renamed first; if
+  a later step fails (a malformed `.mcp.json`, a host path that is a link),
+  the verb fails with that step's kind, the message says the folder is
+  already moved, `data.failed[]` names the step, and running it again
+  finishes the rest. It does not rename the old log file in `.logs/`, stop a
+  daemon, or handle the older visible `mobile-automator/` folder. The verb
+  is a pure addition to the CLI surface baseline
+  (`tests/fixtures/cli_surface_v2.json`) and to the telemetry verb
+  vocabulary (`migrate`); no `error.kind` or exit code is new.
 
 ---
 

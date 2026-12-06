@@ -420,6 +420,10 @@
       "arguments": [],
       "options": {}
     },
+    "glight migrate": {
+      "arguments": [],
+      "options": {}
+    },
     "glight session": {
       "arguments": [],
       "options": {}

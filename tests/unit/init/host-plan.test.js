@@ -240,3 +240,95 @@ describe('inspectHosts', () => {
     expect(copilot.stale).toBe(false);
   });
 });
+
+// #488: what 1.x `init` generated, so `glight migrate` can remove it and
+// `glight doctor` can report it. Spelled out here on purpose: these are the
+// names 1.x shipped, and they must not move with the current brand.
+describe('previous host files (#488)', () => {
+  const {
+    previousHostPlan,
+    previousHostFiles,
+    PREVIOUS_MCP_SERVER,
+    inspectMcp,
+  } = require('../../../src/init/host-plan');
+
+  test('claude: the three commands and the three skill files, with the root MCP config', () => {
+    expect(previousHostPlan('claude')).toEqual({
+      files: [
+        path.join('.claude', 'commands', 'mobile-automator-generate.md'),
+        path.join('.claude', 'commands', 'mobile-automator-execute.md'),
+        path.join('.claude', 'commands', 'mobile-automator-setup.md'),
+        path.join('.claude', 'skills', 'mobile-automator-generate', 'SKILL.md'),
+        path.join('.claude', 'skills', 'mobile-automator-execute', 'SKILL.md'),
+        path.join('.claude', 'skills', 'mobile-automator-setup', 'SKILL.md'),
+      ],
+      skillDirs: [
+        path.join('.claude', 'skills', 'mobile-automator-generate'),
+        path.join('.claude', 'skills', 'mobile-automator-execute'),
+        path.join('.claude', 'skills', 'mobile-automator-setup'),
+      ],
+      mcp: '.mcp.json',
+    });
+  });
+
+  test('cursor: the rule and the skills, with its own MCP config', () => {
+    const plan = previousHostPlan('cursor');
+    expect(plan.files[0]).toBe(path.join('.cursor', 'rules', 'mobile-automator.mdc'));
+    expect(plan.files).toHaveLength(4);
+    expect(plan.mcp).toBe(path.join('.cursor', 'mcp.json'));
+  });
+
+  test.each([
+    ['gemini', '.gemini'],
+    ['copilot', '.github'],
+    ['agents', '.agents'],
+  ])('%s: the three skill files and no MCP config', (agent, dir) => {
+    expect(previousHostPlan(agent)).toEqual({
+      files: ['generate', 'execute', 'setup'].map((t) => path.join(dir, 'skills', `mobile-automator-${t}`, 'SKILL.md')),
+      skillDirs: ['generate', 'execute', 'setup'].map((t) => path.join(dir, 'skills', `mobile-automator-${t}`)),
+      mcp: null,
+    });
+  });
+
+  test('mirrors the current plan path for path, under the 1.x name', () => {
+    for (const agent of HOSTS) {
+      const current = planHost(agent);
+      const previous = previousHostPlan(agent);
+      expect(previous.files).toEqual(
+        current.files.map(({ rel }) => rel.replace(/glight/g, 'mobile-automator'))
+      );
+      expect(previous.mcp).toBe(current.mcp);
+    }
+  });
+
+  test('previousHostFiles lists every host, as absolute paths under the root, existing or not', () => {
+    const root = tmpRoot();
+    const files = previousHostFiles(root);
+    expect(files).toEqual(HOSTS.flatMap((agent) => previousHostPlan(agent).files.map((rel) => path.join(root, rel))));
+    expect(files).toHaveLength(19);
+    expect(fs.readdirSync(root)).toEqual([]);
+  });
+
+  test('none of them is a path the current init owns', () => {
+    const current = new Set(HOSTS.flatMap((agent) => planHost(agent).files.map(({ rel }) => rel)));
+    for (const agent of HOSTS) {
+      for (const rel of previousHostPlan(agent).files) expect(current.has(rel)).toBe(false);
+    }
+  });
+
+  test('the 1.x MCP server entry is the one 1.x init wrote', () => {
+    expect(PREVIOUS_MCP_SERVER).toEqual({ name: 'mauto', entry: { command: 'mauto', args: ['mcp'] } });
+  });
+
+  test('inspectMcp can look for the 1.x entry: current, outdated (edited) or missing', () => {
+    const root = tmpRoot();
+    const file = path.join(root, '.mcp.json');
+    const { name, entry } = PREVIOUS_MCP_SERVER;
+    expect(inspectMcp(file, name, entry)).toEqual({ status: 'missing', hasEntry: false });
+    write(root, '.mcp.json', JSON.stringify({ mcpServers: { mauto: { command: 'mauto', args: ['mcp'] } } }));
+    expect(inspectMcp(file, name, entry)).toEqual({ status: 'current', hasEntry: true });
+    expect(inspectMcp(file)).toEqual({ status: 'missing', hasEntry: false });
+    write(root, '.mcp.json', JSON.stringify({ mcpServers: { mauto: { command: 'mauto', args: ['mcp', '-v'] } } }));
+    expect(inspectMcp(file, name, entry)).toEqual({ status: 'outdated', hasEntry: true });
+  });
+});

@@ -90,7 +90,7 @@ const nodeFs = require('fs');
 const path = require('path');
 
 const { TypedRefusal } = require('../output/typed-refusal');
-const { workspaceDir } = require('./layout');
+const { workspaceDir, previousWorkspaceDir } = require('./layout');
 const { envName, readEnv } = require('../brand');
 
 // The variable that lets a trusted checkout skip the owner comparison, named
@@ -636,16 +636,55 @@ function createWorkspaceFile(projectRoot, file, { mode = 0o666 } = {}, deps = {}
 // true when it removed the file, false when the file or a parent directory
 // does not exist. Any other fs error propagates.
 function removeWorkspaceFile(projectRoot, file, deps = {}) {
+  return removeInScope(projectRoot, 'workspace', file, UNLINK, deps);
+}
+
+// removeWorkspaceFile's project-rooted twin, for a file glight wrote elsewhere
+// in the project (a host file a previous `glight init` generated): the same
+// walk, bounded by the project root, a refusal worded for the 'path' scope.
+function removeProjectFile(projectRoot, file, deps = {}) {
+  return withScope('path', () => removeInScope(projectRoot, 'path', file, UNLINK, deps));
+}
+
+// Removes a project directory when nothing is left in it, after the same walk
+// of its parent. True when it removed it; false when it is absent, still holds
+// something, or is not a directory (rmdir(2) never follows or removes a link).
+function removeProjectDirIfEmpty(projectRoot, dir, deps = {}) {
+  return withScope('path', () => removeInScope(projectRoot, 'path', dir, RMDIR, deps));
+}
+
+// A removal that leaves the entry in place without being a fault: it is not
+// there, or (rmdir only) it is not an empty directory.
+const UNLINK = Object.freeze({ call: (fs, p) => fs.unlinkSync(p), notRemoved: new Set(['ENOENT']) });
+const RMDIR = Object.freeze({
+  call: (fs, p) => fs.rmdirSync(p),
+  notRemoved: new Set(['ENOENT', 'ENOTEMPTY', 'EEXIST', 'ENOTDIR']),
+});
+
+// The one removal: the scope's walk of the parent (no create), then `how`
+// (UNLINK or RMDIR) on the leaf.
+function removeInScope(projectRoot, scope, target, how, deps) {
   const { fs } = resolveDeps(deps);
-  const resolved = path.resolve(file);
+  const resolved = path.resolve(target);
   try {
-    safeDir(projectRoot, path.dirname(resolved), {}, deps);
-    fs.unlinkSync(resolved);
+    walkScope(projectRoot, scope, path.dirname(resolved), {}, deps);
+    how.call(fs, resolved);
   } catch (err) {
-    if (err.code === 'ENOENT') return false;
+    if (how.notRemoved.has(err.code)) return false;
     throw err;
   }
   return true;
+}
+
+// The vetting of a 1.x workspace folder, for `glight migrate`, which renames
+// it: safeDir's walk and directory rule (a real directory, ours, not
+// world-writable, resolving to itself), bounded by the previous folder, since
+// safeDir's own bound is the current one. Returns its realpath; a missing
+// folder throws ENOENT. Nothing below it is read or checked: it is moved
+// whole, and discovery vets it as a workspace on the next verb.
+function safePreviousWorkspaceDir(projectRoot, deps = {}) {
+  const dir = previousWorkspaceDir(projectRoot);
+  return withScope('workspace', () => walkDirs(projectRoot, dir, dir, {}, resolveDeps(deps)));
 }
 
 // The one capped read: `open()` returns the fd. When the file (or a parent
@@ -968,6 +1007,9 @@ module.exports = {
   openWorkspaceFile,
   createWorkspaceFile,
   removeWorkspaceFile,
+  removeProjectFile,
+  removeProjectDirIfEmpty,
+  safePreviousWorkspaceDir,
   readWorkspaceFile,
   readWorkspaceFileOrNull,
   readWorkspaceJsonOrNull,

@@ -19,12 +19,19 @@ const guideEmitter = require('../guide/emitter');
 const { renderSkill, readInvariants, SKILL_TOPICS } = require('./skill-renderer');
 const { SKILL_META } = require('./skill-meta');
 const { ownValue } = require('../util/own-key');
-const { CLI_NAME } = require('../brand');
+const { CLI_NAME, PREVIOUS } = require('../brand');
 
 const TOPICS = ['generate', 'execute', 'setup'];
 
 // The single glight MCP server entry merged into a vendor's mcp config.
 const MCP_SERVER_ENTRY = { command: CLI_NAME, args: ['mcp'] };
+
+// The entry 1.x `init` merged, under the key it used. Nothing writes it:
+// `glight migrate` removes it, and only when it is still exactly this.
+const PREVIOUS_MCP_SERVER = Object.freeze({
+  name: PREVIOUS.CLI_NAME,
+  entry: Object.freeze({ command: PREVIOUS.CLI_NAME, args: Object.freeze(['mcp']) }),
+});
 
 // Per-agent skills directory (relative to projectRoot). claude uses its own
 // namespace; cursor/gemini/copilot each use their native dir; `agents` targets
@@ -90,41 +97,66 @@ function cursorRuleBody() {
   );
 }
 
-// One SKILL.md folder per topic under the agent's skills dir. Only the folders
-// we own are listed; foreign skill folders are never part of the plan.
-function skillFiles(agent) {
-  return SKILL_TOPICS.map((topic) => {
-    const { dirName, content } = renderSkill(topic);
-    return { rel: path.join(ownValue(SKILL_DEST, agent), dirName, 'SKILL.md'), content };
+// Where init's files sit for one host under a name prefix, in write order: the
+// claude commands, the cursor rule, then one skill folder per topic; `mcp` is
+// the host config that takes the MCP server entry, or null. Paths are relative
+// to the project root. The one layout, read twice: planHost under the current
+// name, previousHostPlan under the 1.x one, so the two cannot drift apart.
+function hostLayout(agent, prefix) {
+  if (!Object.hasOwn(SKILL_DEST, agent)) {
+    throw new Error(`unknown agent: ${agent}`);
+  }
+  const commands =
+    agent === 'claude'
+      ? TOPICS.map((topic) => ({ topic, rel: path.join('.claude', 'commands', `${prefix}-${topic}.md`) }))
+      : [];
+  const rule = agent === 'cursor' ? path.join('.cursor', 'rules', `${prefix}.mdc`) : null;
+  // Only the folders we own are listed; foreign skill folders are never part
+  // of a plan.
+  const skills = SKILL_TOPICS.map((topic) => {
+    const dir = path.join(ownValue(SKILL_DEST, agent), `${prefix}-${topic}`);
+    return { topic, dir, rel: path.join(dir, 'SKILL.md') };
   });
+  const mcp = agent === 'claude' ? '.mcp.json' : agent === 'cursor' ? path.join('.cursor', 'mcp.json') : null;
+  return { commands, rule, skills, mcp };
 }
 
 // Everything init owns for one host, in write order. `files` are written whole;
 // `mcp` (when non-null) is the host config into which the `glight` server entry
 // is merged. Paths are relative to the project root.
 function planHost(agent) {
-  if (!Object.hasOwn(SKILL_DEST, agent)) {
-    throw new Error(`unknown agent: ${agent}`);
+  const layout = hostLayout(agent, CLI_NAME);
+  const files = layout.commands.map(({ topic, rel }) => ({ rel, content: claudeCommandBody(topic) }));
+  if (layout.rule) files.push({ rel: layout.rule, content: cursorRuleBody() });
+  for (const { topic, dir, rel } of layout.skills) {
+    const { dirName, content } = renderSkill(topic);
+    // A skill's `name` frontmatter must equal its folder name, and the two are
+    // built in different files.
+    if (path.basename(dir) !== dirName) throw new Error(`skill ${topic}: folder ${dir} is not named ${dirName}`);
+    files.push({ rel, content });
   }
-  const files = [];
-  let mcp = null;
-  if (agent === 'claude') {
-    for (const topic of TOPICS) {
-      files.push({
-        rel: path.join('.claude', 'commands', `${CLI_NAME}-${topic}.md`),
-        content: claudeCommandBody(topic),
-      });
-    }
-    mcp = '.mcp.json';
-  } else if (agent === 'cursor') {
-    files.push({
-      rel: path.join('.cursor', 'rules', `${CLI_NAME}.mdc`),
-      content: cursorRuleBody(),
-    });
-    mcp = path.join('.cursor', 'mcp.json');
-  }
-  files.push(...skillFiles(agent));
-  return { files, mcp };
+  return { files, mcp: layout.mcp };
+}
+
+// What 1.x `init` generated for one host: the same layout under the 1.x
+// package name. `files` in the order 1.x wrote them, `skillDirs` the folders
+// its skills sat in, `mcp` the host config that took its server entry
+// (PREVIOUS_MCP_SERVER) or null. Paths only: 2.0 holds no 1.x content, so a
+// file is recognised by where it is, never by what it says.
+function previousHostPlan(agent) {
+  const layout = hostLayout(agent, PREVIOUS.PACKAGE_NAME);
+  return {
+    files: [...layout.commands.map(({ rel }) => rel), ...(layout.rule ? [layout.rule] : []), ...layout.skills.map(({ rel }) => rel)],
+    skillDirs: layout.skills.map(({ dir }) => dir),
+    mcp: layout.mcp,
+  };
+}
+
+// Every path 1.x `init` could have generated under a project root, for every
+// host, absolute, whether or not it exists. `glight migrate` removes the ones
+// that do; `glight doctor` reports them.
+function previousHostFiles(projectRoot) {
+  return HOSTS.flatMap((agent) => previousHostPlan(agent).files.map((rel) => path.join(projectRoot, rel)));
 }
 
 function readOrNull(file) {
@@ -137,8 +169,10 @@ function readOrNull(file) {
 }
 
 // The glight entry is compared semantically — the user's formatting, key order
-// and other servers never make a host look stale.
-function inspectMcp(file) {
+// and other servers never make a host look stale. `name` and `expected` default
+// to the entry init writes; `glight migrate` passes PREVIOUS_MCP_SERVER's to
+// ask the same question about the 1.x entry.
+function inspectMcp(file, name = CLI_NAME, expected = MCP_SERVER_ENTRY) {
   const raw = readOrNull(file);
   if (raw === null) return { status: 'missing', hasEntry: false };
   let doc;
@@ -152,10 +186,10 @@ function inspectMcp(file) {
   }
   const servers = doc.mcpServers;
   const entry =
-    servers && typeof servers === 'object' && !Array.isArray(servers) ? servers[CLI_NAME] : undefined;
+    servers && typeof servers === 'object' && !Array.isArray(servers) ? ownValue(servers, name) : undefined;
   if (entry === undefined) return { status: 'missing', hasEntry: false };
   return {
-    status: isDeepStrictEqual(entry, MCP_SERVER_ENTRY) ? 'current' : 'outdated',
+    status: isDeepStrictEqual(entry, expected) ? 'current' : 'outdated',
     hasEntry: true,
   };
 }
@@ -191,10 +225,14 @@ module.exports = {
   HOSTS,
   ADVISORY_FS_CODES,
   MCP_SERVER_ENTRY,
+  PREVIOUS_MCP_SERVER,
   SKILL_DEST,
   TOPICS,
   claudeCommandBody,
   cursorRuleBody,
   planHost,
+  previousHostPlan,
+  previousHostFiles,
+  inspectMcp,
   inspectHosts,
 };

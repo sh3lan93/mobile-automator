@@ -241,3 +241,122 @@ describe('the per-user consent record (#348)', () => {
     expect(consent.hasLocalConsent(root, { env })).toBe(false);
   });
 });
+
+// #488: `glight migrate` carries a project's recorded consent over from the
+// 1.x per-user file. Only this project's entry, and never over an entry the
+// new file already has.
+describe('copyLocalConsent (#488)', () => {
+  const fs = require('fs');
+  const os = require('os');
+  const { userConfigEnv } = require('../../helpers/user-config');
+
+  const project = () => fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-consent-copy-')));
+  const plantAt = (file, text) => {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, text);
+  };
+  const plantPrevious = (env, projects) =>
+    plantAt(consent.previousConsentPath({ env }), JSON.stringify({ projects }));
+  const current = (env) => JSON.parse(fs.readFileSync(consent.consentPath({ env }), 'utf8'));
+
+  it("copies this project's entry and no other project's", () => {
+    const env = userConfigEnv();
+    const root = project();
+    const other = project();
+    plantPrevious(env, { [root]: true, [other]: true });
+
+    expect(consent.copyLocalConsent(root, { env })).toBe('copied');
+
+    expect(current(env)).toEqual({ projects: { [root]: true } });
+    expect(consent.hasLocalConsent(root, { env })).toBe(true);
+    expect(consent.hasLocalConsent(other, { env })).toBe(false);
+  });
+
+  it('keeps the entries the new file already has for other projects', () => {
+    const env = userConfigEnv();
+    const root = project();
+    const other = project();
+    consent.setLocalConsent(other, true, { env });
+    plantPrevious(env, { [root]: true });
+
+    expect(consent.copyLocalConsent(root, { env })).toBe('copied');
+    expect(current(env)).toEqual({ projects: { [other]: true, [root]: true } });
+  });
+
+  it('never deletes or rewrites the previous file', () => {
+    const env = userConfigEnv();
+    const root = project();
+    plantPrevious(env, { [root]: true });
+    const before = fs.readFileSync(consent.previousConsentPath({ env }), 'utf8');
+
+    consent.copyLocalConsent(root, { env });
+
+    expect(fs.readFileSync(consent.previousConsentPath({ env }), 'utf8')).toBe(before);
+  });
+
+  it('is absent when the previous file has no entry for this project, and creates nothing', () => {
+    const env = userConfigEnv();
+    const root = project();
+    expect(consent.copyLocalConsent(root, { env })).toBe('absent');
+
+    plantPrevious(env, { [project()]: true });
+    expect(consent.copyLocalConsent(root, { env })).toBe('absent');
+    expect(fs.existsSync(consent.consentPath({ env }))).toBe(false);
+  });
+
+  it('copies only an own `true`: a hand-edited truthy value is not consent', () => {
+    const env = userConfigEnv();
+    const root = project();
+    plantPrevious(env, { [root]: 'true' });
+    expect(consent.copyLocalConsent(root, { env })).toBe('absent');
+    expect(fs.existsSync(consent.consentPath({ env }))).toBe(false);
+  });
+
+  it('is already_present when the new file has the entry, and leaves the file byte for byte', () => {
+    const env = userConfigEnv();
+    const root = project();
+    plantPrevious(env, { [root]: true });
+    // Not the layout setLocalConsent writes, so any rewrite would show.
+    const compact = JSON.stringify({ projects: { [root]: true } });
+    plantAt(consent.consentPath({ env }), compact);
+
+    expect(consent.copyLocalConsent(root, { env })).toBe('already_present');
+    expect(fs.readFileSync(consent.consentPath({ env }), 'utf8')).toBe(compact);
+  });
+
+  it('never overwrites an entry of another value already in the new file', () => {
+    const env = userConfigEnv();
+    const root = project();
+    plantPrevious(env, { [root]: true });
+    const edited = JSON.stringify({ projects: { [root]: false } });
+    plantAt(consent.consentPath({ env }), edited);
+
+    expect(consent.copyLocalConsent(root, { env })).toBe('already_present');
+    expect(fs.readFileSync(consent.consentPath({ env }), 'utf8')).toBe(edited);
+    expect(consent.hasLocalConsent(root, { env })).toBe(false);
+  });
+
+  it('is already_present with no previous file at all', () => {
+    const env = userConfigEnv();
+    const root = project();
+    consent.setLocalConsent(root, true, { env });
+    expect(consent.copyLocalConsent(root, { env })).toBe('already_present');
+  });
+
+  it('reads the previous file under the same leaf rule: a link or an oversized file is no entry', () => {
+    const env = userConfigEnv();
+    const root = project();
+    const real = path.join(env.XDG_CONFIG_HOME, 'elsewhere.json');
+    plantAt(real, JSON.stringify({ projects: { [root]: true } }));
+    fs.mkdirSync(path.dirname(consent.previousConsentPath({ env })), { recursive: true });
+    fs.symlinkSync(real, consent.previousConsentPath({ env }));
+    expect(consent.copyLocalConsent(root, { env })).toBe('absent');
+
+    fs.unlinkSync(consent.previousConsentPath({ env }));
+    plantAt(
+      consent.previousConsentPath({ env }),
+      JSON.stringify({ projects: { [root]: true }, pad: 'x'.repeat(consent.CONSENT_MAX_BYTES) })
+    );
+    expect(consent.copyLocalConsent(root, { env })).toBe('absent');
+  });
+});
