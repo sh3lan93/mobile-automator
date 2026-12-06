@@ -402,3 +402,72 @@ describe('apply refuses a symlinked host path (#347)', () => {
     expect(second.changes.every((c) => c.status === 'unchanged')).toBe(true);
   });
 });
+
+// #488: `glight migrate` takes the 1.x server entry out of a host MCP config,
+// but only the entry 1.x `init` wrote.
+describe('removeMcpServer (#488)', () => {
+  const { removeMcpServer } = require('../../../src/init/adapters');
+  const ENTRY = { command: 'mauto', args: ['mcp'] };
+
+  function plant(doc) {
+    const projectRoot = tmpRoot();
+    const file = path.join(projectRoot, '.mcp.json');
+    fs.writeFileSync(file, typeof doc === 'string' ? doc : JSON.stringify(doc, null, 2) + '\n');
+    return { projectRoot, file };
+  }
+
+  test('removes the entry when it is exactly the given one, keeping every other server and key', () => {
+    const { projectRoot, file } = plant({
+      other: 1,
+      mcpServers: { mauto: { args: ['mcp'], command: 'mauto' }, glight: { command: 'glight', args: ['mcp'] }, mine: { command: 'x' } },
+    });
+    expect(removeMcpServer(projectRoot, file, 'mauto', ENTRY)).toBe('removed');
+    expect(readJson(file)).toEqual({
+      other: 1,
+      mcpServers: { glight: { command: 'glight', args: ['mcp'] }, mine: { command: 'x' } },
+    });
+  });
+
+  test('keeps an entry the user edited, and the file byte for byte', () => {
+    const { projectRoot, file } = plant({ mcpServers: { mauto: { command: 'mauto', args: ['mcp'], env: { A: '1' } } } });
+    const before = fs.readFileSync(file, 'utf8');
+    expect(removeMcpServer(projectRoot, file, 'mauto', ENTRY)).toBe('kept');
+    expect(fs.readFileSync(file, 'utf8')).toBe(before);
+  });
+
+  test('is absent with no file, no mcpServers or no such entry, writing nothing', () => {
+    const projectRoot = tmpRoot();
+    expect(removeMcpServer(projectRoot, path.join(projectRoot, '.mcp.json'), 'mauto', ENTRY)).toBe('absent');
+    expect(fs.readdirSync(projectRoot)).toEqual([]);
+    for (const doc of [{}, { mcpServers: {} }, { mcpServers: { glight: ENTRY } }, { mcpServers: [] }]) {
+      const p = plant(doc);
+      const before = fs.readFileSync(p.file, 'utf8');
+      expect(removeMcpServer(p.projectRoot, p.file, 'mauto', ENTRY)).toBe('absent');
+      expect(fs.readFileSync(p.file, 'utf8')).toBe(before);
+    }
+  });
+
+  test('never reads an inherited key as an entry', () => {
+    const p = plant({ mcpServers: {} });
+    expect(removeMcpServer(p.projectRoot, p.file, 'constructor', ENTRY)).toBe('absent');
+  });
+
+  test('a malformed config throws the same typed error init does, and is left alone', () => {
+    const { projectRoot, file } = plant('{ not json');
+    expect(() => removeMcpServer(projectRoot, file, 'mauto', ENTRY)).toThrow(
+      expect.objectContaining({ code: 'corrupt_mcp_config' })
+    );
+    expect(fs.readFileSync(file, 'utf8')).toBe('{ not json');
+  });
+
+  test('refuses a symlinked config, never reading or writing through it', () => {
+    const projectRoot = tmpRoot();
+    const outside = path.join(tmpRoot(), 'real.json');
+    fs.writeFileSync(outside, JSON.stringify({ mcpServers: { mauto: ENTRY } }));
+    fs.symlinkSync(outside, path.join(projectRoot, '.mcp.json'));
+    expect(() => removeMcpServer(projectRoot, path.join(projectRoot, '.mcp.json'), 'mauto', ENTRY)).toThrow(
+      expect.objectContaining({ code: 'EUNSAFEPATH' })
+    );
+    expect(readJson(outside)).toEqual({ mcpServers: { mauto: ENTRY } });
+  });
+});
