@@ -2,7 +2,7 @@
   "$schema_version": "2.1",
   "scenario_id": "golden_search_empty",
   "name": "Search with no results (golden)",
-  "description": "Opens the More tab, types a query that matches no product into the 'Search products' field, dismisses the keyboard and checks the empty-state message, by driving the shipped mauto CLI. Its normalized result is compared against golden/golden_search_empty.result.json. Known to fail on the default engine until #251 is fixed: the TextField label is dropped, so 'Search products' cannot be resolved (see golden/known-failures.json).",
+  "description": "Opens the More tab, types a query that matches no product into the 'Search products' field, dismisses the keyboard and checks the empty-state message, by driving the shipped glight CLI. Its normalized result is compared against golden/golden_search_empty.result.json. Known to fail on the default engine until #251 is fixed: the TextField label is dropped, so 'Search products' cannot be resolved (see golden/known-failures.json).",
   "platform": "cross-platform",
   "app_package": "io.github.sh3lan93.mobileautomator.sampleShop",
   "mode": "platform-agnostic",

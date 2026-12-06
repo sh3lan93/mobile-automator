@@ -1,7 +1,7 @@
 'use strict';
 
 // The long-press default duration has one source of truth:
-// DEFAULT_LONG_PRESS_MS in src/device/bridge.js (#324). `mauto long-press
+// DEFAULT_LONG_PRESS_MS in src/device/bridge.js (#324). `glight long-press
 // --help` derives its text from it; the reference docs state it in prose. This
 // guard fails when a shipping doc claims a different long-press default, so a
 // change to the constant cannot leave the docs teaching the old value.

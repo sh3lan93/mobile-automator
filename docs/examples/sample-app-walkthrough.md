@@ -1,12 +1,12 @@
 ---
-title: "Sample Shop walkthrough: a real mauto run, step by step"
-description: "A real mauto run on the Sample Shop app: four device screenshots from a two-product cart scenario, the assertions behind them, and what each step proves."
+title: "Sample Shop walkthrough: a real glight run, step by step"
+description: "A real glight run on the Sample Shop app: four device screenshots from a two-product cart scenario, the assertions behind them, and what each step proves."
 ---
 
-# Sample Shop walkthrough: a real `mauto` run
+# Sample Shop walkthrough: a real `glight` run
 
 Sample Shop is the repository's deterministic Flutter fixture: an e-commerce
-app with a bundled catalog and no network. `mauto` drives it the same way a
+app with a bundled catalog and no network. `glight` drives it the same way a
 user would, by launching the installed APK and tapping what is on screen. The
 screenshots below were captured during an actual run of the
 `cart_two_products_quantities` scenario on an Android emulator, at its
@@ -75,8 +75,8 @@ that the screen finished loading.
 ## Reproduce it
 
 The run used `cart_two_products_quantities.json`, the two-product cart scenario
-in the sample app's workspace. Build and install the debug APK, point `mauto`
-at `sample-app`, and replay the file with `mauto run`; the
+in the sample app's workspace. Build and install the debug APK, point `glight`
+at `sample-app`, and replay the file with `glight run`; the
 [Sample Shop README](https://github.com/sh3lan93/mobile-automator/blob/main/sample-app/README.md#local-setup)
 has the commands. The screenshots are 1280 × 2856 emulator captures, so they
 include the status bar and system navigation, not a cropped marketing image.

@@ -1,6 +1,6 @@
 # 🗺️ Roadmap
 
-Features and improvements currently on the radar for Mobile Automator.
+Features and improvements currently on the radar for Greenlight.
 
 ---
 
@@ -11,17 +11,17 @@ Features and improvements currently on the radar for Mobile Automator.
 > ([#443](https://github.com/sh3lan93/mobile-automator/issues/443)). The gate before it,
 > [`production-ready`](https://github.com/sh3lan93/mobile-automator/milestone/4)
 > ([#168](https://github.com/sh3lan93/mobile-automator/issues/168)), is complete:
-> `mobile-automator` is published on npm and every release is gated.
+> the package is published on npm and every release is gated.
 
 ### Testing Features
 - [x] Tag-based test filtering and execution
-- [x] Retry logic for flaky tests — per-step `retry_policy` in the schema; `mauto result add-step --attempts` records a `flakiness` observation
+- [x] Retry logic for flaky tests — per-step `retry_policy` in the schema; `glight result add-step --attempts` records a `flakiness` observation
 - [ ] Test suite organization (folders, groups)
 - [ ] Screenshot comparison improvements
 
 ### Developer Experience
 - [x] Better error messages — every verb emits the uniform `{ok,data,error,hint,schema_version}` envelope with an actionable `hint`, and commander parse failures are routed through it too
-- [x] Device-visibility check (`mauto devices`); deeper setup health checks still open
+- [x] Device-visibility check (`glight devices`); deeper setup health checks still open
 - [ ] Faster scenario generation
 - [ ] Test scenario templates
 
@@ -60,7 +60,7 @@ Features and improvements currently on the radar for Mobile Automator.
 - IDE plugins (VSCode, Android Studio, Xcode)
 - Test scenario marketplace
 - Cloud device integration
-- Additional agent-host adapters for `mauto init`
+- Additional agent-host adapters for `glight init`
 
 ---
 

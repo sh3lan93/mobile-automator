@@ -38,7 +38,7 @@ const COUNTS = {
   // i.e. everything except the platform-agnostic semantic actions.
   coreActions: STEP_ACTIONS.length - SEMANTIC_ACTIONS.length,
   assertionTypes: ASSERTION_TYPES.length,
-  // The assertion split: MECHANICAL_TYPES are decided by `mauto assert` over
+  // The assertion split: MECHANICAL_TYPES are decided by `glight assert` over
   // the element list, REFERENCE_SCREENSHOT_TYPES by a pixel diff against a
   // reference screenshot; every other schema type returns needs_agent and is
   // judged by the host agent.

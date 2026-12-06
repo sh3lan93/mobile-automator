@@ -1,6 +1,6 @@
 'use strict';
 
-// `mauto run`'s frozen contract — the keys of `data` and the outcome exit
+// `glight run`'s frozen contract — the keys of `data` and the outcome exit
 // codes, the engine timeout that is not a verdict included (#387) — is what a CI job branches on, and docs/reference/cli-verbs.md is
 // where a user reads it. Both are derived here from the code that owns them
 // (RUN_DATA_KEYS in src/run/summary.js, EXIT in src/output/envelope.js), so a
@@ -18,12 +18,12 @@ const { RUN_DATA_KEYS, runData } = require('../../src/run/summary');
 const DOC = 'docs/reference/cli-verbs.md';
 const read = (rel) => fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8');
 
-describe('cli-verbs.md states the `mauto run` contract the code has', () => {
+describe('cli-verbs.md states the `glight run` contract the code has', () => {
   const row = read(DOC)
     .split('\n')
-    .find((l) => l.startsWith('| `mauto run <scenario>'));
+    .find((l) => l.startsWith('| `glight run <scenario>'));
 
-  test('is part of the shipping doc corpus and has a `mauto run` row', () => {
+  test('is part of the shipping doc corpus and has a `glight run` row', () => {
     expect(shippingDocs()).toContain(DOC);
     expect(row).toBeDefined();
   });
@@ -62,7 +62,7 @@ describe('cli-verbs.md states the `mauto run` contract the code has', () => {
 describe.each([
   ['docs/faq.md', (code, kind) => `| \`${code}\` | \`${kind}\``],
   ['docs/guides/execute.md', (code, kind) => `| \`${kind}\` | \`${code}\` |`],
-])('%s lists every outcome of `mauto run`', (doc, rowStart) => {
+])('%s lists every outcome of `glight run`', (doc, rowStart) => {
   test.each([['passed', EXIT.OK], ...['test_failed', 'incomplete', 'timeout'].map((k) => [k, exitCodeFor(k)])])(
     '%s',
     (kind, code) => {
@@ -73,18 +73,18 @@ describe.each([
   );
 });
 
-// `mauto suite`'s frozen `data` (#438): the row and the note in cli-verbs.md
+// `glight suite`'s frozen `data` (#438): the row and the note in cli-verbs.md
 // list the keys SUITE_DATA_KEYS has, and the note lists the keys of each
 // scenario entry and of `totals` as suiteData builds them (read off a built
 // value, so the doc is checked against the code, not against a copy of it).
-describe('cli-verbs.md states the `mauto suite` contract the code has', () => {
+describe('cli-verbs.md states the `glight suite` contract the code has', () => {
   const { SUITE_DATA_KEYS, suiteData } = require('../../src/run/suite/summary');
   const doc = read(DOC);
-  const row = doc.split('\n').find((l) => l.startsWith('| `mauto suite <path...>'));
+  const row = doc.split('\n').find((l) => l.startsWith('| `glight suite <path...>'));
   const note = (doc.split('!!! note "`suite` selection, policy and exit codes"')[1] || '').split('!!! note')[0];
   const built = suiteData([{ scenario_id: 's', status: 'passed' }], { durationSeconds: 0 });
 
-  test('has a `mauto suite` row and a suite note', () => {
+  test('has a `glight suite` row and a suite note', () => {
     expect(row).toBeDefined();
     expect(note).not.toBe('');
   });

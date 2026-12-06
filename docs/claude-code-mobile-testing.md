@@ -1,23 +1,23 @@
 ---
-title: "Claude Code mobile testing: install mauto and run a test"
-description: "Claude Code mobile testing with mauto: install the CLI, add Agent Skills and MCP, generate a scenario, and replay it on a device with no test code."
+title: "Claude Code mobile testing: install Greenlight and run a test"
+description: "Claude Code mobile testing with Greenlight: install the CLI, add Agent Skills and MCP, generate a scenario, and replay it on a device with no test code."
 ---
 
-# Claude Code mobile testing: install mauto and run a test
+# Claude Code mobile testing: install Greenlight and run a test
 
-Claude Code can drive a real Android or iOS device, but it should not improvise every tap. `mauto` gives it a deterministic tool surface for mobile QA: list elements, tap, type, swipe, assert, and replay a saved scenario. Claude Code decides what the test should do. `mauto` performs the steps and returns a JSON envelope the agent can branch on.
+Claude Code can drive a real Android or iOS device, but it should not improvise every tap. `glight` gives it a deterministic tool surface for mobile QA: list elements, tap, type, swipe, assert, and replay a saved scenario. Claude Code decides what the test should do. `glight` performs the steps and returns a JSON envelope the agent can branch on.
 
-This tutorial goes from an empty project to a passing replay. Run `mauto --version` to confirm what you have. The same workflow works with Cursor, Gemini CLI, GitHub Copilot, and OpenAI Agents, but the file paths and slash commands below are Claude Code's.
+This tutorial goes from an empty project to a passing replay. Run `glight --version` to confirm what you have. The same workflow works with Cursor, Gemini CLI, GitHub Copilot, and OpenAI Agents, but the file paths and slash commands below are Claude Code's.
 
 ## What this looks like
 
-A real run, recorded end to end: Claude Code writes a scenario for a movie app on an iPhone simulator, then `mauto run` replays it with no agent in the loop. 36 seconds, no test code written by hand.
+A real run, recorded end to end: Claude Code writes a scenario for a movie app on an iPhone simulator, then `glight run` replays it with no agent in the loop. 36 seconds, no test code written by hand.
 
 <figure>
-  <video autoplay muted loop playsinline preload="metadata" poster="../assets/demo-poster.webp" width="1000" height="508" src="../assets/demo.mp4" aria-label="Screen recording: Claude Code writes a test scenario for a movie app on an iPhone simulator, then mauto run replays it without the agent.">
+  <video autoplay muted loop playsinline preload="metadata" poster="../assets/demo-poster.webp" width="1000" height="508" src="../assets/demo.mp4" aria-label="Screen recording: Claude Code writes a test scenario for a movie app on an iPhone simulator, then glight run replays it without the agent.">
     <p>Your browser cannot play this recording. <a href="../assets/demo.gif">Open the GIF version</a> (7.9 MB).</p>
   </video>
-  <figcaption>An agent writes the test; <code>mauto run</code> replays it deterministically. Same scenario, same result, no agent required at replay time.</figcaption>
+  <figcaption>An agent writes the test; <code>glight run</code> replays it deterministically. Same scenario, same result, no agent required at replay time.</figcaption>
 </figure>
 
 ## Prerequisites
@@ -33,11 +33,11 @@ iOS needs a macOS host with Xcode. iOS simulators are the verified iOS target: C
 ## 1. Install the CLI
 
 ```bash
-npm i -g mobile-automator
-mauto --version
+npm i -g glight-cli
+glight --version
 ```
 
-The package installs the `mauto` binary and a pinned mobile-mcp device engine from `node_modules`. Nothing is fetched from the network when a verb runs.
+The package installs the `glight` binary and a pinned mobile-mcp device engine from `node_modules`. Nothing is fetched from the network when a verb runs.
 
 ## 2. Wire Claude Code into the project
 
@@ -45,7 +45,7 @@ From the mobile project root:
 
 ```bash
 cd ~/projects/shop
-mauto init --agent claude
+glight init --agent claude
 ```
 
 A successful init lists every file it wrote or left unchanged:
@@ -56,12 +56,12 @@ A successful init lists every file it wrote or left unchanged:
   "data": {
     "agent": "claude",
     "changes": [
-      { "path": "/Users/you/projects/shop/.claude/commands/mobile-automator-generate.md", "status": "created" },
-      { "path": "/Users/you/projects/shop/.claude/commands/mobile-automator-execute.md", "status": "created" },
-      { "path": "/Users/you/projects/shop/.claude/commands/mobile-automator-setup.md", "status": "created" },
-      { "path": "/Users/you/projects/shop/.claude/skills/mobile-automator-generate/SKILL.md", "status": "created" },
-      { "path": "/Users/you/projects/shop/.claude/skills/mobile-automator-execute/SKILL.md", "status": "created" },
-      { "path": "/Users/you/projects/shop/.claude/skills/mobile-automator-setup/SKILL.md", "status": "created" },
+      { "path": "/Users/you/projects/shop/.claude/commands/glight-generate.md", "status": "created" },
+      { "path": "/Users/you/projects/shop/.claude/commands/glight-execute.md", "status": "created" },
+      { "path": "/Users/you/projects/shop/.claude/commands/glight-setup.md", "status": "created" },
+      { "path": "/Users/you/projects/shop/.claude/skills/glight-generate/SKILL.md", "status": "created" },
+      { "path": "/Users/you/projects/shop/.claude/skills/glight-execute/SKILL.md", "status": "created" },
+      { "path": "/Users/you/projects/shop/.claude/skills/glight-setup/SKILL.md", "status": "created" },
       { "path": "/Users/you/projects/shop/.mcp.json", "status": "created" }
     ]
   },
@@ -74,7 +74,7 @@ A successful init lists every file it wrote or left unchanged:
 ## 3. Scaffold the workspace
 
 ```bash
-mauto setup
+glight setup
 ```
 
 ```json
@@ -82,13 +82,13 @@ mauto setup
   "ok": true,
   "data": {
     "created": [
-      "/Users/you/projects/shop/.mobile-automator",
-      "/Users/you/projects/shop/.mobile-automator/scenarios",
-      "/Users/you/projects/shop/.mobile-automator/screenshots",
-      "/Users/you/projects/shop/.mobile-automator/results",
-      "/Users/you/projects/shop/.mobile-automator/memory",
-      "/Users/you/projects/shop/.mobile-automator/.gitignore",
-      "/Users/you/projects/shop/.mobile-automator/config.json"
+      "/Users/you/projects/shop/.glight",
+      "/Users/you/projects/shop/.glight/scenarios",
+      "/Users/you/projects/shop/.glight/screenshots",
+      "/Users/you/projects/shop/.glight/results",
+      "/Users/you/projects/shop/.glight/memory",
+      "/Users/you/projects/shop/.glight/.gitignore",
+      "/Users/you/projects/shop/.glight/config.json"
     ],
     "upgraded": [],
     "configWritten": true,
@@ -99,12 +99,12 @@ mauto setup
 }
 ```
 
-`mauto setup` is mechanical. For a cross-platform app, scaffold with `mauto setup --mode agnostic` so OS gestures become semantic actions. The setup skill can then inspect the codebase and fill in `config.json` through `mauto config set`, but scaffolding alone is enough to author a test.
+`glight setup` is mechanical. For a cross-platform app, scaffold with `glight setup --mode agnostic` so OS gestures become semantic actions. The setup skill can then inspect the codebase and fill in `config.json` through `glight config set`, but scaffolding alone is enough to author a test.
 
 ## 4. Confirm Claude Code can see a device
 
 ```bash
-mauto devices
+glight devices
 ```
 
 ```json
@@ -117,14 +117,14 @@ mauto devices
 }
 ```
 
-If more than one device is listed, pin the one you mean with `mauto devices use <id>`. Then restart Claude Code so it picks up the new skills, commands, and MCP entry.
+If more than one device is listed, pin the one you mean with `glight devices use <id>`. Then restart Claude Code so it picks up the new skills, commands, and MCP entry.
 
 ## 5. Generate a scenario
 
 In Claude Code:
 
 ```text
-/mobile-automator-generate
+/glight-generate
 ```
 
 Describe the flow in plain English:
@@ -139,7 +139,7 @@ Test search with no results:
 6. Check the message says no products were found.
 ```
 
-Claude Code pulls `mauto guide generate`, checks the device, explores the app with `mauto elements`, and writes a scenario to `.mobile-automator/scenarios/`. A generated file looks like this:
+Claude Code pulls `glight guide generate`, checks the device, explores the app with `glight elements`, and writes a scenario to `.glight/scenarios/`. A generated file looks like this:
 
 ```json
 {
@@ -193,7 +193,7 @@ Claude Code pulls `mauto guide generate`, checks the device, explores the app wi
 
 The split of responsibility matters more than the JSON syntax:
 
-| Claude Code decides | `mauto` decides |
+| Claude Code decides | `glight` decides |
 |---|---|
 | Which flow to test and in what order | Whether a target string resolves to an on-screen element |
 | How to describe a target in words | The tap, type, swipe, or button press itself |
@@ -201,18 +201,18 @@ The split of responsibility matters more than the JSON syntax:
 | The verdict for the 8 agent-judged assertion types | `screenshot_match`, as a pixel diff against a stored baseline |
 | Whether a failure is an app bug or a bad test | Retries, conditions, waits, result files, and exit codes |
 
-There are 27 assertion types in total. Eighteen are evaluated deterministically by `mauto assert` over the element list. One, `screenshot_match`, is a pixel comparison against a reference image. The other eight return `needs_agent` with `pass: null`: `element_state`, `visual_state`, `color_style`, `alert_present`, `alert_text`, `toast_visible`, `keyboard_visible`, and `dark_mode_active`. Claude Code judges those, often from a screenshot, and records each verdict with `mauto result add-assertion`. Mechanical assertions are not a vision model in disguise; the CLI reads the element list.
+There are 27 assertion types in total. Eighteen are evaluated deterministically by `glight assert` over the element list. One, `screenshot_match`, is a pixel comparison against a reference image. The other eight return `needs_agent` with `pass: null`: `element_state`, `visual_state`, `color_style`, `alert_present`, `alert_text`, `toast_visible`, `keyboard_visible`, and `dark_mode_active`. Claude Code judges those, often from a screenshot, and records each verdict with `glight result add-assertion`. Mechanical assertions are not a vision model in disguise; the CLI reads the element list.
 
 ## 6. Execute the scenario
 
 ```text
-/mobile-automator-execute
+/glight-execute
 ```
 
 Claude Code validates the scenario, confirms the device and app, then runs:
 
 ```bash
-mauto run .mobile-automator/scenarios/search_no_results.json
+glight run .glight/scenarios/search_no_results.json
 ```
 
 A passing run returns:
@@ -224,7 +224,7 @@ A passing run returns:
     "run_id": "run_20261205_101500",
     "scenario_id": "search_no_results",
     "status": "passed",
-    "result_path": ".mobile-automator/results/run_20261205_101500.json",
+    "result_path": ".glight/results/run_20261205_101500.json",
     "duration_seconds": 7.2,
     "steps": { "total": 5, "passed": 5, "failed": 0, "error": 0, "skipped": 0, "needs_agent": 0 },
     "assertions": { "total": 2, "passed": 2, "failed": 0, "skipped": 0, "needs_agent": 0 },
@@ -235,11 +235,11 @@ A passing run returns:
     "html_path": null,
     "executor": {
       "kind": "runner",
-      "mauto_version": "<mauto --version>",
+      "mauto_version": "<glight --version>",
       "engine": "mobilecli",
       "platform": "android",
       "device_id": "emulator-5554",
-      "scenario_path": ".mobile-automator/scenarios/search_no_results.json",
+      "scenario_path": ".glight/scenarios/search_no_results.json",
       "mode": "platform-aware"
     }
   },
@@ -247,7 +247,7 @@ A passing run returns:
 }
 ```
 
-Exit `0` means passed. Exit `6` means the app failed a step or assertion. Exit `7` means the run is incomplete: something still needs Claude's judgment, usually one of the eight agent-judged types. On `7`, Claude reads `data.pending`, judges the assertions, records each with `mauto result add-assertion --judge agent`, and finalizes with `mauto result finalize --run-id <id> --scenario <path>`.
+Exit `0` means passed. Exit `6` means the app failed a step or assertion. Exit `7` means the run is incomplete: something still needs Claude's judgment, usually one of the eight agent-judged types. On `7`, Claude reads `data.pending`, judges the assertions, records each with `glight result add-assertion --judge agent`, and finalizes with `glight result finalize --run-id <id> --scenario <path>`.
 
 The result file holds the step and assertion detail, not just the verdict:
 
@@ -270,29 +270,29 @@ The result file holds the step and assertion detail, not just the verdict:
 
 | Path | Purpose |
 |---|---|
-| `.claude/skills/mobile-automator-generate/SKILL.md` | Tells Claude when to author a scenario and what the non-negotiable rules are |
-| `.claude/skills/mobile-automator-execute/SKILL.md` | Tells Claude when to replay a scenario and how to finish an incomplete run |
-| `.claude/skills/mobile-automator-setup/SKILL.md` | Tells Claude when to analyze the project into `config.json` |
-| `.claude/commands/mobile-automator-generate.md` | Slash command for Claude Code versions that read project commands |
-| `.claude/commands/mobile-automator-execute.md` | Slash command for execution |
-| `.claude/commands/mobile-automator-setup.md` | Slash command for setup analysis |
-| `.mcp.json` | Merges a `mauto` server entry: `{ "command": "mauto", "args": ["mcp"] }` |
+| `.claude/skills/glight-generate/SKILL.md` | Tells Claude when to author a scenario and what the non-negotiable rules are |
+| `.claude/skills/glight-execute/SKILL.md` | Tells Claude when to replay a scenario and how to finish an incomplete run |
+| `.claude/skills/glight-setup/SKILL.md` | Tells Claude when to analyze the project into `config.json` |
+| `.claude/commands/glight-generate.md` | Slash command for Claude Code versions that read project commands |
+| `.claude/commands/glight-execute.md` | Slash command for execution |
+| `.claude/commands/glight-setup.md` | Slash command for setup analysis |
+| `.mcp.json` | Merges a `glight` server entry: `{ "command": "glight", "args": ["mcp"] }` |
 
 Modern Claude Code gives a skill precedence over a command with the same name, so the `SKILL.md` files are the live instruction surface. The command files remain for older Claude Code builds and for workspaces whose last `init` predates skills.
 
-The MCP entry is a prompts server, not a device-tool server. It exposes `generate`, `execute`, and `setup` prompts, each returning the same guidance as `mauto guide <topic>`. The device stays behind CLI verbs, which keeps a model from calling raw device primitives directly.
+The MCP entry is a prompts server, not a device-tool server. It exposes `generate`, `execute`, and `setup` prompts, each returning the same guidance as `glight guide <topic>`. The device stays behind CLI verbs, which keeps a model from calling raw device primitives directly.
 
 ## Troubleshooting
 
-**`/mobile-automator-generate` does not appear.** Start Claude Code from the project root, check that `.claude/commands/` and `.claude/skills/` exist, then run `mauto doctor`. It reports every installed host, which files are stale, and the exact `mauto init` command to refresh. Re-run `mauto init --agent claude` after upgrading `mauto`; generated host files are not covered by the stability promise.
+**`/glight-generate` does not appear.** Start Claude Code from the project root, check that `.claude/commands/` and `.claude/skills/` exist, then run `glight doctor`. It reports every installed host, which files are stale, and the exact `glight init` command to refresh. Re-run `glight init --agent claude` after upgrading `glight`; generated host files are not covered by the stability promise.
 
-**`mauto: command not found`.** Re-run `npm i -g mobile-automator`, confirm `$(npm prefix -g)/bin` is on `PATH`, and open a new terminal.
+**`glight: command not found`.** Re-run `npm i -g glight-cli`, confirm `$(npm prefix -g)/bin` is on `PATH`, and open a new terminal.
 
-**No device listed.** Boot an emulator or simulator, or authorize the USB device. For Android, check `adb devices`. For iOS, check `xcrun simctl list devices`. Then run `mauto devices` again.
+**No device listed.** Boot an emulator or simulator, or authorize the USB device. For Android, check `adb devices`. For iOS, check `xcrun simctl list devices`. Then run `glight devices` again.
 
-**Generation cannot find the app package.** The app must be installed, or you must name a prebuilt artifact. A platform-aware project can build through its configured `build_command`; a platform-agnostic project asks you to install the app yourself. You can install an APK, `.app`, or `.ipa` directly with `mauto install <path>`.
+**Generation cannot find the app package.** The app must be installed, or you must name a prebuilt artifact. A platform-aware project can build through its configured `build_command`; a platform-agnostic project asks you to install the app yourself. You can install an APK, `.app`, or `.ipa` directly with `glight install <path>`.
 
-**A step fails with "element not found".** Run `mauto elements` on the screen in question, take a screenshot with `mauto screenshot /tmp/screen.png`, and add a `wait_for_element` before the action. On Flutter apps, some text-field labels are missing from the default engine ([#251](https://github.com/sh3lan93/mobile-automator/issues/251)); target the field by coordinates or try the legacy engine on Android. Do not paper over a missing wait with a longer fixed delay.
+**A step fails with "element not found".** Run `glight elements` on the screen in question, take a screenshot with `glight screenshot /tmp/screen.png`, and add a `wait_for_element` before the action. On Flutter apps, some text-field labels are missing from the default engine ([#251](https://github.com/sh3lan93/mobile-automator/issues/251)); target the field by coordinates or try the legacy engine on Android. Do not paper over a missing wait with a longer fixed delay.
 
 **A run exits `7` during execute.** That is expected when a scenario uses an agent-judged assertion. Let Claude finish the pending verdicts. If you want CI to replay the same scenario with no agent, replace those assertions with mechanical ones or a `screenshot_match` baseline.
 
@@ -300,6 +300,6 @@ The MCP entry is a prompts server, not a device-tool server. It exposes `generat
 
 - [CLI Verbs reference](reference/cli-verbs.md) for every verb, flag, and exit code.
 - [Assertion types](reference/assertions.md) for the mechanical and agent-judged split.
-- [Execute guide](guides/execute.md) for what the agent does after `mauto run`.
+- [Execute guide](guides/execute.md) for what the agent does after `glight run`.
 - [How AI agents test mobile apps](how-ai-agents-test-mobile-apps.md) for the architecture behind this workflow.
 - [GitHub Actions recipe](ci/github-actions.md) to replay the same scenario in CI.

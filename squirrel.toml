@@ -1,6 +1,6 @@
 [project]
 domains = []
-name = "mobile-automator-docs"
+name = "glight-docs"
 
 [crawler]
 max_pages = 100

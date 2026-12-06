@@ -1,14 +1,14 @@
 ---
-description: "Install the host-agnostic mauto CLI from npm, wire it into your project and agent, and verify your device is visible."
+description: "Install the host-agnostic glight CLI from npm, wire it into your project and agent, and verify your device is visible."
 ---
 
 # Installation
 
-`mauto` is a host-agnostic CLI. You install it once from npm, then wire it into each mobile project with `mauto init` and `mauto setup`.
+`glight` is a host-agnostic CLI. You install it once from npm, then wire it into each mobile project with `glight init` and `glight setup`.
 
 ## Prerequisites
 
-Before installing mobile-automator, ensure you have:
+Before installing Greenlight, ensure you have:
 
 - **Host OS** — macOS or Linux. On Windows, use WSL2 (see below)
 - **Node.js** v22.12 or higher (required for mobile-mcp automation engine)
@@ -18,7 +18,7 @@ Before installing mobile-automator, ensure you have:
 
 ### Windows hosts (WSL2)
 
-`mauto` runs on macOS and Linux only. Its device session is built on POSIX primitives (a Unix domain socket, `ps`, process-group signals), so on native Windows npm refuses the install with `EBADPLATFORM`. Install and run `mauto` inside a WSL2 Linux distribution instead.
+`glight` runs on macOS and Linux only. Its device session is built on POSIX primitives (a Unix domain socket, `ps`, process-group signals), so on native Windows npm refuses the install with `EBADPLATFORM`. Install and run `glight` inside a WSL2 Linux distribution instead.
 
 The device or emulator must be reachable from inside WSL — for example, pass a USB device through with [`usbipd-win`](https://github.com/dorssel/usbipd-win), or `adb connect` to an emulator running on the Windows side. WSL2 is the expected route, but it is not exercised in CI. See [Troubleshooting](https://github.com/sh3lan93/mobile-automator/blob/main/TROUBLESHOOTING.md#-glight-refuses-to-run-on-windows).
 
@@ -38,15 +38,17 @@ The device or emulator must be reachable from inside WSL — for example, pass a
 
 ## Installation Steps
 
-### 1. Install `mauto`
+### 1. Install `glight`
 
 ```bash
-npm i -g mobile-automator      # exposes `mauto` globally
+npm i -g glight-cli      # exposes `glight` globally
 ```
 
-This puts the `mauto` (and `mobile-automator`) command on your PATH and pulls in the pinned mobile-mcp automation engine, which is resolved from `node_modules` — nothing is fetched at runtime.
+This puts the `glight` command on your PATH (plus `glight-cli`, the same CLI under the package's name, which is what `npx` runs) and pulls in the pinned mobile-mcp automation engine, which is resolved from `node_modules` — nothing is fetched at runtime.
 
-To run a verb without installing anything globally, use `npx mobile-automator <verb>`.
+To run a verb without installing anything globally, use `npx glight-cli <verb>`.
+
+Upgrading from `mobile-automator` 1.x? The package, the command and the workspace folder were renamed in 2.0. Follow [Upgrade to 2.0](../guides/upgrade-to-2.md): install `glight-cli`, run `glight migrate` in each project, and rename your `MAUTO_*` environment variables.
 
 #### From source instead
 
@@ -55,16 +57,16 @@ Only needed if you want unreleased changes or intend to contribute:
 ```bash
 git clone https://github.com/sh3lan93/mobile-automator
 cd mobile-automator
-npm install && npm link        # exposes `mauto` globally
+npm install && npm link        # exposes `glight` globally
 ```
 
 ### 2. Verify the CLI Is Available
 
 ```bash
-mauto --help
+glight --help
 ```
 
-You should see the list of `mauto` verbs.
+You should see the list of `glight` verbs.
 
 ### 3. Wire It Into Your Project and Agent
 
@@ -72,20 +74,20 @@ From the root of any mobile project:
 
 ```bash
 cd /path/to/your/mobile-app
-mauto init --agent claude      # or: cursor | gemini | copilot | agents | all
-mauto setup                    # add --mode agnostic for cross-platform apps
+glight init --agent claude      # or: cursor | gemini | copilot | agents | all
+glight setup                    # add --mode agnostic for cross-platform apps
 ```
 
-- `init` installs native Agent Skills into the host's skills directory (`.claude/skills/`, `.cursor/skills/`, `.gemini/skills/`, `.github/skills/`, `.agents/skills/`) and, for Claude Code and Cursor, also writes slash-commands/rules and the `mauto` MCP entry (`.mcp.json`).
-- `setup` scaffolds the `.mobile-automator/` workspace and writes `.mobile-automator/config.json`. Add `--mode agnostic` for cross-platform apps (Flutter/RN/KMP/CMP).
+- `init` installs native Agent Skills into the host's skills directory (`.claude/skills/`, `.cursor/skills/`, `.gemini/skills/`, `.github/skills/`, `.agents/skills/`) and, for Claude Code and Cursor, also writes slash-commands/rules and the `glight` MCP entry (`.mcp.json`).
+- `setup` scaffolds the `.glight/` workspace and writes `.glight/config.json`. Add `--mode agnostic` for cross-platform apps (Flutter/RN/KMP/CMP).
 
 ### 4. Verify Your Device Is Visible
 
 ```bash
-mauto devices                  # lists devices; mauto devices use <id> to pin one
+glight devices                  # lists devices; glight devices use <id> to pin one
 ```
 
-If a device or running emulator/simulator appears here, `mauto` can drive it. If more than one is listed, pin the one you want with `mauto devices use <id>` (and `mauto devices clear` to unpin).
+If a device or running emulator/simulator appears here, `glight` can drive it. If more than one is listed, pin the one you want with `glight devices use <id>` (and `glight devices clear` to unpin).
 
 ## Supported Platforms
 
@@ -100,21 +102,21 @@ If a device or running emulator/simulator appears here, `mauto` can drive it. If
 
 ## Using Another Agent
 
-`mauto init` ships native Agent Skills for Claude Code, Cursor, Gemini CLI, GitHub Copilot (`copilot`), and OpenAI Agents (`agents`). Any other AI agent can drive `mauto` without an adapter:
+`glight init` ships native Agent Skills for Claude Code, Cursor, Gemini CLI, GitHub Copilot (`copilot`), and OpenAI Agents (`agents`). Any other AI agent can drive `glight` without an adapter:
 
-- **MCP (recommended):** point your MCP-capable agent at the prompts server — `mauto mcp` (stdio) — which exposes the `generate` / `execute` / `setup` workflows as prompts. Register it like any MCP server: command `mauto`, args `["mcp"]`.
-- **Plain shell:** have the agent read `mauto bootstrap` once (the verb map + invariants), then read `mauto guide <topic>` for a workflow and call the verbs (`mauto elements`, `tap`, `type`, `assert`, …) directly. Every verb returns the `{ok, data, error, hint, schema_version}` envelope.
+- **MCP (recommended):** point your MCP-capable agent at the prompts server — `glight mcp` (stdio) — which exposes the `generate` / `execute` / `setup` workflows as prompts. Register it like any MCP server: command `glight`, args `["mcp"]`.
+- **Plain shell:** have the agent read `glight bootstrap` once (the verb map + invariants), then read `glight guide <topic>` for a workflow and call the verbs (`glight elements`, `tap`, `type`, `assert`, …) directly. Every verb returns the `{ok, data, error, hint, schema_version}` envelope.
 
 ## Troubleshooting Installation
 
-### "mauto: command not found"
+### "glight: command not found"
 
 The install didn't expose the command, or your shell hasn't picked up the new PATH entry.
 
 **Solution:**
-1. Re-run `npm i -g mobile-automator` (or, for a source checkout, `npm link` from inside the cloned `mobile-automator` directory)
+1. Re-run `npm i -g glight-cli` (or, for a source checkout, `npm link` from inside the cloned repository)
 2. Check that npm's global bin directory — `$(npm prefix -g)/bin` — is on your PATH
-3. Verify installation: `which mauto`
+3. Verify installation: `which glight`
 4. Restart your terminal and try again
 
 ### "npm install" fails
@@ -150,7 +152,7 @@ Android Debug Bridge (ADB) is not installed.
 
 ### Device Not Detected
 
-`mauto devices` shows nothing.
+`glight devices` shows nothing.
 
 **Android:**
 1. Check USB cable connection
@@ -170,7 +172,7 @@ Once installation is verified:
 
 1. **[Quick Start](quick-start.md)** — Run your first test in 5 minutes
 2. **[Setup Guide](../guides/setup.md)** — Understand the setup workflow
-3. **[Architecture](../concepts/architecture.md)** — Learn how mobile-automator works
+3. **[Architecture](../concepts/architecture.md)** — Learn how Greenlight works
 
 ---
 

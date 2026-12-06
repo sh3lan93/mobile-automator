@@ -104,7 +104,7 @@ Test Scenario
 
 ## Steps Array
 
-The `steps` field is an **ordered array** of step objects. Each object requires `id`, `action`, and `description`. The `target` field is a *semantic* description of the element (never a `resource-id` or OS-specific locator) — the agent resolves it to a tappable element at replay time. `mauto run` resolves it to the first element whose text or accessibility label contains it and whose bounds intersect the screen: an element the engine lists off-screen is never a candidate.
+The `steps` field is an **ordered array** of step objects. Each object requires `id`, `action`, and `description`. The `target` field is a *semantic* description of the element (never a `resource-id` or OS-specific locator) — the agent resolves it to a tappable element at replay time. `glight run` resolves it to the first element whose text or accessibility label contains it and whose bounds intersect the screen: an element the engine lists off-screen is never a candidate.
 
 ### Step ID Format
 
@@ -114,9 +114,9 @@ The `steps` field is an **ordered array** of step objects. Each object requires 
 
 ### Action Types (20 total)
 
-Each step's `action` field is one of these values: the **15 core actions** documented below, plus **semantic actions** for workspaces whose `mode` (`.mobile-automator/config.json`, set by `mauto setup`; a scenario has no `mode` field) is `platform-agnostic` — `press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission`, and `clear_text` — which resolve to the right per-platform mechanics at replay time. `clear_text` works in `platform-aware` workspaces too.
+Each step's `action` field is one of these values: the **15 core actions** documented below, plus **semantic actions** for workspaces whose `mode` (`.glight/config.json`, set by `glight setup`; a scenario has no `mode` field) is `platform-agnostic` — `press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission`, and `clear_text` — which resolve to the right per-platform mechanics at replay time. `clear_text` works in `platform-aware` workspaces too.
 
-`clear_text` (since 0.41.0) empties the focused text field. It takes no `target` and no `value`: tap the field in an earlier step, and follow with `type` to replace its text. The step passes only when the field is seen empty, and fails when no focused text field is visible. `$schema_version` stays `"2.1"`, so mauto versions before 0.41.0 reject a scenario that uses it. Known limits are in [clear_text fails](https://github.com/sh3lan93/mobile-automator/blob/main/TROUBLESHOOTING.md#-clear_text-fails).
+`clear_text` (since 0.41.0) empties the focused text field. It takes no `target` and no `value`: tap the field in an earlier step, and follow with `type` to replace its text. The step passes only when the field is seen empty, and fails when no focused text field is visible. `$schema_version` stays `"2.1"`, so versions before 0.41.0 reject a scenario that uses it. Known limits are in [clear_text fails](https://github.com/sh3lan93/mobile-automator/blob/main/TROUBLESHOOTING.md#-clear_text-fails).
 
 ```json
 [
@@ -140,14 +140,14 @@ Each step's `action` field is one of these values: the **15 core actions** docum
 ]
 ```
 
-Note that `clear_app_data` is accepted by the schema but is **not mechanically executable** — no `mauto` verb runs it yet, so a scenario using it cannot replay unattended. The same applies to the `enable_wifi` and `disable_wifi` precondition device actions, which the engine has no primitive for.
+Note that `clear_app_data` is accepted by the schema but is **not mechanically executable** — no `glight` verb runs it yet, so a scenario using it cannot replay unattended. The same applies to the `enable_wifi` and `disable_wifi` precondition device actions, which the engine has no primitive for.
 
 #### 1. launch_app
 Launch the app under test on the device. By default the app is restarted first, so the step starts on its initial screen even if the app was already running. This resets the screen, not app data (use `app_state: "fresh_install"` for that).
 
 **Fields:**
 - `action` — `"launch_app"`
-- `cold` *(optional, boolean, default `true`)* — set `false` to bring a running app to the front in its current state instead of restarting it (`mauto launch --resume`)
+- `cold` *(optional, boolean, default `true`)* — set `false` to bring a running app to the front in its current state instead of restarting it (`glight launch --resume`)
 
 **Example:**
 ```json
@@ -187,7 +187,7 @@ Long-press on a UI element.
 **Fields:**
 - `action` — `"long_press"`
 - `target` — Element to long-press
-- `value` *(optional)* — Press duration in milliseconds. When absent, `mauto` presses for 1000 ms, well above the 500 ms long-press thresholds of Flutter and iOS
+- `value` *(optional)* — Press duration in milliseconds. When absent, `glight` presses for 1000 ms, well above the 500 ms long-press thresholds of Flutter and iOS
 
 **Example:**
 ```json
@@ -400,19 +400,19 @@ Extract text/value from an element and store it in a variable.
 ---
 
 #### 14. clear_app_data (unsupported)
-Not executable: `clear_app_data` is accepted by the schema, but no `mauto` verb runs it yet, so a scenario using it cannot replay unattended. `mauto validate` warns about it (`--strict` fails). To reset app state, use `app_state: "fresh_install"` with `uninstall_app` then `install_app` precondition device actions.
+Not executable: `clear_app_data` is accepted by the schema, but no `glight` verb runs it yet, so a scenario using it cannot replay unattended. `glight validate` warns about it (`--strict` fails). To reset app state, use `app_state: "fresh_install"` with `uninstall_app` then `install_app` precondition device actions.
 
 **Fields:**
 - `action` — `"clear_app_data"` (unsupported, not executable)
 
 #### 15. run_scenario (schema 2.2)
-Calls a subscenario by id: the step's `subscenario` field names `.mobile-automator/subscenarios/<subscenario_id>.json`. `mauto validate` expands the call at load time (the subscenario's steps run under the ids `<step id>.<inner id>`, its assertions travel with it) and checks the whole tree; an unknown id or an invalid subscenario file fails validation, naming the call step and the file. `mauto run` replays the call by running the subscenario's steps as the call step's action: the call's `condition`, `retry_policy` and `optional` cover the whole subscenario (a retry runs every inner step again), and an inner step that fails, times out or needs an agent ends the call the same way, its message naming the subscenario and the inner step. The result records the call as one step whose `sub_steps_executed` holds the inner steps under their expanded ids; the subscenario's assertions are recorded under their expanded ids, each once even when the call is retried. The JUnit report adds a test case for the inner step a failed or pending call stopped at, and the HTML report lists a call's inner steps in its row (see [`result export` and JUnit](cli-verbs.md#result-export-and-junit)). A caller may anchor an assertion to the call step itself, not to a step inside the call. A call has no `target`, `target_pattern` or `sub_steps`.
+Calls a subscenario by id: the step's `subscenario` field names `.glight/subscenarios/<subscenario_id>.json`. `glight validate` expands the call at load time (the subscenario's steps run under the ids `<step id>.<inner id>`, its assertions travel with it) and checks the whole tree; an unknown id or an invalid subscenario file fails validation, naming the call step and the file. `glight run` replays the call by running the subscenario's steps as the call step's action: the call's `condition`, `retry_policy` and `optional` cover the whole subscenario (a retry runs every inner step again), and an inner step that fails, times out or needs an agent ends the call the same way, its message naming the subscenario and the inner step. The result records the call as one step whose `sub_steps_executed` holds the inner steps under their expanded ids; the subscenario's assertions are recorded under their expanded ids, each once even when the call is retried. The JUnit report adds a test case for the inner step a failed or pending call stopped at, and the HTML report lists a call's inner steps in its row (see [`result export` and JUnit](cli-verbs.md#result-export-and-junit)). A caller may anchor an assertion to the call step itself, not to a step inside the call. A call has no `target`, `target_pattern` or `sub_steps`.
 
-Inputs: the call's `with` passes a value to each of the subscenario's `inputs`, by name. A value is a literal of the input's declared type, or a string that reads the calling scenario's variables with `${name}`: exactly `"${name}"` passes that variable's value and type, any other string is a string. An input left out takes its `default`; one with no default is required. `mauto validate` reports a required input left out (`missing_input`), a name the subscenario does not declare (`unknown_input`), a value of the wrong type (`input_type_mismatch`) and a `${name}` the caller does not declare (`undeclared_capture_variable` at `with.<input>`). Inside the call, steps and assertions read only the subscenario's own inputs, variables and outputs, never the caller's variables; a value captured inside the call is not visible to the caller (except through `outputs`, below), and the result records it under `<call step id>.<name>`. Two calls of one subscenario each get their own inputs and variables.
+Inputs: the call's `with` passes a value to each of the subscenario's `inputs`, by name. A value is a literal of the input's declared type, or a string that reads the calling scenario's variables with `${name}`: exactly `"${name}"` passes that variable's value and type, any other string is a string. An input left out takes its `default`; one with no default is required. `glight validate` reports a required input left out (`missing_input`), a name the subscenario does not declare (`unknown_input`), a value of the wrong type (`input_type_mismatch`) and a `${name}` the caller does not declare (`undeclared_capture_variable` at `with.<input>`). Inside the call, steps and assertions read only the subscenario's own inputs, variables and outputs, never the caller's variables; a value captured inside the call is not visible to the caller (except through `outputs`, below), and the result records it under `<call step id>.<name>`. Two calls of one subscenario each get their own inputs and variables.
 
-Outputs: the call's `outputs` maps each of the subscenario's `outputs` it wants back, by output name, to a variable declared in the calling scenario's `variables`. When the call passes, each mapped output the subscenario captured is written to that variable, which later steps and assertions read with `${name}` like any captured value; the result records it under the variable's name as well as `<call step id>.<output>`. A call that is skipped, or an `optional` call that failed, writes nothing, and neither does an output whose capture step was skipped: the variable keeps the value it had, or stays without one. A retried call returns the outputs of its last attempt only. `mauto validate` reports a mapped name the subscenario does not declare (`unknown_output`), a caller variable the caller does not declare (`undeclared_capture_variable` at `outputs.<output>`) and an output whose type does not fit the variable's (`output_type_mismatch`; an `integer` output fits a `number` variable).
+Outputs: the call's `outputs` maps each of the subscenario's `outputs` it wants back, by output name, to a variable declared in the calling scenario's `variables`. When the call passes, each mapped output the subscenario captured is written to that variable, which later steps and assertions read with `${name}` like any captured value; the result records it under the variable's name as well as `<call step id>.<output>`. A call that is skipped, or an `optional` call that failed, writes nothing, and neither does an output whose capture step was skipped: the variable keeps the value it had, or stays without one. A retried call returns the outputs of its last attempt only. `glight validate` reports a mapped name the subscenario does not declare (`unknown_output`), a caller variable the caller does not declare (`undeclared_capture_variable` at `outputs.<output>`) and an output whose type does not fit the variable's (`output_type_mismatch`; an `integer` output fits a `number` variable).
 
-Nesting: a subscenario may call another subscenario with a `run_scenario` step of its own. Ids are prefixed at every level, so a step of `otp` called as `verify` inside `login`, called as `sign_in`, runs and is recorded as `sign_in.verify.type_code`. Inputs and outputs pass level by level: a nested call's `with` reads, and its `outputs` write, the names of the subscenario that makes it, never the scenario's. A chain of calls holds at most 5 subscenarios, counted from the outermost: a subscenario validated on its own counts as the first, so one that is valid alone is valid when a scenario calls it directly, while each subscenario that calls it uses one more level. A cycle (a subscenario calling itself, directly or through others) or a deeper chain fails `mauto validate` with `invalid_input`, the message naming every call on the way down and the chain, for example `login -> otp -> login`.
+Nesting: a subscenario may call another subscenario with a `run_scenario` step of its own. Ids are prefixed at every level, so a step of `otp` called as `verify` inside `login`, called as `sign_in`, runs and is recorded as `sign_in.verify.type_code`. Inputs and outputs pass level by level: a nested call's `with` reads, and its `outputs` write, the names of the subscenario that makes it, never the scenario's. A chain of calls holds at most 5 subscenarios, counted from the outermost: a subscenario validated on its own counts as the first, so one that is valid alone is valid when a scenario calls it directly, while each subscenario that calls it uses one more level. A cycle (a subscenario calling itself, directly or through others) or a deeper chain fails `glight validate` with `invalid_input`, the message naming every call on the way down and the chain, for example `login -> otp -> login`.
 
 ```json
 { "id": "sign_in", "action": "run_scenario", "subscenario": "login", "description": "Sign in",
@@ -527,7 +527,7 @@ A nested sub-flow (array of step objects) to execute when this step's `condition
 }
 ```
 
-#### How `mauto run` treats control flow
+#### How `glight run` treats control flow
 
 | Field | Behavior |
 |---|---|
@@ -613,14 +613,14 @@ A value captured by a `capture_value` step can be read by any later step or asse
 { "id": "type_code", "action": "type", "description": "Enter the captured code", "value": "${otp_code}" }
 ```
 
-Rules `mauto run` follows:
+Rules `glight run` follows:
 
 - Every `${name}` in a field is replaced; text around it is kept (`"Order ${order_id}"`).
 - A name that has no value yet (never captured) is an error, not a literal: the step fails without touching the device and is not retried, and an assertion is recorded as failed. Capture the variable in an earlier step.
 - There is no escape syntax; a field cannot contain a literal `${name}` for a declared variable.
 - The syntax is `${name}`, never `{{name}}`.
 
-The agent-driven path (`mauto guide execute`) uses `variable_name` and `capture_to` instead and substitutes by hand; `${name}` is what the runner understands.
+The agent-driven path (`glight guide execute`) uses `variable_name` and `capture_to` instead and substitutes by hand; `${name}` is what the runner understands.
 
 ---
 
@@ -949,15 +949,15 @@ Categorization tags for filtering and organizing scenarios.
 - All assertion IDs must be unique
 - `type` must be one of 27 supported types
 
-Validate a scenario file at any time with `mauto validate <file>`, which returns the uniform envelope with `data.valid` and, for broken references or actions that cannot replay, `data.warnings` (`--strict` fails on them).
+Validate a scenario file at any time with `glight validate <file>`, which returns the uniform envelope with `data.valid` and, for broken references or actions that cannot replay, `data.warnings` (`--strict` fails on them).
 
 ---
 
 ## Subscenarios
 
-A subscenario is a reusable block of steps and assertions with typed inputs and outputs. It is a lighter file than a scenario: it has no `platform`, `app_package`, `metadata` or `preconditions`, because it runs inside whichever scenario calls it. Print its schema with `mauto schema subscenario`. The [Subscenarios](subscenarios.md) page covers scope, nesting, validation, runs and results in one place, and [Reuse a flow with a subscenario](../examples/subscenarios.md) walks through an example.
+A subscenario is a reusable block of steps and assertions with typed inputs and outputs. It is a lighter file than a scenario: it has no `platform`, `app_package`, `metadata` or `preconditions`, because it runs inside whichever scenario calls it. Print its schema with `glight schema subscenario`. The [Subscenarios](subscenarios.md) page covers scope, nesting, validation, runs and results in one place, and [Reuse a flow with a subscenario](../examples/subscenarios.md) walks through an example.
 
-Subscenarios live in an optional `subscenarios/` directory of the workspace, beside `scenarios/`, one file per subscenario, named `<subscenario_id>.json`. `mauto setup` does not create the directory; a workspace without it has no subscenarios. A subscenario is read by its id, never by a path, and like a scenario a file reached through a link inside the checkout is refused.
+Subscenarios live in an optional `subscenarios/` directory of the workspace, beside `scenarios/`, one file per subscenario, named `<subscenario_id>.json`. `glight setup` does not create the directory; a workspace without it has no subscenarios. A subscenario is read by its id, never by a path, and like a scenario a file reached through a link inside the checkout is refused.
 
 A scenario calls a subscenario with a [`run_scenario`](#15-run_scenario-schema-22) step, passing its inputs in `with`. A subscenario may call another the same way, up to 5 subscenarios in a chain and never in a cycle (see Nesting under `run_scenario`).
 
@@ -997,7 +997,7 @@ A scenario calls a subscenario with a [`run_scenario`](#15-run_scenario-schema-2
 | `steps` | yes | Steps, exactly as in a scenario (at least one) |
 | `assertions` | no | Assertions, exactly as in a scenario |
 
-Any other root field is refused. A step or assertion may read any name declared in `inputs`, `variables` or `outputs`, and only those: a `${name}` in a step's `value` or `target` or in an assertion's text naming anything else is an `undeclared_capture_variable`; a step may capture into a variable or an output, never into an input. `mauto validate` reports the scenario's reference warnings for a subscenario's steps and assertions, plus `uncaptured_output`, `name_clash` and `capture_into_input`, and fails on every blocking one without `--strict`; the codes are listed in the [CLI verb reference](cli-verbs.md).
+Any other root field is refused. A step or assertion may read any name declared in `inputs`, `variables` or `outputs`, and only those: a `${name}` in a step's `value` or `target` or in an assertion's text naming anything else is an `undeclared_capture_variable`; a step may capture into a variable or an output, never into an input. `glight validate` reports the scenario's reference warnings for a subscenario's steps and assertions, plus `uncaptured_output`, `name_clash` and `capture_into_input`, and fails on every blocking one without `--strict`; the codes are listed in the [CLI verb reference](cli-verbs.md).
 
 ---
 
@@ -1006,7 +1006,7 @@ Any other root field is refused. A step or assertion may read any name declared 
 - [Assertion Types](assertions.md) — All 27 assertion types with examples
 - [MCP Tools Reference](mcp-tools.md) — Device automation primitives
 - [Test Result Schema](result-schema.md) — How results are structured
-- `mauto schema subscenario` — the subscenario schema, which takes its steps and assertions from this one
+- `glight schema subscenario` — the subscenario schema, which takes its steps and assertions from this one
 - [Subscenarios](subscenarios.md) — Reusable blocks of steps called with `run_scenario`
 
 [← Back to Reference Index](index.md)

@@ -46,9 +46,9 @@ describe('telemetry documentation', () => {
 
   it('states the controls a user needs to find', () => {
     for (const token of [
-      'mauto telemetry enable',
-      'mauto telemetry disable',
-      'mauto telemetry status',
+      'glight telemetry enable',
+      'glight telemetry disable',
+      'glight telemetry status',
       'GLIGHT_TELEMETRY=0',
       'DO_NOT_TRACK',
       'eu.i.posthog.com',

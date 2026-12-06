@@ -1,65 +1,65 @@
 ---
-title: "Maestro alternative: mauto for agent-authored mobile tests"
-description: "Compare mauto and Maestro honestly: Maestro's mature YAML tooling versus agent-authored JSON, semantic cross-platform actions, and agent-free CI replay."
+title: "Maestro alternative: Greenlight for agent-authored mobile tests"
+description: "Compare Greenlight and Maestro honestly: Maestro's mature YAML tooling versus agent-authored JSON, semantic cross-platform actions, and agent-free CI replay."
 ---
 
-# Maestro alternative: mauto for agent-authored mobile tests
+# Maestro alternative: Greenlight for agent-authored mobile tests
 
-Maestro and `mauto` both drive a mobile app from outside the app process. Both can tap a button, type into a field, and fail a CI job when the screen is wrong. The difference is where the test comes from and what the file can express once it exists.
+Maestro and `glight` both drive a mobile app from outside the app process. Both can tap a button, type into a field, and fail a CI job when the screen is wrong. The difference is where the test comes from and what the file can express once it exists.
 
 Maestro is the more mature product. If you already have a working Maestro suite, this page is not an argument to throw it away. It is for teams deciding where to invest next, especially teams whose authoring is increasingly done by an AI coding agent.
 
-This page contains no head-to-head benchmark. No Maestro suite was run for the case study; the Notesnook numbers below measure `mauto`'s two device engines, not Maestro.
+This page contains no head-to-head benchmark. No Maestro suite was run for the case study; the Notesnook numbers below measure `glight`'s two device engines, not Maestro.
 
 ## Where Maestro wins
 
-**Maturity.** Maestro has been in production longer and has a larger user base. `mauto` is newer and its iOS coverage is narrower, as described below.
+**Maturity.** Maestro has been in production longer and has a larger user base. `glight` is newer and its iOS coverage is narrower, as described below.
 
 **YAML fluency.** Maestro flows are short, readable YAML that a person can write and review without a schema reference. A simple flow fits on a screen. That is a real advantage for hand-maintained suites.
 
 **Maestro Studio.** An interactive inspector helps you build and debug flows, especially while learning the tool or chasing a stubborn selector.
 
-**Maestro Cloud.** A hosted device service removes the work of maintaining emulators and simulators. `mauto` has no hosted offering. You run it on your own devices or CI runners.
+**Maestro Cloud.** A hosted device service removes the work of maintaining emulators and simulators. `glight` has no hosted offering. You run it on your own devices or CI runners.
 
 **Ecosystem and support.** More integrations, more community answers, and a commercial vendor.
 
-None of those points is a knock on `mauto`. They are the normal advantages of a more mature project.
+None of those points is a knock on `glight`. They are the normal advantages of a more mature project.
 
-## Where mauto differs
+## Where Greenlight differs
 
 ### Authoring by an agent, not by hand
 
-`mauto init --agent claude` installs Agent Skills that teach a coding agent when to author a scenario, how to explore the app with `mauto elements`, and how to validate the result. `mauto mcp` exposes the same workflows as prompts to any MCP-capable agent. You describe a flow in English; the agent drives the app, resolves targets, and writes the JSON.
+`glight init --agent claude` installs Agent Skills that teach a coding agent when to author a scenario, how to explore the app with `glight elements`, and how to validate the result. `glight mcp` exposes the same workflows as prompts to any MCP-capable agent. You describe a flow in English; the agent drives the app, resolves targets, and writes the JSON.
 
-Maestro can also be driven by an agent that edits YAML. The difference is that `mauto` ships the workflow, the verb contract, and the schemas as part of the tool, instead of relying on the agent to infer a YAML dialect. That makes the agent's output more constrained and easier to validate.
+Maestro can also be driven by an agent that edits YAML. The difference is that `glight` ships the workflow, the verb contract, and the schemas as part of the tool, instead of relying on the agent to infer a YAML dialect. That makes the agent's output more constrained and easier to validate.
 
 ### Structured JSON with real control flow
 
-A `mauto` scenario is JSON with named step IDs, 20 action types, 27 assertion types, variables captured from the screen, retry policies, conditions, and nested sub-steps. The runner understands all of it. A step can retry on failure, run only when a prior step was skipped, or repeat a sub-flow after a tap.
+A `glight` scenario is JSON with named step IDs, 20 action types, 27 assertion types, variables captured from the screen, retry policies, conditions, and nested sub-steps. The runner understands all of it. A step can retry on failure, run only when a prior step was skipped, or repeat a sub-flow after a tap.
 
 That structure is harder to read than a short YAML flow. It pays off when a flow has branches, retries, or data dependencies that would otherwise become custom code around the test file. Maestro users can reach for helper code for the same jobs; the tradeoff is where the logic lives, not whether it is possible.
 
 ### Semantic actions across Android and iOS
 
-In `mauto`'s platform-agnostic mode, OS-shaped gestures become semantic actions: `press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission`, and `clear_text`. One scenario file can run on both platforms, with each action resolved to the right native mechanism at replay time. The Reel Tracker showcase app in this repository replays the same JSON on an Android emulator and an iOS simulator.
+In `glight`'s platform-agnostic mode, OS-shaped gestures become semantic actions: `press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission`, and `clear_text`. One scenario file can run on both platforms, with each action resolved to the right native mechanism at replay time. The Reel Tracker showcase app in this repository replays the same JSON on an Android emulator and an iOS simulator.
 
-Maestro also targets multiple platforms. The `mauto` difference is the explicit semantic layer: the scenario says "go back", not "tap the Android back button" or "swipe from the left edge", and the CLI reports what it resolved, for example `{"platform": "android", "mechanism": "button:BACK"}`.
+Maestro also targets multiple platforms. The `glight` difference is the explicit semantic layer: the scenario says "go back", not "tap the Android back button" or "swipe from the left edge", and the CLI reports what it resolved, for example `{"platform": "android", "mechanism": "button:BACK"}`.
 
 ### An explicit line between judgment and determinism
 
-`mauto` splits its 27 assertion types into three groups:
+`glight` splits its 27 assertion types into three groups:
 
-- 18 are decided mechanically by `mauto assert` over the element list.
+- 18 are decided mechanically by `glight assert` over the element list.
 - 1, `screenshot_match`, is a pixel diff against a stored baseline.
 - 8 are left `needs_agent` with `pass: null` for the host agent to judge.
 
 A scenario that uses only mechanical types and recorded `screenshot_match` baselines replays to a verdict with no agent. A scenario that uses any of the eight agent-judged types ends `incomplete` with exit code `7` when no agent finishes it. CI can tell the difference between "the app passed", "the app failed", and "a model still needs to look at this".
 
-Maestro is deterministic by design; it does not need an agent to replay. The `mauto` advantage is not that Maestro needs one. It is that `mauto` makes the judgment boundary explicit at the assertion level, so a suite can be authored with agent help and then replayed without one, and any assertion that still needs judgment is a visible `7`, never a silent pass.
+Maestro is deterministic by design; it does not need an agent to replay. The `glight` advantage is not that Maestro needs one. It is that `glight` makes the judgment boundary explicit at the assertion level, so a suite can be authored with agent help and then replayed without one, and any assertion that still needs judgment is a visible `7`, never a silent pass.
 
 ### A uniform machine contract
 
-Every `mauto` verb returns `{ok, data, error, hint, schema_version}`. `mauto run` exits `0` for passed, `6` for a failed test, `7` for incomplete, and `2` for an engine timeout. `--junit` writes a report where every step and assertion is a test case, and `--html` writes a self-contained page with embedded screenshots. A CI job branches on the exit code, not on parsed console text.
+Every `glight` verb returns `{ok, data, error, hint, schema_version}`. `glight run` exits `0` for passed, `6` for a failed test, `7` for incomplete, and `2` for an engine timeout. `--junit` writes a report where every step and assertion is a test case, and `--html` writes a self-contained page with embedded screenshots. A CI job branches on the exit code, not on parsed console text.
 
 Maestro has its own reporting and CI integrations. If yours already work, that is a reason to stay.
 
@@ -74,13 +74,13 @@ The repository's Notesnook case study is the closest thing to a public stress te
 
 Five runs per engine, one fresh emulator per run, retries off. All 35 legacy failures were the same cause: `clear_text` is unsupported on Android in the legacy engine, so each of the seven scenarios that names a note failed at its first `clear_text`.
 
-The first dispatch of the same study reported 14.5% on the default engine. Both causes were in the study's own harness: boot-time ANR dialogs covering the app, and a race where a scenario tapped a note title before the editor had saved it. After the harness was fixed, the suite reached 55/55. Six `mauto` defects were filed during authoring. The first number was wrong, and the write-up says so.
+The first dispatch of the same study reported 14.5% on the default engine. Both causes were in the study's own harness: boot-time ANR dialogs covering the app, and a race where a scenario tapped a note title before the editor had saved it. After the harness was fixed, the suite reached 55/55. Six `glight` defects were filed during authoring. The first number was wrong, and the write-up says so.
 
-What this evidence supports: `mauto run` can replay a nontrivial suite on a real app reproducibly on its default engine, across five repetitions. It does not support any claim that `mauto` is better than Maestro. No such comparison was run.
+What this evidence supports: `glight run` can replay a nontrivial suite on a real app reproducibly on its default engine, across five repetitions. It does not support any claim that `glight` is better than Maestro. No such comparison was run.
 
 ## Side by side
 
-| Dimension | Maestro | mauto |
+| Dimension | Maestro | Greenlight |
 |---|---|---|
 | Primary authoring | Hand-written YAML flows | JSON scenarios, usually authored by an AI agent |
 | Readability of a simple test | Strong | Weaker; JSON is verbose |
@@ -90,7 +90,7 @@ What this evidence supports: `mauto run` can replay a nontrivial suite on a real
 | Replay without an agent | Standard | Standard for mechanical assertions; explicit exit `7` when judgment is pending |
 | Reporting | Built-in ecosystem | JUnit and self-contained HTML, with per-step and per-assertion test cases |
 | Hosted device cloud | Maestro Cloud | None |
-| Interactive inspector | Maestro Studio | `mauto elements`, `mauto screenshot`, and the agent |
+| Interactive inspector | Maestro Studio | `glight elements`, `glight screenshot`, and the agent |
 | Maturity | Higher | Lower; 1.x, iOS real devices unverified |
 
 ## When to stay on Maestro
@@ -104,9 +104,9 @@ Stay if most of these are true:
 - You need the broader maturity and community answers that a longer-lived project provides.
 - Your iOS matrix includes real devices and you need a tool with a longer track record there.
 
-## When mauto is a better fit
+## When Greenlight is a better fit
 
-Consider `mauto` if most of these are true:
+Consider `glight` if most of these are true:
 
 - Your tests are increasingly authored by Claude Code, Cursor, or another coding agent.
 - You want one scenario file to run on Android and iOS, with OS gestures resolved semantically.
@@ -117,23 +117,23 @@ Consider `mauto` if most of these are true:
 
 ## Practical migration
 
-There is no Maestro YAML importer. A flow does not map one-to-one to a `mauto` scenario, and pretending otherwise would produce a worse suite.
+There is no Maestro YAML importer. A flow does not map one-to-one to a `glight` scenario, and pretending otherwise would produce a worse suite.
 
 A workable path:
 
 1. Keep the Maestro suite running.
 2. Pick one smoke flow with mechanical outcomes.
-3. Re-author it as a `mauto` scenario, either by hand or with an agent, targeting visible text and accessibility labels.
-4. Run it with `mauto run --junit` in the same CI job as the Maestro suite.
+3. Re-author it as a `glight` scenario, either by hand or with an agent, targeting visible text and accessibility labels.
+4. Run it with `glight run --junit` in the same CI job as the Maestro suite.
 5. Compare stability over several runs before moving more flows.
 
 Running both is normal. The two tools do not conflict; they drive the same app from outside.
 
 ## Caveats
 
-- `mauto`'s iOS support is narrower. Simulators are verified weekly by CI, but those runs are not a required check. Real iOS devices are not verified by any CI job or recorded manual run. See [iOS support and verification](../reference/ios-verification.md).
+- `glight`'s iOS support is narrower. Simulators are verified weekly by CI, but those runs are not a required check. Real iOS devices are not verified by any CI job or recorded manual run. See [iOS support and verification](../reference/ios-verification.md).
 - Eight assertion types need an agent. In CI they produce exit `7`, not a pass. A suite that relies on them is not agent-free.
-- `mauto` is newer. Its CLI, envelope, schemas, and exit codes are covered by a stability promise from 1.0; guide prose and generated host files are not.
+- `glight` is newer. Its CLI, envelope, schemas, and exit codes are covered by a stability promise from 1.0; guide prose and generated host files are not.
 
 ## Related pages
 

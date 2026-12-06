@@ -1,40 +1,40 @@
 ---
 title: "Setup Guide"
-description: "How the mauto setup verb scaffolds the workspace and how the setup workflow analyzes your project into config.json, with modes and flags."
+description: "How the glight setup verb scaffolds the workspace and how the setup workflow analyzes your project into config.json, with modes and flags."
 ---
 
 # Setup Guide
 
-Setup has two halves. The `mauto setup` verb is mechanical: it scaffolds the `.mobile-automator/` workspace and writes a starter `config.json`. The setup workflow (`mauto guide setup`) is the valuable half: your agent inspects the project, confirms what it finds with you, and persists project knowledge with `mauto config set`. This page covers the verb's flags and behaviour and the analysis step. For the full install → init → setup → device → generate → execute ladder, see [Quick Start](../getting-started/quick-start.md).
+Setup has two halves. The `glight setup` verb is mechanical: it scaffolds the `.glight/` workspace and writes a starter `config.json`. The setup workflow (`glight guide setup`) is the valuable half: your agent inspects the project, confirms what it finds with you, and persists project knowledge with `glight config set`. This page covers the verb's flags and behaviour and the analysis step. For the full install → init → setup → device → generate → execute ladder, see [Quick Start](../getting-started/quick-start.md).
 
 ## At a glance
 
 Run once per mobile project:
 
 ```bash
-npm i -g mobile-automator
+npm i -g glight-cli
 cd /path/to/your/mobile-app
-mauto init --agent claude      # or: cursor | gemini | copilot | agents | all
-mauto setup                    # add --mode agnostic for cross-platform apps
-mauto devices                  # confirm a device is reachable
+glight init --agent claude      # or: cursor | gemini | copilot | agents | all
+glight setup                    # add --mode agnostic for cross-platform apps
+glight devices                  # confirm a device is reachable
 ```
 
 `init` wires the CLI into your agent and is covered in the [installation guide](../getting-started/installation.md). `setup` and the project analysis are below.
 
 ---
 
-## Scaffold the workspace with `mauto setup`
+## Scaffold the workspace with `glight setup`
 
-`mauto setup` is a CLI verb (not an interactive wizard). It is mechanical and idempotent — it creates the workspace tree and a starter config, and re-running never clobbers existing config fields:
+`glight setup` is a CLI verb (not an interactive wizard). It is mechanical and idempotent — it creates the workspace tree and a starter config, and re-running never clobbers existing config fields:
 
 ```bash
-mauto setup
+glight setup
 ```
 
 This creates:
 
 ```
-.mobile-automator/
+.glight/
 ├── scenarios/      # generated test JSON files
 ├── screenshots/    # reference + execution screenshots
 ├── results/        # execution result reports
@@ -42,7 +42,7 @@ This creates:
 └── config.json     # project configuration (starter skeleton)
 ```
 
-Alongside `scenarios/`, `screenshots/`, and `results/`, setup also scaffolds a `memory/` subdirectory. This is where `mauto` keeps cross-session memory so your agent gets smarter about *this* app over time — run history auto-harvested on `result finalize`, plus agent-authored app-knowledge and preferences.
+Alongside `scenarios/`, `screenshots/`, and `results/`, setup also scaffolds a `memory/` subdirectory. This is where `glight` keeps cross-session memory so your agent gets smarter about *this* app over time — run history auto-harvested on `result finalize`, plus agent-authored app-knowledge and preferences.
 
 The starter `config.json` written on first run:
 
@@ -60,8 +60,8 @@ The starter `config.json` written on first run:
 The mode is selected with `--mode` and stored in `config.json`. It governs how OS gestures are expressed in scenarios:
 
 ```bash
-mauto setup --mode aware       # default for a new workspace — single-OS / OS-specific UI tests
-mauto setup --mode agnostic    # cross-platform (Flutter / RN / KMP / CMP)
+glight setup --mode aware       # default for a new workspace — single-OS / OS-specific UI tests
+glight setup --mode agnostic    # cross-platform (Flutter / RN / KMP / CMP)
 ```
 
 | Mode | Use for |
@@ -69,18 +69,18 @@ mauto setup --mode agnostic    # cross-platform (Flutter / RN / KMP / CMP)
 | `platform-aware` | Single-OS or OS-specific UI tests |
 | `platform-agnostic` | Cross-platform apps |
 
-Agnostic mode maps OS gestures to semantic actions — `press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission`, `clear_text` — that resolve to per-platform mechanics at replay time. Re-running `mauto setup` on an existing workspace preserves every field, `mode` included. Pass `--mode` only to switch: the envelope then reports `data.mode_changed: {from, to}` (it is `null` when the mode did not change).
+Agnostic mode maps OS gestures to semantic actions — `press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission`, `clear_text` — that resolve to per-platform mechanics at replay time. Re-running `glight setup` on an existing workspace preserves every field, `mode` included. Pass `--mode` only to switch: the envelope then reports `data.mode_changed: {from, to}` (it is `null` when the mode did not change).
 
 ---
 
 ## Analyze the project into `config.json`
 
-Scaffolding is the mechanical half. The valuable half is **project analysis**: your agent inspects the codebase, infers each fact, confirms anything uncertain with you, and persists every finding with `mauto config set <key> <value>`. Read a value back with `mauto config get <key>`.
+Scaffolding is the mechanical half. The valuable half is **project analysis**: your agent inspects the codebase, infers each fact, confirms anything uncertain with you, and persists every finding with `glight config set <key> <value>`. Read a value back with `glight config get <key>`.
 
 In Claude Code this runs as the setup skill; with any agent you can drive it directly:
 
 ```bash
-mauto guide setup
+glight guide setup
 ```
 
 The agent works through the following analysis, persisting each result to `config.json`:
@@ -90,7 +90,7 @@ The agent works through the following analysis, persisting each result to `confi
 The agent inspects project files (honoring `.gitignore`) to determine the platform — Flutter, React Native, Kotlin Multiplatform, Compose Multiplatform, Android Native, or iOS Native — and persists it:
 
 ```bash
-mauto config set platform <platform>
+glight config set platform <platform>
 ```
 
 ### Environment discovery
@@ -98,33 +98,33 @@ mauto config set platform <platform>
 It scans build configuration for named environments (Gradle `productFlavors` × `buildTypes`, Xcode schemes/configs, Flutter flavors / `--dart-define`, React Native `.env*` files), deduplicates, and persists a comma-separated list:
 
 ```bash
-mauto config set environments <env1,env2,...>
+glight config set environments <env1,env2,...>
 ```
 
-> List keys (`environments`, `protected_directories`, `business_critical_paths`) accept either a comma-separated value or a JSON array; both are stored as a JSON list. Run `mauto schema config` to see the declared type of every key.
+> List keys (`environments`, `protected_directories`, `business_critical_paths`) accept either a comma-separated value or a JSON array; both are stored as a JSON list. Run `glight schema config` to see the declared type of every key.
 
 ### App package inference
 
 It reads the application identifier from build files and persists it per platform:
 
 ```bash
-mauto config set android_package <id>     # e.g. com.example.myapp
-mauto config set ios_bundle_id <id>       # e.g. com.example.MyApp
+glight config set android_package <id>     # e.g. com.example.myapp
+glight config set ios_bundle_id <id>       # e.g. com.example.MyApp
 ```
 
 ### Device engine
 
-`engine` selects the robot mobile-mcp drives the device with: `mobilecli` (the default) or `legacy` (adb/uiautomator on Android, go-ios/WDA on real iOS devices; iOS simulators always use `mobilecli`). Keep the default unless the element list is wrong on an Android device: with the app on a screen that has a text field or tabs, run `mauto elements`, and set `legacy` only if it misses the label of a text field you can see or lists content from a tab that is not showing. Flutter on Android is the confirmed case ([#251](https://github.com/sh3lan93/mobile-automator/issues/251)); the framework alone is not a reason to switch. `legacy` hides the hidden-tab content on every Android version tested, but recovers text-field labels only from Android 16 / API 36; not on API 35 or older (measured on API 33, 34 and 35).
+`engine` selects the robot mobile-mcp drives the device with: `mobilecli` (the default) or `legacy` (adb/uiautomator on Android, go-ios/WDA on real iOS devices; iOS simulators always use `mobilecli`). Keep the default unless the element list is wrong on an Android device: with the app on a screen that has a text field or tabs, run `glight elements`, and set `legacy` only if it misses the label of a text field you can see or lists content from a tab that is not showing. Flutter on Android is the confirmed case ([#251](https://github.com/sh3lan93/mobile-automator/issues/251)); the framework alone is not a reason to switch. `legacy` hides the hidden-tab content on every Android version tested, but recovers text-field labels only from Android 16 / API 36; not on API 35 or older (measured on API 33, 34 and 35).
 
 ```bash
-mauto config set engine legacy
+glight config set engine legacy
 ```
 
-If `mauto elements` looks no better afterwards, switch back with `mauto config set engine mobilecli`. Switching clears the pinned device (the engines name Android emulators differently — re-select with `mauto devices use <id>`), and the next device verb restarts the session on the new engine. An exported `MOBILEMCP_LEGACY_ROBOT` overrides the key. See [TROUBLESHOOTING.md](https://github.com/sh3lan93/mobile-automator/blob/main/TROUBLESHOOTING.md) for the Android `DeviceServer` cleanup the hint mentions.
+If `glight elements` looks no better afterwards, switch back with `glight config set engine mobilecli`. Switching clears the pinned device (the engines name Android emulators differently — re-select with `glight devices use <id>`), and the next device verb restarts the session on the new engine. An exported `MOBILEMCP_LEGACY_ROBOT` overrides the key. See [TROUBLESHOOTING.md](https://github.com/sh3lan93/mobile-automator/blob/main/TROUBLESHOOTING.md) for the Android `DeviceServer` cleanup the hint mentions.
 
 ### Replay timings (optional)
 
-The `mauto run` replayer reads an optional `run` block from `config.json`. Every key is optional, none is written by `mauto setup`, and an absent key keeps its default:
+The `glight run` replayer reads an optional `run` block from `config.json`. Every key is optional, none is written by `glight setup`, and an absent key keeps its default:
 
 | Key | Default | What it sets |
 |---|---|---|
@@ -137,7 +137,7 @@ The `mauto run` replayer reads an optional `run` block from `config.json`. Every
 { "run": { "default_timeout_ms": 15000, "loading_indicator_labels": ["Loading", "Please wait"] } }
 ```
 
-`mauto run --timeout-ms <ms>` caps how long any one step waits, whatever the config or the step says.
+`glight run --timeout-ms <ms>` caps how long any one step waits, whatever the config or the step says.
 
 ### Project knowledge
 
@@ -155,17 +155,17 @@ The agent infers and persists the deeper context that makes generated tests proj
 | `loading_indicators` | Progress/spinner/shimmer/skeleton patterns to wait on |
 | `protected_directories` | Source dirs the tooling must never modify |
 
-Each is persisted with `mauto config set <key> <value>` (comma-separated values for list keys), which are stored as JSON lists, confirming uncertain values with you first.
+Each is persisted with `glight config set <key> <value>` (comma-separated values for list keys), which are stored as JSON lists, confirming uncertain values with you first.
 
 ### Confirm the config
 
-When analysis is done, the agent reads each value back with `mauto config get <key>` and presents a summary. The workspace is now configured: `mauto guide generate` and `mauto guide execute` read these values to drive authoring and execution.
+When analysis is done, the agent reads each value back with `glight config get <key>` and presents a summary. The workspace is now configured: `glight guide generate` and `glight guide execute` read these values to drive authoring and execution.
 
 ---
 
 ## Configuration File (config.json)
 
-After analysis, `.mobile-automator/config.json` looks something like:
+After analysis, `.glight/config.json` looks something like:
 
 ```json
 {
@@ -189,8 +189,8 @@ After analysis, `.mobile-automator/config.json` looks something like:
 Read or update any field directly:
 
 ```bash
-mauto config get platform
-mauto config set default_environment staging
+glight config get platform
+glight config set default_environment staging
 ```
 
 Configs that predate the `mode` field are treated as `platform-aware`.
@@ -203,23 +203,23 @@ Configs that predate the `mode` field are treated as `platform-aware`.
 
 **Problem:** The agent can't determine your project's platform.
 
-**Solution:** Confirm you're in the project root and that platform-distinctive files exist (e.g. `pubspec.yaml` for Flutter, `build.gradle` for Android). Then set it explicitly: `mauto config set platform <platform>`.
+**Solution:** Confirm you're in the project root and that platform-distinctive files exist (e.g. `pubspec.yaml` for Flutter, `build.gradle` for Android). Then set it explicitly: `glight config set platform <platform>`.
 
 ### Package ID not found
 
 **Problem:** The agent can't extract your app's bundle ID / package name.
 
-**Solution:** Set it manually — `mauto config set android_package com.example.myapp` (Android, from `applicationId`) or `mauto config set ios_bundle_id com.example.MyApp` (iOS, from `PRODUCT_BUNDLE_IDENTIFIER` / `CFBundleIdentifier`).
+**Solution:** Set it manually — `glight config set android_package com.example.myapp` (Android, from `applicationId`) or `glight config set ios_bundle_id com.example.MyApp` (iOS, from `PRODUCT_BUNDLE_IDENTIFIER` / `CFBundleIdentifier`).
 
 ### Wrong mode
 
 **Problem:** You scaffolded in the wrong mode.
 
-**Solution:** Re-run `mauto setup --mode aware` or `mauto setup --mode agnostic`. It only updates the stored `mode`, preserving every other field.
+**Solution:** Re-run `glight setup --mode aware` or `glight setup --mode agnostic`. It only updates the stored `mode`, preserving every other field.
 
 ### Re-running setup
 
-`mauto setup` is idempotent — re-run it any time. It never clobbers existing config fields, keeps the workspace's mode unless you pass `--mode`, and ensures the workspace directories exist.
+`glight setup` is idempotent — re-run it any time. It never clobbers existing config fields, keeps the workspace's mode unless you pass `--mode`, and ensures the workspace directories exist.
 
 ---
 
@@ -227,7 +227,7 @@ Configs that predate the `mode` field are treated as `platform-aware`.
 
 Once setup and analysis are complete:
 
-1. **Review configuration**: `.mobile-automator/config.json`
+1. **Review configuration**: `.glight/config.json`
 2. **Generate your first test**: follow the [Generate Guide](generate.md)
 
 For the complete install-to-result walkthrough, use [Quick Start](../getting-started/quick-start.md).
@@ -237,7 +237,7 @@ For the complete install-to-result walkthrough, use [Quick Start](../getting-sta
 ## See Also
 
 - [Quick Start](../getting-started/quick-start.md) — The canonical end-to-end walkthrough
-- [Installation](../getting-started/installation.md) — Installing `mauto` and wiring it into an agent
+- [Installation](../getting-started/installation.md) — Installing `glight` and wiring it into an agent
 - [Generate Guide](generate.md) — Next step after setup
 - [Architecture Overview](../concepts/architecture.md) — How setup fits in the overall system
 - [FAQ: Setup Issues](../faq.md#setup-installation)

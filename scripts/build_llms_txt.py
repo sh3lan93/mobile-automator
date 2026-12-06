@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate `llms.txt` and `llms-full.txt` from a built MkDocs site.
 
-`mauto`'s users are AI coding agents, so the docs need a machine-readable index
+`glight`'s users are AI coding agents, so the docs need a machine-readable index
 that does not require crawling. Rather than hand-maintain a list that silently
 drifts from what shipped, this reads the built site: every URL comes from
 `sitemap.xml` and every summary from the page's own `<meta name="description">`
@@ -156,14 +156,14 @@ def main() -> None:
     rows.sort(key=lambda row: rank(row[0]))
 
     lines = [
-        "# mobile-automator",
+        "# Greenlight",
         "",
-        "> `mauto` is an open-source, host-agnostic CLI that turns any AI coding",
+        "> Greenlight is an open-source, host-agnostic CLI (`glight`) that turns any AI coding",
         "> agent into a mobile QA engineer. The agent decides what to test and",
-        "> judges agent-decided assertions; `mauto` performs deterministic device",
+        "> judges agent-decided assertions; `glight` performs deterministic device",
         "> actions through mobile-mcp and emits a uniform JSON envelope.",
         "",
-        "Install: `npm i -g mobile-automator`. Source: https://github.com/sh3lan93/mobile-automator",
+        "Install: `npm i -g glight-cli`. Source: https://github.com/sh3lan93/mobile-automator",
         "",
         "## Pages",
         "",
@@ -177,7 +177,7 @@ def main() -> None:
         "",
         "## Notes for agents",
         "",
-        "- Assertions split three ways: mechanical types are decided by `mauto assert`",
+        "- Assertions split three ways: mechanical types are decided by `glight assert`",
         "  over the element list; `screenshot_match` is a pixel diff against a stored",
         "  baseline; the rest return `needs_agent` for the host agent to judge.",
         "- A scenario using only mechanical assertions plus recorded `screenshot_match`",
@@ -193,7 +193,7 @@ def main() -> None:
     # llms-full.txt: the same index with each page's full text, for agents that
     # want one fetch instead of N. Built from the rendered article body so it
     # matches what a reader sees.
-    full = [f"# mobile-automator\n\n> Generated from the built site.\n"]
+    full = [f"# Greenlight\n\n> Generated from the built site.\n"]
     for url_path, absolute_url, page in rows:
         rel = url_path.strip("/")
         candidate = os.path.join(site_dir, rel, "index.html") if rel else os.path.join(site_dir, "index.html")

@@ -1,5 +1,5 @@
 ---
-description: "How mobile-automator skills work: native Agent Skills installed per host by mauto init, with guide content and placeholders resolved at emit time."
+description: "How Greenlight skills work: native Agent Skills installed per host by glight init, with guide content and placeholders resolved at emit time."
 ---
 
 # How Skills Work
@@ -8,21 +8,21 @@ Understanding skills: how they're installed per host, how guide content is custo
 
 ## What Are Skills?
 
-Skills are **native Agent Skills** that tell an AI host *when* to pull mobile-automator reasoning and how to drive the workflow. They are thin: their job is to invoke `mauto guide <topic>` at the right moment and to drive the device only through `mauto` verbs. The substance — the reasoning prose — lives in the installed package as guide content, not in the skill files.
+Skills are **native Agent Skills** that tell an AI host *when* to pull Greenlight reasoning and how to drive the workflow. They are thin: their job is to invoke `glight guide <topic>` at the right moment and to drive the device only through `glight` verbs. The substance — the reasoning prose — lives in the installed package as guide content, not in the skill files.
 
 Two main workflows:
-- **Generate** — convert natural language into test scenarios (`mauto guide generate`)
-- **Execute** — replay scenarios and report results (`mauto guide execute`)
+- **Generate** — convert natural language into test scenarios (`glight guide generate`)
+- **Execute** — replay scenarios and report results (`glight guide execute`)
 
 ## Installation
 
-### `mauto init` installs per host
+### `glight init` installs per host
 
-Skills are installed by `mauto init --agent <claude|cursor|gemini|copilot|agents|all>`. This writes the native Agent Skill for each host into that host's conventions (for example `.gemini/skills/` for Gemini CLI), plus slash-commands/rules and an MCP entry for hosts that support it.
+Skills are installed by `glight init --agent <claude|cursor|gemini|copilot|agents|all>`. This writes the native Agent Skill for each host into that host's conventions (for example `.gemini/skills/` for Gemini CLI), plus slash-commands/rules and an MCP entry for hosts that support it.
 
-In **Claude Code**, init installs the hyphen slash-commands `/mobile-automator-generate` and `/mobile-automator-execute`. Each command simply runs the matching `mauto guide <topic>` and follows it, driving the device through `mauto` verbs.
+In **Claude Code**, init installs the hyphen slash-commands `/glight-generate` and `/glight-execute`. Each command simply runs the matching `glight guide <topic>` and follows it, driving the device through `glight` verbs.
 
-There is **no template-interpolation-at-setup step** that writes skill bodies, and **no resume-state file**. Setup records project knowledge into `.mobile-automator/config.json`; skills are installed by `init` independently.
+There is **no template-interpolation-at-setup step** that writes skill bodies, and **no resume-state file**. Setup records project knowledge into `.glight/config.json`; skills are installed by `init` independently.
 
 ### Guide content lives in the package
 
@@ -39,7 +39,7 @@ Each topic has an `.aware.md` (platform-aware) and an `.agnostic.md` (platform-a
 
 ## Customization via Placeholders
 
-Guide content carries `{{placeholder}}` tokens. These are **filled at emit time** — when the agent runs `mauto guide <topic>`, `src/guide/placeholders.js` interpolates the tokens from `.mobile-automator/config.json`. A fallback guarantees no `{{` survives in emitted output, and lint guards enforce that no `mobile_*` tool names leak and that agnostic content names no OS.
+Guide content carries `{{placeholder}}` tokens. These are **filled at emit time** — when the agent runs `glight guide <topic>`, `src/guide/placeholders.js` interpolates the tokens from `.glight/config.json`. A fallback guarantees no `{{` survives in emitted output, and lint guards enforce that no `mobile_*` tool names leak and that agnostic content names no OS.
 
 ### Example: Generate guide content
 
@@ -75,7 +75,7 @@ Loading indicators in this project:
 CircularProgressIndicator, Shimmer
 ```
 
-The agent reads this interpolated guidance, then drives `mauto` verbs to do the work.
+The agent reads this interpolated guidance, then drives `glight` verbs to do the work.
 
 ## Generate Workflow
 
@@ -86,22 +86,22 @@ Convert natural language descriptions into structured test scenarios (JSON follo
 ### Inputs
 
 - User description: "Test login flow with email and password"
-- Device context: a connected device (via `mauto devices`)
+- Device context: a connected device (via `glight devices`)
 - Project knowledge: interpolated into the guide from `config.json`
 
 ### Process
 
-The agent, following `mauto guide generate`:
+The agent, following `glight guide generate`:
 
-1. **Consults memory** with `mauto memory show` for prior app-knowledge and preferences learned in earlier sessions
+1. **Consults memory** with `glight memory show` for prior app-knowledge and preferences learned in earlier sessions
 2. Parses user intent
 3. Identifies the test flow (sequence of user actions)
-4. Resolves elements with `mauto elements` (which wraps mobile-mcp → device)
+4. Resolves elements with `glight elements` (which wraps mobile-mcp → device)
 5. Maps to test actions (tap, type, wait, etc.)
 6. Adds contextual assertions
 7. Includes retry logic for async operations
-8. Validates the JSON with `mauto validate <file>` and saves it
-9. **Records durable knowledge** it learned about the app or your conventions with `mauto memory add --kind <app-knowledge|preferences>`
+8. Validates the JSON with `glight validate <file>` and saves it
+9. **Records durable knowledge** it learned about the app or your conventions with `glight memory add --kind <app-knowledge|preferences>`
 
 See [Cross-Session Memory](memory.md) for how these reads and writes persist across sessions.
 
@@ -183,23 +183,23 @@ Replay test scenarios on a connected device and report detailed results with obs
 
 - Scenario JSON file
 - A connected device
-- Project configuration (`.mobile-automator/config.json`)
+- Project configuration (`.glight/config.json`)
 - Reference screenshots (optional)
 
 ### Process
 
-The agent, following `mauto guide execute`:
+The agent, following `glight guide execute`:
 
-1. **Consults memory** with `mauto memory show --scenario <id>` for prior run-history, app-knowledge, and preferences — for example, known flaky steps to watch
+1. **Consults memory** with `glight memory show --scenario <id>` for prior run-history, app-knowledge, and preferences — for example, known flaky steps to watch
 2. Parses the scenario JSON
 3. For each action:
-   - Drives a `mauto` verb (`tap`, `type`, `swipe`, `screenshot`, …) which wraps mobile-mcp → device
+   - Drives a `glight` verb (`tap`, `type`, `swipe`, `screenshot`, …) which wraps mobile-mcp → device
    - Reads the `{ok,data,error,hint,schema_version}` envelope
 4. For each assertion:
-   - Runs `mauto assert` for mechanical checks and `screenshot_match` (a pixel comparison against a reference screenshot), or judges visually for the remaining vision assertions
-   - Records the result via `mauto result add-step`
-5. Calls `mauto result finalize` to write the report — this **auto-harvests** the run's typed observations (regression / flakiness / state_context) into `run-history` memory
-6. **Records durable knowledge** it learned during the run with `mauto memory add --kind <app-knowledge|preferences>`
+   - Runs `glight assert` for mechanical checks and `screenshot_match` (a pixel comparison against a reference screenshot), or judges visually for the remaining vision assertions
+   - Records the result via `glight result add-step`
+5. Calls `glight result finalize` to write the report — this **auto-harvests** the run's typed observations (regression / flakiness / state_context) into `run-history` memory
+6. **Records durable knowledge** it learned during the run with `glight memory add --kind <app-knowledge|preferences>`
 
 See [Cross-Session Memory](memory.md) for how run-history is harvested and how agent-authored entries persist.
 
@@ -261,24 +261,24 @@ See [Cross-Session Memory](memory.md) for how run-history is harvested and how a
 
 ## Skill Lifecycle
 
-### 1. Installation (`mauto init`)
+### 1. Installation (`glight init`)
 
 ```
-User runs mauto init --agent <host>
+User runs glight init --agent <host>
     ↓
 Native Agent Skill written into the host's conventions
     ↓
-(Claude Code: /mobile-automator-generate, /mobile-automator-execute)
+(Claude Code: /glight-generate, /glight-execute)
     ↓
 Skill ready: it knows when to pull a guide
 ```
 
-### 2. Setup (`mauto setup`)
+### 2. Setup (`glight setup`)
 
 ```
-User runs mauto setup [--mode agnostic]
+User runs glight setup [--mode agnostic]
     ↓
-Project knowledge recorded into .mobile-automator/config.json
+Project knowledge recorded into .glight/config.json
     ↓
 Mode stored (platform-aware default, or platform-agnostic)
 ```
@@ -286,28 +286,30 @@ Mode stored (platform-aware default, or platform-agnostic)
 ### 3. Usage (generate / execute)
 
 ```
-Agent runs mauto guide generate  (or execute)
+Agent runs glight guide generate  (or execute)
     ↓
 Guide content interpolated from config.json at emit time
     ↓
-Agent reads guidance, drives mauto verbs (→ mobile-mcp → device)
+Agent reads guidance, drives glight verbs (→ mobile-mcp → device)
     ↓
 Scenario validated / result finalized into the workspace
 ```
 
 ### 4. Updates
 
-**CLI updates**: run `npm i -g mobile-automator@latest`. The verbs and bundled guide content update together; mobile-mcp updates with its pin in `package.json`.
+**CLI updates**: run `npm i -g glight-cli@latest`. The verbs and bundled guide content update together; mobile-mcp updates with its pin in `package.json`.
 
-**Re-install skills**: upgrading the CLI does not touch the files `mauto init` wrote into your project, so re-run `mauto init --agent <host>` after every upgrade to refresh the host's native Agent Skills, rules and commands. The init envelope's `data.changes` lists each file as `created`, `updated` or `unchanged`.
+**Re-install skills**: upgrading the CLI does not touch the files `glight init` wrote into your project, so re-run `glight init --agent <host>` after every upgrade to refresh the host's native Agent Skills, rules and commands. The init envelope's `data.changes` lists each file as `created`, `updated` or `unchanged`.
 
-**Stale-integration detection**: `mauto guide <topic>` and `mauto doctor` compare each installed host's files byte-for-byte against what the installed `mauto` would write, and compare the `mauto` MCP entry by meaning. The content itself is the version check: no stamp file is written, and the check works whether or not `mauto setup` has run. When a host is stale, `guide` starts its output with a "host integration out of date" notice telling the agent to ask you to run `mauto init --agent <host>`, and `doctor` lists the host in `data.stale[]`.
+**Stale-integration detection**: `glight guide <topic>` and `glight doctor` compare each installed host's files byte-for-byte against what the installed `glight` would write, and compare the `glight` MCP entry by meaning. The content itself is the version check: no stamp file is written, and the check works whether or not `glight setup` has run. When a host is stale, `guide` starts its output with a "host integration out of date" notice telling the agent to ask you to run `glight init --agent <host>`, and `doctor` lists the host in `data.stale[]`.
 
-**Refresh project knowledge**: re-run `mauto setup`, or edit `.mobile-automator/config.json` directly — the next `mauto guide` emit picks up the new values.
+**Leftovers from 1.x**: `glight doctor` also reports, in `data.checks[]`, what a `mobile-automator` 1.x install left in the project: the old workspace folder, the skills, commands and MCP entry 1.x `init` generated, `.gitignore` lines and `MAUTO_*` variables. It only reports them; `glight migrate` is the verb that moves a project over. See [Upgrade to 2.0](../guides/upgrade-to-2.md).
+
+**Refresh project knowledge**: re-run `glight setup`, or edit `.glight/config.json` directly — the next `glight guide` emit picks up the new values.
 
 ## Accessing Project Knowledge
 
-The full project configuration lives in `.mobile-automator/config.json`:
+The full project configuration lives in `.glight/config.json`:
 
 ```json
 {
@@ -331,10 +333,10 @@ These values are interpolated into guide content at emit time, so the agent's re
 
 ## Modes
 
-The `mode` field in `config.json` selects how gestures are handled. It is set at `mauto setup`:
+The `mode` field in `config.json` selects how gestures are handled. It is set at `glight setup`:
 
 - **platform-aware** (default) — single-OS or OS-specific UI tests
-- **platform-agnostic** (`mauto setup --mode agnostic`) — cross-platform tests (Flutter/RN/KMP/CMP) that map OS gestures to semantic actions resolved per platform at replay time:
+- **platform-agnostic** (`glight setup --mode agnostic`) — cross-platform tests (Flutter/RN/KMP/CMP) that map OS gestures to semantic actions resolved per platform at replay time:
   - `press_back`
   - `dismiss_keyboard`
   - `grant_permission`
@@ -347,7 +349,7 @@ Each guide topic has both an `.aware.md` and an `.agnostic.md` variant in `src/g
 
 Traditional test frameworks require you to write tests in code or DSLs. Pulled-on-demand guidance has significant advantages:
 
-| Aspect | mobile-automator | Traditional Code |
+| Aspect | Greenlight | Traditional Code |
 |--------|--------|------------------|
 | **Readability** | Plain markdown, AI-readable | Language syntax, IDE-dependent |
 | **Customization** | Interpolated with project knowledge at emit time | Hardcoded values, must update manually |
@@ -361,7 +363,7 @@ Traditional test frameworks require you to write tests in code or DSLs. Pulled-o
 
 ### Semantic Visual Testing
 
-For the agent-judged visual assertions (`visual_state`, `color_style`, `toast_visible` and the other types `mauto assert` returns as `needs_agent`), the agent doesn't use pixel-by-pixel comparison. Instead, it uses AI vision to answer:
+For the agent-judged visual assertions (`visual_state`, `color_style`, `toast_visible` and the other types `glight assert` returns as `needs_agent`), the agent doesn't use pixel-by-pixel comparison. Instead, it uses AI vision to answer:
 
 > Does this screen show what the assertion expects?
 
@@ -377,7 +379,7 @@ This is done by evaluating:
 - Catches functional regressions (missing buttons, wrong text)
 - Needs no reference images
 
-`screenshot_match` is the exception: it is not judged by the agent. `mauto assert` compares the screen pixel by pixel against a stored reference screenshot, with a `tolerance` and optional masks for regions that change between runs (see [screenshot_match](../reference/assertions.md#screenshot_match)).
+`screenshot_match` is the exception: it is not judged by the agent. `glight assert` compares the screen pixel by pixel against a stored reference screenshot, with a `tolerance` and optional masks for regions that change between runs (see [screenshot_match](../reference/assertions.md#screenshot_match)).
 
 ### Flakiness Detection
 
@@ -515,26 +517,26 @@ This handles:
 
 ```bash
 # See the interpolated generate guidance the agent will read
-mauto guide generate
+glight guide generate
 
 # Print the verb map + invariants
-mauto bootstrap
+glight bootstrap
 
 # Check what project knowledge was recorded
-cat .mobile-automator/config.json
+cat .glight/config.json
 
 # Print a schema
-mauto schema scenario
+glight schema scenario
 ```
 
 ## Debugging
 
 If the agent isn't behaving as expected:
 
-1. **Check the emitted guide**: run `mauto guide <topic>` and confirm no `{{` remains
+1. **Check the emitted guide**: run `glight guide <topic>` and confirm no `{{` remains
 2. **Review config.json**: verify project knowledge was recorded correctly
-3. **Check schemas**: review with `mauto schema scenario` / `mauto schema result`
-4. **Check for a stale integration**: run `mauto doctor`; if it lists a host in `data.stale[]`, re-run `mauto init --agent <host>`
+3. **Check schemas**: review with `glight schema scenario` / `glight schema result`
+4. **Check for a stale integration**: run `glight doctor`; if it lists a host in `data.stale[]`, re-run `glight init --agent <host>`
 
 ## Next Steps
 

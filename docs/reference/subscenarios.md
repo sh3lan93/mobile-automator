@@ -11,7 +11,7 @@ This page collects everything about subscenarios in one place. The full field ta
 
 ## The file
 
-A subscenario lives in the workspace at `.mobile-automator/subscenarios/<subscenario_id>.json`, one file per subscenario. The directory is optional: `mauto setup` does not create it, and a workspace without it has no subscenarios and behaves as before. Create it when you write your first subscenario.
+A subscenario lives in the workspace at `.glight/subscenarios/<subscenario_id>.json`, one file per subscenario. The directory is optional: `glight setup` does not create it, and a workspace without it has no subscenarios and behaves as before. Create it when you write your first subscenario.
 
 ```json
 {
@@ -51,7 +51,7 @@ A subscenario lives in the workspace at `.mobile-automator/subscenarios/<subscen
 | `steps` | yes | Steps, as in a scenario |
 | `assertions` | no | Assertions, as in a scenario |
 
-A subscenario has no `platform`, `app_package`, `metadata` or `preconditions`: it runs inside the scenario that calls it. Any other root field is refused. Print the schema with `mauto schema subscenario`; it takes its steps and assertions from the scenario schema (`mauto schema scenario`).
+A subscenario has no `platform`, `app_package`, `metadata` or `preconditions`: it runs inside the scenario that calls it. Any other root field is refused. Print the schema with `glight schema subscenario`; it takes its steps and assertions from the scenario schema (`glight schema scenario`).
 
 A subscenario is read by its id, never by a path. An id that is not one snake_case path segment is refused before any file is read, and a subscenario file or `subscenarios/` directory reached through a link inside the checkout is refused, as for scenarios.
 
@@ -92,19 +92,19 @@ A subscenario can call another subscenario with a `run_scenario` step of its own
 
 A chain of calls holds at most 5 subscenarios. The count starts at the outermost subscenario: a subscenario validated on its own counts as the first, so one that validates alone is valid when a scenario calls it directly, and each subscenario that calls it uses one more level.
 
-A cycle (a subscenario calling itself, directly or through others) or a deeper chain is refused when the scenario is loaded, before any device work. `mauto validate` fails with `invalid_input` (exit 3), and the message names every call on the way down and the chain, for example `login -> otp -> login`.
+A cycle (a subscenario calling itself, directly or through others) or a deeper chain is refused when the scenario is loaded, before any device work. `glight validate` fails with `invalid_input` (exit 3), and the message names every call on the way down and the chain, for example `login -> otp -> login`.
 
 ## Expanded ids
 
 A call is expanded when the scenario is loaded, not while it runs. The call step stays in the tree and gets the subscenario's steps as its `sub_steps`, each id prefixed with the call's id: `<call_id>.<inner_id>`. A nested call prefixes again, so a step `type_code` of `otp`, called as `verify` inside `login`, called as `sign_in`, has the id `sign_in.verify.type_code`. The subscenario's assertions are appended to the scenario's `assertions`, their `id` and `after_step` prefixed the same way (`sign_in.name_shown`).
 
-An authored id cannot contain `.`, so an expanded id never collides with one you wrote. These are the ids that validation findings, `mauto run`, the result file and the reports use.
+An authored id cannot contain `.`, so an expanded id never collides with one you wrote. These are the ids that validation findings, `glight run`, the result file and the reports use.
 
-To see the expanded tree, run `mauto validate <file> --expanded` (see [`validate --expanded`](cli-verbs.md#validate-expanded)). An agent executing a scenario step by step reads this tree instead of the raw file, and records inner steps and assertions under their expanded ids with `mauto result add-step` and `mauto result add-assertion`.
+To see the expanded tree, run `glight validate <file> --expanded` (see [`validate --expanded`](cli-verbs.md#validate-expanded)). An agent executing a scenario step by step reads this tree instead of the raw file, and records inner steps and assertions under their expanded ids with `glight result add-step` and `glight result add-assertion`.
 
 ## Validation
 
-`mauto validate` checks a subscenario file on its own, and checks a scenario together with every subscenario it reaches.
+`glight validate` checks a subscenario file on its own, and checks a scenario together with every subscenario it reaches.
 
 **A subscenario file** (a file with a `subscenario_id` and no `scenario_id`) is checked against the subscenario schema, its file name must be `<subscenario_id>.json`, and its steps and assertions get the same reference warnings as a scenario's. Every blocking warning fails, with or without `--strict`. A valid file answers `{"valid": true, "kind": "subscenario"}`.
 
@@ -125,17 +125,17 @@ The warnings that concern subscenarios, all blocking:
 | `name_clash` | (subscenario file) One name declared in more than one of `inputs`, `variables` and `outputs` |
 | `capture_into_input` | (subscenario file) A step's `capture_to`, or a call's `outputs` mapping, writes into an input |
 
-For a scenario, blocking warnings fail `mauto validate` only with `--strict`; `mauto run` and `mauto suite` always load strict, so they refuse such a scenario before touching a device. The full warning table, with the warnings every scenario can get, is in [`validate` and replay warnings](cli-verbs.md).
+For a scenario, blocking warnings fail `glight validate` only with `--strict`; `glight run` and `glight suite` always load strict, so they refuse such a scenario before touching a device. The full warning table, with the warnings every scenario can get, is in [`validate` and replay warnings](cli-verbs.md).
 
 ## Listing subscenarios
 
-`mauto subscenario list` lists every top-level `*.json` file in `.mobile-automator/subscenarios/`, sorted by file name, with its `id`, `file`, `description`, `inputs` (type and any default) and `outputs` (type). It reads each file as a call to that id would, so `valid: true` means a scenario can call it. A file that does not load is listed with `valid: false` and its error instead of failing the verb. A workspace without the directory lists none. See [`subscenario list` entries](cli-verbs.md#subscenario-list).
+`glight subscenario list` lists every top-level `*.json` file in `.glight/subscenarios/`, sorted by file name, with its `id`, `file`, `description`, `inputs` (type and any default) and `outputs` (type). It reads each file as a call to that id would, so `valid: true` means a scenario can call it. A file that does not load is listed with `valid: false` and its error instead of failing the verb. A workspace without the directory lists none. See [`subscenario list` entries](cli-verbs.md#subscenario-list).
 
 The `generate` guide runs this before recording, so an agent calls an existing subscenario instead of recording its steps again.
 
 ## Running
 
-`mauto run <scenario>` replays a scenario with calls unattended. The call's action is running the subscenario's expanded steps. An inner step that fails, times out or needs an agent ends the call the same way, so the run exits as the same steps written inline would. The message names the call step, the subscenario and the inner step:
+`glight run <scenario>` replays a scenario with calls unattended. The call's action is running the subscenario's expanded steps. An inner step that fails, times out or needs an agent ends the call the same way, so the run exits as the same steps written inline would. The message names the call step, the subscenario and the inner step:
 
 ```text
 step sign_in (run_scenario): subscenario "login", sub-step sign_in.tap_submit: â€¦
@@ -143,7 +143,7 @@ step sign_in (run_scenario): subscenario "login", sub-step sign_in.tap_submit: â
 
 A skipped call (its `condition` is not met) runs none of its inner steps.
 
-`mauto suite <path...>` runs the scenarios it selects the same way. A directory contributes only its top-level `*.json` files, so a `subscenarios/` directory is never swept in and a subscenario never runs as a test of its own. A subscenario file named directly on the command line is not a scenario, so the suite refuses it before any device work.
+`glight suite <path...>` runs the scenarios it selects the same way. A directory contributes only its top-level `*.json` files, so a `subscenarios/` directory is never swept in and a subscenario never runs as a test of its own. A subscenario file named directly on the command line is not a scenario, so the suite refuses it before any device work.
 
 ## Results
 
@@ -151,7 +151,7 @@ The result file records the call as one step. Its `sub_steps_executed` holds the
 
 A value captured inside a call is recorded in `captured_variables` as `<call step id>.<name>` (a call inside a call: `<outer call id>.<inner call id>.<name>`). An output the call returns is also recorded under the caller's variable name.
 
-`executor.scenario_sha256` covers the scenario and every subscenario it reaches, so editing a reached subscenario changes the hash. `executor.subscenarios` lists each reached subscenario once, `{ "subscenario_id", "sha256" }`, and is absent when the scenario calls none. `mauto result finalize --scenario` refuses a run whose scenario or reached subscenarios changed since the run, naming what changed (`subscenario "login" changed`, `added` or `removed`). See [the executor object](result-schema.md#executor-object).
+`executor.scenario_sha256` covers the scenario and every subscenario it reaches, so editing a reached subscenario changes the hash. `executor.subscenarios` lists each reached subscenario once, `{ "subscenario_id", "sha256" }`, and is absent when the scenario calls none. `glight result finalize --scenario` refuses a run whose scenario or reached subscenarios changed since the run, naming what changed (`subscenario "login" changed`, `added` or `removed`). See [the executor object](result-schema.md#executor-object).
 
 ## Reports
 

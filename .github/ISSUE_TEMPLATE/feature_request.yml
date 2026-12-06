@@ -1,12 +1,12 @@
 name: ✨ Feature Request
-description: Suggest a new feature or enhancement for Mobile Automator
+description: Suggest a new feature or enhancement for Greenlight
 title: "[Feature]: "
 labels: ["enhancement", "triage"]
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for suggesting a feature! We appreciate your input in making Mobile Automator better.
+        Thanks for suggesting a feature! We appreciate your input in making Greenlight better.
 
   - type: textarea
     id: problem
@@ -27,7 +27,7 @@ body:
       description: Describe how you envision this feature working
       placeholder: |
         The feature should...
-        When I run /mobile-automator:..., it should...
+        When I run `glight ...`, it should...
         The expected behavior is...
     validations:
       required: true
@@ -82,7 +82,7 @@ body:
       placeholder: |
         ```bash
         # Example usage:
-        > /mobile-automator:new-feature
+        glight new-verb
         ```
 
   - type: textarea
@@ -112,5 +112,5 @@ body:
       options:
         - label: I have searched existing issues/PRs to avoid duplicates
           required: true
-        - label: This feature aligns with Mobile Automator's goals (mobile QA automation)
+        - label: This feature aligns with Greenlight's goals (mobile QA automation)
           required: true

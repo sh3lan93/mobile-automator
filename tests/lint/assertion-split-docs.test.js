@@ -1,6 +1,6 @@
 'use strict';
 
-// Guard: the assertions reference must say which assertion types `mauto assert`
+// Guard: the assertions reference must say which assertion types `glight assert`
 // decides and which it hands back to the agent. The split is real behavior, not
 // prose: MECHANICAL_TYPES (decided over the element list) and
 // REFERENCE_SCREENSHOT_TYPES (decided by a pixel diff against a reference
@@ -18,8 +18,8 @@ const schema = require('../../src/schemas/scenario_schema.json');
 const REPO = path.join(__dirname, '..', '..');
 const SCHEMA_TYPES = schema.definitions.assertion.properties.type.enum;
 
-const MECHANICAL_CELL = '`mauto assert` (mechanical)';
-const REFERENCE_CELL = '`mauto assert` (reference screenshot)';
+const MECHANICAL_CELL = '`glight assert` (mechanical)';
+const REFERENCE_CELL = '`glight assert` (reference screenshot)';
 const AGENT_CELL = 'agent';
 
 // Rows of the Quick Reference table: | type | category | evaluated by |

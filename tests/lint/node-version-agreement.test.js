@@ -1,6 +1,6 @@
 'use strict';
 
-// Structural guard: mauto's supported Node range is claimed in prose (a README
+// Structural guard: glight's supported Node range is claimed in prose (a README
 // badge, the contributor prerequisites, the getting-started docs) and in the CI
 // matrix, all free to drift from `engines.node` — the one declaration npm
 // actually enforces. #162 is what that drift costs: CI verified only Node 18
@@ -52,10 +52,10 @@ const FLOOR = (() => {
 // the two-digit major keeps `mobile-mcp 0.0.55` and `setup-node@v4` out.
 const NODE_CLAIM = /\bNode(?:\.?js)?\b[^\n]{0,24}?(?<![\w.])v?(\d{2})(?![\d])/gi;
 
-// Lines that name a Node major without claiming what mauto supports.
+// Lines that name a Node major without claiming what glight supports.
 const NOT_A_CLAIM = [
   // release.yml upgrades npm in-job; this sentence is about the npm version
-  // Node 22 bundles, not about the range mauto runs on.
+  // Node 22 bundles, not about the range glight runs on.
   /\bNode 22 ships 10\.x\b/,
 ];
 
@@ -119,8 +119,8 @@ describe('Node support range — structural agreement', () => {
     const CLAIMS = [
       'Node ≥ 18',
       'Node.js ≥ 18',
-      '- **Node ≥ 18** - `mauto` is a Node CLI',
-      '- **Node.js ≥ 18** — `mauto` is a Node CLI',
+      '- **Node ≥ 18** - `glight` is a Node CLI',
+      '- **Node.js ≥ 18** — `glight` is a Node CLI',
       '- ✅ **Node.js** v18+ (for the mobile-mcp automation engine)',
       '- **Node.js** v18 or higher (required for the automation engine)',
       'Ensure Node.js is v18 or newer: `node --version`',

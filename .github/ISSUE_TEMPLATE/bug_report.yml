@@ -1,5 +1,5 @@
 name: 🐛 Bug Report
-description: Report a bug or issue with Mobile Automator
+description: Report a bug or issue with Greenlight
 title: "[Bug]: "
 labels: ["bug", "triage"]
 body:
@@ -23,7 +23,7 @@ body:
       label: Steps to Reproduce
       description: Detailed steps to reproduce the behavior
       placeholder: |
-        1. Run `/mobile-automator:setup` in a React Native project
+        1. Run `/glight-setup` in a React Native project
         2. Answer the setup questions
         3. Observe the error...
     validations:
@@ -50,8 +50,8 @@ body:
   - type: input
     id: version
     attributes:
-      label: Mobile Automator Version
-      description: What version of Mobile Automator are you using?
+      label: Greenlight Version
+      description: What version of Greenlight are you using?
       placeholder: "v0.1.0"
     validations:
       required: true
@@ -125,7 +125,7 @@ body:
       options:
         - label: I have searched existing issues to avoid duplicates
           required: true
-        - label: I have tested this with the latest version of Mobile Automator
+        - label: I have tested this with the latest version of Greenlight
           required: true
         - label: I have included all required information above
           required: true

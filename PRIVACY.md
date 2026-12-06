@@ -2,9 +2,9 @@
 
 **Effective date: 2026-12-05**
 
-`mauto` (the `mobile-automator` npm package) collects **nothing** unless you
+`glight` (the `glight-cli` npm package) collects **nothing** unless you
 explicitly turn telemetry on. There is no prompt, banner or opt-out flow: the
-default is off, and it stays off until you run `mauto telemetry enable`.
+default is off, and it stays off until you run `glight telemetry enable`.
 
 This policy summarizes what the CLI sends when opted in. The authoritative
 field-by-field reference is
@@ -14,26 +14,26 @@ field-by-field reference is
 ## Turning it on and off
 
 ```bash
-mauto telemetry status     # what is on, what would be sent, what is queued
-mauto telemetry enable     # opt in
-mauto telemetry disable    # opt back out
-mauto telemetry flush      # upload what is queued now
+glight telemetry status     # what is on, what would be sent, what is queued
+glight telemetry enable     # opt in
+glight telemetry disable    # opt back out
+glight telemetry flush      # upload what is queued now
 ```
 
-`mauto telemetry enable` writes `telemetry.enabled: true` into
-`.mobile-automator/config.json` **and** records your consent outside the
+`glight telemetry enable` writes `telemetry.enabled: true` into
+`.glight/config.json` **and** records your consent outside the
 repository at `$XDG_CONFIG_HOME/glight/telemetry-consent.json`, or
 `~/.config/glight/telemetry-consent.json` when `XDG_CONFIG_HOME` is unset.
 Telemetry is on only when both are in place, so a committed project config
 cannot opt you in.
 
-`mauto telemetry disable` removes the project setting and your local consent.
+`glight telemetry disable` removes the project setting and your local consent.
 Two environment variables override everything and always disable telemetry:
 `GLIGHT_TELEMETRY=0` and `DO_NOT_TRACK=1`. `GLIGHT_TELEMETRY=1` deliberately does
 **not** enable it.
 
 To inspect the queue before anything leaves your machine:
-`cat .mobile-automator/.logs/telemetry.spool`. Each line is the exact upload
+`cat .glight/.logs/telemetry.spool`. Each line is the exact upload
 payload.
 
 ## What is collected when you opt in
@@ -44,13 +44,13 @@ Exactly these fields, and no others:
 |---|---|
 | `ts` | ISO timestamp of the event. |
 | `v` | Event schema version. |
-| `mauto_version` | The `mauto` version that produced the event. |
+| `mauto_version` | The `glight` version that produced the event. The field keeps its 1.x name. |
 | `node` | Node runtime version. |
 | `os` | `process.platform` — `darwin`, `linux`, `win32`. |
 | `level` | `debug`, `info`, `warn` or `error`. |
 | `src` | `cli` or `daemon`. |
 | `event` | The event name, e.g. `verb.end`, `call.end`, `daemon.start`. |
-| `verb` | The `mauto` verb, taken from commander's resolved command — never from your command line. |
+| `verb` | The `glight` verb, taken from commander's resolved command — never from your command line. |
 | `ok` | Whether the operation succeeded. |
 | `error_kind` | The error taxonomy: `device`, `timeout`, `invalid_input`, `test_failed`, … |
 | `exit_code` | The process exit code. |
@@ -59,7 +59,7 @@ Exactly these fields, and no others:
 | `tool` | The mobile-mcp primitive behind the verb, checked against a pinned allowlist. |
 | `call_id` | A monotonic per-call counter minted by the daemon, scoped to one daemon lifetime. |
 | `stop_reason` | Why the daemon stopped: `idle`, `signal`, `shutdown`, `crash`, `explicit`, `engine_exit`. |
-| `error_code` | A Node/libuv errno string such as `EACCES`, or one of mauto's own: `ELOCKED`, `ENGINE_CONNECT_TIMEOUT`, `ENGINE_EXITED`. |
+| `error_code` | A Node/libuv errno string such as `EACCES`, or one of Greenlight's own: `ELOCKED`, `ENGINE_CONNECT_TIMEOUT`, `ENGINE_EXITED`. |
 | `crash_count` | Integer count of crash reports observed. |
 | `msg_id` | A random per-event id used to deduplicate a re-sent batch. Never reused, so it cannot correlate two events. |
 | `count` | An integer count, e.g. a batch size. |
@@ -82,7 +82,7 @@ fingerprint and no user id. Events are anonymous and uncorrelated.
 
 When enabled, data goes to PostHog's EU cloud at
 `https://eu.i.posthog.com/batch/` using PostHog's plain HTTP capture API and a
-write-only public project token. No PostHog SDK is installed; `mauto` has no
+write-only public project token. No PostHog SDK is installed; `glight` has no
 analytics dependency.
 
 `GLIGHT_TELEMETRY_HOST` (default `eu.i.posthog.com`) and
@@ -91,8 +91,8 @@ self-hosters. They do nothing while telemetry is off and cannot turn
 collection on.
 
 Verbs never talk to the network. Each verb appends one line to
-`.mobile-automator/.logs/telemetry.spool`, and the device-session daemon
-uploads it during an idle window; `mauto telemetry flush` does it on demand.
+`.glight/.logs/telemetry.spool`, and the device-session daemon
+uploads it during an idle window; `glight telemetry flush` does it on demand.
 The spool is capped at 256 KiB, at most three pending batches are kept, and
 failed uploads back off from one minute to thirty. Consent is re-read,
 uncached, before every upload. The spool is treated as untrusted: the field
@@ -104,14 +104,14 @@ is to disable telemetry before those events are uploaded.
 
 ## The device engine's telemetry
 
-To drive devices, `mauto` runs mobile-mcp (`@mobilenext/mobile-mcp`, pinned at
+To drive devices, `glight` runs mobile-mcp (`@mobilenext/mobile-mcp`, pinned at
 1.0.21), which has separate telemetry of its own: a PostHog event per device
 call, and since 1.0.5 a scarf.sh pixel fetched once per engine process.
-Upstream, both are on unless `MOBILEMCP_DISABLE_TELEMETRY` is set. **`mauto`
+Upstream, both are on unless `MOBILEMCP_DISABLE_TELEMETRY` is set. **`glight`
 turns them off** by starting the engine with
 `MOBILEMCP_DISABLE_TELEMETRY=1`. If you set that variable yourself, your value
 is passed through unchanged; any non-empty value keeps the engine's telemetry
-off. `mauto telemetry status` reports the engine's state under `data.engine`.
+off. `glight telemetry status` reports the engine's state under `data.engine`.
 
 ## Contact
 

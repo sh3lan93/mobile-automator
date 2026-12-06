@@ -153,7 +153,7 @@ jobs:
           tag_name: ${{ needs.resolve.outputs.tag }}
           name: Release ${{ needs.resolve.outputs.tag }}
           body: |
-            ## Mobile Automator ${{ needs.resolve.outputs.tag }}
+            ## Greenlight ${{ needs.resolve.outputs.tag }}
 
             ${{ steps.changelog.outputs.content }}
 

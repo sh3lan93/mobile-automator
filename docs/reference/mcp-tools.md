@@ -1,17 +1,17 @@
 ---
-description: "MCP tool reference for mobile-automator - device automation primitives including tap, swipe, type, screenshot, and element inspection."
+description: "MCP tool reference for Greenlight - device automation primitives including tap, swipe, type, screenshot, and element inspection."
 ---
 
 # MCP Tool Reference
 
 !!! note "Internal engine — not the agent-facing API"
-    The `mobile_*` tools below are the **internal mobile-mcp engine** that `mauto`
+    The `mobile_*` tools below are the **internal mobile-mcp engine** that `glight`
     verbs wrap. They are documented here for reference only. AI agents drive the
-    device **exclusively through `mauto` verbs** (`elements`, `tap`, `type`,
+    device **exclusively through `glight` verbs** (`elements`, `tap`, `type`,
     `swipe`, `press`, `screenshot`, …) — never by calling `mobile_*` directly.
-    The contract is **agent → `mauto` verbs → mobile-mcp engine → device**.
+    The contract is **agent → `glight` verbs → mobile-mcp engine → device**.
 
-The Mobile MCP Server (`mobile-mcp`) provides 20+ device automation primitives for controlling mobile devices and simulators. `mauto` verbs wrap these primitives; the reference below documents the engine layer so contributors understand what each verb does under the hood.
+The Mobile MCP Server (`mobile-mcp`) provides 20+ device automation primitives for controlling mobile devices and simulators. `glight` verbs wrap these primitives; the reference below documents the engine layer so contributors understand what each verb does under the hood.
 
 ## Overview
 
@@ -519,7 +519,7 @@ Press a device button (hardware or virtual).
 
 ### mobile_open_url(device, url)
 
-Open a URL on the device. Web URLs open in the default browser; other schemes (deep links) are accepted only when the engine runs with `MOBILEMCP_ALLOW_UNSAFE_URLS=1`, which mauto sets for its own engine.
+Open a URL on the device. Web URLs open in the default browser; other schemes (deep links) are accepted only when the engine runs with `MOBILEMCP_ALLOW_UNSAFE_URLS=1`, which Greenlight sets for its own engine.
 
 **Parameters:**
 - `device` (string, required) — Device ID

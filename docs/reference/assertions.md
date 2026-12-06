@@ -1,18 +1,18 @@
 ---
-description: "All 27 assertion types in mobile-automator - element state, text content, visual layout, navigation, accessibility, and platform-specific checks."
+description: "All 27 assertion types in Greenlight - element state, text content, visual layout, navigation, accessibility, and platform-specific checks."
 ---
 
 # Assertion Types Reference
 
-mobile-automator supports 27 assertion types organized in 8 categories for comprehensive test verification.
+Greenlight supports 27 assertion types organized in 8 categories for comprehensive test verification.
 
 Every assertion object requires `id`, `after_step` (the step `id` it runs after), `type`, and `description`. Element-based assertions locate their target with `element_description` — a *semantic* description of the element, never a `resource-id` or OS-specific locator. The syntax snippets below show only the type-specific fields for brevity.
 
 ## Mechanical vs agent-judged assertions
 
-Not every assertion is decided by the CLI. 18 of the 27 assertion types are evaluated deterministically by `mauto assert` over the element list. 1 is compared against a reference screenshot: `mauto assert` decides `screenshot_match` with a pixel diff against a stored baseline image (see [screenshot_match](#screenshot_match)). The other 8 return `needs_agent` with `pass: null`: the host agent judges them (often from a screenshot) and records the verdict with `mauto result add-assertion`. An agent-judged pass is only as reliable as the agent that judged it.
+Not every assertion is decided by the CLI. 18 of the 27 assertion types are evaluated deterministically by `glight assert` over the element list. 1 is compared against a reference screenshot: `glight assert` decides `screenshot_match` with a pixel diff against a stored baseline image (see [screenshot_match](#screenshot_match)). The other 8 return `needs_agent` with `pass: null`: the host agent judges them (often from a screenshot) and records the verdict with `glight result add-assertion`. An agent-judged pass is only as reliable as the agent that judged it.
 
-`mauto run <scenario>` applies the same split to a whole scenario in one invocation: it decides the mechanical types and `screenshot_match` itself and leaves the agent-judged types `needs_agent`, which ends the run `incomplete` (exit code `7`) until an agent records those verdicts. A scenario that uses only mechanical types, and `screenshot_match` with recorded baselines, replays to a verdict with no agent, which is what a [CI job](../faq.md#how-do-i-integrate-with-cicd) needs.
+`glight run <scenario>` applies the same split to a whole scenario in one invocation: it decides the mechanical types and `screenshot_match` itself and leaves the agent-judged types `needs_agent`, which ends the run `incomplete` (exit code `7`) until an agent records those verdicts. A scenario that uses only mechanical types, and `screenshot_match` with recorded baselines, replays to a verdict with no agent, which is what a [CI job](../faq.md#how-do-i-integrate-with-cicd) needs.
 
 `element_state` is agent-judged because the element model drops enabled, focused and checked state, so the CLI cannot decide it mechanically. `alert_present` and `alert_text` are agent-judged because the element list carries no platform-agnostic sign that a dialog is up.
 
@@ -22,32 +22,32 @@ Three mechanical types read the element list more narrowly than a screenshot jud
 
 | Type | Category | Evaluated by |
 |------|----------|--------------|
-| element_exists | Element State | `mauto assert` (mechanical) |
-| element_not_exists | Element State | `mauto assert` (mechanical) |
-| element_visible | Element State | `mauto assert` (mechanical) |
+| element_exists | Element State | `glight assert` (mechanical) |
+| element_not_exists | Element State | `glight assert` (mechanical) |
+| element_visible | Element State | `glight assert` (mechanical) |
 | element_state | Element State | agent |
-| element_text | Text & Content | `mauto assert` (mechanical) |
-| text_contains | Text & Content | `mauto assert` (mechanical) |
-| text_not_empty | Text & Content | `mauto assert` (mechanical) |
-| element_hint | Text & Content | `mauto assert` (mechanical) |
-| pattern_match | Text & Content | `mauto assert` (mechanical) |
-| text_changed | Text & Content | `mauto assert` (mechanical) |
-| content_description | Text & Content | `mauto assert` (mechanical) |
-| element_count | Count & Collections | `mauto assert` (mechanical) |
-| list_item_count | Count & Collections | `mauto assert` (mechanical) |
-| list_is_empty | Count & Collections | `mauto assert` (mechanical) |
-| screenshot_match | Visual & Layout | `mauto assert` (reference screenshot) |
+| element_text | Text & Content | `glight assert` (mechanical) |
+| text_contains | Text & Content | `glight assert` (mechanical) |
+| text_not_empty | Text & Content | `glight assert` (mechanical) |
+| element_hint | Text & Content | `glight assert` (mechanical) |
+| pattern_match | Text & Content | `glight assert` (mechanical) |
+| text_changed | Text & Content | `glight assert` (mechanical) |
+| content_description | Text & Content | `glight assert` (mechanical) |
+| element_count | Count & Collections | `glight assert` (mechanical) |
+| list_item_count | Count & Collections | `glight assert` (mechanical) |
+| list_is_empty | Count & Collections | `glight assert` (mechanical) |
+| screenshot_match | Visual & Layout | `glight assert` (reference screenshot) |
 | visual_state | Visual & Layout | agent |
-| element_fully_visible | Visual & Layout | `mauto assert` (mechanical) |
+| element_fully_visible | Visual & Layout | `glight assert` (mechanical) |
 | color_style | Visual & Layout | agent |
-| screen_title | Navigation & Screen | `mauto assert` (mechanical) |
+| screen_title | Navigation & Screen | `glight assert` (mechanical) |
 | alert_present | Navigation & Screen | agent |
 | alert_text | Navigation & Screen | agent |
 | toast_visible | Navigation & Screen | agent |
 | keyboard_visible | Navigation & Screen | agent |
-| has_accessibility_label | Accessibility | `mauto assert` (mechanical) |
-| value_matches_variable | Data & Variables | `mauto assert` (mechanical) |
-| permission_dialog_shown | Platform-Specific | `mauto assert` (mechanical) |
+| has_accessibility_label | Accessibility | `glight assert` (mechanical) |
+| value_matches_variable | Data & Variables | `glight assert` (mechanical) |
+| permission_dialog_shown | Platform-Specific | `glight assert` (mechanical) |
 | dark_mode_active | Platform-Specific | agent |
 
 ## Element State Assertions (4 types)
@@ -107,7 +107,7 @@ How it differs from its neighbours:
 - `element_visible` passes when some part of the element is on screen.
 - [`element_fully_visible`](#element_fully_visible) passes only when the whole element (the first on-screen match) lies inside the screen.
 
-`mauto run` resolves step targets (`tap`, `long_press`, `double_tap`, `wait_for_element`, `wait_for_element_gone`, `scroll_to_element`, `capture_value`) by the same rule: it uses the first matching element that is on screen, and a target whose only matches are off-screen is not found.
+`glight run` resolves step targets (`tap`, `long_press`, `double_tap`, `wait_for_element`, `wait_for_element_gone`, `scroll_to_element`, `capture_value`) by the same rule: it uses the first matching element that is on screen, and a target whose only matches are off-screen is not found.
 
 **Syntax:**
 ```json
@@ -336,7 +336,7 @@ Count specific elements matching a description.
 }
 ```
 
-`operator` is one of `==`, `!=`, `>=`, `<=`, `>`, `<` (default `==`). Without `element_description`, the count is over every element on screen — the deduplicated list `mauto elements` reports (an unlabeled element that shares its bounds with a labeled one is dropped, so it is not counted twice).
+`operator` is one of `==`, `!=`, `>=`, `<=`, `>`, `<` (default `==`). Without `element_description`, the count is over every element on screen — the deduplicated list `glight elements` reports (an unlabeled element that shares its bounds with a labeled one is dropped, so it is not counted twice).
 
 **Example scenario usage:**
 ```
@@ -412,16 +412,16 @@ Deterministic pixel comparison of the current screen against a reference screens
 
 **How it is decided:**
 
-- `mauto assert` captures a *stable* screenshot (it waits until two consecutive frames are identical) and compares it pixel by pixel with the reference screenshot.
+- `glight assert` captures a *stable* screenshot (it waits until two consecutive frames are identical) and compares it pixel by pixel with the reference screenshot.
 - `similarity = 1 − differing pixels / compared pixels`. Masked pixels are not compared. The assertion passes when `similarity >= tolerance`.
 - `tolerance` ranges from `0.0` (anything passes) to `1.0` (every compared pixel identical); default `0.9`.
 - On any pixel mismatch a diff image is written next to the captured screenshot, so you can see which pixels differed. Its path is recorded in the result as the assertion's `diff_screenshot`, and the JUnit and HTML reports show it after the actual and reference screenshots.
 
-**Masks:** `masks` is optional. Each entry is either `{ "element_description": "…" }`, resolved to that element's bounds in the current element list, or a rectangle `{ "x", "y", "width", "height" }` in the element-list coordinate space (the same space `mauto elements` reports bounds in). Use masks for clocks, timestamps, ads, animated content, or anything else that legitimately changes between runs.
+**Masks:** `masks` is optional. Each entry is either `{ "element_description": "…" }`, resolved to that element's bounds in the current element list, or a rectangle `{ "x", "y", "width", "height" }` in the element-list coordinate space (the same space `glight elements` reports bounds in). Use masks for clocks, timestamps, ads, animated content, or anything else that legitimately changes between runs.
 
-**Reference screenshot location:** `reference_screenshot` is a path relative to the `.mobile-automator/` workspace directory. When it is omitted, the default is `.mobile-automator/screenshots/reference/<scenario_id>/<assertion_id>.png`.
+**Reference screenshot location:** `reference_screenshot` is a path relative to the `.glight/` workspace directory. When it is omitted, the default is `.glight/screenshots/reference/<scenario_id>/<assertion_id>.png`.
 
-**Recording a baseline:** when the reference screenshot does not exist yet, the assertion returns `needs_agent` (not a failure). It is never judged by eye: the hint says to re-run with `--update-references` once the user confirms the screen is correct, and otherwise to record the assertion with `--pass pending`. `mauto assert screenshot_match --reference <path> --update-references` records the current screen as the baseline. If the screen does not settle (two identical consecutive frames) within the wait budget, nothing is recorded and the assertion fails, so a baseline is never a frame of a screen still moving. Record it only when the screen is known to be correct, and commit it with your scenarios.
+**Recording a baseline:** when the reference screenshot does not exist yet, the assertion returns `needs_agent` (not a failure). It is never judged by eye: the hint says to re-run with `--update-references` once the user confirms the screen is correct, and otherwise to record the assertion with `--pass pending`. `glight assert screenshot_match --reference <path> --update-references` records the current screen as the baseline. If the screen does not settle (two identical consecutive frames) within the wait budget, nothing is recorded and the assertion fails, so a baseline is never a frame of a screen still moving. Record it only when the screen is known to be correct, and commit it with your scenarios.
 
 **Image sizes:** images are never resampled. If the captured screenshot and the reference screenshot have different dimensions (a different device, resolution, or orientation), the assertion fails with a message naming both sizes; record a baseline per device instead. Element-list coordinates are converted to screenshot pixels with a scale factor (PNG width ÷ screen width), so masks line up on devices whose element list is reported in points rather than pixels.
 
@@ -466,7 +466,7 @@ Verify element is completely on screen (not clipped by the screen edges).
 
 **When to use:** Ensure an element is not cut off by the screen edges or scrolled partly off screen.
 
-**How `mauto assert` decides it:** it takes the first element described by `element_description` that is on screen (its bounds intersect the screen, the [`element_visible`](#element_visible) rule) and passes when that element's bounds lie fully inside the screen (`mauto` reads the screen size from the device). An off-screen copy the engine lists earlier does not decide it. It fails when no element matches, when every match is off-screen (the message says how many off-screen matches it ignored), or when any edge of the checked element runs past the screen. It cannot see overlap: an element covered by another element, or clipped by a parent container inside the screen, still passes.
+**How `glight assert` decides it:** it takes the first element described by `element_description` that is on screen (its bounds intersect the screen, the [`element_visible`](#element_visible) rule) and passes when that element's bounds lie fully inside the screen (`glight` reads the screen size from the device). An off-screen copy the engine lists earlier does not decide it. It fails when no element matches, when every match is off-screen (the message says how many off-screen matches it ignored), or when any edge of the checked element runs past the screen. It cannot see overlap: an element covered by another element, or clipped by a parent container inside the screen, still passes.
 
 **Syntax:**
 ```json
@@ -515,7 +515,7 @@ Verify the screen's title.
 
 **When to use:** Confirm navigation to the correct screen.
 
-**How `mauto assert` decides it:** it passes when some element's text or accessibility label equals `expected_text` exactly (ignoring case and surrounding whitespace) and that element's top edge is in the top quarter of the screen. The same text lower on the screen, or a title that only contains `expected_text`, fails.
+**How `glight assert` decides it:** it passes when some element's text or accessibility label equals `expected_text` exactly (ignoring case and surrounding whitespace) and that element's top edge is in the top quarter of the screen. The same text lower on the screen, or a title that only contains `expected_text`, fails.
 
 **Syntax:**
 ```json
@@ -678,7 +678,7 @@ Check that a system permission prompt is showing.
 
 **When to use:** Verify system permission dialog appeared (camera, location, contacts, etc.).
 
-**How `mauto assert` decides it:** it passes when an allow button (such as "Allow", "While using the app", "Allow Once") and a deny button ("Deny", "Don't Allow") are both on screen, the same button labels `mauto press grant_permission` / `deny_permission` look for. When `permission_name` is set (`--permission` on `mauto assert`), some element's text or label must also contain it, ignoring case.
+**How `glight assert` decides it:** it passes when an allow button (such as "Allow", "While using the app", "Allow Once") and a deny button ("Deny", "Don't Allow") are both on screen, the same button labels `glight press grant_permission` / `deny_permission` look for. When `permission_name` is set (`--permission` on `glight assert`), some element's text or label must also contain it, ignoring case.
 
 **Syntax:**
 ```json
@@ -775,7 +775,7 @@ Assertions live in the scenario's top-level `assertions` array. Each one names t
 
 ### In Natural Language to Generator
 
-When using the generate workflow (`/mobile-automator-generate` or `mauto guide generate`), describe assertions in natural language:
+When using the generate workflow (`/glight-generate` or `glight guide generate`), describe assertions in natural language:
 
 ```
 After tapping login:
@@ -821,7 +821,7 @@ Text was: "Operation failed: Connection timeout"
 
 ### Failed: screenshot_match
 ```
-similarity 0.712 below tolerance 0.900 (74,880 of 259,200 compared pixels differ); diff: .mobile-automator/screenshots/run_20261115_101500/assert_login_screen_matches.diff.png
+similarity 0.712 below tolerance 0.900 (74,880 of 259,200 compared pixels differ); diff: .glight/screenshots/run_20261115_101500/assert_login_screen_matches.diff.png
 ```
 **Troubleshoot:** Open the diff image to see which pixels changed. If the change is a bug, fix the app. If it is intended, re-record the baseline with `--update-references`. If it is content that changes on every run (a clock, a timestamp), add a mask instead of lowering `tolerance`.
 

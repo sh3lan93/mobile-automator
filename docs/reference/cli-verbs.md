@@ -1,11 +1,11 @@
 ---
 title: "CLI Verbs Reference"
-description: "Complete reference for every mauto CLI verb - device actions, authoring, workspace, reasoning, sessions, and memory - with the uniform JSON envelope."
+description: "Complete reference for every glight CLI verb - device actions, authoring, workspace, reasoning, sessions, and memory - with the uniform JSON envelope."
 ---
 
 # CLI Verbs Reference
 
-`mauto` is a host-agnostic CLI for AI-driven mobile QA automation. Any AI coding agent drives a device through `mauto` verbs; the verbs wrap the internal [mobile-mcp engine](mcp-tools.md), which talks to the real device or emulator. The agent is the brain (it decides *what*); the verbs are the hands (they perform deterministic actions).
+`glight` is a host-agnostic CLI for AI-driven mobile QA automation. Any AI coding agent drives a device through `glight` verbs; the verbs wrap the internal [mobile-mcp engine](mcp-tools.md), which talks to the real device or emulator. The agent is the brain (it decides *what*); the verbs are the hands (they perform deterministic actions).
 
 This page catalogs every verb, grouped by category.
 
@@ -19,7 +19,7 @@ Every verb emits a single uniform JSON envelope on stdout so any agent can parse
 The canonical shape is `{ok, data, error, hint, schema_version}`. The envelope `schema_version` is currently `2.1`.
 
 !!! note "The `--human` flag"
-    Every verb accepts a global `--human` flag (default off). With it, `mauto` renders a compact human-readable line instead of the JSON envelope. Leave it off when an agent is parsing output; turn it on for interactive terminal use.
+    Every verb accepts a global `--human` flag (default off). With it, `glight` renders a compact human-readable line instead of the JSON envelope. Leave it off when an agent is parsing output; turn it on for interactive terminal use.
 
 !!! warning "RAW-output exception"
     Four verbs do **not** wrap their output in the envelope on success. `guide`, `schema`, `bootstrap`, and `memory show` print raw markdown/JSON verbatim, because the agent injects that text straight into its own context. (On failure they still emit the normal error envelope.)
@@ -42,7 +42,7 @@ The `error.kind` on a failure envelope maps to a process exit code:
 | Run incomplete: `run` or `result finalize` of a run where nothing failed but something still needs the agent's verdict | `incomplete` | `7` |
 | Cancelled | `cancel` | `130` |
 
-Exit `6` means the tooling worked and the app under test did not: the failure envelope still carries the verdict or the full result in `data`, so read it the same way you would a success. Exits `1`–`5` mean `mauto` itself, the device, or your input is the problem. They are not a verdict about the app, even when the envelope carries a run's `data` (a `run` that timed out, or one whose JUnit report could not be written).
+Exit `6` means the tooling worked and the app under test did not: the failure envelope still carries the verdict or the full result in `data`, so read it the same way you would a success. Exits `1`–`5` mean `glight` itself, the device, or your input is the problem. They are not a verdict about the app, even when the envelope carries a run's `data` (a `run` that timed out, or one whose JUnit report could not be written).
 
 ---
 
@@ -51,30 +51,30 @@ Exit `6` means the tooling worked and the app under test did not: the failure en
 These verbs drive the screen. Each accepts `--device <id>` to target a specific device.
 
 !!! note "`--device` precedence"
-    When resolving which device a verb runs against, the order is: explicit `--device <id>` **>** the persisted selection (`mauto devices use <id>`) **>** `null` (the engine auto-selects when exactly one device is connected).
+    When resolving which device a verb runs against, the order is: explicit `--device <id>` **>** the persisted selection (`glight devices use <id>`) **>** `null` (the engine auto-selects when exactly one device is connected).
 
 | Verb | Description |
 |------|-------------|
-| `mauto elements` | List the platform-agnostic UI elements currently on screen |
-| `mauto screenshot <path>` | Save a screenshot to `<path>` |
-| `mauto tap --at <x,y>` | Tap at absolute coordinates |
-| `mauto type <text>` | Type text into the focused element |
-| `mauto swipe --direction <up\|down\|left\|right>` | Swipe in a cardinal direction |
-| `mauto press <button>` | Press a hardware button (`BACK`, `HOME`, `ENTER`, …) or a semantic action |
-| `mauto long-press --at <x,y> [--duration <ms>]` | Long-press at coordinates **(new in 0.21.0)**; `--duration` defaults to 1000 ms (since 0.40.7) and `data.duration` reports the value used |
-| `mauto double-tap --at <x,y>` | Double-tap at coordinates **(new in 0.21.0)** |
-| `mauto launch <appId> [--resume]` | Launch an installed app by package/bundle id. Restarts the app if it is running, so it opens on its initial screen; `--resume` brings a running app to the front in its current state instead **(new in 0.21.0; cold start by default since 0.34.0)** |
-| `mauto terminate <appId>` | Stop a running app by package/bundle id **(new in 0.34.0)** |
-| `mauto install <path>` | Install an app from a local `.apk` / `.app` / `.ipa` **(new in 0.21.0)** |
-| `mauto uninstall <appId>` | Uninstall an app by id **(new in 0.21.0)** |
-| `mauto open-url <url>` | Open a URL on the device — web (`https://…`) or deep link (`myapp://…`). To restore the engine's http(s)-only guard, `export MOBILEMCP_ALLOW_UNSAFE_URLS=0` and run `mauto session end` ([#212](https://github.com/sh3lan93/mobile-automator/issues/212)) **(new in 0.21.0)** |
-| `mauto orientation <portrait\|landscape>` | Set device orientation **(new in 0.21.0)** |
+| `glight elements` | List the platform-agnostic UI elements currently on screen |
+| `glight screenshot <path>` | Save a screenshot to `<path>` |
+| `glight tap --at <x,y>` | Tap at absolute coordinates |
+| `glight type <text>` | Type text into the focused element |
+| `glight swipe --direction <up\|down\|left\|right>` | Swipe in a cardinal direction |
+| `glight press <button>` | Press a hardware button (`BACK`, `HOME`, `ENTER`, …) or a semantic action |
+| `glight long-press --at <x,y> [--duration <ms>]` | Long-press at coordinates **(new in 0.21.0)**; `--duration` defaults to 1000 ms (since 0.40.7) and `data.duration` reports the value used |
+| `glight double-tap --at <x,y>` | Double-tap at coordinates **(new in 0.21.0)** |
+| `glight launch <appId> [--resume]` | Launch an installed app by package/bundle id. Restarts the app if it is running, so it opens on its initial screen; `--resume` brings a running app to the front in its current state instead **(new in 0.21.0; cold start by default since 0.34.0)** |
+| `glight terminate <appId>` | Stop a running app by package/bundle id **(new in 0.34.0)** |
+| `glight install <path>` | Install an app from a local `.apk` / `.app` / `.ipa` **(new in 0.21.0)** |
+| `glight uninstall <appId>` | Uninstall an app by id **(new in 0.21.0)** |
+| `glight open-url <url>` | Open a URL on the device — web (`https://…`) or deep link (`myapp://…`). To restore the engine's http(s)-only guard, `export MOBILEMCP_ALLOW_UNSAFE_URLS=0` and run `glight session end` ([#212](https://github.com/sh3lan93/mobile-automator/issues/212)) **(new in 0.21.0)** |
+| `glight orientation <portrait\|landscape>` | Set device orientation **(new in 0.21.0)** |
 
 !!! note "`elements --human` lists every element (since 0.43.10)"
-    With `--human`, `mauto elements` prints one line per element instead of a count: its index, type (`-` when unknown), text in quotes, `label="…"`, bounds and center. Text and label are left out when the element has none, and quotes or newlines inside them are escaped so each element stays on one line ([#425](https://github.com/sh3lan93/mobile-automator/issues/425)).
+    With `--human`, `glight elements` prints one line per element instead of a count: its index, type (`-` when unknown), text in quotes, `label="…"`, bounds and center. Text and label are left out when the element has none, and quotes or newlines inside them are escaped so each element stays on one line ([#425](https://github.com/sh3lan93/mobile-automator/issues/425)).
 
     ```text
-    $ mauto elements --human
+    $ glight elements --human
     ok: 3 element(s)
       1. android.widget.TextView "Sign in" bounds=[40,120,360,168] center=200,144
       2. android.widget.EditText label="Email" bounds=[40,200,680,260] center=360,230
@@ -85,17 +85,17 @@ These verbs drive the screen. Each accepts `--device <id>` to target a specific 
     Seven device verbs were added in **v0.21.0**: `long-press`, `double-tap`, `launch`, `install`, `uninstall`, `open-url`, and `orientation`.
 
 !!! note "`launch` cold-starts by default (0.34.0)"
-    `mauto launch <appId>` stops the app, then launches it, so a scenario's `launch_app` step starts on the app's initial screen even when a previous run left the app open ([#255](https://github.com/sh3lan93/mobile-automator/issues/255)). It resets the screen, not app data — use the `app_state: "fresh_install"` precondition for that.
+    `glight launch <appId>` stops the app, then launches it, so a scenario's `launch_app` step starts on the app's initial screen even when a previous run left the app open ([#255](https://github.com/sh3lan93/mobile-automator/issues/255)). It resets the screen, not app data — use the `app_state: "fresh_install"` precondition for that.
 
     - Default result: `{"launched": "<appId>", "cold": true}`. An app that is not running is simply started.
     - If the app cannot be stopped, the launch fails with a `device` error whose hint suggests `--resume`; nothing is launched.
     - `--resume` skips the stop and keeps the old behaviour: `{"launched": "<appId>", "cold": false}`. A scenario step asks for it with `"cold": false`.
 
-    `mauto terminate <appId>` stops the app on its own and returns `{"terminated": "<appId>"}`.
+    `glight terminate <appId>` stops the app on its own and returns `{"terminated": "<appId>"}`.
 
 ### Semantic actions (platform-agnostic mode)
 
-In platform-agnostic mode, `mauto press` also resolves **semantic actions** to per-platform mechanics at replay time:
+In platform-agnostic mode, `glight press` also resolves **semantic actions** to per-platform mechanics at replay time:
 
 - `press_back`
 - `dismiss_keyboard`
@@ -117,14 +117,14 @@ A semantic press returns what was done in `resolved`: `{"pressed": "press_back",
 
 `false` means "not checked", not "failed": look at the screen if the next step depends on the result.
 
-`mauto press dismiss_keyboard` on iOS presses ENTER; no key or app control is tapped. If the keyboard's keys are still listed 3 seconds after the press, the verb fails with a `device` error (exit 2). In `mauto run` the step waits its own budget (`wait_config.timeout_ms`, capped by `--timeout-ms`) instead of the 3 seconds. A multi-line field takes ENTER as a new line; tap a control of the app that closes the keyboard instead.
+`glight press dismiss_keyboard` on iOS presses ENTER; no key or app control is tapped. If the keyboard's keys are still listed 3 seconds after the press, the verb fails with a `device` error (exit 2). In `glight run` the step waits its own budget (`wait_config.timeout_ms`, capped by `--timeout-ms`) instead of the 3 seconds. A multi-line field takes ENTER as a new line; tap a control of the app that closes the keyboard instead.
 
-`mauto press clear_text` empties the focused text field. Tap the field first, then follow with `mauto type <text>` to replace its text:
+`glight press clear_text` empties the focused text field. Tap the field first, then follow with `glight type <text>` to replace its text:
 
 ```bash
-mauto tap --at 540,320
-mauto press clear_text
-mauto type "new text"
+glight tap --at 540,320
+glight press clear_text
+glight type "new text"
 ```
 
 It returns ok only after it has read the field back as empty, whether or not it had text. When no focused text field is visible it sends nothing and fails with a `device` error. See [clear_text fails](https://github.com/sh3lan93/mobile-automator/blob/main/TROUBLESHOOTING.md#-clear_text-fails) for the known limits.
@@ -137,18 +137,18 @@ Used to author scenario JSON, evaluate assertions, and assemble result files.
 
 | Verb | Description |
 |------|-------------|
-| `mauto validate <file> [--strict] [--expanded]` | Validate a scenario JSON file against the [scenario schema](schema.md), or a [subscenario](schema.md#subscenarios) file against the subscenario schema (a file with a `subscenario_id` and no `scenario_id`; see the note below); for a scenario, warns (or, with `--strict`, fails) on actions that cannot replay unattended and on broken references (duplicate step ids, dangling `after_step` or condition `step_id`, steps with no `target`, undeclared variables), and warns on `launch_app` steps that leave `cold` unset and on waits with no `wait_config`. With `--expanded`, a success also returns the document with every subscenario call expanded; see [the expanded document](#validate-expanded) |
-| `mauto subscenario list` | List the workspace's [subscenarios](schema.md#subscenarios): every top-level `*.json` file in `.mobile-automator/subscenarios/`, sorted by file name, with what a call to each needs. Read-only, and needs a workspace. Returns `{subscenarios}`; an empty list when the directory is missing or holds no `*.json`. An invalid file is listed with `valid: false` instead of failing the verb, so it exits `0` whatever the entries say. See [`subscenario list` entries](#subscenario-list) |
-| `mauto run <scenario> [--device <id> --run-id <id> --timeout-ms <ms> --update-references --judge <none> --junit <path> --html <path> --app-version <v> --environment <v>]` | Replay a scenario unattended, in one invocation: the precondition device actions, every step, and every assertion the CLI can decide, then finalize the [result file](result-schema.md). `--run-id` names the run (minted as `run_YYYYMMDD_HHMMSS` when omitted); `--timeout-ms` caps how long any one step waits; `--update-references` records each `screenshot_match` capture as its reference screenshot instead of comparing; `--judge` says who decides the agent-judged assertions (only `none` is accepted, and it is the default); `--junit` also writes the run as a JUnit XML report and `--html` as a self-contained HTML report (for each, the file's directory must exist; both may be given); `--app-version` and `--environment` are recorded in the result's [`metadata`](result-schema.md#metadata-object) (`unknown` when omitted), beside the device model and OS level the run reads from the device. Returns `{run_id, scenario_id, status, result_path, duration_seconds, steps, assertions, failed_step, failures, pending, junit_path, html_path, executor}`. Exits `0` passed, `6` `test_failed`, `7` `incomplete`, `2` `timeout` (the device engine did not answer in time: no verdict) |
-| `mauto suite <path...> [--include-tags <a,b> --exclude-tags <a,b> --fail-fast --device <id> --timeout-ms <ms> --update-references --judge <none> --junit <path> --html <path> --app-version <v> --environment <v>]` | Replay several scenarios unattended in one invocation, one after another on one device, and write one merged report per format. Each path is a scenario file or a directory; a directory contributes its top-level `*.json` files, sorted by name (subdirectories are not read). A file named twice runs once, at its first place. `--include-tags` keeps the scenarios carrying any listed tag, `--exclude-tags` drops those carrying any listed tag, and exclude wins. Each scenario is a plain `mauto run` under its own run id; the other flags mean what they mean for `mauto run`, and there is no `--run-id`. Returns `{status, duration_seconds, totals, scenarios, junit_path, html_path}`. Exits `6` if any scenario is `test_failed`, else `2` if any timed out (no verdict), else `7` if any is `incomplete`, else `0`. See [`suite` selection, policy and exit codes](#suite) |
-| `mauto assert <type> [--target --expected --operator --count --pattern --variable --permission --device --reference <path> --tolerance <n> --mask <x,y,w,h \| element description>… --update-references]` | Evaluate an assertion; mechanical types are decided by the CLI over the element list, `screenshot_match` is decided by the CLI against a [reference screenshot](assertions.md#screenshot_match), and the remaining visual types are deferred to the agent. A failed verdict exits `6` (`test_failed`) with the verdict in `data` |
-| `mauto result add-step --run-id --step-id --status [--scenario-id --attempts --screenshot --error-message --observation <type>:<message> --capture <name>=<value>]` | Append a step result to a run; `--observation` and `--capture` are repeatable. A record for a `--step-id` that `mauto run` left `needs_agent` replaces that pending record in place and adds a `state_context` observation saying what the runner left to the agent; any other record appends. For a parent step left pending by one of its sub-steps, record the parent, not the sub-step. `--status` accepts `pass | fail | skipped | error` (and `passed`, `failed`, `skip`) and rejects anything else with `invalid_input` (exit `3`) |
-| `mauto result add-assertion --run-id --step-id --type --pass <true\|false\|pending> [--judge <agent\|none> --scenario-id --assertion-id --message --expected --actual --reference-screenshot <path> --actual-screenshot <path> --diff-screenshot <path> --similarity-score <0..1>]` | Record an assertion verdict against a step. `--reference-screenshot`, `--actual-screenshot`, `--diff-screenshot` and `--similarity-score` record a `screenshot_match` comparison; `mauto assert screenshot_match` prints the exact command in its `hint`, with `--diff-screenshot` when the comparison wrote a diff image. `--pass pending` records the assertion as `needs_agent` (no verdict yet). `--judge` records who decided: `agent` with a `true`/`false` verdict, `none` with `pending` (implied when omitted). `--judge agent` with `pending` and `--judge none` with a verdict fail with `invalid_input` (exit `3`). A verdict for an `--assertion-id` that is `needs_agent` replaces it in place; `pending` for an id already decided fails with `invalid_input` |
-| `mauto result finalize --run-id [--scenario <path> --scenario-id --status --duration --app-version --device-model --api-level --environment --summary]` | Assemble the final [result file](result-schema.md) and auto-harvest memory. A [`metadata`](result-schema.md#metadata-object) flag left out keeps the value the run already recorded, else `unknown`. `--status` accepts `passed | failed | error | incomplete` and rejects anything else with `invalid_input` (exit `3`); omitting it derives the status from the recorded steps and assertions: `error` if any step errored, else `failed` if any step or assertion failed, else `incomplete` if any is `needs_agent`, else `passed`; skipped steps do not count. An explicit `--status` may equal the derived status or make the run worse (`failed`, `error`), never better: `passed` over a derived `incomplete`, `failed` or `error`, `passed` over a run with nothing recorded (unless `--scenario` names a scenario that declares no assertions), and `incomplete` with nothing pending are refused with `invalid_input` and nothing written. A run that finalizes as `failed` or `error` exits `6` (`test_failed`), and one that finalizes as `incomplete` exits `7` (`incomplete`), with the full result in `data`. `--scenario` checks every recorded step and assertion id, and the `scenario_id`, against that scenario file and records its SHA-256 in `executor` (covering every subscenario it reaches, which `executor.subscenarios` lists); a mismatch, or a file or reached subscenario that differs from the one the run recorded, fails with `invalid_input` and writes nothing. With `--scenario`, a run that would derive `passed` but never recorded a step or assertion the scenario declares finalizes `incomplete` (exit `7`) and lists them in `data.unrecorded` and the hint, and an explicit `--status passed` over it is refused |
-| `mauto result export --run-id <id> [--run-id <id>…] --format junit\|html [--out <path>]` | Render finalized result files as a report; read-only. `junit` is JUnit XML for a CI test reporter; `html` is one self-contained HTML page for a person to open (see [The HTML report](#result-export-and-html)). Returns `{format, path, suites, tests, failures, skipped}`, with the document in `data.xml` (junit) or `data.html` (html) when `--out` is omitted. Every assertion and every step is a test case, so `tests` counts both; a `needs_agent` assertion or step, a skipped step, and a step or assertion whose status the schema does not know are `<skipped>` test cases, not failures. The counts are the same for both formats. See [`result export` and JUnit](#result-export-and-junit) for the mapping |
+| `glight validate <file> [--strict] [--expanded]` | Validate a scenario JSON file against the [scenario schema](schema.md), or a [subscenario](schema.md#subscenarios) file against the subscenario schema (a file with a `subscenario_id` and no `scenario_id`; see the note below); for a scenario, warns (or, with `--strict`, fails) on actions that cannot replay unattended and on broken references (duplicate step ids, dangling `after_step` or condition `step_id`, steps with no `target`, undeclared variables), and warns on `launch_app` steps that leave `cold` unset and on waits with no `wait_config`. With `--expanded`, a success also returns the document with every subscenario call expanded; see [the expanded document](#validate-expanded) |
+| `glight subscenario list` | List the workspace's [subscenarios](schema.md#subscenarios): every top-level `*.json` file in `.glight/subscenarios/`, sorted by file name, with what a call to each needs. Read-only, and needs a workspace. Returns `{subscenarios}`; an empty list when the directory is missing or holds no `*.json`. An invalid file is listed with `valid: false` instead of failing the verb, so it exits `0` whatever the entries say. See [`subscenario list` entries](#subscenario-list) |
+| `glight run <scenario> [--device <id> --run-id <id> --timeout-ms <ms> --update-references --judge <none> --junit <path> --html <path> --app-version <v> --environment <v>]` | Replay a scenario unattended, in one invocation: the precondition device actions, every step, and every assertion the CLI can decide, then finalize the [result file](result-schema.md). `--run-id` names the run (minted as `run_YYYYMMDD_HHMMSS` when omitted); `--timeout-ms` caps how long any one step waits; `--update-references` records each `screenshot_match` capture as its reference screenshot instead of comparing; `--judge` says who decides the agent-judged assertions (only `none` is accepted, and it is the default); `--junit` also writes the run as a JUnit XML report and `--html` as a self-contained HTML report (for each, the file's directory must exist; both may be given); `--app-version` and `--environment` are recorded in the result's [`metadata`](result-schema.md#metadata-object) (`unknown` when omitted), beside the device model and OS level the run reads from the device. Returns `{run_id, scenario_id, status, result_path, duration_seconds, steps, assertions, failed_step, failures, pending, junit_path, html_path, executor}`. Exits `0` passed, `6` `test_failed`, `7` `incomplete`, `2` `timeout` (the device engine did not answer in time: no verdict) |
+| `glight suite <path...> [--include-tags <a,b> --exclude-tags <a,b> --fail-fast --device <id> --timeout-ms <ms> --update-references --judge <none> --junit <path> --html <path> --app-version <v> --environment <v>]` | Replay several scenarios unattended in one invocation, one after another on one device, and write one merged report per format. Each path is a scenario file or a directory; a directory contributes its top-level `*.json` files, sorted by name (subdirectories are not read). A file named twice runs once, at its first place. `--include-tags` keeps the scenarios carrying any listed tag, `--exclude-tags` drops those carrying any listed tag, and exclude wins. Each scenario is a plain `glight run` under its own run id; the other flags mean what they mean for `glight run`, and there is no `--run-id`. Returns `{status, duration_seconds, totals, scenarios, junit_path, html_path}`. Exits `6` if any scenario is `test_failed`, else `2` if any timed out (no verdict), else `7` if any is `incomplete`, else `0`. See [`suite` selection, policy and exit codes](#suite) |
+| `glight assert <type> [--target --expected --operator --count --pattern --variable --permission --device --reference <path> --tolerance <n> --mask <x,y,w,h \| element description>… --update-references]` | Evaluate an assertion; mechanical types are decided by the CLI over the element list, `screenshot_match` is decided by the CLI against a [reference screenshot](assertions.md#screenshot_match), and the remaining visual types are deferred to the agent. A failed verdict exits `6` (`test_failed`) with the verdict in `data` |
+| `glight result add-step --run-id --step-id --status [--scenario-id --attempts --screenshot --error-message --observation <type>:<message> --capture <name>=<value>]` | Append a step result to a run; `--observation` and `--capture` are repeatable. A record for a `--step-id` that `glight run` left `needs_agent` replaces that pending record in place and adds a `state_context` observation saying what the runner left to the agent; any other record appends. For a parent step left pending by one of its sub-steps, record the parent, not the sub-step. `--status` accepts `pass | fail | skipped | error` (and `passed`, `failed`, `skip`) and rejects anything else with `invalid_input` (exit `3`) |
+| `glight result add-assertion --run-id --step-id --type --pass <true\|false\|pending> [--judge <agent\|none> --scenario-id --assertion-id --message --expected --actual --reference-screenshot <path> --actual-screenshot <path> --diff-screenshot <path> --similarity-score <0..1>]` | Record an assertion verdict against a step. `--reference-screenshot`, `--actual-screenshot`, `--diff-screenshot` and `--similarity-score` record a `screenshot_match` comparison; `glight assert screenshot_match` prints the exact command in its `hint`, with `--diff-screenshot` when the comparison wrote a diff image. `--pass pending` records the assertion as `needs_agent` (no verdict yet). `--judge` records who decided: `agent` with a `true`/`false` verdict, `none` with `pending` (implied when omitted). `--judge agent` with `pending` and `--judge none` with a verdict fail with `invalid_input` (exit `3`). A verdict for an `--assertion-id` that is `needs_agent` replaces it in place; `pending` for an id already decided fails with `invalid_input` |
+| `glight result finalize --run-id [--scenario <path> --scenario-id --status --duration --app-version --device-model --api-level --environment --summary]` | Assemble the final [result file](result-schema.md) and auto-harvest memory. A [`metadata`](result-schema.md#metadata-object) flag left out keeps the value the run already recorded, else `unknown`. `--status` accepts `passed | failed | error | incomplete` and rejects anything else with `invalid_input` (exit `3`); omitting it derives the status from the recorded steps and assertions: `error` if any step errored, else `failed` if any step or assertion failed, else `incomplete` if any is `needs_agent`, else `passed`; skipped steps do not count. An explicit `--status` may equal the derived status or make the run worse (`failed`, `error`), never better: `passed` over a derived `incomplete`, `failed` or `error`, `passed` over a run with nothing recorded (unless `--scenario` names a scenario that declares no assertions), and `incomplete` with nothing pending are refused with `invalid_input` and nothing written. A run that finalizes as `failed` or `error` exits `6` (`test_failed`), and one that finalizes as `incomplete` exits `7` (`incomplete`), with the full result in `data`. `--scenario` checks every recorded step and assertion id, and the `scenario_id`, against that scenario file and records its SHA-256 in `executor` (covering every subscenario it reaches, which `executor.subscenarios` lists); a mismatch, or a file or reached subscenario that differs from the one the run recorded, fails with `invalid_input` and writes nothing. With `--scenario`, a run that would derive `passed` but never recorded a step or assertion the scenario declares finalizes `incomplete` (exit `7`) and lists them in `data.unrecorded` and the hint, and an explicit `--status passed` over it is refused |
+| `glight result export --run-id <id> [--run-id <id>…] --format junit\|html [--out <path>]` | Render finalized result files as a report; read-only. `junit` is JUnit XML for a CI test reporter; `html` is one self-contained HTML page for a person to open (see [The HTML report](#result-export-and-html)). Returns `{format, path, suites, tests, failures, skipped}`, with the document in `data.xml` (junit) or `data.html` (html) when `--out` is omitted. Every assertion and every step is a test case, so `tests` counts both; a `needs_agent` assertion or step, a skipped step, and a step or assertion whose status the schema does not know are `<skipped>` test cases, not failures. The counts are the same for both formats. See [`result export` and JUnit](#result-export-and-junit) for the mapping |
 
 !!! note "`run` outcomes and exit codes"
-    `mauto run <scenario>` needs a workspace and no agent. It makes every refusal before touching a device: an unknown `--judge`, a `--timeout-ms` that is not a positive integer, a `--junit` or `--html` path whose directory does not exist (or that names a directory), an invalid run id, and a scenario that is unreadable, schema-invalid, or fails `validate --strict` (for example one with an unsupported action) all fail with `invalid_input` (exit `3`).
+    `glight run <scenario>` needs a workspace and no agent. It makes every refusal before touching a device: an unknown `--judge`, a `--timeout-ms` that is not a positive integer, a `--junit` or `--html` path whose directory does not exist (or that names a directory), an invalid run id, and a scenario that is unreadable, schema-invalid, or fails `validate --strict` (for example one with an unsupported action) all fail with `invalid_input` (exit `3`).
 
     A run that reaches the device ends one of four ways, each with the same `data` keys and a finalized result file at `data.result_path`:
 
@@ -160,16 +160,16 @@ Used to author scenario JSON, evaluate assertions, and assemble result files.
 
     Any failure that is not an engine timeout makes the run `test_failed`, so a timeout never hides an app failure. That includes a failure an earlier run recorded under the same run id. `result finalize` on a timed-out run still exits `6`. A wait step that lapses (`timed out after N ms`) is an app failure, not an engine timeout. An engine that dies during a call also still ends the run `test_failed`.
 
-    `data.steps` counts `{total, passed, failed, error, skipped, needs_agent}` and `data.assertions` counts `{total, passed, failed, skipped, needs_agent}`. A step or assertion whose status mauto does not recognise counts as skipped, as in the JUnit and HTML reports. With `--junit`, the report is written for all four outcomes and `data.junit_path` names it. It is the report `result export` renders for the run: a test case per assertion and per step, with durations, the scenario file, screenshot attachments, crashes, observations and the scenario's tags (see [`result export` and JUnit](#result-export-and-junit)); a `needs_agent` assertion is a `<skipped>` test case. With `--html`, the [HTML report](#result-export-and-html) `result export --format html` renders for the run is written the same way and `data.html_path` names it; `junit_path` and `html_path` are `null` when the flag is not given. If only a report cannot be written, the run fails with `environment` (exit `5`) and still carries the run's `data`, with that report's path `null` (the JUnit report is written first, so a failed HTML write leaves `junit_path` set). A path refused inside the project (a link on the way, for example) fails with the refusal's own kind instead. A timeout before the first step, while reading the device, also exits `2` (`timeout`), without the run's `data`: nothing ran and no result is written. It is an ordinary device failure, so `data` can carry the crash check's `crashes` and `unattributed`. Any other failure (`device`, exit `2`) is not a verdict about the app. See the [CI recipe](../faq.md#how-do-i-integrate-with-cicd).
+    `data.steps` counts `{total, passed, failed, error, skipped, needs_agent}` and `data.assertions` counts `{total, passed, failed, skipped, needs_agent}`. A step or assertion whose status Greenlight does not recognise counts as skipped, as in the JUnit and HTML reports. With `--junit`, the report is written for all four outcomes and `data.junit_path` names it. It is the report `result export` renders for the run: a test case per assertion and per step, with durations, the scenario file, screenshot attachments, crashes, observations and the scenario's tags (see [`result export` and JUnit](#result-export-and-junit)); a `needs_agent` assertion is a `<skipped>` test case. With `--html`, the [HTML report](#result-export-and-html) `result export --format html` renders for the run is written the same way and `data.html_path` names it; `junit_path` and `html_path` are `null` when the flag is not given. If only a report cannot be written, the run fails with `environment` (exit `5`) and still carries the run's `data`, with that report's path `null` (the JUnit report is written first, so a failed HTML write leaves `junit_path` set). A path refused inside the project (a link on the way, for example) fails with the refusal's own kind instead. A timeout before the first step, while reading the device, also exits `2` (`timeout`), without the run's `data`: nothing ran and no result is written. It is an ordinary device failure, so `data` can carry the crash check's `crashes` and `unattributed`. Any other failure (`device`, exit `2`) is not a verdict about the app. See the [CI recipe](../faq.md#how-do-i-integrate-with-cicd).
 
 <a id="suite"></a>
 
 !!! note "`suite` selection, policy and exit codes"
-    `mauto suite <path...>` needs a workspace and no agent. Like `mauto run`, it makes every refusal before touching a device: the options are checked as `mauto run` checks them, then every selected scenario is loaded strict (`validate --strict`). One refusal refuses the whole suite and nothing runs; a scenario that cannot be read cannot be filtered by its tags either, so the load comes before the tag filter. A selection left empty after the tag filter fails with `invalid_input` (exit `3`).
+    `glight suite <path...>` needs a workspace and no agent. Like `glight run`, it makes every refusal before touching a device: the options are checked as `glight run` checks them, then every selected scenario is loaded strict (`validate --strict`). One refusal refuses the whole suite and nothing runs; a scenario that cannot be read cannot be filtered by its tags either, so the load comes before the tag filter. A selection left empty after the tag filter fails with `invalid_input` (exit `3`).
 
     **Order and run ids.** The scenarios run in the order of the paths given, each directory's files by name. Each one gets a run id minted from the clock when it starts (`run_YYYYMMDD_HHMMSS`). If that id is already used by this suite, or a result file of that name exists, it moves forward one second until it is free, so two scenarios never share a result file. `GLIGHT_RUN_ID` does not name any scenario's run.
 
-    **No reset between scenarios.** The suite does not stop the app between scenarios. A scenario's `launch_app` step is already a cold start, and its preconditions run as in `mauto run`, so `mauto suite a.json b.json` behaves like `mauto run a.json` followed by `mauto run b.json`.
+    **No reset between scenarios.** The suite does not stop the app between scenarios. A scenario's `launch_app` step is already a cold start, and its preconditions run as in `glight run`, so `glight suite a.json b.json` behaves like `glight run a.json` followed by `glight run b.json`.
 
     **Failure policy.** By default the suite goes on after a failed or incomplete scenario. With `--fail-fast` it stops after the first `test_failed` scenario (an `incomplete` one does not stop it). A scenario that timed out (the device engine did not answer: no verdict) always stops the suite, because the ones after it would only time out too. The scenarios a stopped suite never started are reported `not_run`; they are not failures.
 
@@ -178,10 +178,10 @@ Used to author scenario JSON, evaluate assertions, and assemble result files.
     - `status`: `passed`, `failed`, `incomplete` or `no_verdict`, the exit kind below in words.
     - `duration_seconds`: the sum of the scenarios' own `duration_seconds`, not the wall-clock time of the invocation (device lookup and report writing are not counted).
     - `totals`: `{scenarios, passed, failed, incomplete, no_verdict, not_run}`, how many scenarios ended each way. A scenario that timed out counts as `no_verdict`, whatever status its result file records.
-    - `scenarios`: one entry per selected scenario, in run order, each `{scenario_id, file, run_id, status, result_path, error_kind}`. `file` is the scenario path relative to the project root. `status` is the result file's status, or `not_run` with `run_id` and `result_path` `null`. `error_kind` is the kind `mauto run` would have exited with for that scenario (`test_failed`, `incomplete`, `timeout`), `null` when it passed or did not run.
+    - `scenarios`: one entry per selected scenario, in run order, each `{scenario_id, file, run_id, status, result_path, error_kind}`. `file` is the scenario path relative to the project root. `status` is the result file's status, or `not_run` with `run_id` and `result_path` `null`. `error_kind` is the kind `glight run` would have exited with for that scenario (`test_failed`, `incomplete`, `timeout`), `null` when it passed or did not run.
     - `junit_path`, `html_path`: the merged report's path, `null` when its flag is not given.
 
-    **Exit code.** The suite exits with the strongest kind among its scenarios: `6` (`test_failed`) if any scenario failed; else `2` (`timeout`) if any had no verdict; else `7` (`incomplete`) if any still needs an agent; else `0`. An app failure outranks a timeout because it is the signal CI must not miss; a timeout outranks `incomplete` because no agent verdict can make that suite pass. `error.kind` is the same kind, and the `hint` points at `data.scenarios`. The `hint` carries only what applies to the whole suite (a result-store warning, a platform the device could not report, and for a suite stopped with no verdict the engine-timeout advice `mauto run` gives), each once; a scenario's own hint is not repeated there. To get the commands that complete an `incomplete` scenario, run `mauto result finalize --run-id <id> --scenario <file>` from the project root, with that scenario's `run_id` and `file`. A refusal before any device work exits `3` (`invalid_input`), or with the refusal's own kind for a path refused inside the project, and carries no suite `data`.
+    **Exit code.** The suite exits with the strongest kind among its scenarios: `6` (`test_failed`) if any scenario failed; else `2` (`timeout`) if any had no verdict; else `7` (`incomplete`) if any still needs an agent; else `0`. An app failure outranks a timeout because it is the signal CI must not miss; a timeout outranks `incomplete` because no agent verdict can make that suite pass. `error.kind` is the same kind, and the `hint` points at `data.scenarios`. The `hint` carries only what applies to the whole suite (a result-store warning, a platform the device could not report, and for a suite stopped with no verdict the engine-timeout advice `glight run` gives), each once; a scenario's own hint is not repeated there. To get the commands that complete an `incomplete` scenario, run `glight result finalize --run-id <id> --scenario <file>` from the project root, with that scenario's `run_id` and `file`. A refusal before any device work exits `3` (`invalid_input`), or with the refusal's own kind for a path refused inside the project, and carries no suite `data`.
 
     **One merged report.** With `--junit` or `--html`, one report per format is written after the last scenario, covering every scenario that ran: the same document `result export` renders for those run ids (JUnit with one `<testsuite>` per scenario, HTML with its summary table on top). No per-scenario report is written. If a report cannot be written, the suite fails with `environment` (exit `5`) and still carries its `data`, with that report's path `null`.
 
@@ -197,7 +197,7 @@ Used to author scenario JSON, evaluate assertions, and assemble result files.
     ```json
     {
       "id": "login",
-      "file": "/path/to/project/.mobile-automator/subscenarios/login.json",
+      "file": "/path/to/project/.glight/subscenarios/login.json",
       "valid": true,
       "description": "Signs in with an email and password",
       "inputs": { "email": { "type": "string" }, "retries": { "type": "integer", "default": 2 } },
@@ -207,18 +207,18 @@ Used to author scenario JSON, evaluate assertions, and assemble result files.
 
     `description` is present only when the subscenario has one. `inputs` holds each input's `type`, and its `default` when it declares one (an input with no `default` is one a call must pass in `with`). `outputs` holds each output's `type`. Both are `{}` when the subscenario declares none.
 
-    An invalid entry carries the reason a call to it would fail, as the error `mauto validate` would report for that file:
+    An invalid entry carries the reason a call to it would fail, as the error `glight validate` would report for that file:
 
     ```json
     {
       "id": "checkout",
-      "file": "/path/to/project/.mobile-automator/subscenarios/checkout.json",
+      "file": "/path/to/project/.glight/subscenarios/checkout.json",
       "valid": false,
       "error": { "message": "subscenario failed schema validation", "hint": "See data.errors for the specific schema violations." }
     }
     ```
 
-    A file is invalid when it is not valid JSON, fails the subscenario schema, has a `subscenario_id` other than its file name, has blocking warnings, has a file name that is not a subscenario id, or is a link. The entry carries the message and hint only: where the hint points at `data.errors` or `data.warnings`, run `mauto validate <file>` on the file to see them. A `subscenarios/` directory that is itself a link is refused with `environment` (exit `5`), as every workspace read is, and nothing is listed.
+    A file is invalid when it is not valid JSON, fails the subscenario schema, has a `subscenario_id` other than its file name, has blocking warnings, has a file name that is not a subscenario id, or is a link. The entry carries the message and hint only: where the hint points at `data.errors` or `data.warnings`, run `glight validate <file>` on the file to see them. A `subscenarios/` directory that is itself a link is refused with `environment` (exit `5`), as every workspace read is, and nothing is listed.
 
 !!! note "`validate` and replay warnings"
     Schema-valid is not the same as replayable, so `validate` also reports replay warnings in `data.warnings`, with a summarising `hint`. A scenario with nothing to report gets the bare `{"valid": true}`.
@@ -227,12 +227,12 @@ Used to author scenario JSON, evaluate assertions, and assemble result files.
 
     | Code | Severity | Trigger | Under `--strict` |
     |---|---|---|---|
-    | `unsupported_action` | blocking | The step or precondition uses an action the action catalog marks `unsupported`: no `mauto` verb can run it, so it cannot replay unattended. | Fails with `invalid_input` and `data.valid: false` |
+    | `unsupported_action` | blocking | The step or precondition uses an action the action catalog marks `unsupported`: no `glight` verb can run it, so it cannot replay unattended. | Fails with `invalid_input` and `data.valid: false` |
     | `launch_cold_implicit` | advisory | A `launch_app` step leaves `cold` unset and is not the scenario's first top-level step (any launch inside `sub_steps` counts). It restarts the app; set `"cold": false` to resume or `"cold": true` to confirm the restart, and the warning goes away. | Never fails |
     | `duplicate_step_id` | blocking | A step reuses an `id` already declared by an earlier step, anywhere in the tree (`sub_steps` included). Each repeat after the first is reported; the message names the first one's `path`. | Fails with `invalid_input` and `data.valid: false` |
     | `dangling_after_step` | blocking | An assertion's `after_step` is missing or names no step in the scenario (`sub_steps` included). | Fails with `invalid_input` and `data.valid: false` |
     | `missing_target` | blocking | A `tap`, `long_press`, `double_tap`, `wait_for_element`, `wait_for_element_gone`, `scroll_to_element` or `capture_value` step has neither `target` nor `target_pattern`, so there is no element to resolve. | Fails with `invalid_input` and `data.valid: false` |
-    | `undeclared_capture_variable` | blocking | A step's `capture_to` or `condition.variable_name`, or an assertion's `variable_name`, is not a key of the root `variables` block (inside an expanded subscenario call, not a name the subscenario declares), or a `variable_value` condition or `value_matches_variable` assertion has no `variable_name`. Also a `${name}` in a call's `with` (the message names `with.<input>`) or a variable named in a call's `outputs` (the message names `outputs.<output>`) that the caller does not declare, and, inside a subscenario (a call, or a subscenario file), a `${name}` in a step's `value` or `target` or an assertion's text that the subscenario does not declare. A top-level scenario's `${name}` reads are not checked here; `mauto run` fails a step that reads a variable with no value. | Fails with `invalid_input` and `data.valid: false` |
+    | `undeclared_capture_variable` | blocking | A step's `capture_to` or `condition.variable_name`, or an assertion's `variable_name`, is not a key of the root `variables` block (inside an expanded subscenario call, not a name the subscenario declares), or a `variable_value` condition or `value_matches_variable` assertion has no `variable_name`. Also a `${name}` in a call's `with` (the message names `with.<input>`) or a variable named in a call's `outputs` (the message names `outputs.<output>`) that the caller does not declare, and, inside a subscenario (a call, or a subscenario file), a `${name}` in a step's `value` or `target` or an assertion's text that the subscenario does not declare. A top-level scenario's `${name}` reads are not checked here; `glight run` fails a step that reads a variable with no value. | Fails with `invalid_input` and `data.valid: false` |
     | `dangling_condition_step` | blocking | A `previous_step_skipped` condition has no `step_id`, or its `step_id` is not a step that comes before it in document order (an unknown id, the step itself, or a later step). | Fails with `invalid_input` and `data.valid: false` |
     | `cross_scope_reference` | blocking | An assertion's `after_step` or a `previous_step_skipped` condition's `step_id` names a step in another scope of an expanded subscenario call: a caller naming a step inside the call (`sign_in.tap_submit`; anchor to the call step `sign_in` instead), or a step inside a call naming one outside it. | Fails with `invalid_input` and `data.valid: false` |
     | `missing_input` | blocking | A subscenario call's `with` leaves out an input the subscenario declares with no `default`. The message names the call step, the subscenario and the input. | Fails with `invalid_input` and `data.valid: false` |
@@ -257,7 +257,7 @@ Used to author scenario JSON, evaluate assertions, and assemble result files.
 <a id="validate-expanded"></a>
 
 !!! note "`validate --expanded`"
-    With `--expanded`, a successful `validate` also returns the document as the loader read it, with every subscenario call expanded: under `data.scenario` for a scenario, under `data.subscenario` for a subscenario file. It is the tree `mauto run` executes and the one `result finalize --scenario` checks a run against, so an agent that runs a scenario step by step can read the ids to record from it. Without the flag the envelope is unchanged, and a failure never carries the document. `--strict` combines with it as before.
+    With `--expanded`, a successful `validate` also returns the document as the loader read it, with every subscenario call expanded: under `data.scenario` for a scenario, under `data.subscenario` for a subscenario file. It is the tree `glight run` executes and the one `result finalize --scenario` checks a run against, so an agent that runs a scenario step by step can read the ids to record from it. Without the flag the envelope is unchanged, and a failure never carries the document. `--strict` combines with it as before.
 
     In the expanded document, a call step keeps its authored fields and gains:
 
@@ -267,7 +267,7 @@ Used to author scenario JSON, evaluate assertions, and assemble result files.
     The called subscenario's assertions are appended to the root `assertions`, their `id` and `after_step` prefixed the same way (`sign_in.signed_in`). A document with no call comes back as authored.
 
 !!! note "`assert screenshot_match` and reference screenshots"
-    `mauto assert screenshot_match --reference <path>` captures a stable screenshot (two identical consecutive frames) and compares it pixel by pixel with the reference screenshot at `<path>`, relative to the `.mobile-automator/` workspace directory. It needs a workspace, and fails with `environment` outside one.
+    `glight assert screenshot_match --reference <path>` captures a stable screenshot (two identical consecutive frames) and compares it pixel by pixel with the reference screenshot at `<path>`, relative to the `.glight/` workspace directory. It needs a workspace, and fails with `environment` outside one.
 
     - `--tolerance <n>` (default `0.9`): the verdict passes when `similarity >= tolerance`, where `similarity = 1 − differing pixels / compared pixels`.
     - `--mask <x,y,w,h | element description>` (repeatable): exclude a region from the comparison, either as a rectangle in element-list coordinates or as an element description resolved to that element's bounds.
@@ -278,7 +278,7 @@ Used to author scenario JSON, evaluate assertions, and assemble result files.
 <a id="result-export-and-junit"></a>
 
 !!! note "`result export` and JUnit"
-    `result export` reads the [result files](result-schema.md) of the given runs and renders one JUnit document, the same one `mauto run --junit` writes for its run. Each run is a `<testsuite>`, named by `scenario_id` (or the run id when it has none), with `time` from `duration_seconds`.
+    `result export` reads the [result files](result-schema.md) of the given runs and renders one JUnit document, the same one `glight run --junit` writes for its run. Each run is a `<testsuite>`, named by `scenario_id` (or the run id when it has none), with `time` from `duration_seconds`.
 
     | In the result file | In the report |
     |---|---|
@@ -292,18 +292,18 @@ Used to author scenario JSON, evaluate assertions, and assemble result files.
 
     An attachment line is `[[ATTACHMENT|<path>]]`, the form GitLab, Jenkins (JUnit Attachments plugin) and Allure pick up, with the path exactly as the result file records it. A failed step keeps its `screenshot: <path>` line in the `<failure>` body as well.
 
-    A call is recognised by its entries alone: a step whose `sub_steps_executed` hold ids under its own (`sign_in.…`). The extra test case for a failed or pending call counts in `tests`, `failures` and `skipped`, so a report's totals can exceed the `mauto run` envelope's step and assertion counts by one per such call; the envelope still counts the call as one step. A result with no call renders exactly as before.
+    A call is recognised by its entries alone: a step whose `sub_steps_executed` hold ids under its own (`sign_in.…`). The extra test case for a failed or pending call counts in `tests`, `failures` and `skipped`, so a report's totals can exceed the `glight run` envelope's step and assertion counts by one per such call; the envelope still counts the call as one step. A result with no call renders exactly as before.
 
     Any status other than `passed` reads red: a run with such a status and nothing failing recorded gets one `run status` failure, so a red run never reads green. An `incomplete` run with nothing pending recorded gets a `run status` `<skipped>` instead. A step's `error` is a `<failure>`, so `errors` is always `0`.
 
-    **Counts changed with the richer report.** Reports used to hold a test case only for a failed, errored or pending step. Every step is now one, so `tests` rises by the number of passed and skipped steps and `skipped` by the number of skipped steps; `failures` is unchanged. A dashboard or threshold keyed on `tests` or `skipped` needs the new numbers. Tags reach the report only for runs finalized with a scenario (`mauto run`, or `mauto result finalize --scenario`) by a version that records them; `result export` renders what the result file holds and never reads the scenario.
+    **Counts changed with the richer report.** Reports used to hold a test case only for a failed, errored or pending step. Every step is now one, so `tests` rises by the number of passed and skipped steps and `skipped` by the number of skipped steps; `failures` is unchanged. A dashboard or threshold keyed on `tests` or `skipped` needs the new numbers. Tags reach the report only for runs finalized with a scenario (`glight run`, or `glight result finalize --scenario`) by a version that records them; `result export` renders what the result file holds and never reads the scenario.
 
     Only finalized runs export: an unknown run id, a run id containing a path separator, a file that is not JSON, a run that was never finalized, or a file that is not a result `result finalize` wrote for that run (a JSON value other than an object, or a different `run_id`) fails the whole export with `invalid_input` and writes nothing. The export exits 0 whatever the runs' outcome — it is a report, not a gate. It never modifies the result files.
 
 <a id="result-export-and-html"></a>
 
 !!! note "The HTML report"
-    `result export --format html` renders the given runs as one self-contained HTML page, the same one `mauto run --html` writes for its run. Each run has a header (scenario, run id, status, duration, tags, `metadata`, `executor`), then every top-level step (status, duration, retries, error, its screenshot), every assertion (status, type, step, `judged_by`, expected, actual, message; for a `screenshot_match`, the actual, reference and diff images and the similarity score), and the run's crashes and observations: each beside the step it names, the rest at the end of the run. With several runs, a summary table on top links to each one. It exports under the same rules as JUnit: only finalized runs, and the result files are never modified.
+    `result export --format html` renders the given runs as one self-contained HTML page, the same one `glight run --html` writes for its run. Each run has a header (scenario, run id, status, duration, tags, `metadata`, `executor`), then every top-level step (status, duration, retries, error, its screenshot), every assertion (status, type, step, `judged_by`, expected, actual, message; for a `screenshot_match`, the actual, reference and diff images and the similarity score), and the run's crashes and observations: each beside the step it names, the rest at the end of the run. With several runs, a summary table on top links to each one. It exports under the same rules as JUnit: only finalized runs, and the result files are never modified.
 
     - **Screenshots are embedded**, read from the paths the result file records (relative to the project root) and inlined as PNG data, so the file is a portable CI artifact on its own. An image that is missing, not a PNG, larger than 64 MB, or refused (a link inside the project is never followed) shows as "image unavailable" with the reason; the report still renders. A `screenshot_match` shows the diff image only when its result records `diff_screenshot`; older result files carry none.
     - **A subscenario call shows its inner steps** in the row of the top-level step it belongs to (the call itself, or a step whose `sub_steps` hold it), as a collapsible group, open when the run stopped inside that call: each inner step with its status, error and screenshot, under its expanded id. A sub-step that is not inside a call is not listed; its parent's row says which sub-step stopped it.
@@ -311,29 +311,29 @@ Used to author scenario JSON, evaluate assertions, and assemble result files.
     - **Nothing in it can load or run.** The page has no script and no external URL, every value from the result file is escaped, and its Content-Security-Policy allows only inline styles and `data:` images, so it opens safely from an untrusted CI artifact.
 
 !!! note "Run ids"
-    `--run-id` names the run's file, `.mobile-automator/results/<run-id>.json`, so every `result` verb (`add-step`, `add-assertion`, `add-crash`, `finalize`, `export`) applies the same rule: the id must be a non-empty single path segment with no path separator and no NUL character. Anything else fails with `invalid_input` (exit `3`) before anything is read or written. The id doesn't have to match `run_YYYYMMDD_HHMMSS`: `ci-build-42` is accepted, `nightly/42` and `../x` are not.
+    `--run-id` names the run's file, `.glight/results/<run-id>.json`, so every `result` verb (`add-step`, `add-assertion`, `add-crash`, `finalize`, `export`) applies the same rule: the id must be a non-empty single path segment with no path separator and no NUL character. Anything else fails with `invalid_input` (exit `3`) before anything is read or written. The id doesn't have to match `run_YYYYMMDD_HHMMSS`: `ci-build-42` is accepted, `nightly/42` and `../x` are not.
 
 !!! note "`result finalize` and memory"
-    On finalize, `mauto` auto-harvests typed observations into cross-session memory. This is best-effort: a memory failure never fails an otherwise-successful finalize — it folds into the envelope `hint` instead. See [Cross-Session Memory](../concepts/memory.md).
+    On finalize, `glight` auto-harvests typed observations into cross-session memory. This is best-effort: a memory failure never fails an otherwise-successful finalize — it folds into the envelope `hint` instead. See [Cross-Session Memory](../concepts/memory.md).
 
 !!! note "A failed test exits non-zero"
-    `mauto assert` with a `pass: false` verdict, and `mauto result finalize` of a run whose status is `failed` or `error`, return `ok: false` with `error.kind: "test_failed"` and exit `6`. The result is still recorded: `assert` puts its verdict (`type`, `mechanical`, `pass`, `needs_agent`, `message`) in `data`, and `finalize` writes the result file, harvests memory and puts the full result in `data`. `finalize` keys on the status it actually recorded, so a run finalized without `--status` that has a failed or errored step, or a failed assertion, also exits `6`; `data.status` tells `failed` from `error`. A `needs_agent` verdict from `assert` is not a failure and still exits `0`.
+    `glight assert` with a `pass: false` verdict, and `glight result finalize` of a run whose status is `failed` or `error`, return `ok: false` with `error.kind: "test_failed"` and exit `6`. The result is still recorded: `assert` puts its verdict (`type`, `mechanical`, `pass`, `needs_agent`, `message`) in `data`, and `finalize` writes the result file, harvests memory and puts the full result in `data`. `finalize` keys on the status it actually recorded, so a run finalized without `--status` that has a failed or errored step, or a failed assertion, also exits `6`; `data.status` tells `failed` from `error`. A `needs_agent` verdict from `assert` is not a failure and still exits `0`.
 
 !!! note "An incomplete run exits 7"
-    When nothing failed but an assertion was recorded with `--pass pending`, `mauto result finalize` writes the result with `status: "incomplete"` and exits `7` (`incomplete`). The `hint` lists the pending assertion ids and the exact `mauto result add-assertion … --judge agent` command for each, followed by the `mauto result finalize --run-id <id> --scenario <path>` that completes the run, with the scenario's absolute path so it works from any directory. See [completing an incomplete run](result-schema.md#completing-an-incomplete-run).
+    When nothing failed but an assertion was recorded with `--pass pending`, `glight result finalize` writes the result with `status: "incomplete"` and exits `7` (`incomplete`). The `hint` lists the pending assertion ids and the exact `glight result add-assertion … --judge agent` command for each, followed by the `glight result finalize --run-id <id> --scenario <path>` that completes the run, with the scenario's absolute path so it works from any directory. See [completing an incomplete run](result-schema.md#completing-an-incomplete-run).
 
 ---
 
 ## Workspace verbs
 
-Scaffold and configure the `.mobile-automator/` workspace.
+Scaffold and configure the `.glight/` workspace.
 
 | Verb | Description |
 |------|-------------|
-| `mauto setup [--mode aware\|agnostic]` | Scaffold `.mobile-automator/` (subdirs `scenarios/`, `screenshots/`, `results/`, `memory/`) and write `config.json` |
-| `mauto config get <key>` | Read a config value by dotted path |
-| `mauto config set <key> <value>` | Write a config value by dotted path. `config set engine <mobilecli\|legacy>` also clears the pinned device when the engine changes, since device ids differ between engines |
-| `mauto config unset <key>` | Remove a config value by dotted path; it then reads as its schema default, if any. `data` is `{key, removed, declared, default}`: `removed` is `false` (and the file is left as is) when the key was already absent, `declared` says whether `mauto schema config` knows the key, and `default` is its schema default or `null`. `config unset engine` is a switch to the default engine, so like `config set engine` it clears the pinned device when the engine changes (adding `previous` and `device_selection_cleared` to `data`) |
+| `glight setup [--mode aware\|agnostic]` | Scaffold `.glight/` (subdirs `scenarios/`, `screenshots/`, `results/`, `memory/`) and write `config.json` |
+| `glight config get <key>` | Read a config value by dotted path |
+| `glight config set <key> <value>` | Write a config value by dotted path. `config set engine <mobilecli\|legacy>` also clears the pinned device when the engine changes, since device ids differ between engines |
+| `glight config unset <key>` | Remove a config value by dotted path; it then reads as its schema default, if any. `data` is `{key, removed, declared, default}`: `removed` is `false` (and the file is left as is) when the key was already absent, `declared` says whether `glight schema config` knows the key, and `default` is its schema default or `null`. `config unset engine` is a switch to the default engine, so like `config set engine` it clears the pinned device when the engine changes (adding `previous` and `device_selection_cleared` to `data`) |
 
 The mode is chosen at setup and stored as `mode` in `config.json`: `--mode aware` → `platform-aware` (single-OS / OS-specific UI tests); `--mode agnostic` → `platform-agnostic` (one scenario runs across platforms such as Flutter / RN / KMP / CMP). Configs predating the field are treated as `platform-aware`. A new workspace without `--mode` gets `platform-aware`; re-running `setup` on an existing workspace keeps its mode unless `--mode` is given, and `data.mode_changed` is `{from, to}` when that switches it (else `null`).
 
@@ -388,21 +388,21 @@ The agent pulls reasoning on demand. These verbs **print raw content on success*
 
 | Verb | Description |
 |------|-------------|
-| `mauto guide <topic>` | Print the workflow guide for a topic: `generate`, `execute`, or `setup` |
-| `mauto schema <name>` | Print a schema: `scenario`, `result`, `config`, or `subscenario` |
-| `mauto bootstrap` | Print the verb map and non-negotiable invariants |
+| `glight guide <topic>` | Print the workflow guide for a topic: `generate`, `execute`, or `setup` |
+| `glight schema <name>` | Print a schema: `scenario`, `result`, `config`, or `subscenario` |
+| `glight bootstrap` | Print the verb map and non-negotiable invariants |
 
 ---
 
 ## Agent integration verbs
 
-Wire `mauto` into a host AI agent.
+Wire `glight` into a host AI agent.
 
 | Verb | Description |
 |------|-------------|
-| `mauto init --agent <claude\|cursor\|gemini\|copilot\|agents\|all>` | Install native Agent Skills (and host-specific slash-commands / rules / MCP entries) for the chosen host |
-| `mauto mcp` | Run the MCP prompts server (stdio) that exposes the workflows as prompts |
-| `mauto doctor` | Report whether this project's agent integration (what `mauto init` installed) is missing or out of date. Always `ok`; `data.hosts[]` carries per-file status, `data.stale[]` names the hosts to refresh, and the hint gives the `mauto init` command to run. `data.checks[]` reports what a 1.x install left behind (below) |
+| `glight init --agent <claude\|cursor\|gemini\|copilot\|agents\|all>` | Install native Agent Skills (and host-specific slash-commands / rules / MCP entries) for the chosen host |
+| `glight mcp` | Run the MCP prompts server (stdio) that exposes the workflows as prompts |
+| `glight doctor` | Report whether this project's agent integration (what `glight init` installed) is missing or out of date. Always `ok`; `data.hosts[]` carries per-file status, `data.stale[]` names the hosts to refresh, and the hint gives the `glight init` command to run. `data.checks[]` reports what a 1.x install left behind (below) |
 
 `doctor` also reports what a 1.x install left behind. It only reports: it never edits, removes or renames anything, and a leftover never changes `ok` or the exit code. `data.checks[]` always holds the four checks, in this order, each `{ name, status, message, found, fix }`. `status` is `pass` or `warn`; on `pass`, `found` is empty and `fix` is `null`; every `warn` is also spelled out in the hint.
 
@@ -415,7 +415,7 @@ Wire `mauto` into a host AI agent.
 
 In a project whose workspace is still `.mobile-automator/`, `doctor` inspects the directory that holds it, from any directory below it.
 
-All five hosts get native Agent Skills (one per workflow topic: generate / execute / setup). Claude and Cursor additionally get slash-commands / project rules plus a `mauto` MCP server entry (`{ "command": "mauto", "args": ["mcp"] }`). `init --agent all` continues on error and returns one envelope with a per-agent ok/failed map in `data.agents[]`.
+All five hosts get native Agent Skills (one per workflow topic: generate / execute / setup). Claude and Cursor additionally get slash-commands / project rules plus a `glight` MCP server entry (`{ "command": "glight", "args": ["mcp"] }`). `init --agent all` continues on error and returns one envelope with a per-agent ok/failed map in `data.agents[]`.
 
 A successful `init` reports the canonical per-file record in `data.changes[]` (or `data.agents[].changes[]` for `--agent all`): one `{ path, status }` entry per owned file in write order, where status is `created`, `updated`, or `unchanged`. When a run refreshes a host that was previously installed, the envelope hint carries `refreshed N stale file(s) for <agent>`; a fresh install gets no hint.
 
@@ -427,28 +427,28 @@ Device verbs are backed by a single persistent mobile-mcp session daemon. These 
 
 | Verb | Description |
 |------|-------------|
-| `mauto session start [--device <id>] [--idle <ms>]` | Start the persistent session daemon (idempotent; returns `already_running: true` if alive) |
-| `mauto session status` | Report `{ running, reason, in_flight, device, log_path, engine, engine_source, resolved_engine, resolved_engine_source, timeout_scale, resolved_timeout_scale }` — `log_path` is reported whether or not a daemon is up; `reason` is `engine_exited` when a reachable daemon's device engine has died (it is shutting down and the next verb starts a fresh one), otherwise `null`. `engine` is the running daemon's device engine (`null` when none is up); `resolved_engine` is what the workspace `engine` key (or an exported `MOBILEMCP_LEGACY_ROBOT`) asks for — when they differ, the next device verb restarts the session on `resolved_engine`. `timeout_scale` is the running daemon's [timeout scale](#slow-hosts) (`null` when none is up); `resolved_timeout_scale` is what this environment asks for. When they differ, run `mauto session end` to apply the new one |
-| `mauto session end` | Stop the daemon and wait until it has exited. A daemon still alive 35s after acknowledging (longer under a [timeout scale](#slow-hosts)) is terminated (`forced: true`). Fails with `kind: device` and the `pid` if the daemon cannot be stopped |
-| `mauto devices` | List connected devices/simulators (id / name / platform / state) |
-| `mauto devices use <id>` | Validate the id against the live list, then persist the selection |
-| `mauto devices clear` | Remove the persisted selection |
+| `glight session start [--device <id>] [--idle <ms>]` | Start the persistent session daemon (idempotent; returns `already_running: true` if alive) |
+| `glight session status` | Report `{ running, reason, in_flight, device, log_path, engine, engine_source, resolved_engine, resolved_engine_source, timeout_scale, resolved_timeout_scale }` — `log_path` is reported whether or not a daemon is up; `reason` is `engine_exited` when a reachable daemon's device engine has died (it is shutting down and the next verb starts a fresh one), otherwise `null`. `engine` is the running daemon's device engine (`null` when none is up); `resolved_engine` is what the workspace `engine` key (or an exported `MOBILEMCP_LEGACY_ROBOT`) asks for — when they differ, the next device verb restarts the session on `resolved_engine`. `timeout_scale` is the running daemon's [timeout scale](#slow-hosts) (`null` when none is up); `resolved_timeout_scale` is what this environment asks for. When they differ, run `glight session end` to apply the new one |
+| `glight session end` | Stop the daemon and wait until it has exited. A daemon still alive 35s after acknowledging (longer under a [timeout scale](#slow-hosts)) is terminated (`forced: true`). Fails with `kind: device` and the `pid` if the daemon cannot be stopped |
+| `glight devices` | List connected devices/simulators (id / name / platform / state) |
+| `glight devices use <id>` | Validate the id against the live list, then persist the selection |
+| `glight devices clear` | Remove the persisted selection |
 
 Which connection a verb that names a device (`--device <id>`, or a `devices use` selection) gets:
 
 | Running session | Connection |
 |---|---|
 | None | A new session, pinned to the named device |
-| Not pinned (`session start` without `--device`, or started by a verb that named no device, such as `mauto devices`) | The session. Each call names the device and the session stays unpinned |
+| Not pinned (`session start` without `--device`, or started by a verb that named no device, such as `glight devices`) | The session. Each call names the device and the session stays unpinned |
 | Pinned to the named device | The session |
-| Pinned to another device | One-shot, on the named device. Run `mauto session end` to switch the session |
-| Not pinned, started by mauto before 0.43.0 | One-shot, until `mauto session end` |
+| Pinned to another device | One-shot, on the named device. Run `glight session end` to switch the session |
+| Not pinned, started by a release before 0.43.0 | One-shot, until `glight session end` |
 
 A verb that names no device uses the running session: its pin, or the only connected device when it is not pinned. Verbs on several devices at once through one session share its engine, so their calls wait for each other; for independent engines, use a workspace per device.
 
 ### Slow hosts
 
-On a host where the device engine is slow, such as a hosted iOS CI runner, set `GLIGHT_TIMEOUT_SCALE` to a number from `1` to `10` (decimals allowed). It multiplies how long `mauto` waits for the engine to start and to answer a call:
+On a host where the device engine is slow, such as a hosted iOS CI runner, set `GLIGHT_TIMEOUT_SCALE` to a number from `1` to `10` (decimals allowed). It multiplies how long `glight` waits for the engine to start and to answer a call:
 
 | Wait | Default | With `GLIGHT_TIMEOUT_SCALE=3` |
 |------|---------|------------------------------|
@@ -456,9 +456,9 @@ On a host where the device engine is slow, such as a hosted iOS CI runner, set `
 | Session daemon start | 15 s | 45 s |
 | One device call through the session daemon | 25 s (the verb gives up at 30 s) | 75 s (90 s) |
 | One device call on a one-shot connection | 60 s | 180 s |
-| `mauto session end` | 35 s | 85 s |
+| `glight session end` | 35 s | 85 s |
 
-Absent or invalid means `1`. It does not change a scenario's own waits (`wait_config`, `--timeout-ms`). A running session daemon keeps the scale it started with, so run `mauto session end` after changing it.
+Absent or invalid means `1`. It does not change a scenario's own waits (`wait_config`, `--timeout-ms`). A running session daemon keeps the scale it started with, so run `glight session end` after changing it.
 
 ---
 
@@ -470,22 +470,22 @@ mechanics.
 
 | Verb | Description |
 |------|-------------|
-| `mauto telemetry status` | Report whether telemetry is on, what would be sent, and what is queued |
-| `mauto telemetry enable` | Turn on anonymous usage telemetry |
-| `mauto telemetry disable` | Turn off anonymous usage telemetry |
-| `mauto telemetry flush` | Upload any spooled telemetry now instead of waiting for the daemon |
+| `glight telemetry status` | Report whether telemetry is on, what would be sent, and what is queued |
+| `glight telemetry enable` | Turn on anonymous usage telemetry |
+| `glight telemetry disable` | Turn off anonymous usage telemetry |
+| `glight telemetry flush` | Upload any spooled telemetry now instead of waiting for the daemon |
 
 ---
 
 ## Memory verbs
 
-Cross-session memory lives in `.mobile-automator/memory/`. There are three kinds across three files; only `app-knowledge` and `preferences` are agent-authored. See [Cross-Session Memory](../concepts/memory.md) for the full model.
+Cross-session memory lives in `.glight/memory/`. There are three kinds across three files; only `app-knowledge` and `preferences` are agent-authored. See [Cross-Session Memory](../concepts/memory.md) for the full model.
 
 | Verb | Description |
 |------|-------------|
-| `mauto memory show [--kind <run-history\|app-knowledge\|preferences>] [--scenario <id>]` | Print memory as raw markdown (RAW-output verb) |
-| `mauto memory add <text> --kind <app-knowledge\|preferences>` | Record an agent-authored entry |
-| `mauto memory forget --kind <app-knowledge\|preferences> --match <substr>` | Remove agent-authored entries containing `<substr>` |
+| `glight memory show [--kind <run-history\|app-knowledge\|preferences>] [--scenario <id>]` | Print memory as raw markdown (RAW-output verb) |
+| `glight memory add <text> --kind <app-knowledge\|preferences>` | Record an agent-authored entry |
+| `glight memory forget --kind <app-knowledge\|preferences> --match <substr>` | Remove agent-authored entries containing `<substr>` |
 
 !!! note "run-history is machine-owned"
     `run-history` is auto-harvested on `result finalize` and is **not** a valid target for `memory add` / `memory forget`. Only `app-knowledge` and `preferences` are agent-authored.
@@ -498,6 +498,6 @@ Cross-session memory lives in `.mobile-automator/memory/`. There are three kinds
 - [Subscenarios](subscenarios.md) — what `validate`, `subscenario list`, `run` and `suite` do with subscenario calls
 - [Test Result Schema](result-schema.md) — the file `result finalize` assembles
 - [Cross-Session Memory](../concepts/memory.md) — how memory verbs and auto-harvesting work
-- [Internal Engine (mobile-mcp)](mcp-tools.md) — the primitives `mauto` verbs wrap
+- [Internal Engine (mobile-mcp)](mcp-tools.md) — the primitives `glight` verbs wrap
 
 [← Back to Reference Index](index.md)

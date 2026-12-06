@@ -1,35 +1,35 @@
 # Mobile-MCP Tool Reference
 
 !!! note "Internal engine — not the agent-facing API"
-    The `mobile_*` tools below are the **internal mobile-mcp engine** that `mauto`
+    The `mobile_*` tools below are the **internal mobile-mcp engine** that `glight`
     verbs wrap. AI agents never call them directly — they drive the device only
-    through `mauto` verbs (`elements`, `tap`, `type`, `swipe`, `press`,
-    `screenshot`, …). The contract is **agent → `mauto` verbs → mobile-mcp engine
+    through `glight` verbs (`elements`, `tap`, `type`, `swipe`, `press`,
+    `screenshot`, …). The contract is **agent → `glight` verbs → mobile-mcp engine
     → device**. This page documents the engine layer so contributors understand
     what each verb does under the hood.
 
-This document provides the mapping between test scenario actions, the `mauto`
+This document provides the mapping between test scenario actions, the `glight`
 verbs that execute them, and the mobile-mcp engine primitives those verbs wrap.
 
 ## Tool Mapping
 
-Each scenario action is executed by a `mauto` verb, which internally calls the
+Each scenario action is executed by a `glight` verb, which internally calls the
 mobile-mcp engine primitive shown below. The engine is pinned at
 `@mobilenext/mobile-mcp` 1.0.21; every tool except `mobile_list_available_devices`
-takes a `device` id, which `mauto` injects for you.
+takes a `device` id, which `glight` injects for you.
 
-| Scenario Action   | `mauto` Verb            | Internal mobile-mcp Engine Tool              | Description |
+| Scenario Action   | `glight` Verb            | Internal mobile-mcp Engine Tool              | Description |
 |-------------------|-------------------------|----------------------------------------------|-------------|
-| `launch_app`      | `mauto launch`          | `mobile_terminate_app` + `mobile_launch_app` | Restart the app on the connected device so it opens on its initial screen; with `"cold": false` (`mauto launch --resume`) only `mobile_launch_app` runs, bringing a running app to the front |
-| (stop app)        | `mauto terminate`       | `mobile_terminate_app`                       | Stop a running app; also the first half of `mauto launch`'s cold start |
-| `tap`             | `mauto tap`             | `mobile_click_on_screen_at_coordinates`      | Tap on screen at specific coordinates |
-| `type`            | `mauto type <text>`     | `mobile_type_keys`                           | Type text into focused input field |
-| `swipe`           | `mauto swipe`           | `mobile_swipe_on_screen`                     | Swipe in a direction (up, down, left, right) |
-| `press_button`    | `mauto press <button>`  | `mobile_press_button`                        | Press hardware/system buttons (back, home) |
+| `launch_app`      | `glight launch`          | `mobile_terminate_app` + `mobile_launch_app` | Restart the app on the connected device so it opens on its initial screen; with `"cold": false` (`glight launch --resume`) only `mobile_launch_app` runs, bringing a running app to the front |
+| (stop app)        | `glight terminate`       | `mobile_terminate_app`                       | Stop a running app; also the first half of `glight launch`'s cold start |
+| `tap`             | `glight tap`             | `mobile_click_on_screen_at_coordinates`      | Tap on screen at specific coordinates |
+| `type`            | `glight type <text>`     | `mobile_type_keys`                           | Type text into focused input field |
+| `swipe`           | `glight swipe`           | `mobile_swipe_on_screen`                     | Swipe in a direction (up, down, left, right) |
+| `press_button`    | `glight press <button>`  | `mobile_press_button`                        | Press hardware/system buttons (back, home) |
 | `wait`            | (use delay/polling)     | (use delay/polling)                          | Wait for a condition or duration |
-| `open_url`        | `mauto open-url`        | `mobile_open_url`                            | Open a URL of any scheme, deep links included — mauto sets `MOBILEMCP_ALLOW_UNSAFE_URLS=1` for its engine; `=0` restores http(s)-only ([#212](https://github.com/sh3lan93/mobile-automator/issues/212)) |
-| (screenshot)      | `mauto screenshot`      | `mobile_save_screenshot`                     | Save a screenshot to a file for verification |
-| (find element)    | `mauto elements`        | `mobile_list_elements_on_screen`             | List all interactive elements on screen (called with `format: "json"` — since 1.0.5 the engine defaults to a text format) |
+| `open_url`        | `glight open-url`        | `mobile_open_url`                            | Open a URL of any scheme, deep links included — Greenlight sets `MOBILEMCP_ALLOW_UNSAFE_URLS=1` for its engine; `=0` restores http(s)-only ([#212](https://github.com/sh3lan93/mobile-automator/issues/212)) |
+| (screenshot)      | `glight screenshot`      | `mobile_save_screenshot`                     | Save a screenshot to a file for verification |
+| (find element)    | `glight elements`        | `mobile_list_elements_on_screen`             | List all interactive elements on screen (called with `format: "json"` — since 1.0.5 the engine defaults to a text format) |
 
 ## Common Usage Patterns
 
@@ -43,7 +43,7 @@ Use `mobile_take_screenshot()` and `mobile_list_elements_on_screen()` in a polli
 
 ### Screenshot Comparison
 - `mobile_take_screenshot()` - Returns screenshot data directly
-- `mobile_save_screenshot({ saveTo })` - Saves screenshot to the given path (`.png`/`.jpg`/`.jpeg`) for later comparison — `mauto screenshot` uses this
+- `mobile_save_screenshot({ saveTo })` - Saves screenshot to the given path (`.png`/`.jpg`/`.jpeg`) for later comparison — `glight screenshot` uses this
 
 ## Platform-Specific Notes
 
