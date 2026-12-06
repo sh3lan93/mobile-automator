@@ -12,8 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### 🎉 mobile-automator is now Greenlight
 
 - **2.0 renames the tool, and changes nothing else** (Greenlight rename PRD
-  [#483](https://github.com/sh3lan93/mobile-automator/issues/483), slices
-  [#484](https://github.com/sh3lan93/mobile-automator/issues/484)–[#490](https://github.com/sh3lan93/mobile-automator/issues/490)).
+  [#483](https://github.com/sh3lan93/glight/issues/483), slices
+  [#484](https://github.com/sh3lan93/glight/issues/484)–[#491](https://github.com/sh3lan93/glight/issues/491)).
   The product is Greenlight, the command is `glight` and the npm package is
   `glight-cli`. Every verb, option, exit code, `error.kind` and schema of 1.x
   is in 2.0 unchanged, and so is the layout inside the workspace folder: a
@@ -41,27 +41,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
   | Surface | 1.x (removed) | 2.0 | Slice |
   |---|---|---|---|
-  | npm package | `mobile-automator` | `glight-cli` | [#486](https://github.com/sh3lan93/mobile-automator/issues/486) |
-  | Commands | `mauto`, `mobile-automator` | `glight`, `glight-cli` | [#486](https://github.com/sh3lan93/mobile-automator/issues/486), [#487](https://github.com/sh3lan93/mobile-automator/issues/487) |
-  | Session daemon command | `mauto-session-daemon` | `glight-session-daemon` | [#485](https://github.com/sh3lan93/mobile-automator/issues/485) |
-  | Workspace folder | `.mobile-automator/` | `.glight/` | [#487](https://github.com/sh3lan93/mobile-automator/issues/487) |
-  | Environment variables | `MAUTO_LOG_DIR`, `MAUTO_LOG_LEVEL`, `MAUTO_RUN_ID`, `MAUTO_TELEMETRY`, `MAUTO_TELEMETRY_HOST`, `MAUTO_TELEMETRY_TOKEN`, `MAUTO_TIMEOUT_SCALE`, `MAUTO_TRUST_WORKSPACE_OWNER` | `GLIGHT_*`, same suffixes and values | [#484](https://github.com/sh3lan93/mobile-automator/issues/484) |
-  | Variables the CLI passes to its own daemon | `MAUTO_SESSION_*` | `GLIGHT_SESSION_*` | [#484](https://github.com/sh3lan93/mobile-automator/issues/484) |
-  | Skills and slash commands `init` writes | `mobile-automator-generate`, `mobile-automator-execute`, `mobile-automator-setup` | `glight-generate`, `glight-execute`, `glight-setup` | [#486](https://github.com/sh3lan93/mobile-automator/issues/486) |
-  | Cursor rule | `mobile-automator.mdc` | `glight.mdc` | [#486](https://github.com/sh3lan93/mobile-automator/issues/486) |
-  | MCP server entry and server name | `mauto` (running `mauto mcp`) | `glight` (running `glight mcp`) | [#486](https://github.com/sh3lan93/mobile-automator/issues/486) |
-  | Session socket | `.session/mauto.sock`, or `<tmpdir>/mauto-<uid>/<key>.sock` | `.session/glight.sock`, or `<tmpdir>/glight-<uid>/<key>.sock` | [#485](https://github.com/sh3lan93/mobile-automator/issues/485) |
-  | Session handshake tag | `mauto-session-proof:v1` | `glight-session-proof:v1` | [#485](https://github.com/sh3lan93/mobile-automator/issues/485) |
-  | Telemetry consent record | `$XDG_CONFIG_HOME/mauto/telemetry-consent.json`, else `~/.config/mauto/telemetry-consent.json` | the same path under `glight/` | [#485](https://github.com/sh3lan93/mobile-automator/issues/485) |
-  | Telemetry event id | `mauto-anonymous` | `glight-anonymous` | [#485](https://github.com/sh3lan93/mobile-automator/issues/485) |
-  | CLI event log | `.logs/mauto.ndjson` | `.logs/glight.ndjson` | [#487](https://github.com/sh3lan93/mobile-automator/issues/487) |
-  | JUnit `<testsuites name>` | `mauto` | `glight` | [#486](https://github.com/sh3lan93/mobile-automator/issues/486) |
-  | HTML report title | `mauto report` | `glight report` | [#486](https://github.com/sh3lan93/mobile-automator/issues/486) |
+  | npm package | `mobile-automator` | `glight-cli` | [#486](https://github.com/sh3lan93/glight/issues/486) |
+  | Commands | `mauto`, `mobile-automator` | `glight`, `glight-cli` | [#486](https://github.com/sh3lan93/glight/issues/486), [#487](https://github.com/sh3lan93/glight/issues/487) |
+  | Session daemon command | `mauto-session-daemon` | `glight-session-daemon` | [#485](https://github.com/sh3lan93/glight/issues/485) |
+  | Workspace folder | `.mobile-automator/` | `.glight/` | [#487](https://github.com/sh3lan93/glight/issues/487) |
+  | Environment variables | `MAUTO_LOG_DIR`, `MAUTO_LOG_LEVEL`, `MAUTO_RUN_ID`, `MAUTO_TELEMETRY`, `MAUTO_TELEMETRY_HOST`, `MAUTO_TELEMETRY_TOKEN`, `MAUTO_TIMEOUT_SCALE`, `MAUTO_TRUST_WORKSPACE_OWNER` | `GLIGHT_*`, same suffixes and values | [#484](https://github.com/sh3lan93/glight/issues/484) |
+  | Variables the CLI passes to its own daemon | `MAUTO_SESSION_*` | `GLIGHT_SESSION_*` | [#484](https://github.com/sh3lan93/glight/issues/484) |
+  | Skills and slash commands `init` writes | `mobile-automator-generate`, `mobile-automator-execute`, `mobile-automator-setup` | `glight-generate`, `glight-execute`, `glight-setup` | [#486](https://github.com/sh3lan93/glight/issues/486) |
+  | Cursor rule | `mobile-automator.mdc` | `glight.mdc` | [#486](https://github.com/sh3lan93/glight/issues/486) |
+  | MCP server entry and server name | `mauto` (running `mauto mcp`) | `glight` (running `glight mcp`) | [#486](https://github.com/sh3lan93/glight/issues/486) |
+  | Session socket | `.session/mauto.sock`, or `<tmpdir>/mauto-<uid>/<key>.sock` | `.session/glight.sock`, or `<tmpdir>/glight-<uid>/<key>.sock` | [#485](https://github.com/sh3lan93/glight/issues/485) |
+  | Session handshake tag | `mauto-session-proof:v1` | `glight-session-proof:v1` | [#485](https://github.com/sh3lan93/glight/issues/485) |
+  | Telemetry consent record | `$XDG_CONFIG_HOME/mauto/telemetry-consent.json`, else `~/.config/mauto/telemetry-consent.json` | the same path under `glight/` | [#485](https://github.com/sh3lan93/glight/issues/485) |
+  | Telemetry event id | `mauto-anonymous` | `glight-anonymous` | [#485](https://github.com/sh3lan93/glight/issues/485) |
+  | CLI event log | `.logs/mauto.ndjson` | `.logs/glight.ndjson` | [#487](https://github.com/sh3lan93/glight/issues/487) |
+  | JUnit `<testsuites name>` | `mauto` | `glight` | [#486](https://github.com/sh3lan93/glight/issues/486) |
+  | HTML report title | `mauto report` | `glight report` | [#486](https://github.com/sh3lan93/glight/issues/486) |
 
 - **One 1.x name is still honoured: `MAUTO_TELEMETRY=0` turns telemetry
   off**, for the CLI and for the device engine, so an opt-out made before the
   rename keeps holding
-  ([#484](https://github.com/sh3lan93/mobile-automator/issues/484)). Any
+  ([#484](https://github.com/sh3lan93/glight/issues/484)). Any
   other value under that name has no effect, and it never turns telemetry on.
   `glight telemetry enable` names whichever of the two variables is set when
   it reports the override. Every other variable set under its old name is
@@ -81,7 +81,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### 🔄 Changed
 
 - **The command is `glight` and the package is `glight-cli`**
-  ([#486](https://github.com/sh3lan93/mobile-automator/issues/486)). Install
+  ([#486](https://github.com/sh3lan93/glight/issues/486)). Install
   with `npm i -g glight-cli`. Every hint, error message, help text and guide
   (`glight guide <topic>`) names the command as `glight` and the product as
   Greenlight. `glight init` writes the `glight-<topic>` skills and slash
@@ -90,7 +90,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `.gitignore` that `setup` wrote and you never edited is rewritten once so
   its first line names `glight setup`; the rules in it are the same.
 - **The workspace folder is `.glight/`**
-  ([#487](https://github.com/sh3lan93/mobile-automator/issues/487)).
+  ([#487](https://github.com/sh3lan93/glight/issues/487)).
   `glight setup` creates `.glight/`, every verb reads and writes there, and
   a 1.x `.mobile-automator/` workspace is never adopted and never read. The
   layout inside is unchanged (`config.json`, `scenarios/`, `subscenarios/`,
@@ -104,14 +104,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   visible `mobile-automator/` folder is still only reported, and its hint
   now says `mv mobile-automator .glight`.
 - **Environment variables are `GLIGHT_*`**
-  ([#484](https://github.com/sh3lan93/mobile-automator/issues/484)), with
+  ([#484](https://github.com/sh3lan93/glight/issues/484)), with
   the suffixes and values they had: `GLIGHT_LOG_DIR`, `GLIGHT_LOG_LEVEL`,
   `GLIGHT_RUN_ID`, `GLIGHT_TELEMETRY`, `GLIGHT_TELEMETRY_HOST`,
   `GLIGHT_TELEMETRY_TOKEN`, `GLIGHT_TIMEOUT_SCALE` and
   `GLIGHT_TRUST_WORKSPACE_OWNER`.
 - **The daemon, the session socket, the handshake and the consent path
   carry the new name**
-  ([#485](https://github.com/sh3lan93/mobile-automator/issues/485)). The
+  ([#485](https://github.com/sh3lan93/glight/issues/485)). The
   session daemon is `glight-session-daemon`
   (`bin/glight-session-daemon.js`, and the prefix of its lines in
   `.session/daemon.log`); `session end` and stale-file cleanup treat a
@@ -119,7 +119,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   events carry the constant id `glight-anonymous`, still with no person
   profile, and the CLI introduces itself to the device engine as `glight`.
 - **The CLI's own event log is `.logs/glight.ndjson`**
-  ([#487](https://github.com/sh3lan93/mobile-automator/issues/487)).
+  ([#487](https://github.com/sh3lan93/glight/issues/487)).
   `.logs/` is outside the stability promise. `daemon.ndjson`, the
   `run-<run_id>.ndjson` traces and `telemetry.spool` keep their names.
 - **Internals.** Every brand-derived name is built in one module,
@@ -133,17 +133,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   harness reads `GLIGHT_BIN` (was `MAUTO_BIN`) and
   `scripts/install-packed-glight.sh` (was `install-packed-mauto.sh`) installs
   the packed tarball.
+- **The repository is `sh3lan93/glight` and the docs are at
+  <https://sh3lan93.github.io/glight/>**
+  ([#491](https://github.com/sh3lan93/glight/issues/491)). `package.json`
+  `repository`, `homepage` and `bugs`, the docs site's own address and every
+  link in the README, the docs and the policy pages use the new addresses.
+  GitHub redirects the old repository address, for links and for git
+  remotes. It does not redirect the old docs address:
+  `scripts/pages-redirect/` builds a redirect site for it, and its README
+  says what publishing that costs. The title of the config schema
+  (`glight schema config`) is now "Greenlight Workspace Config"; no key or
+  type changed.
+- **A lint guard keeps the 1.x names out**
+  ([#491](https://github.com/sh3lan93/glight/issues/491)).
+  `tests/lint/no-previous-brand.test.js` reads every text file in the
+  repository and fails, listing each `file:line`, when one names the old
+  command, package, environment prefix or product outside an allowlist in
+  which every entry gives its reason; a second rule fails on a link to the
+  old repository or docs address outside the historical records. An
+  allowlist entry that no longer matches anything fails too.
 
 ### ✨ Added
 
 - **A third command, `glight-cli`, so that `npx glight-cli <verb>` works**
-  ([#487](https://github.com/sh3lan93/mobile-automator/issues/487)). `npx`
+  ([#487](https://github.com/sh3lan93/glight/issues/487)). `npx`
   picks a command by itself only when one is named after the package, so the
   package installs `glight-cli` beside `glight` and `glight-session-daemon`.
   It runs the same CLI as `glight`, and help text prints `glight` whichever
   name ran it. `npx glight-cli <verb>` is the way to run without installing.
 - **`glight migrate` moves a 1.x project to the 2.0 names**
-  ([#488](https://github.com/sh3lan93/mobile-automator/issues/488)). This is
+  ([#488](https://github.com/sh3lan93/glight/issues/488)). This is
   the verb the `.mobile-automator/` failure hint names. Run it once in each
   project, from the project root or any directory below it; it takes no
   flags, prints one envelope and is safe to run again. **It moves** the
@@ -182,7 +201,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   baseline and to the telemetry verb vocabulary (`migrate`); no `error.kind`
   or exit code is new.
 - **`glight doctor` reports what a 1.x install left behind**
-  ([#489](https://github.com/sh3lan93/mobile-automator/issues/489)). `data`
+  ([#489](https://github.com/sh3lan93/glight/issues/489)). `data`
   gains `checks[]`: four entries, always present and in this order, each
   `{name, status, message, found, fix}` with `status` `pass` or `warn`
   (`found` is empty and `fix` is `null` on `pass`). `previous_workspace`
@@ -211,7 +230,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### 📝 Docs
 
 - **The docs and prose use the new names**
-  ([#490](https://github.com/sh3lan93/mobile-automator/issues/490)): the
+  ([#490](https://github.com/sh3lan93/glight/issues/490)): the
   README, the docs site, `TROUBLESHOOTING.md`, `SECURITY.md`, `PRIVACY.md`,
   `ROADMAP.md`, the contributing guides and every `CLAUDE.md`. New page:
   [Upgrade to 2.0](docs/guides/upgrade-to-2.md), with the three steps, what
@@ -220,7 +239,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   [stability promise](docs/reference/stability.md) is rewritten for 2.0 and
   records, under its own heading, that the 1.x names were removed without
   the deprecation step, and why. The repository and docs-site addresses
-  still carry the old name; they move in a later slice.
+  moved with [#491](https://github.com/sh3lan93/glight/issues/491).
 
 ---
 
