@@ -8,7 +8,7 @@
 // The real bin is spawned: the top-level catch only runs under
 // `require.main === module`. The start fails in ensureSessionDirs, before any
 // engine exists, so no device is touched. The project root is deep enough that
-// its socket falls back to <TMPDIR>/mauto-<uid>, here (TMPDIR pointed into
+// its socket falls back to <TMPDIR>/glight-<uid>, here (TMPDIR pointed into
 // this test's own temp dir) a 0755 directory, which is refused not_private.
 
 const childProcess = require('child_process');
@@ -16,10 +16,10 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const { writeStartFailure } = require('../../../bin/mauto-session-daemon');
+const { writeStartFailure } = require('../../../bin/glight-session-daemon');
 const { UnsafePathError } = require('../../../src/workspace/safe-fs');
 
-const BIN = path.resolve(__dirname, '../../../bin/mauto-session-daemon.js');
+const BIN = path.resolve(__dirname, '../../../bin/glight-session-daemon.js');
 
 let base;
 beforeEach(() => {
@@ -34,24 +34,24 @@ describe('writeStartFailure', () => {
     const lines = [];
     writeStartFailure(new UnsafePathError('/x/mauto', 'world_writable'), (t) => lines.push(t));
     expect(lines).toEqual([
-      'mauto-session-daemon: Refusing to use workspace path /x/mauto: it is writable by every user (world_writable).\n',
-      expect.stringMatching(/^mauto-session-daemon: hint: .*chmod o-w <path>.*\n$/),
+      'glight-session-daemon: Refusing to use workspace path /x/mauto: it is writable by every user (world_writable).\n',
+      expect.stringMatching(/^glight-session-daemon: hint: .*chmod o-w <path>.*\n$/),
     ]);
   });
 
   test('an error without a hint writes the message alone', () => {
     const lines = [];
     writeStartFailure(new Error('boom'), (t) => lines.push(t));
-    expect(lines).toEqual(['mauto-session-daemon: boom\n']);
+    expect(lines).toEqual(['glight-session-daemon: boom\n']);
   });
 });
 
-describe('bin/mauto-session-daemon start failure', () => {
+describe('bin/glight-session-daemon start failure', () => {
   test('a refused socket directory exits 1 with its message and hint on stderr', () => {
     const root = path.join(base, 'd'.repeat(80));
     fs.mkdirSync(root);
     const tmp = path.join(base, 'tmp');
-    const sockDir = path.join(tmp, `mauto-${process.getuid()}`);
+    const sockDir = path.join(tmp, `glight-${process.getuid()}`);
     fs.mkdirSync(sockDir, { recursive: true });
     fs.chmodSync(sockDir, 0o755);
 
@@ -74,8 +74,8 @@ describe('bin/mauto-session-daemon start failure', () => {
     // The banner opens the process's output (#163).
     expect(r.stderr).toMatch(new RegExp(`^\\n=== mauto daemon \\S+Z pid=${r.pid} ===\\n`));
     expect(r.stderr).toContain(
-      `mauto-session-daemon: Refusing to use session socket directory ${sockDir}: other users can access it (not_private).\n` +
-        "mauto-session-daemon: hint: Other users could reach the device session's socket through it."
+      `glight-session-daemon: Refusing to use session socket directory ${sockDir}: other users can access it (not_private).\n` +
+        "glight-session-daemon: hint: Other users could reach the device session's socket through it."
     );
     // Refused, never repaired.
     expect(fs.lstatSync(sockDir).mode & 0o777).toBe(0o755);

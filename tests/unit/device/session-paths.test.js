@@ -17,6 +17,12 @@ describe('session-paths', () => {
     expect(paths.handlePath(root).startsWith(base + path.sep)).toBe(true);
   });
 
+  // #485: the socket carries the current name; the 1.x name is not used.
+  test('the in-workspace socket is glight.sock', () => {
+    expect(paths.SOCKET_NAME).toBe('glight.sock');
+    expect(paths.workspaceSocketPath(root)).toBe(path.join(root, '.mobile-automator', '.session', 'glight.sock'));
+  });
+
   test('socket / pid / handle names are distinct', () => {
     const names = new Set([
       paths.socketPath(root),
@@ -65,10 +71,10 @@ describe('socketPath fallback in a per-user directory (#346)', () => {
     expect(Buffer.byteLength(paths.workspaceSocketPath('/tmp/proj'))).toBeLessThanOrEqual(paths.SOCKET_PATH_LIMIT);
   });
 
-  test('the fallback is <tmpdir>/mauto-<uid>/<key>.sock', () => {
+  test('the fallback is <tmpdir>/glight-<uid>/<key>.sock', () => {
     const deps = { getuid: () => 1234, tmpdir: () => '/t' };
-    expect(paths.privateSocketDir(deps)).toBe(path.join('/t', 'mauto-1234'));
-    expect(paths.socketPath(deepRoot, deps)).toBe(path.join('/t', 'mauto-1234', `${key()}.sock`));
+    expect(paths.privateSocketDir(deps)).toBe(path.join('/t', 'glight-1234'));
+    expect(paths.socketPath(deepRoot, deps)).toBe(path.join('/t', 'glight-1234', `${key()}.sock`));
     expect(path.basename(paths.socketPath(deepRoot, deps))).toMatch(/^[0-9a-f]{16}\.sock$/);
   });
 
@@ -82,9 +88,9 @@ describe('socketPath fallback in a per-user directory (#346)', () => {
     process.env.XDG_RUNTIME_DIR = '/run/user/1234';
     try {
       const deps = { env: { XDG_RUNTIME_DIR: '/run/user/1234' }, getuid: () => 1234 };
-      expect(paths.privateSocketDir(deps)).toBe(path.join(os.tmpdir(), 'mauto-1234'));
-      expect(paths.privateSocketDir()).toBe(path.join(os.tmpdir(), `mauto-${process.getuid()}`));
-      expect(paths.socketLocation(deepRoot, deps).dir).toBe(path.join(os.tmpdir(), 'mauto-1234'));
+      expect(paths.privateSocketDir(deps)).toBe(path.join(os.tmpdir(), 'glight-1234'));
+      expect(paths.privateSocketDir()).toBe(path.join(os.tmpdir(), `glight-${process.getuid()}`));
+      expect(paths.socketLocation(deepRoot, deps).dir).toBe(path.join(os.tmpdir(), 'glight-1234'));
     } finally {
       if (had) process.env.XDG_RUNTIME_DIR = prev;
       else delete process.env.XDG_RUNTIME_DIR;
@@ -97,7 +103,7 @@ describe('socketPath fallback in a per-user directory (#346)', () => {
   });
 
   test('defaults come from the real process (temp dir and uid)', () => {
-    const expected = path.join(os.tmpdir(), `mauto-${process.getuid()}`);
+    const expected = path.join(os.tmpdir(), `glight-${process.getuid()}`);
     expect(paths.privateSocketDir()).toBe(expected);
     expect(paths.socketPath(deepRoot)).toBe(path.join(expected, `${key()}.sock`));
   });
@@ -124,8 +130,8 @@ describe('socketLocation (#346)', () => {
 
   test('a deep root: the socket is in the per-user fallback directory', () => {
     expect(paths.socketLocation(deepRoot, deps)).toEqual({
-      file: path.join('/t', 'mauto-1234', `${paths.workspaceKey(deepRoot)}.sock`),
-      dir: path.join('/t', 'mauto-1234'),
+      file: path.join('/t', 'glight-1234', `${paths.workspaceKey(deepRoot)}.sock`),
+      dir: path.join('/t', 'glight-1234'),
       inWorkspace: false,
     });
   });
@@ -158,8 +164,8 @@ describe('daemon workspace marker (#156, #236)', () => {
   const sha16 = (r) => crypto.createHash('sha1').update(path.resolve(r)).digest('hex').slice(0, 16);
   const SALT = 'a'.repeat(64);
   const OTHER_SALT = 'b'.repeat(64);
-  const cmd = (r, salt = SALT) => `node /x/bin/mauto-session-daemon.js ${paths.daemonArgv(r, salt).join(' ')}`;
-  const legacy = (r) => `node /x/bin/mauto-session-daemon.js --project-root ${r}`;
+  const cmd = (r, salt = SALT) => `node /x/bin/glight-session-daemon.js ${paths.daemonArgv(r, salt).join(' ')}`;
+  const legacy = (r) => `node /x/bin/glight-session-daemon.js --project-root ${r}`;
 
   test('daemonMarkerKey is HMAC-SHA256(salt, resolved root), 16 hex chars, deterministic', () => {
     const key = paths.daemonMarkerKey('/a/proj/', SALT);
@@ -212,14 +218,14 @@ describe('daemon workspace marker (#156, #236)', () => {
     expect(paths.commandNamesWorkspace(cmd('/a/proj'), '/a/proj')).toBe(false);
     expect(paths.commandNamesWorkspace(cmd('/b/other'), '/a/proj', SALT)).toBe(false);
     const key = paths.daemonMarkerKey('/a/proj', SALT);
-    const line = (k) => `node /x/bin/mauto-session-daemon.js --workspace-key ${k}`;
+    const line = (k) => `node /x/bin/glight-session-daemon.js --workspace-key ${k}`;
     expect(paths.commandNamesWorkspace(line(`${key}0`), '/a/proj', SALT)).toBe(false);
     expect(paths.commandNamesWorkspace(line(key.slice(1)), '/a/proj', SALT)).toBe(false);
     // The unsalted digest the never-released format used is not a marker.
     expect(paths.commandNamesWorkspace(line(sha16('/a/proj')), '/a/proj', SALT)).toBe(false);
     // A pre-marker daemon, or an editor opened on the bin, names no workspace.
-    expect(paths.commandNamesWorkspace('node /x/bin/mauto-session-daemon.js', '/a/proj', SALT)).toBe(false);
-    expect(paths.commandNamesWorkspace('vim bin/mauto-session-daemon.js', '/a/proj', SALT)).toBe(false);
+    expect(paths.commandNamesWorkspace('node /x/bin/glight-session-daemon.js', '/a/proj', SALT)).toBe(false);
+    expect(paths.commandNamesWorkspace('vim bin/glight-session-daemon.js', '/a/proj', SALT)).toBe(false);
   });
 
   test('a legacy --project-root daemon (0.28.0-0.35.0) is still recognised, end-anchored, salt or not', () => {
@@ -242,19 +248,19 @@ describe('daemon workspace marker (#156, #236)', () => {
     expect(paths.commandHasWorkspaceMarker(legacy('/a/proj'))).toBe(true);
     expect(paths.commandHasWorkspaceMarker(`${legacy('/b/other')}\n`)).toBe(true);
     // A flag is a marker even with a value nobody can match (a mangled key).
-    expect(paths.commandHasWorkspaceMarker('node /x/bin/mauto-session-daemon.js --workspace-key zz')).toBe(true);
+    expect(paths.commandHasWorkspaceMarker('node /x/bin/glight-session-daemon.js --workspace-key zz')).toBe(true);
   });
 
   test('commandHasWorkspaceMarker is false for a pre-marker daemon and matches whole argv tokens only (#237)', () => {
-    expect(paths.commandHasWorkspaceMarker('node /x/bin/mauto-session-daemon.js')).toBe(false);
-    expect(paths.commandHasWorkspaceMarker('node /x/bin/mauto-session-daemon.js\n')).toBe(false);
-    expect(paths.commandHasWorkspaceMarker('vim bin/mauto-session-daemon.js')).toBe(false);
+    expect(paths.commandHasWorkspaceMarker('node /x/bin/glight-session-daemon.js')).toBe(false);
+    expect(paths.commandHasWorkspaceMarker('node /x/bin/glight-session-daemon.js\n')).toBe(false);
+    expect(paths.commandHasWorkspaceMarker('vim bin/glight-session-daemon.js')).toBe(false);
     expect(paths.commandHasWorkspaceMarker('')).toBe(false);
     expect(paths.commandHasWorkspaceMarker(null)).toBe(false);
     // A flag-shaped substring inside another token is not the flag.
-    expect(paths.commandHasWorkspaceMarker('node /x/--workspace-key/bin/mauto-session-daemon.js')).toBe(false);
-    expect(paths.commandHasWorkspaceMarker('node /x/bin/mauto-session-daemon.js --project-root-x /a')).toBe(false);
-    expect(paths.commandHasWorkspaceMarker('node /x/bin/mauto-session-daemon.js x--workspace-key k')).toBe(false);
+    expect(paths.commandHasWorkspaceMarker('node /x/--workspace-key/bin/glight-session-daemon.js')).toBe(false);
+    expect(paths.commandHasWorkspaceMarker('node /x/bin/glight-session-daemon.js --project-root-x /a')).toBe(false);
+    expect(paths.commandHasWorkspaceMarker('node /x/bin/glight-session-daemon.js x--workspace-key k')).toBe(false);
   });
 });
 
@@ -264,19 +270,19 @@ describe('daemon workspace marker (#156, #236)', () => {
 // so the path relative to the root reaches the same file.
 describe('argvPath (#236)', () => {
   test('a file under the project root is passed relative to it', () => {
-    const bin = '/a/proj/node_modules/mobile-automator/bin/mauto-session-daemon.js';
+    const bin = '/a/proj/node_modules/mobile-automator/bin/glight-session-daemon.js';
     expect(paths.argvPath('/a/proj', bin)).toBe(
-      path.join('node_modules', 'mobile-automator', 'bin', 'mauto-session-daemon.js')
+      path.join('node_modules', 'mobile-automator', 'bin', 'glight-session-daemon.js')
     );
   });
 
   test('a trailing-slash root resolves the same', () => {
-    const bin = '/a/proj/node_modules/mobile-automator/bin/mauto-session-daemon.js';
+    const bin = '/a/proj/node_modules/mobile-automator/bin/glight-session-daemon.js';
     expect(paths.argvPath('/a/proj/', bin)).toBe(paths.argvPath('/a/proj', bin));
   });
 
   test('a file outside the root (e.g. a global install) stays absolute', () => {
-    const bin = '/usr/local/lib/node_modules/mobile-automator/bin/mauto-session-daemon.js';
+    const bin = '/usr/local/lib/node_modules/mobile-automator/bin/glight-session-daemon.js';
     expect(paths.argvPath('/a/proj', bin)).toBe(bin);
   });
 

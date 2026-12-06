@@ -334,7 +334,7 @@ describe('telemetry transport isolation (real tree)', () => {
   it('scans the bin entry points', () => {
     const rels = files.map(rel);
     expect(rels).toContain('bin/mauto.js');
-    expect(rels).toContain('bin/mauto-session-daemon.js');
+    expect(rels).toContain('bin/glight-session-daemon.js');
   });
 
   it('no file under src/ or bin/ has a network path outside the sanctioned transport', () => {

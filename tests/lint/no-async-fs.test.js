@@ -71,7 +71,7 @@ describe('src/ and bin/ use no async fs API (the session-socket pin chdirs the p
   it('scans a non-trivial number of files, including both bins', () => {
     expect(files.length).toBeGreaterThan(30);
     expect(files).toContain('bin/mauto.js');
-    expect(files).toContain('bin/mauto-session-daemon.js');
+    expect(files).toContain('bin/glight-session-daemon.js');
     expect(files).toContain('src/device/session-dir.js');
   });
 

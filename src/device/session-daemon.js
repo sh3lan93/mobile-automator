@@ -141,8 +141,8 @@ async function startDaemon({
   // Defaulted to an inert one for the same reason the old `observe` parameter
   // was: startDaemon also runs IN-PROCESS across ~40 unit tests, where a live
   // stderr sink would write into jest's reporter output. The only process that
-  // is actually a daemon — bin/mauto-session-daemon.js — injects boundRecorder,
-  // and tests/unit/bin/mauto-session-daemon-observe.test.js proves it does. The
+  // is actually a daemon — bin/glight-session-daemon.js — injects boundRecorder,
+  // and tests/unit/bin/glight-session-daemon-observe.test.js proves it does. The
   // factory must be construction-total (boundRecorder is: recorder.js degrades
   // to an inert observe rather than throwing), because a recorder that cannot
   // be built must not be the reason a device session fails to start.
@@ -152,7 +152,7 @@ async function startDaemon({
   // sessionId minted below), which doesn't exist until this function is
   // already running. Defaulted to null: startDaemon runs IN-PROCESS across
   // ~40 unit tests, and a default that built a real flusher would put
-  // network I/O in the unit suite. bin/mauto-session-daemon.js — the only
+  // network I/O in the unit suite. bin/glight-session-daemon.js — the only
   // process that is actually a daemon — injects makeFlusher.
   flushFor = null,
   flushIntervalMs = FLUSH_INTERVAL_MS,
@@ -601,7 +601,7 @@ async function startDaemon({
 
     // A plain listener around an async body, never `socket.on('data', async …)`:
     // the emitter ignores the returned promise, so a throw in the body would be
-    // an unhandled rejection, and bin/mauto-session-daemon.js exits on those.
+    // an unhandled rejection, and bin/glight-session-daemon.js exits on those.
     // Found by @typescript-eslint/no-misused-promises (#164).
     socket.on('data', (chunk) => {
       handleData(chunk).catch(onHandlerError);

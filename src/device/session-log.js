@@ -26,7 +26,7 @@ const { MAX_LOG_BYTES, rotateIfLarge } = require('../util/log-rotate');
 const IGNORED = Object.freeze({ stdio: 'ignore', stderr: 'ignore', write() {}, close() {} });
 
 // The line that opens each writer's output in the shared append-only log:
-// 'daemon' (bin/mauto-session-daemon.js, written by the daemon itself) or
+// 'daemon' (bin/glight-session-daemon.js, written by the daemon itself) or
 // 'one-shot' (resolve-connection.js, written by the verb, whose pid it names).
 function logBanner(kind, now = new Date()) {
   return `\n=== mauto ${kind} ${now.toISOString()} pid=${process.pid} ===\n`;
@@ -72,7 +72,7 @@ function openDaemonLog(projectRoot, { maxBytes = MAX_LOG_BYTES, fs = realFs } = 
     rotateIfLarge(logPath, { maxBytes, fs });
 
     // Append, never truncate. Lock-race losers exit ELOCKED through
-    // bin/mauto-session-daemon.js and write to this same file; truncating on
+    // bin/glight-session-daemon.js and write to this same file; truncating on
     // open would let a loser erase the winner's just-written crash trace.
     // Through safe-fs: a planted daemon.log link is refused, not written
     // through, and a new log is 0600 (it holds stack traces and device output).

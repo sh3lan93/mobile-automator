@@ -3,7 +3,7 @@
 // Socket-location deps for one test file (#346).
 //
 // A project root too deep for an in-workspace socket binds its socket in the
-// per-user fallback directory, <os.tmpdir()>/mauto-<uid>/ (session-paths.js
+// per-user fallback directory, <os.tmpdir()>/glight-<uid>/ (session-paths.js
 // privateSocketDir). Every mkdtemp root under macOS's long os.tmpdir() is that
 // deep, so a suite that starts a daemon would otherwise create and litter the
 // real one, and one stray 0755 directory there would fail every such suite on
@@ -27,7 +27,7 @@ function useSocketDeps() {
   let dir = null;
 
   beforeAll(() => {
-    // Short on purpose: <dir>/mauto-<uid>/<16 hex>.sock must fit the
+    // Short on purpose: <dir>/glight-<uid>/<16 hex>.sock must fit the
     // ~104-byte sockaddr limit under macOS's long os.tmpdir().
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mt-'));
   });

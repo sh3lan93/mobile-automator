@@ -26,7 +26,7 @@ function workspace() {
 }
 
 // A stand-in daemon with the real command-line shape — a script named
-// mauto-session-daemon.js followed by the workspace marker — detached like the
+// glight-session-daemon.js followed by the workspace marker — detached like the
 // real one, so it leads its own process group. It never listens, so it can
 // never acknowledge a shutdown: the path that escalates. `argv` defaults to the
 // marker the real spawn emits, keyed with the workspace's real salt (#236) so
@@ -34,7 +34,7 @@ function workspace() {
 // daemon started by an older mauto.
 function standIn(servesRoot, argv = paths.daemonArgv(servesRoot, ensureSalt(servesRoot))) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mauto-standin-'));
-  const bin = path.join(dir, 'mauto-session-daemon.js');
+  const bin = path.join(dir, 'glight-session-daemon.js');
   fs.writeFileSync(bin, "process.on('SIGTERM', () => process.exit(0));\nsetInterval(() => {}, 1000);\n");
   const child = spawn(process.execPath, [bin, ...argv], {
     detached: true,
@@ -139,7 +139,7 @@ test("an unanswering marker-less daemon (mauto <= 0.27.x) is unproven, never sig
 // so an absolute path on either line fails.
 test("no command line in the daemon's process group reveals the workspace path (#236)", async () => {
   const mine = workspace();
-  const bin = path.join(mine, 'node_modules', 'mobile-automator', 'bin', 'mauto-session-daemon.js');
+  const bin = path.join(mine, 'node_modules', 'mobile-automator', 'bin', 'glight-session-daemon.js');
   const engineEntry = path.join(mine, 'node_modules', '@mobilenext', 'mobile-mcp', 'lib', 'index.js');
   fs.mkdirSync(path.dirname(bin), { recursive: true });
   fs.mkdirSync(path.dirname(engineEntry), { recursive: true });
@@ -175,14 +175,14 @@ test("no command line in the daemon's process group reveals the workspace path (
       lines = group();
     }
     expect(lines).toHaveLength(2);
-    expect(lines.some((l) => /mauto-session-daemon/.test(l))).toBe(true);
+    expect(lines.some((l) => /glight-session-daemon/.test(l))).toBe(true);
     expect(lines.some((l) => l.includes(path.join('mobile-mcp', 'lib', 'index.js')))).toBe(true);
     for (const line of lines) {
       expect(line).not.toContain(mine);
       expect(line).not.toContain(fs.realpathSync(mine));
       expect(line).not.toContain(path.basename(mine));
     }
-    expect(paths.commandNamesWorkspace(lines.find((l) => /mauto-session-daemon/.test(l)), mine, readSalt(mine))).toBe(true);
+    expect(paths.commandNamesWorkspace(lines.find((l) => /glight-session-daemon/.test(l)), mine, readSalt(mine))).toBe(true);
   } finally {
     killGroup(daemon.pid);
   }

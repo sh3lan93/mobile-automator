@@ -31,9 +31,18 @@ describe('pidIdentity (#150)', () => {
     expect(pidIdentity(999999999)).toBe('dead');
   });
 
-  test('an alive pid whose command contains mauto-session-daemon is ours', () => {
-    const execFile = () => 'node /path/to/mauto-session-daemon.js';
+  test('an alive pid whose command contains glight-session-daemon is ours', () => {
+    const execFile = () => 'node /path/to/glight-session-daemon.js';
     expect(pidIdentity(process.ppid, { execFile })).toBe('ours');
+  });
+
+  // #485: no fallback to the 1.x daemon name. A 1.x daemon left running is a
+  // process this version cannot identify, so it is never treated as ours.
+  test('an alive pid whose command names only the 1.x daemon (mauto-session-daemon) is other', () => {
+    const execFile = () => 'node /path/to/mauto-session-daemon.js';
+    expect(pidIdentity(process.ppid, { execFile })).toBe('other');
+    const marked = () => 'node /x/bin/mauto-session-daemon.js --workspace-key abc';
+    expect(pidIdentity(process.ppid, { execFile: marked, projectRoot: '/a/proj', readSalt: () => 'salt' })).toBe('other');
   });
 
   test('an alive pid whose command does not contain it is other (recycled)', () => {
@@ -59,7 +68,7 @@ describe('pidIdentity bound to a workspace (#156)', () => {
   // workspace's salt through the injected readSalt (fixedSalt here).
   const SALT = 'a'.repeat(64);
   const fixedSalt = () => SALT;
-  const cmd = (r, salt = SALT) => `node /x/bin/mauto-session-daemon.js ${paths.daemonArgv(r, salt).join(' ')}\n`;
+  const cmd = (r, salt = SALT) => `node /x/bin/glight-session-daemon.js ${paths.daemonArgv(r, salt).join(' ')}\n`;
 
   test("a daemon whose command line names this workspace is ours", () => {
     expect(pidIdentity(process.ppid, { projectRoot: root, readSalt: fixedSalt, execFile: () => cmd(root) })).toBe('ours');
@@ -73,15 +82,15 @@ describe('pidIdentity bound to a workspace (#156)', () => {
   // It is not PROVEN foreign — it names no workspace at all — so it gets its
   // own answer and `session end` decides from the socket and the lock.
   test('a daemon line with no workspace marker (mauto <= 0.27.x, an editor on the bin) is unmarked (#237)', () => {
-    const bare = () => 'node /x/bin/mauto-session-daemon.js\n';
+    const bare = () => 'node /x/bin/glight-session-daemon.js\n';
     expect(pidIdentity(process.ppid, { projectRoot: root, readSalt: fixedSalt, execFile: bare })).toBe('unmarked');
-    expect(pidIdentity(process.ppid, { projectRoot: root, readSalt: fixedSalt, execFile: () => 'vim bin/mauto-session-daemon.js' })).toBe('unmarked');
+    expect(pidIdentity(process.ppid, { projectRoot: root, readSalt: fixedSalt, execFile: () => 'vim bin/glight-session-daemon.js' })).toBe('unmarked');
     // With no salt at all the answer is the same: there is no key to compare.
     expect(pidIdentity(process.ppid, { projectRoot: root, readSalt: () => null, execFile: bare })).toBe('unmarked');
   });
 
   test('an unmarked daemon is still ours without a projectRoot (cleanStale unchanged, #237)', () => {
-    expect(pidIdentity(process.ppid, { execFile: () => 'node /x/bin/mauto-session-daemon.js' })).toBe('ours');
+    expect(pidIdentity(process.ppid, { execFile: () => 'node /x/bin/glight-session-daemon.js' })).toBe('ours');
   });
 
   test('a marker naming another workspace stays foreign, never unmarked (#237)', () => {
@@ -90,7 +99,7 @@ describe('pidIdentity bound to a workspace (#156)', () => {
       pidIdentity(process.ppid, {
         projectRoot: root,
         readSalt: fixedSalt,
-        execFile: () => 'node /x/bin/mauto-session-daemon.js --project-root /b/other\n',
+        execFile: () => 'node /x/bin/glight-session-daemon.js --project-root /b/other\n',
       })
     ).toBe('foreign');
   });
@@ -120,7 +129,7 @@ describe('pidIdentity bound to a workspace (#156)', () => {
   });
 
   test('a legacy --project-root daemon (0.28.0-0.35.0) is still ours for its own root only (#236)', () => {
-    const legacy = (r) => `node /x/bin/mauto-session-daemon.js --project-root ${r}\n`;
+    const legacy = (r) => `node /x/bin/glight-session-daemon.js --project-root ${r}\n`;
     expect(pidIdentity(process.ppid, { projectRoot: root, readSalt: fixedSalt, execFile: () => legacy(root) })).toBe('ours');
     expect(pidIdentity(process.ppid, { projectRoot: root, readSalt: fixedSalt, execFile: () => legacy('/b/other') })).toBe('foreign');
   });
@@ -180,7 +189,7 @@ describe('cleanStale with pid identity (#150)', () => {
     fs.writeFileSync(paths.lockPath(root), String(process.ppid) + '\n');
     fs.writeFileSync(paths.socketPath(root, socketDeps()), 'stale');
 
-    const r = cleanStale(root, { socketPath: paths.socketPath(root, socketDeps()), execFile: () => 'node /path/to/mauto-session-daemon.js' });
+    const r = cleanStale(root, { socketPath: paths.socketPath(root, socketDeps()), execFile: () => 'node /path/to/glight-session-daemon.js' });
     expect(r.cleaned).toBe(false);
     expect(r.livePid).toBe(process.ppid);
     expect(fs.existsSync(paths.socketPath(root, socketDeps()))).toBe(true); // untouched

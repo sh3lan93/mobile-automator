@@ -14,6 +14,7 @@ const fs = require('fs');
 
 const paths = require('./session-paths');
 const sessionSalt = require('./session-salt');
+const { DAEMON_NAME } = require('../brand');
 const { openLeaf } = require('../workspace/safe-fs');
 
 // True when a pid is a live process we own. ESRCH => dead; EPERM => alive.
@@ -65,7 +66,9 @@ function isZombie(
 // "alive" but is NOT our daemon, so a stale lock/pidfile pointing at it must be
 // cleaned rather than respected. Returns one of:
 //   'dead'    - no such process (ESRCH or any non-EPERM kill error)
-//   'ours'    - alive AND its command line contains `mauto-session-daemon`
+//   'ours'    - alive AND its command line contains DAEMON_NAME (src/brand.js;
+//               the 1.x daemon name is not recognised, so a 1.x daemon left
+//               running is 'other')
 //               (and, when `projectRoot` is given, names THAT workspace)
 //   'foreign' - only with `projectRoot`: alive and a mauto daemon whose
 //               command line carries a workspace marker naming ANOTHER
@@ -116,7 +119,7 @@ function pidIdentity(
         stdio: ['ignore', 'pipe', 'ignore'],
       }) || ''
     );
-    if (!/mauto-session-daemon/.test(out)) return 'other';
+    if (!out.includes(DAEMON_NAME)) return 'other';
     if (projectRoot == null) return 'ours';
     if (paths.commandNamesWorkspace(out, projectRoot, readSalt(projectRoot))) return 'ours';
     return paths.commandHasWorkspaceMarker(out) ? 'foreign' : 'unmarked';

@@ -18,6 +18,7 @@ const fsConstants = require('fs').constants;
 const path = require('path');
 
 const { fail } = require('../output/envelope');
+const { PREVIOUS } = require('../brand');
 
 const { WORKSPACE_DIRNAME, LEGACY_WORKSPACE_DIRNAME, workspaceDir } = require('./layout');
 const { UnsafePathError, safeDir, openWorkspaceFile } = require('./safe-fs');
@@ -151,7 +152,7 @@ function legacyWorkspaceFailure(dir) {
     envelope: fail(
       'environment',
       `found legacy workspace ${dir}/${LEGACY_WORKSPACE_DIRNAME}/ — the workspace directory is now ${WORKSPACE_DIRNAME}/`,
-      `In ${dir}: stop any daemon the old version left running (pkill -f mauto-session-daemon), delete ${WORKSPACE_DIRNAME}/ if it already exists, then run mv ${LEGACY_WORKSPACE_DIRNAME} ${WORKSPACE_DIRNAME} — before any other mauto verb.`
+      `In ${dir}: stop any daemon the old version left running (pkill -f ${PREVIOUS.DAEMON_NAME}), delete ${WORKSPACE_DIRNAME}/ if it already exists, then run mv ${LEGACY_WORKSPACE_DIRNAME} ${WORKSPACE_DIRNAME} — before any other mauto verb.`
     ),
     exitKind: 'environment',
   };

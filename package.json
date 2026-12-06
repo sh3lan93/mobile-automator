@@ -15,7 +15,7 @@
   "bin": {
     "mauto": "bin/mauto.js",
     "mobile-automator": "bin/mauto.js",
-    "mauto-session-daemon": "bin/mauto-session-daemon.js"
+    "glight-session-daemon": "bin/glight-session-daemon.js"
   },
   "files": [
     "bin/",

@@ -16,9 +16,9 @@ const paths = require('./session-paths');
 const sessionSalt = require('./session-salt');
 const reaper = require('./process-reaper');
 const { TIMEOUT_SCALE_ENV, resolveTimeoutScale, scaleMs } = require('./timeout-scale');
-const { envName } = require('../brand');
+const { DAEMON_NAME, envName } = require('../brand');
 
-const DAEMON_BIN = path.join(__dirname, '..', '..', 'bin', 'mauto-session-daemon.js');
+const DAEMON_BIN = path.join(__dirname, '..', '..', 'bin', `${DAEMON_NAME}.js`);
 const DEFAULT_READY_TIMEOUT_MS = 15000;
 const DEFAULT_POLL_MS = 100;
 
@@ -71,7 +71,7 @@ async function spawnDaemon({
   // Must precede the spawn: the fd has to exist before the child can inherit it.
   // Never null — a workspace we cannot write to yields the `stdio: 'ignore'`
   // handle, so there is nothing to branch on here. The daemon writes its own
-  // spawn banner (bin/mauto-session-daemon.js), which is why this file no
+  // spawn banner (bin/glight-session-daemon.js), which is why this file no
   // longer needs the child's pid.
   const log = openLog(projectRoot);
 

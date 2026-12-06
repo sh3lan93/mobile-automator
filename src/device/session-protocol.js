@@ -34,6 +34,7 @@
 const crypto = require('crypto');
 
 const { realOrResolved } = require('../util/real-or-resolved');
+const { CLI_NAME } = require('../brand');
 
 const NL = '\n';
 
@@ -84,8 +85,10 @@ const MAX_NONCE_LENGTH = 256;
 // original. The nonce makes each answer single-use. The `v1` tag versions the
 // message: changing it strands every running daemon, so it changes only with
 // the tag.
+const PROOF_TAG = `${CLI_NAME}-session-proof:v1`;
+
 function sessionProof(salt, projectRoot, nonce) {
-  const message = `mauto-session-proof:v1\n${realOrResolved(projectRoot)}\n${nonce}`;
+  const message = `${PROOF_TAG}\n${realOrResolved(projectRoot)}\n${nonce}`;
   return crypto.createHmac('sha256', String(salt)).update(message).digest('hex');
 }
 

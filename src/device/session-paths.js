@@ -4,7 +4,7 @@
 //
 // Everything lives under <projectRoot>/.mobile-automator/.session/ (a 0700
 // directory, created and checked by session-dir.js):
-//   mauto.sock    — Unix domain socket the daemon listens on, unless the root
+//   glight.sock   — Unix domain socket the daemon listens on, unless the root
 //                   is too deep for a socket path (see SOCKET_PATH_LIMIT)
 //   daemon.pid    — pidfile written once the daemon is listening
 //   session.json  — handle describing the live session (device pin, socket, pid)
@@ -23,9 +23,10 @@ const os = require('os');
 const crypto = require('crypto');
 const { workspaceDir } = require('../workspace/layout');
 const { realOrResolved } = require('../util/real-or-resolved');
+const { CLI_NAME, USER_DIRNAME } = require('../brand');
 
 const SESSION_DIRNAME = '.session';
-const SOCKET_NAME = 'mauto.sock';
+const SOCKET_NAME = `${CLI_NAME}.sock`;
 const PID_NAME = 'daemon.pid';
 const HANDLE_NAME = 'session.json';
 const LOCK_NAME = 'daemon.lock';
@@ -53,7 +54,7 @@ function workspaceSocketPath(projectRoot) {
 }
 
 // The per-user directory holding the long-path socket fallback (#346): always
-// <os.tmpdir()>/mauto-<uid>, named by uid so two users on one host never share
+// <os.tmpdir()>/glight-<uid> (USER_DIRNAME from src/brand.js), named by uid so two users on one host never share
 // it. Only the name is built here: session-dir.js creates it 0700 and refuses
 // it unless it is a real directory, ours, and private.
 //
@@ -67,7 +68,7 @@ function workspaceSocketPath(projectRoot) {
 // would split client and daemon in exactly those cases. `{ getuid, tmpdir }`
 // are for tests.
 function privateSocketDir({ getuid = process.getuid, tmpdir = os.tmpdir } = {}) {
-  return path.join(tmpdir(), `mauto-${getuid()}`);
+  return path.join(tmpdir(), `${USER_DIRNAME}-${getuid()}`);
 }
 
 // Where the session socket lives, decided once, here (#346). `file` is the

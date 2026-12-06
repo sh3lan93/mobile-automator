@@ -18,7 +18,7 @@ const { sessionEngineFromEnv } = require('../src/device/engine');
 const { boundRecorder } = require('../src/observe/recorder');
 const { daemonEventLogPath } = require('../src/observe/paths');
 const { makeFlusher } = require('../src/observe/flush');
-const { envName, readEnv } = require('../src/brand');
+const { DAEMON_NAME, envName, readEnv } = require('../src/brand');
 
 // Best-effort synchronous unlink — never throws. Used by the crash guards so a
 // hard failure can't leave a stale lock/socket/pidfile wedging the next spawn.
@@ -67,7 +67,7 @@ async function main() {
 
   const projectRoot = readEnv('SESSION_PROJECT_ROOT');
   if (!projectRoot) {
-    process.stderr.write(`mauto-session-daemon: ${envName('SESSION_PROJECT_ROOT')} is required\n`);
+    process.stderr.write(`${DAEMON_NAME}: ${envName('SESSION_PROJECT_ROOT')} is required\n`);
     process.exit(3);
   }
   const device = readEnv('SESSION_DEVICE') || null;
@@ -144,7 +144,7 @@ async function main() {
       error_code: err && err.code,
       message: `${kind}: ${err && err.message ? err.message : err}`,
     });
-    process.stderr.write(`mauto-session-daemon: ${label} ${err && err.stack ? err.stack : err}\n`);
+    process.stderr.write(`${DAEMON_NAME}: ${label} ${err && err.stack ? err.stack : err}\n`);
     if (daemon && typeof daemon.stop === 'function') {
       daemon.stop('crash').catch(() => {});
     }
@@ -188,8 +188,8 @@ async function main() {
 // the only place the user will see it, so it goes on the line after the
 // message.
 function writeStartFailure(err, write = (text) => process.stderr.write(text)) {
-  write(`mauto-session-daemon: ${(err && err.message) || err}\n`);
-  if (err && err.hint) write(`mauto-session-daemon: hint: ${err.hint}\n`);
+  write(`${DAEMON_NAME}: ${(err && err.message) || err}\n`);
+  if (err && err.hint) write(`${DAEMON_NAME}: hint: ${err.hint}\n`);
 }
 
 if (require.main === module) {
