@@ -1,6 +1,6 @@
 {
   "name": "glight-cli",
-  "version": "2.0.0-rc.2",
+  "version": "2.0.0-rc.3",
   "description": "Greenlight: the host-agnostic glight CLI for AI-driven mobile QA automation — analyzes a mobile project and drives devices through mobile-mcp.",
   "homepage": "https://github.com/sh3lan93/mobile-automator#readme",
   "repository": {

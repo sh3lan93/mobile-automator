@@ -34,6 +34,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `~/.config/mauto/telemetry-consent.json`) is not read, so telemetry is off
   for those projects until you run `mauto telemetry enable` again; copying
   the old record across comes with `glight migrate` in a later slice.
+- **The `mauto` and `mobile-automator` commands and the `mobile-automator`
+  package name are removed** (slice S3,
+  [#486](https://github.com/sh3lan93/mobile-automator/issues/486)). Also
+  breaking, with no alias, shim or fallback: the package installs two
+  commands only, `glight` and `glight-session-daemon`. Because no command is
+  named after the package any more, `npx glight-cli <verb>` cannot pick one;
+  run `npx -p glight-cli glight <verb>`. The host files `init` generated
+  under the old name (`mobile-automator-generate`, `-execute` and `-setup`
+  skills and slash commands, the Cursor rule `mobile-automator.mdc`, and the
+  `mauto` entry in a host's MCP config) are no longer written or recognised:
+  they stay on disk, still calling a command this version does not install,
+  until you delete them. Removing them for you comes with `glight migrate`,
+  and reporting them with `glight doctor`, in later slices.
 
 ### 🔄 Changed
 
@@ -71,6 +84,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Internally each of these names is built from `src/brand.js`, and
   `tests/lint/brand-single-source.test.js` now fails the build when a file
   under `src/` or `bin/` spells one out, old or new.
+- **The command is `glight` and the package is `glight-cli`**
+  ([#486](https://github.com/sh3lan93/mobile-automator/issues/486)). Install
+  with `npm i -g glight-cli`; every verb, option and exit code is unchanged,
+  only the program name differs. The frozen command-line baseline is re-cut
+  as `tests/fixtures/cli_surface_v2.json`, which differs from v1 in the
+  program name alone. Every hint, error message, help text and guide
+  (`glight guide <topic>`) names the command as `glight`, and the product as
+  Greenlight. **Host files:** `glight init` writes `glight-generate`,
+  `glight-execute` and `glight-setup` skills and slash commands, the Cursor
+  rule `glight.mdc`, and registers the MCP server as `glight` (running
+  `glight mcp`), which is also the name the server reports. **To upgrade:**
+  run `glight init --agent <host>` again, then delete the old
+  `mobile-automator-*` files and the `mauto` MCP entry. Reports: the JUnit
+  `<testsuites name>` is `glight` and the HTML report is titled
+  `glight report`. A workspace `.gitignore` that `setup` wrote and you never
+  edited is rewritten once so its first line names `glight setup`; the rules
+  in it are the same. Not renamed in this slice: the `.mobile-automator/`
+  workspace folder and the log file `.logs/mauto.ndjson` inside it. Never
+  renamed, because they are frozen result-schema values: the
+  `judge.by: "mauto"` verdict source and the `executor.mauto_version` field.
+  The sample-app E2E harness and `scripts/install-packed-glight.sh` (was
+  `install-packed-mauto.sh`) drive the packed `glight`.
 
 ---
 
