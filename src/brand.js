@@ -46,6 +46,12 @@ function previousEnvNamesSet(env = process.env) {
   return Object.keys(env || {}).filter((name) => name.startsWith(PREVIOUS.ENV_PREFIX)).sort();
 }
 
+// The current name of a previous-prefix variable: the same suffix under the
+// current prefix. For reporting a leftover; nothing reads through it.
+function currentEnvName(previousName) {
+  return envName(previousName.slice(PREVIOUS.ENV_PREFIX.length));
+}
+
 module.exports = {
   PACKAGE_NAME,
   CLI_NAME,
@@ -56,4 +62,5 @@ module.exports = {
   envName,
   readEnv,
   previousEnvNamesSet,
+  currentEnvName,
 };

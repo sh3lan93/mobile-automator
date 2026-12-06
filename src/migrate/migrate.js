@@ -36,7 +36,7 @@
 const realFs = require('fs');
 const path = require('path');
 
-const { CLI_NAME, PREVIOUS, envName, previousEnvNamesSet } = require('../brand');
+const { CLI_NAME, PREVIOUS, currentEnvName, previousEnvNamesSet } = require('../brand');
 const { copyLocalConsent } = require('../observe/consent');
 const { ok, fail } = require('../output/envelope');
 const { isFsError } = require('../output/fs-error');
@@ -154,7 +154,7 @@ function leftoverHints({ leftovers, edited }) {
     );
   }
   if (leftovers.env.length) {
-    const renames = leftovers.env.map((name) => `${name} (now ${envName(name.slice(PREVIOUS.ENV_PREFIX.length))})`);
+    const renames = leftovers.env.map((name) => `${name} (now ${currentEnvName(name)})`);
     hints.push(`Set but no longer read: ${renames.join(', ')}.`);
   }
   for (const rel of edited) {

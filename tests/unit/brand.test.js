@@ -37,6 +37,11 @@ describe('brand', () => {
     expect(brand.previousEnvNamesSet({ GLIGHT_RUN_ID: '1' })).toEqual([]);
   });
 
+  test('currentEnvName gives an old-named variable its current name', () => {
+    expect(brand.currentEnvName('MAUTO_TIMEOUT_SCALE')).toBe('GLIGHT_TIMEOUT_SCALE');
+    expect(brand.currentEnvName('MAUTO_SESSION_PROJECT_ROOT')).toBe('GLIGHT_SESSION_PROJECT_ROOT');
+  });
+
   test('PREVIOUS is frozen and holds the 1.x names', () => {
     expect(Object.isFrozen(brand.PREVIOUS)).toBe(true);
     expect(brand.PREVIOUS).toEqual({

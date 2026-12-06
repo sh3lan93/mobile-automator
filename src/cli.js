@@ -1655,8 +1655,11 @@ function handleInit({ projectRoot, adapters = ADAPTERS, inspect = inspectHosts }
 // report itself (data + hint) lives in src/init/doctor.js; this is the
 // handler-shape adapter to the emit contract. An unexpected fs error from the
 // inspection (EACCES, ...) is left to the envelope boundary to classify.
-function handleDoctor({ projectRoot, inspect = inspectHosts }) {
-  const { data, hint } = doctorReport({ projectRoot, inspect });
+//
+// It also reports what a 1.x install left behind (#489), which is why it takes
+// the discovery result and the environment: see doctorReport.
+function handleDoctor({ projectRoot, workspace = null, env = process.env, inspect = inspectHosts }) {
+  const { data, hint } = doctorReport({ projectRoot, inspect, env, workspace });
   return { envelope: ok(data, hint), exitKind: 'ok' };
 }
 
@@ -2893,7 +2896,7 @@ function buildProgram(deps = {}) {
   program
     .command('doctor')
     .description("Report whether this project's agent integration (glight init) is missing or out of date")
-    .action(withEnvelope(() => emit(handleDoctor({ projectRoot }), humanFlag())));
+    .action(withEnvelope(() => emit(handleDoctor({ projectRoot, workspace }), humanFlag())));
 
   // `glight migrate` (#488): the 1.x-to-2.0 upgrade of a project, all of it in
   // src/migrate/. No requireWorkspace: a project it has to migrate has, by
