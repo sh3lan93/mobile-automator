@@ -99,6 +99,8 @@ const VERB_NAMES = Object.freeze([
   'suite',
   // The workspace's subscenarios, read-only (#453).
   'subscenario',
+  // The 1.x-to-2.0 project upgrade (#488).
+  'migrate',
 ]);
 
 // Why the daemon stopped. 'crash' is documented but not yet produced.

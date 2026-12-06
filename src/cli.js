@@ -37,6 +37,7 @@ const { ADAPTERS } = require('./init/adapters');
 const { inspectHosts, ADVISORY_FS_CODES } = require('./init/host-plan');
 const { renderStaleNotice, installedBefore, refreshHint } = require('./init/stale-notice');
 const { doctorReport } = require('./init/doctor');
+const { MIGRATE_DESCRIPTION, migrateWorkspace } = require('./migrate/migrate');
 const { isSemanticAction, pressSemantic, oneShotWait } = require('./device/semantic-press');
 const connection = require('./device/connection');
 const { isSupportedHost, unsupportedHostError } = require('./device/host-support');
@@ -2893,6 +2894,15 @@ function buildProgram(deps = {}) {
     .command('doctor')
     .description("Report whether this project's agent integration (glight init) is missing or out of date")
     .action(withEnvelope(() => emit(handleDoctor({ projectRoot }), humanFlag())));
+
+  // `glight migrate` (#488): the 1.x-to-2.0 upgrade of a project, all of it in
+  // src/migrate/. No requireWorkspace: a project it has to migrate has, by
+  // definition, no workspace discovery would adopt. It starts from cwd and
+  // finds the project by discovery's own walk, so it works from a subdirectory.
+  program
+    .command('migrate')
+    .description(MIGRATE_DESCRIPTION)
+    .action(withEnvelope(() => emit(migrateWorkspace(cwd), humanFlag())));
 
   // --- Issue #91: device session lifecycle ---------------------------------
 
