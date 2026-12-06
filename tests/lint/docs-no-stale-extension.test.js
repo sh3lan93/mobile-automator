@@ -3,7 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 
-// The tool is a host-agnostic `mauto` CLI. The Gemini *extension* it grew out of
+// The tool is a host-agnostic `glight` CLI. The Gemini *extension* it grew out of
 // is gone (colon slash-commands `/mobile-automator:*`, `gemini extensions
 // install/link`, the `setup_state.json` setup-state file, the recorder's
 // `.gemini/skills/.archive` restore dir, the `gemini-extension.json` manifest,
@@ -21,22 +21,22 @@ const path = require('path');
 // outside the old list's reach since the extension was removed.
 //
 // Note: `.gemini/skills` (without `.archive`) is NOT banned — it is the valid
-// skills dir for the Gemini host (`mauto init --agent gemini`). Only the
+// skills dir for the Gemini host (`glight init --agent gemini`). Only the
 // recorder's `.archive` variant is stale.
 
 const { REPO_ROOT, shippingDocs } = require('./docs-corpus');
 
 const STALE_PATTERNS = [
   {
-    name: 'colon slash-command syntax `/mobile-automator:` (current form is the hyphen `/mobile-automator-`)',
-    regex: /\/mobile-automator:/,
+    name: 'colon slash-command syntax `/mobile-automator:` or `/glight:` (current form is the hyphen `/glight-`)',
+    regex: /\/(?:mobile-automator|glight):/,
   },
   {
     name: '`gemini extensions` (the extension install/link path is removed)',
     regex: /gemini extensions/,
   },
   {
-    name: '`setup_state.json` (removed — workspace config is `.mobile-automator/config.json`)',
+    name: '`setup_state.json` (removed — workspace config is `.glight/config.json`)',
     regex: /setup_state\.json/,
   },
   {

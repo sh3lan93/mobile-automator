@@ -1,5 +1,5 @@
 name: sample_shop
-description: "Sample Shop — deterministic Flutter e-commerce fixture for mobile-automator (PRD #44)."
+description: "Sample Shop — deterministic Flutter e-commerce fixture for Greenlight (PRD #44)."
 publish_to: 'none'
 version: 1.0.0+1
 

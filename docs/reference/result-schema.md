@@ -4,7 +4,7 @@ description: "Test result schema reference - execution reports with step outcome
 
 # Test Result Schema
 
-The test result schema defines the structure and format of test execution result files produced by the **execute workflow** (`mauto guide execute`, finalized with `mauto result finalize`). Every time a test scenario runs, it produces a result file conforming to this schema, capturing detailed execution metrics, assertion outcomes, and intelligent observations.
+The test result schema defines the structure and format of test execution result files produced by the **execute workflow** (`glight guide execute`, finalized with `glight result finalize`). Every time a test scenario runs, it produces a result file conforming to this schema, capturing detailed execution metrics, assertion outcomes, and intelligent observations.
 
 ## Overview
 
@@ -15,12 +15,12 @@ A test result is a comprehensive record of a single scenario execution, capturin
 - **Intelligent observations** — regression detection, flakiness flags, and device/environment context
 - **Variable captures** — dynamic values extracted during execution
 
-Results are stored as JSON files in `.mobile-automator/results/` with the naming pattern `run_YYYYMMDD_HHMMSS.json`.
+Results are stored as JSON files in `.glight/results/` with the naming pattern `run_YYYYMMDD_HHMMSS.json`.
 
 !!! note "Result files version differently from scenario files"
     Result files carry `schema_version` (no leading `$`), and its only valid value is `"2.0"`. This is deliberate and **not** a mistake: *scenario* files use `$schema_version` (with the `$`), which accepts `"2.0"` **or** `"2.1"`, while *result* files stay at `schema_version: "2.0"`. A result produced from a `$schema_version: "2.1"` scenario still reports `schema_version: "2.0"`.
 
-When you run `mauto result finalize`, the result file is assembled and its typed `observations` (regression, flakiness, state context) are auto-harvested into cross-session [memory](../concepts/memory.md) — a best-effort step that never fails an otherwise-successful finalize.
+When you run `glight result finalize`, the result file is assembled and its typed `observations` (regression, flakiness, state context) are auto-harvested into cross-session [memory](../concepts/memory.md) — a best-effort step that never fails an otherwise-successful finalize.
 
 ## Schema Structure
 
@@ -50,7 +50,7 @@ Run Result
 | `run_id` | string | Yes | Unique run identifier in format `run_YYYYMMDD_HHMMSS`. Example: `run_20260227_145230` |
 | `scenario_id` | string | Yes | ID of the scenario that was executed |
 | `schema_version` | string | No | Result-file schema version. Always `"2.0"` (the only valid value). Distinct from a scenario's `$schema_version`, which may be `"2.0"` or `"2.1"`. |
-| `status` | string | Yes | Overall result status: `"passed"`, `"failed"`, `"error"`, or `"incomplete"`. `mauto result finalize --status` sets it; when omitted it is derived (see [Run status](#run-status)) |
+| `status` | string | Yes | Overall result status: `"passed"`, `"failed"`, `"error"`, or `"incomplete"`. `glight result finalize --status` sets it; when omitted it is derived (see [Run status](#run-status)) |
 | `metadata` | object | Yes | Execution context including device, app version, environment, timestamp |
 | `total_assertions` | integer | Yes | Total count of assertions in the execution, including `needs_agent` ones |
 | `passed_assertions` | integer | Yes | Count of assertions that passed |
@@ -61,12 +61,12 @@ Run Result
 | `assertion_results` | array | Yes | Array of assertion verdicts with expected vs. actual values |
 | `observations` | array | Yes | Array of intelligent observations (regression, flakiness, state context) |
 | `executor` | object | No | Who produced the result and from what scenario file (see [executor Object](#executor-object)) |
-| `tags` | array of strings | No | The scenario's [`tags`](schema.md), copied at finalize: `mauto run` takes them from the scenario it replays, `mauto result finalize --scenario <path>` from the scenario it checks the run against. Absent when no scenario was named or it declares no tags. The first tags recorded for a run are kept by a later finalize. The JUnit report renders them as the suite's `tags` property |
+| `tags` | array of strings | No | The scenario's [`tags`](schema.md), copied at finalize: `glight run` takes them from the scenario it replays, `glight result finalize --scenario <path>` from the scenario it checks the run against. Absent when no scenario was named or it declares no tags. The first tags recorded for a run are kept by a later finalize. The JUnit report renders them as the suite's `tags` property |
 | `summary` | string | Yes | Human-readable overall summary of the result |
 
 ### Run status
 
-When `mauto result finalize` is run without `--status`, the status is derived from the recorded steps and assertions. The first matching row wins:
+When `glight result finalize` is run without `--status`, the status is derived from the recorded steps and assertions. The first matching row wins:
 
 | Recorded | Status |
 |----------|--------|
@@ -76,20 +76,20 @@ When `mauto result finalize` is run without `--status`, the status is derived fr
 | An assertion with status `needs_agent`, or a step with `needs_agent: true` | `incomplete` |
 | Anything else, including no steps and no assertions | `passed` |
 
-Skipped steps count for nothing. A run that is already red stays red whatever an agent later decides about its pending assertions. `finalize` exits `6` for `failed` and `error`, and `7` for `incomplete`. `mauto run` exits `2` (`timeout`) instead of `6` when every failure in the file is an engine timeout of that run.
+Skipped steps count for nothing. A run that is already red stays red whatever an agent later decides about its pending assertions. `finalize` exits `6` for `failed` and `error`, and `7` for `incomplete`. `glight run` exits `2` (`timeout`) instead of `6` when every failure in the file is an engine timeout of that run.
 
 ### executor Object
 
-`mauto result finalize` writes `executor` the first time it finalizes a run, and every later finalize keeps it, so an agent completing a run that `mauto run` started never rewrites it as its own. The only change a later finalize makes is to fill in the scenario fields when the first one recorded none.
+`glight result finalize` writes `executor` the first time it finalizes a run, and every later finalize keeps it, so an agent completing a run that `glight run` started never rewrites it as its own. The only change a later finalize makes is to fill in the scenario fields when the first one recorded none.
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `kind` | string | Yes | `"runner"` for `mauto run`, `"agent"` for an agent recording through the `mauto result` verbs |
-| `mauto_version` | string | Yes | Version of `mauto` that wrote the result |
+| `kind` | string | Yes | `"runner"` for `glight run`, `"agent"` for an agent recording through the `glight result` verbs |
+| `mauto_version` | string | Yes | Version of `glight` that wrote the result. The field keeps its 1.x name: the result schema is frozen |
 | `engine` | string \| null | No | Device engine resolved for the workspace (`mobilecli` or `legacy`) |
 | `platform` | string \| null | No | Device platform. `null` from `result finalize`, which has no device connected |
 | `device_id` | string \| null | No | Device id. `null` from `result finalize`, for the same reason |
-| `scenario_path` | string \| null | No | The scenario file passed to `--scenario` (or replayed by `mauto run`): relative to the project root when the file is inside it, else absolute. `mauto run` and `result finalize` record the same value for the same file |
+| `scenario_path` | string \| null | No | The scenario file passed to `--scenario` (or replayed by `glight run`): relative to the project root when the file is inside it, else absolute. `glight run` and `result finalize` record the same value for the same file |
 | `scenario_sha256` | string \| null | No | Hex SHA-256 of that file's bytes. When the scenario calls subscenarios, a hash that also covers every subscenario it reaches, so editing one of them changes it |
 | `subscenarios` | array | No | Each subscenario the scenario reaches, once, in the order it is first called: `{ "subscenario_id": "login", "sha256": "…" }`, `sha256` being the subscenario's own hash as loaded. Absent when the scenario calls none |
 | `mode` | string \| null | No | Workspace mode: `platform-aware` or `platform-agnostic` |
@@ -108,9 +108,9 @@ Contains contextual information about the execution environment:
 | `environment` | string | Yes | Target environment: "production", "staging", "development", etc. |
 | `timestamp` | string | Yes | ISO-8601 datetime of execution (e.g., "2026-02-27T14:52:30Z") |
 
-`mauto run` fills the fields itself; `mauto result finalize` takes them from its flags. A value neither knows is recorded as `"unknown"`.
+`glight run` fills the fields itself; `glight result finalize` takes them from its flags. A value neither knows is recorded as `"unknown"`.
 
-| Field | From `mauto run` | From `mauto result finalize` |
+| Field | From `glight run` | From `glight result finalize` |
 |-------|------------------|------------------------------|
 | `app_version` | `--app-version` | `--app-version` |
 | `device_model` | The device's name when the engine reports a simulator or emulator, unless that name is only the device id. For any other device its model, never its name: a real phone's name is often its owner's, and result files get committed. The `legacy` engine reports a physical Android phone as an emulator; its name there is the product model | `--device-model` |
@@ -120,11 +120,11 @@ Contains contextual information about the execution environment:
 
 The scenario's own `metadata` is design-time and is never used as a fallback.
 
-The device engine reports Android's release, not its API level, so `mauto run` maps it: 8.0 → `26`, 8.1 → `27`, 9 → `28`, 10 → `29`, 11 → `30`, 13 → `33`, 14 → `34`, 15 → `35`, 16 → `36`. Any other release is `"unknown"`, including 12, which is API 31 or 32.
+The device engine reports Android's release, not its API level, so `glight run` maps it: 8.0 → `26`, 8.1 → `27`, 9 → `28`, 10 → `29`, 11 → `30`, 13 → `33`, 14 → `34`, 15 → `35`, 16 → `36`. Any other release is `"unknown"`, including 12, which is API 31 or 32.
 
-Finalizing a run again keeps each of `app_version`, `device_model`, `api_level` and `environment` unless the new finalize supplies that field, so an agent that completes an `incomplete` `mauto run` does not have to repeat them; a supplied `unknown` replaces the recorded value. `timestamp` is written fresh by every finalize.
+Finalizing a run again keeps each of `app_version`, `device_model`, `api_level` and `environment` unless the new finalize supplies that field, so an agent that completes an `incomplete` `glight run` does not have to repeat them; a supplied `unknown` replaces the recorded value. `timestamp` is written fresh by every finalize.
 
-`mauto run` always writes all four fields together, so under a reused run id they describe the latest `mauto run`. The rest of the file does not follow: `executor` and the steps already recorded stay from the first run. Use a new run id for each device.
+`glight run` always writes all four fields together, so under a reused run id they describe the latest `glight run`. The rest of the file does not follow: `executor` and the steps already recorded stay from the first run. Use a new run id for each device.
 
 ### steps_executed[] Array Items
 
@@ -133,7 +133,7 @@ Each step execution object captures what happened during that test step:
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `step_id` | string | Yes | Step identifier. Snake_case string (e.g., "tap_login"). |
-| `status` | string | Yes | Step execution status: `"passed"`, `"failed"`, `"skipped"`, or `"error"`. `mauto run` records `"error"` for a step the device engine did not answer in time, or one it was on when the run aborted: neither is a verdict about the app |
+| `status` | string | Yes | Step execution status: `"passed"`, `"failed"`, `"skipped"`, or `"error"`. `glight run` records `"error"` for a step the device engine did not answer in time, or one it was on when the run aborted: neither is a verdict about the app |
 | `screenshot` | string \| null | No | Path to captured screenshot for this step (relative to results directory) |
 | `error_message` | string \| null | No | Error details if step failed |
 | `retried` | boolean | No | Whether this step was retried due to suspected flakiness (default: false) |
@@ -154,15 +154,15 @@ Each assertion result object captures whether an assertion passed or failed:
 | `status` | string | Yes | Assertion status: `"passed"`, `"failed"`, or `"needs_agent"` (recorded with `--pass pending`; no verdict yet) |
 | `type` | string | No | Assertion type, from `--type` |
 | `step_id` | string | No | Step the assertion belongs to, from `--step-id` |
-| `mechanical` | boolean | No | `true` when `mauto` decides the type mechanically, `false` when it needs judgment (see [Assertion Types](assertions.md)) |
-| `judge` | object | No | Who decided the verdict: `{"by": "mauto" \| "agent" \| "reference_screenshot" \| "none"}`, with optional `name` and `version`. `agent` comes from `--judge agent`, `none` from `--pass pending`, `reference_screenshot` from a `screenshot_match` verdict decided by the pixel comparison against a reference screenshot, and `mauto` only from `mauto run`. Absent when the recorder did not say |
+| `mechanical` | boolean | No | `true` when `glight` decides the type mechanically, `false` when it needs judgment (see [Assertion Types](assertions.md)) |
+| `judge` | object | No | Who decided the verdict: `{"by": "mauto" \| "agent" \| "reference_screenshot" \| "none"}`, with optional `name` and `version`. `agent` comes from `--judge agent`, `none` from `--pass pending`, `reference_screenshot` from a `screenshot_match` verdict decided by the pixel comparison against a reference screenshot, and `glight` only from `glight run`. Absent when the recorder did not say |
 | `expected` | string \| null | No | What was expected (e.g., "Login button visible") |
 | `actual` | string \| null | No | What was actually found (e.g., "Button not found after 5 seconds") |
 | `message` | string | Yes | Human-readable result description |
 | `reference_screenshot` | string \| null | No | Path to the reference screenshot (the baseline) a `screenshot_match` assertion compared against, from `--reference-screenshot` |
 | `actual_screenshot` | string \| null | No | Path to the stable screenshot captured for a `screenshot_match` assertion, from `--actual-screenshot` |
 | `diff_screenshot` | string \| null | No | Path to the diff image a `screenshot_match` comparison wrote, from `--diff-screenshot`. Absent when no diff image was written (no pixel differed, no reference, a size mismatch) and in result files written before it existed |
-| `similarity_score` | number \| null | No | `screenshot_match` similarity, `1 − differing pixels / compared pixels` (0.0 to 1.0, where 1.0 is identical). Written by the pixel comparator, never estimated by an agent: `mauto assert screenshot_match` reports it and its hint passes it as `--similarity-score` |
+| `similarity_score` | number \| null | No | `screenshot_match` similarity, `1 − differing pixels / compared pixels` (0.0 to 1.0, where 1.0 is identical). Written by the pixel comparator, never estimated by an agent: `glight assert screenshot_match` reports it and its hint passes it as `--similarity-score` |
 
 ### observations[] Array Items
 
@@ -187,7 +187,7 @@ Intelligent observations detected during execution using observer traits:
 - **status** (root level) — One of: "passed", "failed", "error", "incomplete"
 - **status** (steps) — One of: "passed", "failed", "skipped", "error"
 - **status** (assertions) — One of: "passed", "failed", "needs_agent"
-- **judge.by** — One of: "mauto", "agent", "none"
+- **judge.by** — One of: "mauto", "agent", "none". `"mauto"` means the CLI decided; the value keeps its 1.x name because the result schema is frozen
 - **executor.kind** — One of: "runner", "agent"; `kind` and `mauto_version` are required inside `executor`
 - **total/passed/failed_assertions** — Non-negative integers
 - **duration_seconds** — Non-negative number (can be 0 for very fast executions)
@@ -460,10 +460,10 @@ An execution that encountered an unexpected error:
 
 ## Completing an incomplete run
 
-A run is `incomplete` when nothing failed but at least one assertion is `needs_agent`, or a step has `needs_agent: true`. `mauto result finalize` writes it, exits `7`, and its `hint` lists the commands that complete it. For each pending assertion, record the verdict with `--judge agent`; the verdict replaces the pending entry in place:
+A run is `incomplete` when nothing failed but at least one assertion is `needs_agent`, or a step has `needs_agent: true`. `glight result finalize` writes it, exits `7`, and its `hint` lists the commands that complete it. For each pending assertion, record the verdict with `--judge agent`; the verdict replaces the pending entry in place:
 
 ```bash
-mauto result add-assertion --run-id run_20261111_101500 --step-id open_profile \
+glight result add-assertion --run-id run_20261111_101500 --step-id open_profile \
   --assertion-id assert_avatar_looks_right --type visual_state \
   --pass true --judge agent --message "Avatar renders with the expected border"
 ```
@@ -471,42 +471,42 @@ mauto result add-assertion --run-id run_20261111_101500 --step-id open_profile \
 Then finalize again against the scenario the run executed. The hint names it by its absolute path, so the command works from any directory inside the project:
 
 ```bash
-mauto result finalize --run-id run_20261111_101500 --scenario /home/me/app/.mobile-automator/scenarios/profile_flow.json
+glight result finalize --run-id run_20261111_101500 --scenario /home/me/app/.glight/scenarios/profile_flow.json
 ```
 
-A step `mauto run` could not perform (`needs_agent: true`, named on a `Pending step <step_id>` hint line) stopped the run there, so the steps after it did not run. Do what the hint line asks, then record the step with `--status pass`, `fail` or `skipped` (`skipped` when the runner could not evaluate the step's condition and it does not hold; its assertions still apply). The record replaces the pending one in place, and a `state_context` observation records what the runner left to the agent, so the result still shows the step was not run unattended. When a sub-step stopped the run, its parent is the pending step: perform the remaining sub-steps, then record the parent. Perform each later step with the one-shot verbs and record it, and its assertions, the same way, then finalize again:
+A step `glight run` could not perform (`needs_agent: true`, named on a `Pending step <step_id>` hint line) stopped the run there, so the steps after it did not run. Do what the hint line asks, then record the step with `--status pass`, `fail` or `skipped` (`skipped` when the runner could not evaluate the step's condition and it does not hold; its assertions still apply). The record replaces the pending one in place, and a `state_context` observation records what the runner left to the agent, so the result still shows the step was not run unattended. When a sub-step stopped the run, its parent is the pending step: perform the remaining sub-steps, then record the parent. Perform each later step with the one-shot verbs and record it, and its assertions, the same way, then finalize again:
 
 ```bash
-mauto result add-step --run-id run_20261111_101500 --step-id install_build --status pass
+glight result add-step --run-id run_20261111_101500 --step-id install_build --status pass
 ```
 
-With every pending step and assertion decided, and every step and assertion the scenario declares recorded, the status is derived again (`passed`, or `failed` if a verdict was `false`) and the original `executor` is kept. Recording `--pass pending` for an assertion that is already decided fails with `invalid_input`: a decided verdict never goes back to pending. The same holds for steps: `mauto run` recording a step as `needs_agent` in a run where that step is already decided fails with `invalid_input`; run it under a new run id.
+With every pending step and assertion decided, and every step and assertion the scenario declares recorded, the status is derived again (`passed`, or `failed` if a verdict was `false`) and the original `executor` is kept. Recording `--pass pending` for an assertion that is already decided fails with `invalid_input`: a decided verdict never goes back to pending. The same holds for steps: `glight run` recording a step as `needs_agent` in a run where that step is already decided fails with `invalid_input`; run it under a new run id.
 
 ## Result File Locations & Naming
 
-Result files are stored in the `.mobile-automator/results/` directory with the following naming convention:
+Result files are stored in the `.glight/results/` directory with the following naming convention:
 
 ```
-.mobile-automator/results/run_YYYYMMDD_HHMMSS.json
+.glight/results/run_YYYYMMDD_HHMMSS.json
 ```
 
 **Examples:**
-- `.mobile-automator/results/run_20260227_145230.json`
-- `.mobile-automator/results/run_20260227_150000.json`
+- `.glight/results/run_20260227_145230.json`
+- `.glight/results/run_20260227_150000.json`
 
 Related screenshot files are stored in:
-- `.mobile-automator/results/steps/<step_id>.png`
+- `.glight/results/steps/<step_id>.png`
 
 ## Connecting Results to Scenarios
 
 Each result references its source scenario via the `scenario_id` field. The corresponding scenario JSON is stored in:
 
 ```
-.mobile-automator/scenarios/<scenario_id>.json
+.glight/scenarios/<scenario_id>.json
 ```
 
 **Relationship:**
-- `scenario_id` in result → Find scenario at `.mobile-automator/scenarios/<scenario_id>.json`
+- `scenario_id` in result → Find scenario at `.glight/scenarios/<scenario_id>.json`
 - The scenario defines: steps, assertions, variables, and preconditions
 - The result captures: how those steps executed and whether assertions passed
 
@@ -518,7 +518,7 @@ Each result references its source scenario via the `scenario_id` field. The corr
 import json
 
 # Load a result
-with open(".mobile-automator/results/run_20260227_145230.json") as f:
+with open(".glight/results/run_20260227_145230.json") as f:
     result = json.load(f)
 
 # Access key information
@@ -548,9 +548,9 @@ import os
 import json
 
 failed_runs = []
-for filename in os.listdir(".mobile-automator/results/"):
+for filename in os.listdir(".glight/results/"):
     if filename.endswith(".json"):
-        with open(f".mobile-automator/results/{filename}") as f:
+        with open(f".glight/results/{filename}") as f:
             result = json.load(f)
             if result['status'] == 'failed':
                 failed_runs.append(result)

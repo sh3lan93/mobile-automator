@@ -1,12 +1,12 @@
 ---
-description: "Contributing guide for mobile-automator - development setup, code standards, testing workflow, PR guidelines, and project architecture."
+description: "Contributing guide for Greenlight - development setup, code standards, testing workflow, PR guidelines, and project architecture."
 ---
 
 # Contributing
 
-We welcome contributions to mobile-automator! This guide explains how to get started developing, submitting changes, and helping improve the project.
+We welcome contributions to Greenlight! This guide explains how to get started developing, submitting changes, and helping improve the project.
 
-mobile-automator is a host-agnostic **`mauto` CLI**: any AI agent drives a device through `mauto` verbs (which wrap the mobile-mcp engine), and pulls its reasoning on demand via `mauto guide`. Contributions touch the verb handlers in `src/`, the workflow prose in `src/guide/content/**/*.md`, and the schemas in `src/schemas/`.
+Greenlight is a host-agnostic **`glight` CLI**: any AI agent drives a device through `glight` verbs (which wrap the mobile-mcp engine), and pulls its reasoning on demand via `glight guide`. Contributions touch the verb handlers in `src/`, the workflow prose in `src/guide/content/**/*.md`, and the schemas in `src/schemas/`.
 
 ## Table of Contents
 
@@ -27,7 +27,7 @@ mobile-automator is a host-agnostic **`mauto` CLI**: any AI agent drives a devic
 
 Before contributing, ensure you have:
 
-- **Node.js ≥ 22.12** — `mauto` is a Node CLI
+- **Node.js ≥ 22.12** — `glight` is a Node CLI
 - **Git** — For version control
 - **An AI coding agent** — Claude Code, Cursor, Gemini CLI, GitHub Copilot, or any MCP-capable agent
 - **Mobile tools**:
@@ -54,32 +54,32 @@ git remote add upstream https://github.com/sh3lan93/mobile-automator.git
 
 ### Install & Link the CLI Locally
 
-To test changes while developing, install dependencies and expose `mauto` on your PATH:
+To test changes while developing, install dependencies and expose `glight` on your PATH:
 
 ```bash
-# From the mobile-automator repo
+# From the repository checkout
 npm install   # installs the pinned mobile-mcp engine
-npm link      # exposes `mauto` / `mobile-automator` globally
+npm link      # puts `glight` (and `glight-cli`) on your PATH
 
 # In a test mobile project
 cd /path/to/test-mobile-app
-mauto init --agent claude   # wire your agent (or: cursor | gemini | copilot | agents | all)
-mauto setup                 # scaffold the .mobile-automator/ workspace
-mauto devices               # confirm a device/emulator is visible
+glight init --agent claude   # wire your agent (or: cursor | gemini | copilot | agents | all)
+glight setup                 # scaffold the .glight/ workspace
+glight devices               # confirm a device/emulator is visible
 ```
 
-When you are done, run `npm unlink -g mobile-automator` to remove the global link.
+When you are done, run `npm unlink -g glight-cli` to remove the global link.
 
 ### Directory Structure
 
 ```
-.mobile-automator/
+.glight/
 ├── bin/
-│   ├── mauto.js                 # entry point for `mauto` / `mobile-automator`
+│   ├── glight.js                # entry point for `glight` / `glight-cli`
 │   └── glight-session-daemon.js # entry point for the device session daemon
 ├── src/
 │   ├── cli.js                   # verb registration + handlers
-│   ├── guide/content/           # workflow prose pulled by `mauto guide <topic>`
+│   ├── guide/content/           # workflow prose pulled by `glight guide <topic>`
 │   │   ├── <topic>.aware.md      #   platform-aware variant
 │   │   ├── <topic>.agnostic.md   #   platform-agnostic variant
 │   │   └── <topic>.invariants.md #   placeholder-free, OS-free skill core
@@ -94,24 +94,24 @@ When you are done, run `npm unlink -g mobile-automator` to remove the global lin
 
 ### Understanding the Flow
 
-The contract is: **agent (the brain) → `mauto` verbs → mobile-mcp engine → device**. The agent drives the device *only* through `mauto` verbs; mobile-mcp is the internal engine those verbs wrap.
+The contract is: **agent (the brain) → `glight` verbs → mobile-mcp engine → device**. The agent drives the device *only* through `glight` verbs; mobile-mcp is the internal engine those verbs wrap.
 
 1. **Verb handlers** (`src/cli.js` + `src/`)
    - Every verb (`elements`, `tap`, `type`, `swipe`, `press`, `screenshot`, …) emits the uniform JSON envelope `{ok,data,error,hint,schema_version}`.
    - `src/device/` wraps the mobile-mcp engine via one persistent session daemon.
 
 2. **Guide content** (`src/guide/content/<topic>.<aware|agnostic>.md`)
-   - Contains the test generation/execution reasoning, pulled on demand via `mauto guide <topic>`.
+   - Contains the test generation/execution reasoning, pulled on demand via `glight guide <topic>`.
    - Uses `{{placeholders}}` for project-specific values, filled by `src/guide/placeholders.js` at emit time.
 
 3. **Schemas** (`src/schemas/*.json`)
    - Define the test scenario format (scenario schema 2.1) and the test result format.
-   - Enforced by `mauto validate <file>`.
+   - Enforced by `glight validate <file>`.
 
 4. **Cross-session memory** (`src/memory/`)
-   - Persists what the agent learns about an app across runs in `.mobile-automator/memory/`.
+   - Persists what the agent learns about an app across runs in `.glight/memory/`.
    - `run-history.md` is machine-owned (auto-harvested on `result finalize`); `app-knowledge.md`
-     and `preferences.md` are agent-authored via `mauto memory add`/`memory forget`.
+     and `preferences.md` are agent-authored via `glight memory add`/`memory forget`.
    - Read-modify-writes go through an advisory lock plus atomic writes. See the
      [memory concept doc](concepts/memory.md) for the full model.
 
@@ -131,19 +131,19 @@ vim src/guide/content/generate.aware.md
 vim src/guide/content/generate.agnostic.md
 
 # Inspect the emitted guide
-mauto guide generate
+glight guide generate
 
 # Test in a mobile project
 cd /path/to/test-mobile-app
-mauto guide generate   # exercise the generate workflow
-mauto guide execute    # exercise the execute workflow
+glight guide generate   # exercise the generate workflow
+glight guide execute    # exercise the execute workflow
 ```
 
 **Guidelines:**
 - Keep prompts clear and concise
 - Every guide topic has two mode variants — `<topic>.aware.md` and `<topic>.agnostic.md`
 - Reference `{{placeholders}}` for project context
-- **Never name raw `mobile_*` tools** — the agent drives the device only through `mauto` verbs (this is a lint failure)
+- **Never name raw `mobile_*` tools** — the agent drives the device only through `glight` verbs (this is a lint failure)
 - **Agnostic variants name no OS** — map gestures to the semantic actions instead
 - Test with multiple project types (Android, iOS, Flutter, etc.)
 
@@ -156,7 +156,7 @@ Modifying test scenario or result format:
 vim src/schemas/scenario_schema.json
 
 # Validate a scenario against it
-mauto validate path/to/scenario.json
+glight validate path/to/scenario.json
 
 # Update the execute guide to support new fields
 vim src/guide/content/execute.aware.md
@@ -166,7 +166,7 @@ vim src/guide/content/execute.aware.md
 - Use JSON Schema format
 - Maintain backward compatibility where possible (schema 2.1 is additive over 2.0)
 - Add `description` for each new field
-- Update `mauto schema scenario` / `mauto schema result` output expectations
+- Update `glight schema scenario` / `glight schema result` output expectations
 - Update reference documentation
 
 #### 3. Verb / Workflow Changes
@@ -184,9 +184,9 @@ vim src/cli.js
 ```
 
 **Guidelines:**
-- Changes must not break existing projects (preserve the `.mobile-automator/` workspace layout)
+- Changes must not break existing projects (preserve the `.glight/` workspace layout)
 - Every verb must emit the `{ok,data,error,hint,schema_version}` envelope
-- Workspace state lives in `.mobile-automator/config.json`
+- Workspace state lives in `.glight/config.json`
 - Never use `resource-id` / OS-specific element IDs
 
 #### 4. Documentation Changes
@@ -238,19 +238,19 @@ The lint guards enforce that guide content under `src/guide/content/**/*.md`:
 cd /path/to/test-mobile-app
 
 # 2. Run setup
-mauto setup
+glight setup
 
 # 3. Confirm a device is visible
-mauto devices
+glight devices
 
 # 4. Exercise the generate workflow
-mauto guide generate
+glight guide generate
 
 # 5. Exercise the execute workflow
-mauto guide execute
+glight guide execute
 
 # 6. Check results
-cat .mobile-automator/results/run_*.json | jq '.'
+cat .glight/results/run_*.json | jq '.'
 ```
 
 **Test different platforms:**
@@ -259,19 +259,19 @@ cat .mobile-automator/results/run_*.json | jq '.'
 # Test on Android
 adb devices
 cd /path/to/android-app
-mauto setup
-mauto guide generate
+glight setup
+glight guide generate
 
 # Test on iOS
 xcrun simctl list
 cd /path/to/ios-app
-mauto setup
-mauto guide generate
+glight setup
+glight guide generate
 
 # Test on Flutter
 cd /path/to/flutter-app
-mauto setup
-mauto guide generate
+glight setup
+glight guide generate
 ```
 
 ### Regression Testing
@@ -279,10 +279,10 @@ mauto guide generate
 After making changes:
 
 1. **Run the suite** — `npm test` and `npm run lint:guides` pass
-2. **Test full setup workflow** — Run `mauto setup` to completion
+2. **Test full setup workflow** — Run `glight setup` to completion
 3. **Test scenario generation** — Generate at least 3 scenarios
 4. **Test execution** — Execute generated scenarios
-5. **Test result collection** — Verify results are valid JSON and `mauto validate` accepts the scenarios
+5. **Test result collection** — Verify results are valid JSON and `glight validate` accepts the scenarios
 6. **Test with different projects** — Android, iOS, Flutter, React Native
 
 ---
@@ -376,16 +376,16 @@ Closes #123
 ```markdown
 ## Resolve the target
 
-1. Call `mauto elements` to list on-screen targets.
+1. Call `glight elements` to list on-screen targets.
 2. Pick the element by visible text + role — never a resource-id.
-3. Tap it with `mauto tap --at <x,y>`.
+3. Tap it with `glight tap --at <x,y>`.
 ```
 
 **Style:**
 - Use clear section headings (`##` or `###`)
 - Include code examples in JSON blocks
 - Reference `{{placeholders}}` in text; they are filled at emit time
-- Never name raw `mobile_*` tools — drive the device through `mauto` verbs
+- Never name raw `mobile_*` tools — drive the device through `glight` verbs
 - Agnostic variants name no OS — use the semantic actions
 - Keep lines readable (80-100 chars)
 
@@ -508,7 +508,7 @@ gh issue create --title "Bug: tests fail on Android 14" \
 - Reproduction steps
 - Expected vs actual behavior
 - Device/simulator details
-- `mauto` version and the contents of `.mobile-automator/config.json` (remove sensitive data)
+- `glight` version and the contents of `.glight/config.json` (remove sensitive data)
 
 ### Feature Requests
 
@@ -552,7 +552,7 @@ gh pr review 42 --comment "Consider adding test case for..."
 Help test new features:
 
 1. Link the development branch: `npm install && npm link` from the repo
-2. Test with your mobile project (`mauto setup`, `mauto guide generate`, `mauto guide execute`)
+2. Test with your mobile project (`glight setup`, `glight guide generate`, `glight guide execute`)
 3. Report issues: `gh issue create`
 4. Verify fixes: `gh pr list` → comment
 
@@ -611,8 +611,8 @@ git checkout -b feature/custom-assertions
 npm test
 npm run lint:guides
 cd /path/to/test-app
-mauto setup
-mauto guide generate
+glight setup
+glight guide generate
 
 # 6. Commit
 cd /path/to/mobile-automator
@@ -670,7 +670,7 @@ Once your PR is merged, it will be included in the next release. See the [Change
 ## Resources
 
 - **[JSON Schema Docs](https://json-schema.org/)** — Schema validation
-- **[Architecture Documentation](concepts/architecture.md)** — Understand the agent → `mauto` → mobile-mcp → device design
+- **[Architecture Documentation](concepts/architecture.md)** — Understand the agent → `glight` → mobile-mcp → device design
 - **[Core Concepts](concepts/index.md)** — Foundation for CLI development
 - **[Full Guides](guides/index.md)** — Detailed command walkthroughs
 
@@ -688,7 +688,7 @@ We're here to help make contributing as smooth as possible!
 
 ---
 
-Thank you for contributing to mobile-automator! 🎉
+Thank you for contributing to Greenlight! 🎉
 
 [Back to Docs →](index.md)
 

@@ -1,11 +1,11 @@
 ---
 title: "Architecture Overview"
-description: "Architecture overview of mobile-automator - the agent (brain), the mauto CLI verbs, and the mobile-mcp automation engine it wraps."
+description: "Architecture overview of Greenlight - the agent (brain), the glight CLI verbs, and the mobile-mcp automation engine it wraps."
 ---
 
 # Architecture Overview
 
-mobile-automator is a **host-agnostic `mauto` CLI** for AI-driven mobile QA automation. Any AI agent drives a real device or emulator through `mauto` verbs; the agent pulls its reasoning on demand via `mauto guide`. The CLI never reasons for the agent and the agent never touches the device directly — each does what it is best at.
+Greenlight is a **host-agnostic `glight` CLI** for AI-driven mobile QA automation. Any AI agent drives a real device or emulator through `glight` verbs; the agent pulls its reasoning on demand via `glight guide`. The CLI never reasons for the agent and the agent never touches the device directly — each does what it is best at.
 
 ## The contract
 
@@ -18,10 +18,10 @@ mobile-automator is a **host-agnostic `mauto` CLI** for AI-driven mobile QA auto
                │
       Resolves elements, judges
       assertions, assembles scenarios,
-      pulls reasoning via mauto guide
+      pulls reasoning via glight guide
                │
 ┌──────────────▼──────────────────────┐
-│  Layer 2: mauto verbs               │
+│  Layer 2: glight verbs               │
 │  Deterministic actions + asserts    │
 │  uniform {ok,data,error,hint,…}     │
 └──────────────┬──────────────────────┘
@@ -33,7 +33,7 @@ mobile-automator is a **host-agnostic `mauto` CLI** for AI-driven mobile QA auto
 ┌──────────────▼──────────────────────┐
 │  Layer 3: mobile-mcp engine         │
 │  Device primitives (internal)       │
-│  wrapped by mauto, never agent-faced│
+│  wrapped by glight, never agent-faced│
 └─────────────────────────────────────┘
                │
       Device control,
@@ -44,12 +44,12 @@ mobile-automator is a **host-agnostic `mauto` CLI** for AI-driven mobile QA auto
 The contract is always the same:
 
 ```
-agent (brain) → mauto verbs → mobile-mcp engine → device
+agent (brain) → glight verbs → mobile-mcp engine → device
 ```
 
-- The **agent** decides *what* to do: it resolves "the Login button" to a concrete element, judges visual assertions, assembles scenarios, and reads guidance via `mauto guide <topic>`.
-- **`mauto`** does the deterministic work: each verb performs one mechanical action or assertion and emits the uniform JSON envelope `{ok,data,error,hint,schema_version}`. Replaying a saved scenario is deterministic too, so `mauto run <scenario>` does it in one invocation, with no agent: every step and every assertion the CLI can decide. Only what needs judgment is left for the agent.
-- **mobile-mcp** is the internal automation engine that `mauto` wraps. The agent never calls `mobile_*` tools directly — `mauto` is the only surface the agent uses, and it translates verbs into mobile-mcp calls behind a single persistent session daemon.
+- The **agent** decides *what* to do: it resolves "the Login button" to a concrete element, judges visual assertions, assembles scenarios, and reads guidance via `glight guide <topic>`.
+- **`glight`** does the deterministic work: each verb performs one mechanical action or assertion and emits the uniform JSON envelope `{ok,data,error,hint,schema_version}`. Replaying a saved scenario is deterministic too, so `glight run <scenario>` does it in one invocation, with no agent: every step and every assertion the CLI can decide. Only what needs judgment is left for the agent.
+- **mobile-mcp** is the internal automation engine that `glight` wraps. The agent never calls `mobile_*` tools directly — `glight` is the only surface the agent uses, and it translates verbs into mobile-mcp calls behind a single persistent session daemon.
 
 ## System Components
 
@@ -57,20 +57,20 @@ agent (brain) → mauto verbs → mobile-mcp engine → device
 
 Any AI agent (Claude Code, Cursor, Gemini CLI, Copilot, and more) drives the workflow. It pulls reasoning on demand rather than carrying an always-loaded skill:
 
-- `mauto guide <generate|execute|setup>` — task-specific reasoning prose
-- `mauto bootstrap` — verb map + invariants
-- `mauto schema <scenario|result|config|subscenario>` — the JSON schemas
+- `glight guide <generate|execute|setup>` — task-specific reasoning prose
+- `glight bootstrap` — verb map + invariants
+- `glight schema <scenario|result|config|subscenario>` — the JSON schemas
 
-`mauto init --agent <host>` installs native Agent Skills per host so the agent knows when to pull each guide. In Claude Code these arrive as the hyphen slash-commands `/mobile-automator-generate` and `/mobile-automator-execute`.
+`glight init --agent <host>` installs native Agent Skills per host so the agent knows when to pull each guide. In Claude Code these arrive as the hyphen slash-commands `/glight-generate` and `/glight-execute`.
 
 The layer owns the judgment that genuinely needs an LLM:
 
-1. **Element resolution** — turn "the Login button" into a concrete element using `mauto elements`
+1. **Element resolution** — turn "the Login button" into a concrete element using `glight elements`
 2. **Visual judgment** — decide whether a screen fulfills its purpose
-3. **Scenario assembly** — compose JSON scenarios, then `mauto validate <file>`
-4. **Result authoring** — drive `mauto result add-step` / `mauto result finalize`
+3. **Scenario assembly** — compose JSON scenarios, then `glight validate <file>`
+4. **Result authoring** — drive `glight result add-step` / `glight result finalize`
 
-### The `mauto` verbs
+### The `glight` verbs
 
 The deterministic surface the agent drives. Every verb emits `{ok,data,error,hint,schema_version}`; `--human` is an opt-in readable flag.
 
@@ -78,7 +78,8 @@ The deterministic surface the agent drives. Every verb emits `{ok,data,error,hin
 - **Author & verify:** `validate <file>`, `run <scenario>` (unattended replay), `assert <type>`, `result add-step`, `result add-assertion`, `result finalize`
 - **Workspace:** `setup`, `config get <key>`, `config set <key> <value>`, `config unset <key>`
 - **Reasoning:** `guide <topic>`, `bootstrap`, `schema <name>`
-- **Agent integration:** `init --agent <host>`, `mcp` (MCP prompts server)
+- **Agent integration:** `init --agent <host>`, `mcp` (MCP prompts server), `doctor` (reports an out-of-date integration and what a 1.x install left behind)
+- **Upgrade:** `migrate` (moves a 1.x `.mobile-automator/` workspace to `.glight/`)
 - **Device session:** `session start|status|end`; `devices`, `devices use <id>`, `devices clear`
 - **Memory:** `memory show`, `memory add`, `memory forget` — the cross-session learning subsystem (see [Memory](memory.md) and the [CLI Verbs reference](../reference/cli-verbs.md))
 
@@ -90,7 +91,7 @@ A deterministic CLI is what makes this surface reusable:
 
 ### The mobile-mcp engine
 
-`mobile-mcp` is bundled as a pinned dependency and spawned from `node_modules` — never fetched at runtime. It is the internal engine, not an agent-facing API. It provides the cross-platform device primitives that `mauto` verbs are built on:
+`mobile-mcp` is bundled as a pinned dependency and spawned from `node_modules` — never fetched at runtime. It is the internal engine, not an agent-facing API. It provides the cross-platform device primitives that `glight` verbs are built on:
 
 - Device enumeration and screen size
 - App launch, install, uninstall, force-stop
@@ -102,47 +103,47 @@ A deterministic CLI is what makes this surface reusable:
 
 `src/device/` wraps this engine via one persistent session daemon so device state survives across verb invocations. Because the engine handles the platform mechanics, the same verb works on Android and iOS, and adding a platform only requires updating mobile-mcp.
 
-`mobile-mcp` is pinned in `package.json` (`@mobilenext/mobile-mcp`) and resolved from `node_modules` at runtime (see `src/device/mobile-mcp-client.js`). It provides 20+ automation primitives across all supported platforms — but they are an implementation detail of `mauto`, not something the agent calls.
+`mobile-mcp` is pinned in `package.json` (`@mobilenext/mobile-mcp`) and resolved from `node_modules` at runtime (see `src/device/mobile-mcp-client.js`). It provides 20+ automation primitives across all supported platforms — but they are an implementation detail of `glight`, not something the agent calls.
 
 ## Data Flow
 
 ```
 User Input (natural language)
         ↓
-agent pulls reasoning: mauto guide generate
+agent pulls reasoning: glight guide generate
         ↓
-agent drives mauto verbs (elements, tap, type, …)
+agent drives glight verbs (elements, tap, type, …)
         ↓   each verb → mobile-mcp engine → device
 agent assembles + validates JSON scenario
         ↓
-Saved to .mobile-automator/scenarios/
+Saved to .glight/scenarios/
         ↓
-agent pulls reasoning: mauto guide execute
+agent pulls reasoning: glight guide execute
         ↓
-mauto run <scenario> (no agent needed for this part):
+glight run <scenario> (no agent needed for this part):
   - performs every step (→ mobile-mcp → device)
   - decides the mechanical and reference-screenshot assertions
-  - finalizes the result → .mobile-automator/results/
+  - finalizes the result → .glight/results/
         ↓   only when the run ends incomplete
-agent judges the pending assertions (mauto result add-assertion)
+agent judges the pending assertions (glight result add-assertion)
         ↓
-mauto result finalize → .mobile-automator/results/
+glight result finalize → .glight/results/
 ```
 
-On `mauto result finalize`, the **memory subsystem** (`src/memory/`) auto-harvests typed observations into a cross-session `.mobile-automator/memory/` store, so the agent gets smarter about *this* app over time. The agent can also author durable app-knowledge and preferences directly via `mauto memory add` / `mauto memory forget`. See [Memory](memory.md).
+On `glight result finalize`, the **memory subsystem** (`src/memory/`) auto-harvests typed observations into a cross-session `.glight/memory/` store, so the agent gets smarter about *this* app over time. The agent can also author durable app-knowledge and preferences directly via `glight memory add` / `glight memory forget`. See [Memory](memory.md).
 
 ## Communication Patterns
 
-### Agent ↔ mauto
+### Agent ↔ glight
 
-**Via**: process invocation of `mauto` verbs
+**Via**: process invocation of `glight` verbs
 
 - The agent invokes a verb with arguments
 - The verb performs one deterministic action or assertion
 - The verb returns the uniform JSON envelope `{ok,data,error,hint,schema_version}`
 - The agent reads the envelope and decides the next step
 
-### mauto ↔ mobile-mcp
+### glight ↔ mobile-mcp
 
 **Via**: a single persistent mobile-mcp session daemon
 
@@ -153,21 +154,21 @@ On `mauto result finalize`, the **memory subsystem** (`src/memory/`) auto-harves
 
 ## State Management
 
-**Config**: stored in `.mobile-automator/config.json` during setup
-- Read by `mauto` verbs and used to interpolate guide content at emit time
+**Config**: stored in `.glight/config.json` during setup
+- Read by `glight` verbs and used to interpolate guide content at emit time
 - Includes project knowledge, platform, environments, and the selected `mode`
 
-**Scenarios**: stored as JSON files in `.mobile-automator/scenarios/`
-- Assembled by the agent (validated with `mauto validate`)
-- Replayed unattended by `mauto run`, or step-by-step by the agent during execution
+**Scenarios**: stored as JSON files in `.glight/scenarios/`
+- Assembled by the agent (validated with `glight validate`)
+- Replayed unattended by `glight run`, or step-by-step by the agent during execution
 
-**Results**: stored as JSON files in `.mobile-automator/results/`
-- Finalized via `mauto result add-step` / `mauto result finalize`; `mauto run` writes the mechanical parts itself
+**Results**: stored as JSON files in `.glight/results/`
+- Finalized via `glight result add-step` / `glight result finalize`; `glight run` writes the mechanical parts itself
 
 ## File Structure
 
 ```
-.mobile-automator/                          # created in the user's project by mauto setup
+.glight/                          # created in the user's project by glight setup
 ├── config.json                            # project knowledge + mode
 ├── scenarios/                             # test scenario JSON files
 │   ├── login_flow.json
@@ -203,7 +204,7 @@ src/
 **Separation of concerns:**
 
 - The **agent (brain)** owns judgment — resolving element references, evaluating visual assertions, and assembling scenarios. This is the part that genuinely needs an LLM.
-- **`mauto`** owns determinism — each verb is a small, testable action that emits a predictable JSON envelope.
+- **`glight`** owns determinism — each verb is a small, testable action that emits a predictable JSON envelope.
 - **mobile-mcp** owns the platform mechanics — translating a tap into the right adb/xcrun call.
 
 **Benefits:**
@@ -211,18 +212,18 @@ src/
 - Deterministic verbs are easy to test and mock
 - Clear responsibility boundaries
 - One reusable automation engine across hosts
-- The agent stays host-agnostic — only the thin Agent Skill installed by `mauto init` differs per host
+- The agent stays host-agnostic — only the thin Agent Skill installed by `glight init` differs per host
 
 ### Why pull reasoning on demand?
 
-Reasoning is delivered via `mauto guide <topic>` at explicit invocation, never as an ambient always-loaded skill. This keeps the agent's context lean and lets each host install only a thin skill that knows *when* to pull the relevant guide.
+Reasoning is delivered via `glight guide <topic>` at explicit invocation, never as an ambient always-loaded skill. This keeps the agent's context lean and lets each host install only a thin skill that knows *when* to pull the relevant guide.
 
 ### Why This Schema Design?
 
 The test scenario schema provides rich, expressive capabilities:
 
 - **20 action types** — tap, swipe, scroll_to_element, wait_for_loading_complete, capture_value, and the semantic actions used by platform-agnostic mode
-- **27 assertion types** — comprehensive coverage across text, visibility, collections, visual, navigation (18 are decided mechanically by `mauto assert`, 1 is compared against a reference screenshot by `mauto assert`, the rest are agent-judged; see the [assertions reference](../reference/assertions.md#mechanical-vs-agent-judged-assertions))
+- **27 assertion types** — comprehensive coverage across text, visibility, collections, visual, navigation (18 are decided mechanically by `glight assert`, 1 is compared against a reference screenshot by `glight assert`, the rest are agent-judged; see the [assertions reference](../reference/assertions.md#mechanical-vs-agent-judged-assertions))
 - **Advanced control** — retry policies, conditions, sub-steps
 - **Better debugging** — capture values for later assertion, detailed step context
 - **Flakiness handling** — explicit retry policies for async operations
@@ -230,7 +231,7 @@ The test scenario schema provides rich, expressive capabilities:
 
 ### Why Not Modify Your Source Code?
 
-All tests live in the `.mobile-automator/` directory, completely separate from your source code. This means:
+All tests live in the `.glight/` directory, completely separate from your source code. This means:
 
 - Source code remains untouched and pristine
 - Tests don't interfere with builds or deployments
@@ -252,7 +253,7 @@ To extend the CLI:
 
 ### Adding a new engine primitive
 
-mobile-mcp is pinned outside this project. To pick up a newer engine, bump the `@mobilenext/mobile-mcp` pin in `package.json`; `mauto` verbs resolve it from `node_modules` at runtime.
+mobile-mcp is pinned outside this project. To pick up a newer engine, bump the `@mobilenext/mobile-mcp` pin in `package.json`; `glight` verbs resolve it from `node_modules` at runtime.
 
 ## Architecture in Practice
 
@@ -266,15 +267,15 @@ Here's exactly what happens when you generate and execute a login test:
     verify success message"
 
 2. Agent pulls reasoning:
-   - mauto guide generate
-   - mauto bootstrap (verb map + invariants)
+   - glight guide generate
+   - glight bootstrap (verb map + invariants)
 
 3. Agent generates the scenario (brain):
    - Parses natural language
    - Two-pass semantic model:
      * Pass 1: classify each step as action or assertion
-     * Pass 2: resolve element references (mauto elements → mobile-mcp → device)
-   - Assembles JSON, then mauto validate <file>
+     * Pass 2: resolve element references (glight elements → mobile-mcp → device)
+   - Assembles JSON, then glight validate <file>
 
 4. Scenario JSON Created:
    {
@@ -313,15 +314,15 @@ Here's exactly what happens when you generate and execute a login test:
    }
 
 5. Execution Phase:
-   - Agent pulls reasoning: mauto guide execute
-   - mauto run <scenario> replays it unattended:
+   - Agent pulls reasoning: glight guide execute
+   - glight run <scenario> replays it unattended:
      * every step → mobile-mcp → device
      * every assertion the CLI can decide (mechanical, or screenshot_match
        against a reference screenshot)
      * the finalized result file
    - Only if the run ends incomplete: the agent judges the pending
      assertions (agent vision judgment), records each with
-     mauto result add-assertion, then mauto result finalize
+     glight result add-assertion, then glight result finalize
 
 6. Result JSON:
    {

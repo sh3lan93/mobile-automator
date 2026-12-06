@@ -1,5 +1,5 @@
-site_name: mobile-automator
-site_description: Intelligent mobile QA automation for any AI coding agent via the mauto CLI - auto-generate test scenarios and execute them with AI-powered assertions on real devices and emulators
+site_name: Greenlight
+site_description: Intelligent mobile QA automation for any AI coding agent via the glight CLI - auto-generate test scenarios and execute them with AI-powered assertions on real devices and emulators
 site_url: https://sh3lan93.github.io/mobile-automator/
 repo_url: https://github.com/sh3lan93/mobile-automator
 repo_name: sh3lan93/mobile-automator
@@ -64,10 +64,10 @@ extra:
   social:
     - icon: fontawesome/brands/github
       link: https://github.com/sh3lan93/mobile-automator
-      name: mobile-automator on GitHub
+      name: Greenlight on GitHub
     - icon: fontawesome/brands/npm
-      link: https://www.npmjs.com/package/mobile-automator
-      name: mobile-automator on npm
+      link: https://www.npmjs.com/package/glight-cli
+      name: Greenlight on npm
     # Machine-readable indexes, in every page's footer. Absolute URLs on
     # purpose: a relative `llms.txt` would resolve against the page it is
     # rendered on (/vs/maestro/llms.txt) and 404.
@@ -126,8 +126,8 @@ nav:
       - Mobile MCP server: mobile-mcp.md
       - CI with GitHub Actions: ci/github-actions.md
   - Comparisons:
-      - mauto vs Maestro: vs/maestro.md
-      - mauto vs Appium: vs/appium.md
+      - Greenlight vs Maestro: vs/maestro.md
+      - Greenlight vs Appium: vs/appium.md
   - Core Concepts:
       - Core Concepts: concepts/index.md
       - Architecture: concepts/architecture.md
@@ -138,6 +138,7 @@ nav:
       - Setup Command: guides/setup.md
       - Generate Command: guides/generate.md
       - Execute Command: guides/execute.md
+      - Upgrade to 2.0: guides/upgrade-to-2.md
   - Reference:
       - Reference: reference/index.md
       - CLI Verbs: reference/cli-verbs.md

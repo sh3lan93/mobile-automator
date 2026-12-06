@@ -1,11 +1,11 @@
 # Sample Shop
 
-A deterministic Flutter e-commerce **fixture** for the mobile-automator CLI. It is **not** a user-facing product — it exists so contributors and CI can drive `mauto` end-to-end against a stable target. See PRD: https://github.com/sh3lan93/mobile-automator/issues/44
+A deterministic Flutter e-commerce **fixture** for the Greenlight CLI. It is **not** a user-facing product — it exists so contributors and CI can drive `glight` end-to-end against a stable target. See PRD: https://github.com/sh3lan93/mobile-automator/issues/44
 
 ## Which app is for what
 
 - **Sample Shop** (this app) is a deterministic Flutter fixture with no network. The CI E2E drives it.
-- **Reel Tracker** in [`../showcase-app/`](../showcase-app/) is for trying mauto yourself on a realistic app with live data, on Android and iOS. Follow its [walkthrough](../showcase-app/README.md#walkthrough).
+- **Reel Tracker** in [`../showcase-app/`](../showcase-app/) is for trying Greenlight yourself on a realistic app with live data, on Android and iOS. Follow its [walkthrough](../showcase-app/README.md#walkthrough).
 
 ## Why it exists
 
@@ -20,16 +20,16 @@ The CLI had zero automated coverage of the real mobile-mcp execution path. This 
 
 ## Accessibility-ID convention
 
-Every interactive widget also carries a stable `Semantics` id in the form `{screen}_{role}_{name}` (snake_case), for example `bottom_nav_home` or `cart_button_checkout`. These ids are for tools that select by OS element id. **mauto scenarios must not use them**: agnostic mode targets what a user can perceive — on-screen text and accessibility labels — and `tests/lint/e2e-agnostic.test.js` fails the build if a scenario in `scenarios/` names one.
+Every interactive widget also carries a stable `Semantics` id in the form `{screen}_{role}_{name}` (snake_case), for example `bottom_nav_home` or `cart_button_checkout`. These ids are for tools that select by OS element id. **Greenlight scenarios must not use them**: agnostic mode targets what a user can perceive — on-screen text and accessibility labels — and `tests/lint/e2e-agnostic.test.js` fails the build if a scenario in `scenarios/` names one.
 
 ## The real-device E2E
 
-`scripts/run-e2e.mjs` runs the scenarios in `scenarios/` against this app by driving the **shipped `mauto` CLI** — the same binary a user installs, nothing else. In CI (`.github/workflows/sample-app-e2e-android.yml`) that binary is the packed npm tarball, installed into a temp prefix, and the job runs once per device engine (`mobilecli` and `legacy`, a matrix with `fail-fast: false`) on an API 36 emulator — the lowest level where the legacy engine recovers the text-field labels the legacy leg exists to prove (measured: none on API 33, 34 or 35; see [TROUBLESHOOTING.md](../TROUBLESHOOTING.md#-text-field-labels-are-missing-or-elements-lists-a-hidden-tabs-content)).
+`scripts/run-e2e.mjs` runs the scenarios in `scenarios/` against this app by driving the **shipped `glight` CLI** — the same binary a user installs, nothing else. In CI (`.github/workflows/sample-app-e2e-android.yml`) that binary is the packed npm tarball, installed into a temp prefix, and the job runs once per device engine (`mobilecli` and `legacy`, a matrix with `fail-fast: false`) on an API 36 emulator — the lowest level where the legacy engine recovers the text-field labels the legacy leg exists to prove (measured: none on API 33, 34 or 35; see [TROUBLESHOOTING.md](../TROUBLESHOOTING.md#-text-field-labels-are-missing-or-elements-lists-a-hidden-tabs-content)).
 
 For each run the harness:
 
-1. creates a scratch project, runs `mauto setup --mode agnostic`, selects the device engine with `mauto config set engine <E2E_ENGINE>` (and checks `mauto session status` resolves it from config), copies the scenarios in and checks each with `mauto validate --strict`;
-2. runs each scenario with one `mauto run <file> --run-id <id> --junit <path>` — the shipped runner executes every step, resolves every target and decides every assertion, so a green job proves `mauto run` itself on that engine;
+1. creates a scratch project, runs `glight setup --mode agnostic`, selects the device engine with `glight config set engine <E2E_ENGINE>` (and checks `glight session status` resolves it from config), copies the scenarios in and checks each with `glight validate --strict`;
+2. runs each scenario with one `glight run <file> --run-id <id> --junit <path>` — the shipped runner executes every step, resolves every target and decides every assertion, so a green job proves `glight run` itself on that engine;
 3. treats a failed run (`test_failed`, exit 6) and an incomplete one (`incomplete`, exit 7: something needed an agent) as answers rather than tool errors, and classifies from the run data in that envelope — `status`, `failed_step`, `failures`, `pending`, the contract a CI job reads. An incomplete run is not a pass; a run that answers without its JUnit report, and any other error (an engine timeout, exit 2, included), is a harness error;
 4. writes each scenario's JUnit report to `<E2E_ARTIFACTS_DIR>/junit/<run id>.xml`.
 
@@ -47,7 +47,7 @@ Scenarios:
 - `failing_step`: the first step that fails; or
 - `failing_assertions`: the assertions that fail while every step passes. The run is excused only when exactly these assertions fail: one more, one fewer or a failed step is a FAIL.
 
-An entry may also carry `engines`, a non-empty list of `engine` config values (`mobilecli`, `legacy`), and `platforms`, a non-empty list of `android` and `ios`. It then applies only on those engines and platforms; anywhere else the scenario is treated as unlisted — it must pass, and a failure is a plain FAIL. An entry without `engines` applies on every engine, and one without `platforms` on every platform. At most one entry of a scenario may apply to a given engine and platform. The platform is the one each run reports (`mauto run`'s `data.executor.platform`); a run that reports none fails when an entry of its scenario has `platforms`.
+An entry may also carry `engines`, a non-empty list of `engine` config values (`mobilecli`, `legacy`), and `platforms`, a non-empty list of `android` and `ios`. It then applies only on those engines and platforms; anywhere else the scenario is treated as unlisted — it must pass, and a failure is a plain FAIL. An entry without `engines` applies on every engine, and one without `platforms` on every platform. At most one entry of a scenario may apply to a given engine and platform. The platform is the one each run reports (`glight run`'s `data.executor.platform`); a run that reports none fails when an entry of its scenario has `platforms`.
 
 | Outcome | When | Job |
 |---|---|---|
@@ -56,7 +56,7 @@ An entry may also carry `engines`, a non-empty list of `engine` config values (`
 | XFAIL | listed, and the first failed step is its `failing_step`, or no step failed and exactly its `failing_assertions` failed | ok |
 | XPASS | listed, but passed | **fails** — the fix landed; remove the entry |
 
-A scenario can also be FLAKY. With `E2E_RETRIES=1`, a scenario whose `mauto run` fails with error kind `timeout` (exit 2, the engine did not answer in time) runs once more, after `mauto session end`, under a new run id and JUnit report. No other failure is retried, and neither is a failed or incomplete run. If the retry ends PASS or XFAIL, the summary line reads `<id>: PASS FLAKY (passed on retry after an engine timeout)` (or `XFAIL FLAKY …`), `summary.json` records `"flaky": true`, `"retried": true` and the first attempt's error in `first_error`, and under GitHub Actions the harness prints a `::warning` for it. A flaky scenario does not fail the job. Only the iOS leg sets `E2E_RETRIES`; the Android legs never retry, so a timeout there stays red.
+A scenario can also be FLAKY. With `E2E_RETRIES=1`, a scenario whose `glight run` fails with error kind `timeout` (exit 2, the engine did not answer in time) runs once more, after `glight session end`, under a new run id and JUnit report. No other failure is retried, and neither is a failed or incomplete run. If the retry ends PASS or XFAIL, the summary line reads `<id>: PASS FLAKY (passed on retry after an engine timeout)` (or `XFAIL FLAKY …`), `summary.json` records `"flaky": true`, `"retried": true` and the first attempt's error in `first_error`, and under GitHub Actions the harness prints a `::warning` for it. A flaky scenario does not fail the job. Only the iOS leg sets `E2E_RETRIES`; the Android legs never retry, so a timeout there stays red.
 
 A failure other than the pinned one is never excused, and a missing or mismatched golden fixture fails the job on its own, whatever the classification. The current entries:
 
@@ -70,23 +70,23 @@ Build and install the app on an emulator first (`flutter build apk --debug`, the
 ```bash
 npm ci
 npm pack
-npm install ./mobile-automator-*.tgz --prefix /tmp/mauto-prefix --no-save --ignore-scripts
-GLIGHT_BIN=/tmp/mauto-prefix/node_modules/.bin/mauto node sample-app/scripts/run-e2e.mjs
+npm install ./glight-cli-*.tgz --prefix /tmp/glight-prefix --no-save --ignore-scripts
+GLIGHT_BIN=/tmp/glight-prefix/node_modules/.bin/glight node sample-app/scripts/run-e2e.mjs
 ```
 
-or test whatever `mauto` is on your `PATH` (for example an `npm link`ed checkout):
+or test whatever `glight` is on your `PATH` (for example an `npm link`ed checkout):
 
 ```bash
-GLIGHT_BIN=$(command -v mauto) node sample-app/scripts/run-e2e.mjs
+GLIGHT_BIN=$(command -v glight) node sample-app/scripts/run-e2e.mjs
 ```
 
 Optional environment: `E2E_SCENARIOS=smoke_nav` runs a subset; `E2E_ENGINE=legacy` runs on the legacy engine (default `mobilecli`; any other value is rejected); `E2E_RETRIES=1` retries a scenario once after an engine timeout and reports a pass on the retry as FLAKY (default `0`; any value but `0` or `1` is rejected); `E2E_ARTIFACTS_DIR=<dir>` receives the screenshots, results, session log, the per-scenario JUnit reports under `junit/` and a `summary.json` naming the engine and the platform each run reported at the end, pass or fail.
 
-The harness applies `E2E_ENGINE` through the workspace config, exactly as a user would, and removes any exported `MOBILEMCP_LEGACY_ROBOT` from the environment of every `mauto` it runs, so the config key is what is tested. To run on the legacy engine after the default one has used the device, first release the default engine's device server, which outlives every session and holds the device's UiAutomation connection (each harness run gets a fresh scratch project, so there is no old session to end):
+The harness applies `E2E_ENGINE` through the workspace config, exactly as a user would, and removes any exported `MOBILEMCP_LEGACY_ROBOT` from the environment of every `glight` it runs, so the config key is what is tested. To run on the legacy engine after the default one has used the device, first release the default engine's device server, which outlives every session and holds the device's UiAutomation connection (each harness run gets a fresh scratch project, so there is no old session to end):
 
 ```bash
 adb shell pkill -f com.mobilenext.mobilecli.DeviceServer
-E2E_ENGINE=legacy GLIGHT_BIN=$(command -v mauto) node sample-app/scripts/run-e2e.mjs
+E2E_ENGINE=legacy GLIGHT_BIN=$(command -v glight) node sample-app/scripts/run-e2e.mjs
 ```
 
 ### iOS
@@ -104,7 +104,7 @@ xcrun simctl install booted build/ios/iphonesimulator/Runner.app
 Then, from the repo root, run the harness as for Android (the packed tarball works the same way):
 
 ```bash
-GLIGHT_BIN=$(command -v mauto) node sample-app/scripts/run-e2e.mjs
+GLIGHT_BIN=$(command -v glight) node sample-app/scripts/run-e2e.mjs
 ```
 
 Leave `E2E_ENGINE` unset or set it to `mobilecli`. On the simulator the runs report `ios`, so the iOS entries apply ([#415](https://github.com/sh3lan93/mobile-automator/issues/415)): `smoke_nav` is an XFAIL when exactly its listed assertions fail, and `golden_search_empty` must PASS: the Android-only #251 entry does not apply, so a failure at `tap_search` is a plain FAIL.

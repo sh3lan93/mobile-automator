@@ -19,5 +19,7 @@ node_modules/
 **/xcshareddata/WorkspaceSettings.xcsettings
 tmdb.properties
 
-# mauto workspace the walkthrough creates (your config, recordings and results)
+# Workspace the walkthrough creates (your config, recordings and results)
+.glight/
+# The same, as the 1.x release the replay workflow installs names it
 .mobile-automator/

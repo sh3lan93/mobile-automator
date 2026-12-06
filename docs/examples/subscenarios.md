@@ -1,6 +1,6 @@
 ---
 title: "Reuse a Flow with a Subscenario"
-description: "How to move a flow that several scenarios share into a subscenario, call it with an input and an output, validate it and replay it with mauto run."
+description: "How to move a flow that several scenarios share into a subscenario, call it with an input and an output, validate it and replay it with glight run."
 ---
 
 # Reuse a Flow with a Subscenario
@@ -9,7 +9,7 @@ When several scenarios repeat the same steps (signing in, dismissing onboarding)
 
 ## 1. Write the subscenario
 
-Create `.mobile-automator/subscenarios/sign_in.json` in your workspace. Create the `subscenarios/` directory if it does not exist yet; `mauto setup` does not create it. The file name must match `subscenario_id`.
+Create `.glight/subscenarios/sign_in.json` in your workspace. Create the `subscenarios/` directory if it does not exist yet; `glight setup` does not create it. The file name must match `subscenario_id`.
 
 ```json
 {
@@ -39,7 +39,7 @@ Create `.mobile-automator/subscenarios/sign_in.json` in your workspace. Create t
 Check the file on its own:
 
 ```bash
-mauto validate .mobile-automator/subscenarios/sign_in.json
+glight validate .glight/subscenarios/sign_in.json
 ```
 
 A valid file answers `{"valid": true, "kind": "subscenario"}`. Fix every finding before a scenario calls it; a subscenario fails on any blocking finding, with or without `--strict`.
@@ -84,29 +84,29 @@ Replace the copied steps in the scenario with one `run_scenario` step, and set t
 ## 3. Validate the scenario
 
 ```bash
-mauto validate .mobile-automator/scenarios/checkout_signed_in.json --strict
+glight validate .glight/scenarios/checkout_signed_in.json --strict
 ```
 
-Validation reads `sign_in.json`, expands the call and checks the whole tree before anything touches a device. It reports a missing required input, an unknown input or output, a type mismatch and an undeclared variable, each naming the call step. Add `--expanded` to see the tree as `mauto run` executes it: the call step carries the subscenario's steps as `sub_steps` under ids like `sign_in.tap_log_in`.
+Validation reads `sign_in.json`, expands the call and checks the whole tree before anything touches a device. It reports a missing required input, an unknown input or output, a type mismatch and an undeclared variable, each naming the call step. Add `--expanded` to see the tree as `glight run` executes it: the call step carries the subscenario's steps as `sub_steps` under ids like `sign_in.tap_log_in`.
 
 ## 4. Run it
 
 ```bash
-mauto run .mobile-automator/scenarios/checkout_signed_in.json
+glight run .glight/scenarios/checkout_signed_in.json
 ```
 
 The run replays the inner steps as part of the `sign_in` step. If an inner step fails, the message names the call, the subscenario and the step (`step sign_in (run_scenario): subscenario "sign_in", sub-step sign_in.tap_log_in: …`). The result file records `sign_in` as one step with its inner steps in `sub_steps_executed`, and lists `sign_in` with its hash in `executor.subscenarios`.
 
-`mauto suite .mobile-automator/scenarios` runs every scenario in that directory. The `subscenarios/` directory sits beside it and is never run as a test.
+`glight suite .glight/scenarios` runs every scenario in that directory. The `subscenarios/` directory sits beside it and is never run as a test.
 
 ## Find what already exists
 
 ```bash
-mauto subscenario list
+glight subscenario list
 ```
 
 lists every subscenario in the workspace with its inputs and outputs, and marks any file that cannot be called `valid: false`. Agents generating scenarios run it first, so they call a matching subscenario instead of recording its steps again.
 
 ## A runnable example
 
-The repository's sample app has a fixture that exercises an input, an output and a nested call: `sample-app/scenarios/subscenario_tabs.json` calls `visit_tab` with the tab `More`, `visit_tab` calls `open_tab`, and the tab's header comes back through both levels into the scenario's `more_header` variable. The subscenarios are in `sample-app/scenarios/subscenarios/`. The sample app's E2E harness copies them into its workspace's `subscenarios/` directory, validates each one, and replays the scenario with `mauto run` and again in `mauto suite`.
+The repository's sample app has a fixture that exercises an input, an output and a nested call: `sample-app/scenarios/subscenario_tabs.json` calls `visit_tab` with the tab `More`, `visit_tab` calls `open_tab`, and the tab's header comes back through both levels into the scenario's `more_header` variable. The subscenarios are in `sample-app/scenarios/subscenarios/`. The sample app's E2E harness copies them into its workspace's `subscenarios/` directory, validates each one, and replays the scenario with `glight run` and again in `glight suite`.

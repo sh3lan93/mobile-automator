@@ -29,7 +29,7 @@ fun AboutScreen(onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text("Reel Tracker", style = MaterialTheme.typography.headlineMedium)
-            Text("Reel Tracker is a demonstration app for mobile-automator.", style = MaterialTheme.typography.bodyLarge)
+            Text("Reel Tracker is a demonstration app for Greenlight.", style = MaterialTheme.typography.bodyLarge)
             // TMDB attribution: the logo stays less prominent than the app's own heading.
             Image(
                 painter = painterResource(Res.drawable.tmdb_logo),

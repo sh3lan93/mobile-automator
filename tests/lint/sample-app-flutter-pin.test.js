@@ -76,7 +76,7 @@ function workflowProblems(workflows, pin) {
 
 const SEMVER = /\d+\.\d+\.\d+/g;
 // A version right after one of these names is that product's, not Flutter's.
-const OTHER_PRODUCT = /(?:mobilecli|mobile-mcp|mauto)[ @]$/;
+const OTHER_PRODUCT = /(?:mobilecli|mobile-mcp|glight)[ @]$/;
 
 function claimProblems(files, pin, compared = COMPARED) {
   const problems = [];
@@ -210,7 +210,7 @@ describe('the predicates bite', () => {
   });
 
   test('c. a version on a line that does not name Flutter is not a claim', () => {
-    expect(claimProblems(page('mauto 0.44.1 on Xcode 27.2.0'), pin)).toEqual([]);
+    expect(claimProblems(page('glight 0.44.1 on Xcode 27.2.0'), pin)).toEqual([]);
   });
 
   test('c. another product\'s version on a line that names Flutter is not a claim', () => {

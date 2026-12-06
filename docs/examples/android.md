@@ -6,7 +6,7 @@ description: "Android test scenario examples - login flow, RecyclerView scrollin
 
 Complete test scenario examples for Android applications. Each example demonstrates key patterns and best practices.
 
-All scenarios below use scenario schema **2.1** (the current version — additive over 2.0, adding the `mode` metadata field and the platform-agnostic semantic actions). Existing 2.0 scenarios remain valid. Every example on this page validates with `mauto validate <file>`.
+All scenarios below use scenario schema **2.1** (the current version — additive over 2.0, adding the `mode` metadata field and the platform-agnostic semantic actions). Existing 2.0 scenarios remain valid. Every example on this page validates with `glight validate <file>`.
 
 ## Table of Contents
 

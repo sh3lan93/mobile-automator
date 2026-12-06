@@ -1,5 +1,5 @@
 ---
-description: "Generate test scenarios from natural language descriptions using mobile-automator's AI-powered test generation."
+description: "Generate test scenarios from natural language descriptions using Greenlight's AI-powered test generation."
 ---
 
 # Generate Command Guide
@@ -13,18 +13,18 @@ The **Generate Command** creates test scenarios using natural language descripti
 In Claude Code, run the slash-command:
 
 ```
-/mobile-automator-generate
+/glight-generate
 ```
 
-With any other agent, have it read the guide and drive the device through `mauto` verbs:
+With any other agent, have it read the guide and drive the device through `glight` verbs:
 
 ```bash
-mauto guide generate
+glight guide generate
 # the agent then selects a device, you describe your test steps,
 # and it writes the generated scenario
 ```
 
-Generated scenarios are saved to: `.mobile-automator/scenarios/<name>.json`
+Generated scenarios are saved to: `.glight/scenarios/<name>.json`
 
 ---
 
@@ -33,11 +33,11 @@ Generated scenarios are saved to: `.mobile-automator/scenarios/<name>.json`
 Before generating, ensure:
 
 1. **Setup is complete**
-   - `.mobile-automator/config.json` exists (created by `mauto setup`)
-   - Your agent is wired up via `mauto init --agent <host>` (installs the native Agent Skill / slash-commands for your host)
+   - `.glight/config.json` exists (created by `glight setup`)
+   - Your agent is wired up via `glight init --agent <host>` (installs the native Agent Skill / slash-commands for your host)
 
 2. **Device is connected**
-   - Confirm with `mauto devices` (lists reachable devices)
+   - Confirm with `glight devices` (lists reachable devices)
 
 3. **App is installed** (or name a prebuilt artifact, or — in platform-aware projects — allow the agent to build)
    - Required for element resolution and screenshot capture
@@ -50,9 +50,9 @@ When you start generation, the agent performs these checks:
 
 ```
 ✓ Checking setup state...
-✓ Found: .mobile-automator/config.json
+✓ Found: .glight/config.json
 
-✓ Detecting devices (mauto devices)...
+✓ Detecting devices (glight devices)...
   Available devices:
     1. Pixel 6 (Android 34)
     2. iPhone 14 Pro (iOS 17.2)
@@ -67,7 +67,7 @@ When you start generation, the agent performs these checks:
 ```
 
 If the app isn't installed, name a prebuilt artifact path when you start and the
-agent installs it with `mauto install`. Without an artifact, a **platform-aware**
+agent installs it with `glight install`. Without an artifact, a **platform-aware**
 project builds using the `build_command` from your config; a **platform-agnostic**
 project never builds and asks you to install the app yourself.
 
@@ -80,14 +80,14 @@ project never builds and asks you to install the app yourself.
 Before authoring, the agent reads what it already knows about this app:
 
 ```bash
-mauto memory show
+glight memory show
 ```
 
 This surfaces prior run history, app-knowledge, and preferences — so it can reuse known selectors, waits, and conventions instead of re-discovering them. As it learns durable facts during generation (a reliable element reference, a project convention, a flaky screen to guard), it records them for next time:
 
 ```bash
-mauto memory add "Login screen shows a shimmer loader; wait for it to clear" --kind app-knowledge
-mauto memory add "Prefer semantic waits over fixed delays" --kind preferences
+glight memory add "Login screen shows a shimmer loader; wait for it to clear" --kind app-knowledge
+glight memory add "Prefer semantic waits over fixed delays" --kind preferences
 ```
 
 ### Step 1: Natural Language Input
@@ -163,8 +163,8 @@ The generator parses your natural language and recognizes actions:
 
 For each action involving an element (tap, type, verify), the generator:
 
-1. **Takes a screenshot** — Captures current app screen (`mauto screenshot`)
-2. **Lists all elements** — Runs `mauto elements` to read the on-screen UI tree
+1. **Takes a screenshot** — Captures current app screen (`glight screenshot`)
+2. **Lists all elements** — Runs `glight elements` to read the on-screen UI tree
 3. **Matches your reference** — Fuzzy-matches your description to actual UI elements by visible text, role, and coordinates (never resource-ids)
 4. **Confirms or asks** — "I found a button labeled 'Login' at (200, 400). Use this? (y/n)"
 
@@ -189,7 +189,7 @@ Generator captures screenshots at key points:
 - **Before each action** — Shows app state before interaction
 - **After each assertion** — Captures result of verification
 - **On error** — Captures screen when action fails
-- **Reference screenshots** — Saved to `.mobile-automator/screenshots/`
+- **Reference screenshots** — Saved to `.glight/screenshots/`
 
 Screenshots help you:
 - Verify the test matches your intent
@@ -536,8 +536,8 @@ See [Assertion Reference](../reference/assertions.md) for full list.
 - Insufficient disk space
 
 **Solution:**
-- Verify the device is still connected: `mauto devices`
-- Restart the app: re-run `/mobile-automator-generate` (or `mauto guide generate`) and the agent will rebuild/reinstall
+- Verify the device is still connected: `glight devices`
+- Restart the app: re-run `/glight-generate` (or `glight guide generate`) and the agent will rebuild/reinstall
 - Check free disk space
 
 ### "Too Many Steps Generated"
@@ -556,7 +556,7 @@ See [Assertion Reference](../reference/assertions.md) for full list.
 After generation, check the created files:
 
 ```
-.mobile-automator/
+.glight/
 ├── scenarios/
 │   └── login_happy_path.json          ← Your scenario
 ├── screenshots/
@@ -566,7 +566,7 @@ After generation, check the created files:
 └── config.json
 ```
 
-**Scenario file:** Ready to execute immediately with `/mobile-automator-execute` (or `mauto guide execute`)
+**Scenario file:** Ready to execute immediately with `/glight-execute` (or `glight guide execute`)
 
 **Screenshots:** Reference images for visual verification during execution
 
@@ -574,11 +574,11 @@ After generation, check the created files:
 
 ## Next Steps
 
-1. **Review scenario:** Open `.mobile-automator/scenarios/<name>.json` in editor
-2. **Validate it:** Run `mauto validate <file>` to check it against the scenario schema
+1. **Review scenario:** Open `.glight/scenarios/<name>.json` in editor
+2. **Validate it:** Run `glight validate <file>` to check it against the scenario schema
 3. **Refine if needed:** Edit JSON or regenerate with different description
-4. **Execute the test:** `/mobile-automator-execute` (or `mauto guide execute`)
-5. **Review results:** Check `.mobile-automator/results/run_*.json`
+4. **Execute the test:** `/glight-execute` (or `glight guide execute`)
+5. **Review results:** Check `.glight/results/run_*.json`
 
 See [Execute Command Guide](execute.md) for running tests.
 

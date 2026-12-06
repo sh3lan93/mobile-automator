@@ -1,13 +1,13 @@
 ---
 title: "React Native test automation: the Notesnook case study"
-description: "React Native test automation on a real app: 11 mauto scenarios against Notesnook's WebView editor, 55 of 55 runs on the default engine, zero flakes."
+description: "React Native test automation on a real app: 11 Greenlight scenarios against Notesnook's WebView editor, 55 of 55 runs on the default engine, zero flakes."
 ---
 
 # React Native test automation: the Notesnook case study
 
 React Native test automation usually splits into three layers. Jest tests exercise JavaScript logic without a device. Detox runs a gray-box E2E suite against a test build with native synchronization hooks. A black-box tool drives the installed app through the accessibility tree, with no knowledge of the JavaScript running inside it.
 
-`mauto` is the third kind. It does not import your React Native modules, instrument the bridge, or need a test build. It installs the app you ship, lists the elements on screen, and acts on what a user can see. This page shows what that looks like on a real React Native app: Notesnook, an end-to-end encrypted notes app with a WebView editor.
+`glight` is the third kind. It does not import your React Native modules, instrument the bridge, or need a test build. It installs the app you ship, lists the elements on screen, and acts on what a user can see. This page shows what that looks like on a real React Native app: Notesnook, an end-to-end encrypted notes app with a WebView editor.
 
 ## The app and the suite
 
@@ -29,7 +29,7 @@ The suite has 11 platform-agnostic scenarios and 55 assertions:
 | `sort_by_title` | Switching the sort to Title marks it selected |
 | `settings_font_size` | The editor's default font size can be raised |
 
-Every assertion is mechanical: `element_exists`, `element_not_exists`, or `pattern_match`. `mauto run` decides each one from the element list and never stops for an agent.
+Every assertion is mechanical: `element_exists`, `element_not_exists`, or `pattern_match`. `glight run` decides each one from the element list and never stops for an agent.
 
 ## Results
 
@@ -42,17 +42,17 @@ Five runs per engine, each on a fresh API 36 x86_64 emulator on GitHub-hosted ru
 
 No scenario was flaky: every scenario gave the same outcome in all five runs. All 35 legacy failures had one cause. Notesnook pre-fills a new note's title, so naming a note means clearing that text. The legacy engine has no delete key on Android and fails with `Button "BACKSPACE" is not supported`. Seven scenarios hit that at their first `clear_text`; the default engine is unaffected.
 
-The first dispatch reported 14.5% on the default engine. Both causes were in the study's harness: ANR dialogs covered the app in 5 of 10 runs, and seven scenarios tapped a generated title before the editor had saved it. After settling the emulator and adding a `wait_for_element` on the generated title, the suite reached 55/55. Six `mauto` defects were filed while authoring.
+The first dispatch reported 14.5% on the default engine. Both causes were in the study's harness: ANR dialogs covered the app in 5 of 10 runs, and seven scenarios tapped a generated title before the editor had saved it. After settling the emulator and adding a `wait_for_element` on the generated title, the suite reached 55/55. Six `glight` defects were filed while authoring.
 
 ## Setting up an RN project
 
 From the React Native project root:
 
 ```bash
-npm i -g mobile-automator
-mauto init --agent claude      # or: cursor | gemini | copilot | agents | all
-mauto setup --mode agnostic
-mauto devices
+npm i -g glight-cli
+glight init --agent claude      # or: cursor | gemini | copilot | agents | all
+glight setup --mode agnostic
+glight devices
 ```
 
 Use `--mode agnostic` when one scenario should run on both Android and iOS. The mode maps OS gestures such as back and keyboard dismissal to semantic actions. Notesnook is Android-only in the case study, but its scenarios are cross-platform and use those actions.
@@ -60,7 +60,7 @@ Use `--mode agnostic` when one scenario should run on both Android and iOS. The 
 Then ask the agent to author a flow:
 
 ```text
-/mobile-automator-generate
+/glight-generate
 
 Test creating a note: launch the app, open the editor, type a body,
 wait for the generated title, replace the title with "CS Create Note",
@@ -126,10 +126,10 @@ A create-note scenario from the case study:
 Replay it with:
 
 ```bash
-mauto run .mobile-automator/scenarios/create_note.json --junit reports/create_note.xml
+glight run .glight/scenarios/create_note.json --junit reports/create_note.xml
 ```
 
-Its median time on the default engine was 20.7 seconds. Exit `0` means passed, `6` means the app failed, `7` means an assertion still needs an agent, and `2` means the device engine timed out. A run writes a finalized result to `.mobile-automator/results/`.
+Its median time on the default engine was 20.7 seconds. Exit `0` means passed, `6` means the app failed, `7` means an assertion still needs an agent, and `2` means the device engine timed out. A run writes a finalized result to `.glight/results/`.
 
 ## What is easy in React Native
 
@@ -146,29 +146,29 @@ Its median time on the default engine was 20.7 seconds. Exit `0` means passed, `
 
 **No toggle state and no focus information.** The element model does not carry checked, selected, or focused state. A scenario waits for the outcome the switch produces, such as a PINNED section appearing.
 
-**Icons may have no accessibility label.** Notesnook draws many icons with an icon font and gives them no label. The side menu, add button, and row menu are targeted by glyph text. The trash action is the icon above the "Move to trash" label. This is app-specific knowledge worth keeping with `mauto memory add --kind app-knowledge`.
+**Icons may have no accessibility label.** Notesnook draws many icons with an icon font and gives them no label. The side menu, add button, and row menu are targeted by glyph text. The trash action is the icon above the "Move to trash" label. This is app-specific knowledge worth keeping with `glight memory add --kind app-knowledge`.
 
 **Screens need waits, not fixed delays.** In the first dispatch, the editor had always saved by the time the authoring machine tapped the title; on a slower CI emulator it had not. A `wait_for_element` on the generated title fixed it.
 
-## Detox, Maestro, and mauto
+## Detox, Maestro, and Greenlight
 
 **Detox** is the strongest choice when you need gray-box control. It runs a test build with native synchronization hooks, so it can wait for the JavaScript bridge and timers to go idle, and it integrates with Jest. It fits network stubbing, deep component-level scenarios, and teams that want tests in the same JavaScript ecosystem as the app. The cost is a test build and synchronization behavior to debug.
 
-`mauto` is black-box and deliberately has none of that. It cannot see the bridge, stub a network call, or assert on React props. It can drive the release build and let an agent author a scenario from plain English. If you need deterministic control of JavaScript timers, Detox is the better tool.
+`glight` is black-box and deliberately has none of that. It cannot see the bridge, stub a network call, or assert on React props. It can drive the release build and let an agent author a scenario from plain English. If you need deterministic control of JavaScript timers, Detox is the better tool.
 
-**Maestro** is the closer comparison: also black-box, also drives the installed app. Maestro wins on YAML readability, Studio, Cloud, and maturity. `mauto` offers agent-native authoring, structured JSON, semantic cross-platform actions, and an explicit exit `7` when an assertion needs judgment. See the [Maestro comparison](vs/maestro.md).
+**Maestro** is the closer comparison: also black-box, also drives the installed app. Maestro wins on YAML readability, Studio, Cloud, and maturity. `glight` offers agent-native authoring, structured JSON, semantic cross-platform actions, and an explicit exit `7` when an assertion needs judgment. See the [Maestro comparison](vs/maestro.md).
 
 ## CI
 
 For a React Native app with mechanical assertions, the CI shape is simple:
 
 ```bash
-mauto validate --strict .mobile-automator/scenarios/create_note.json
-mauto suite .mobile-automator/scenarios --include-tags smoke \
+glight validate --strict .glight/scenarios/create_note.json
+glight suite .glight/scenarios --include-tags smoke \
   --junit reports/suite.xml --html reports/suite.html
 ```
 
-`mauto suite` runs the scenarios one after another on one device and writes one merged report per format. Exit `6` if any failed, `2` if any timed out, `7` if any is incomplete, otherwise `0`. The Notesnook suite is agent-free because every assertion is mechanical.
+`glight suite` runs the scenarios one after another on one device and writes one merged report per format. Exit `6` if any failed, `2` if any timed out, `7` if any is incomplete, otherwise `0`. The Notesnook suite is agent-free because every assertion is mechanical.
 
 Two CI details are worth copying:
 
@@ -181,7 +181,7 @@ Two CI details are worth copying:
 - One release build and one emulator profile. The numbers describe a stock API 36 x86_64 emulator on GitHub-hosted runners, not real devices or older Android versions.
 - iOS simulators are verified weekly by CI; real iOS devices are not verified at all. See [iOS support and verification](reference/ios-verification.md).
 - WebView formatting, toggle state, and focus state are not observable. Assert on outcomes instead.
-- The default engine drops some text-field labels on Flutter, and the same class of label loss can appear in React Native WebViews. Check `mauto elements` on the screen before assuming a target will resolve.
+- The default engine drops some text-field labels on Flutter, and the same class of label loss can appear in React Native WebViews. Check `glight elements` on the screen before assuming a target will resolve.
 
 ## Related pages
 

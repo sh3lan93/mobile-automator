@@ -2,7 +2,8 @@
 
 ## Supported versions
 
-`mauto` is published as the `mobile-automator` npm package. Security fixes go to
+Greenlight is published as the `glight-cli` npm package from 2.0. The 1.x line
+was published as `mobile-automator`. Security fixes go to
 the **1.x** line: every published 1.x release, prereleases included. Run
 `npm view mobile-automator dist-tags` to see what is published right now.
 The 0.x line is end-of-life and receives no fixes; upgrade to 1.x before reporting.
@@ -24,7 +25,7 @@ use yet. Report through this route instead:
 3. If GitHub private vulnerability reporting is enabled later, use
    **Security → Report a vulnerability** on the repository instead of step 1.
 
-In the private report, include the affected `mauto` version, your platform
+In the private report, include the affected `glight` version, your platform
 (macOS or Linux), a minimal reproduction, and the impact you believe it has.
 Redact device serials, app package names, screenshots and filesystem paths;
 those are sensitive test artifacts.
@@ -38,7 +39,7 @@ any public disclosure, and coordinate the disclosure date with us.
 
 ## Scope
 
-In scope: the `mauto` CLI in this repository — scenario parsing, workspace and
+In scope: the `glight` CLI in this repository — scenario parsing, workspace and
 path handling, telemetry, the device-session daemon, and the shipped `bin/`
 entry points.
 
@@ -47,12 +48,12 @@ the upstream device engine `@mobilenext/mobile-mcp` (report those to its
 maintainers); and issues that require an attacker who already controls the
 developer's machine, emulator or shell environment.
 
-## What mauto can access
+## What Greenlight can access
 
-`mauto` drives real devices and emulators, not a sandbox. During a run it can
+`glight` drives real devices and emulators, not a sandbox. During a run it can
 read device state — the UI element list, screen contents, screenshots and
 device model/OS level — and it can tap and type into apps. Treat scenarios,
-result files, screenshots and the `.mobile-automator/.logs/` directory as
+result files, screenshots and the `.glight/.logs/` directory as
 sensitive artifacts, and redact them before sharing. Telemetry is off by
 default and collects nothing unless explicitly enabled; see
 [PRIVACY.md](PRIVACY.md).

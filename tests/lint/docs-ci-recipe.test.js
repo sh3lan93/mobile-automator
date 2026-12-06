@@ -7,17 +7,17 @@
 // had no device and executed no scenario, and it pinned `actions/checkout@v3`,
 // `actions/setup-node@v3` and `actions/upload-artifact@v3` while this repo's
 // own workflows had long moved on. Before that the same recipe told CI to
-// `cat .mobile-automator/results/latest.json`, a file mauto never writes.
+// `cat .glight/results/latest.json`, a file glight never writes.
 // Nothing failed, because a fenced block in a doc is executed by nobody.
 //
-// Three rules keep the recipe honest now that `mauto run` (#284) can do the
+// Three rules keep the recipe honest now that `glight run` (#284) can do the
 // work unattended:
 //
 //   1. An action a doc pins inside a fenced block, when our own workflows use
 //      that action too, pins a ref our workflows use. The refs are read from
 //      `.github/workflows/`, never restated here, so Dependabot bumping a
 //      workflow turns the doc red in the same PR instead of leaving it behind.
-//   2. Both FAQ CI answers run `mauto run … --junit` inside a fenced block, and
+//   2. Both FAQ CI answers run `glight run … --junit` inside a fenced block, and
 //      the Actions example uploads its artifacts with `if: always()` (the
 //      report matters most when the run failed, which is when a plain upload
 //      step is skipped).
@@ -34,7 +34,7 @@ const { fencedBlocks, requireSection } = require('./markdown');
 const FAQ = 'docs/faq.md';
 const WORKFLOW_DIR = '.github/workflows';
 const CI_ANSWER = 'How do I integrate with CI/CD?';
-const ACTIONS_ANSWER = 'Can I use mobile-automator with GitHub Actions?';
+const ACTIONS_ANSWER = 'Can I use Greenlight with GitHub Actions?';
 
 const read = (rel) => fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8');
 
@@ -64,8 +64,8 @@ function workflowRefs() {
 // The body of one `### <heading>` answer in the FAQ.
 const answer = (text, heading) => requireSection(text, `### ${heading}`, FAQ);
 
-const runsMautoWithJunit = (block) =>
-  block.lines.some((l) => !/^\s*#/.test(l) && /\bmauto run\b/.test(l) && /--junit\b/.test(l));
+const runsGlightWithJunit = (block) =>
+  block.lines.some((l) => !/^\s*#/.test(l) && /\bglight run\b/.test(l) && /--junit\b/.test(l));
 
 // --- Rule 1 -----------------------------------------------------------------
 
@@ -107,12 +107,12 @@ describe('action refs in shipping docs match this repo\'s workflows (#277)', () 
 describe('the FAQ CI answers execute a scenario (#277)', () => {
   const faq = read(FAQ);
 
-  test.each([CI_ANSWER, ACTIONS_ANSWER])('"%s" runs `mauto run … --junit` in a fenced block', (heading) => {
+  test.each([CI_ANSWER, ACTIONS_ANSWER])('"%s" runs `glight run … --junit` in a fenced block', (heading) => {
     const blocks = fencedBlocks(answer(faq, heading));
-    const found = blocks.some(runsMautoWithJunit);
+    const found = blocks.some(runsGlightWithJunit);
     if (!found) {
       throw new Error(
-        `${FAQ}: the "${heading}" answer has no fenced block with a \`mauto run <scenario> --junit <path>\` ` +
+        `${FAQ}: the "${heading}" answer has no fenced block with a \`glight run <scenario> --junit <path>\` ` +
           `line (${blocks.length} fenced block(s) checked). A CI recipe that never runs a scenario is #277.`
       );
     }
@@ -133,7 +133,7 @@ describe('the FAQ CI answers execute a scenario (#277)', () => {
     test('runs the scenario in a step, not in a comment', () => {
       // The emulator runner takes its commands as `with.script`, so both the
       // `run:` of a plain step and that script count as executed text.
-      const hits = executedScripts(steps).filter((cmd) => /\bmauto run\b[^\n]*--junit\b/.test(cmd));
+      const hits = executedScripts(steps).filter((cmd) => /\bglight run\b[^\n]*--junit\b/.test(cmd));
       expect(hits.length).toBeGreaterThan(0);
     });
 
@@ -151,7 +151,7 @@ describe('the FAQ CI answers execute a scenario (#277)', () => {
 // --- Rule 3 -----------------------------------------------------------------
 
 describe('no shipping doc reads latest.json (#277)', () => {
-  test('`latest.json` is named nowhere: mauto writes results as <run_id>.json', () => {
+  test('`latest.json` is named nowhere: glight writes results as <run_id>.json', () => {
     const offenders = [];
     for (const rel of shippingDocs()) {
       read(rel).split('\n').forEach((line, i) => {
@@ -205,7 +205,7 @@ describe('docs-ci-recipe helpers', () => {
   });
 
   test('a commented-out run does not count as running the scenario', () => {
-    expect(runsMautoWithJunit({ lines: ['# mauto run a.json --junit r.xml'] })).toBe(false);
-    expect(runsMautoWithJunit({ lines: ['mauto run a.json --junit r.xml'] })).toBe(true);
+    expect(runsGlightWithJunit({ lines: ['# glight run a.json --junit r.xml'] })).toBe(false);
+    expect(runsGlightWithJunit({ lines: ['glight run a.json --junit r.xml'] })).toBe(true);
   });
 });

@@ -120,17 +120,17 @@ describe('versionClaims', () => {
     ['Latest version (0.36.1) on npm', '0.43.5'],
     ['v0.36.1 is the latest release', '0.43.5'],
     ['0.36.1 is current', '0.43.5'],
-    ['mobile-automator 0.36.1 (latest)', '0.43.5'],
+    ['Greenlight 0.36.1 (latest)', '0.43.5'],
   ];
   it.each(flagged)('flags %j @%s', (line, version) => {
     expect(versionClaims(line, version)).not.toEqual([]);
   });
 
   const clean = [
-    ['| Not pinned, started by mauto before 0.43.0 |', '0.43.0'],
+    ['| Not pinned, started by glight before 0.43.0 |', '0.43.0'],
     ['## Reproduced (0.42.0, iPhone 17 Pro simulator)', '0.42.0'],
-    ['`mauto` older than 0.40.16 does not', '0.40.16'],
-    ['Workspaces created by `mauto setup` 0.40.3 or later track', '0.40.3'],
+    ['`glight` older than 0.40.16 does not', '0.40.16'],
+    ['Workspaces created by `glight setup` 0.40.3 or later track', '0.40.3'],
     ['keeps the workspace mode (since 0.40.10; on earlier', '0.40.10'],
     ['Long-press **(new in 0.21.0)**; defaults to 1000 ms (since 0.40.7)', '0.40.7'],
     ['current state instead **(new in 0.21.0; cold start by default since 0.34.0)**', '0.43.5'],
@@ -176,7 +176,7 @@ describe('shipping docs claim no current version', () => {
       throw new Error(
         `Shipping docs claim a current/latest version, which goes stale on the next merge:\n` +
           offenders.map((o) => `  ${o}`).join('\n') +
-          `\n\nPoint readers at package.json's \`version\` or \`npm view mobile-automator dist-tags\` ` +
+          `\n\nPoint readers at package.json's \`version\` or \`npm view glight-cli dist-tags\` ` +
           `instead, or phrase the version as history ("since X", "before X", "X or later"; ` +
           `markers: HISTORICAL_BEFORE / HISTORICAL_AFTER in tests/lint/docs-version-claim.test.js).`
       );

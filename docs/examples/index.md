@@ -9,7 +9,7 @@ Every example here is a complete scenario you can copy, adapt, and replay. Each 
 
 ## See a real run
 
-- [Sample Shop walkthrough](sample-app-walkthrough.md) — Four device screenshots from an actual `mauto` run, the assertions behind each step, and what each one proves.
+- [Sample Shop walkthrough](sample-app-walkthrough.md) — Four device screenshots from an actual `glight` run, the assertions behind each step, and what each one proves.
 
 ## Android
 

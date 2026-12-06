@@ -1,6 +1,6 @@
-# Contributing to Mobile Automator
+# Contributing to Greenlight
 
-First off, thank you for considering contributing to Mobile Automator! 🎉
+First off, thank you for considering contributing to Greenlight! 🎉
 
 This document provides guidelines for contributing to this project. Following these guidelines helps communicate that you respect the time of the developers managing and developing this open source project.
 
@@ -17,27 +17,27 @@ Before creating bug reports, please check existing issues to avoid duplicates. W
 - **Expected behavior** - What you expected to happen
 - **Actual behavior** - What actually happened
 - **Environment details**:
-  - Mobile Automator (`mauto`) version
+  - Greenlight (`glight`) version
   - AI agent / host (Claude Code, Cursor, Gemini CLI, etc.)
   - Node version (`node --version`)
   - Platform (Android/iOS/Flutter/React Native/etc.)
   - OS (macOS/Linux/Windows)
 - **Screenshots/logs** - If applicable
-- **Setup state** - Contents of `.mobile-automator/config.json` (remove sensitive data)
+- **Setup state** - Contents of `.glight/config.json` (remove sensitive data)
 
 **Example:**
 ```markdown
 **Bug:** Setup fails to detect React Native platform
 
 **Steps:**
-1. Run `mauto setup` in a React Native project
+1. Run `glight setup` in a React Native project
 2. Setup claims platform is "unknown"
 
 **Expected:** Should detect React Native from package.json
 **Actual:** Platform detection fails
 
 **Environment:**
-- mauto: v0.21.0
+- glight: v0.21.0
 - Host: Claude Code
 - Node: v22.14.0
 - Platform: React Native 0.73
@@ -90,7 +90,7 @@ Enhancement suggestions are tracked as GitHub issues. When creating an enhanceme
 ### Prerequisites
 
 - **Git** - Version control
-- **Node ≥ 22.12** - `mauto` is a Node CLI
+- **Node ≥ 22.12** - `glight` is a Node CLI
 - **An AI coding agent** - Claude Code, Cursor, Gemini CLI, GitHub Copilot, or any MCP-capable agent
 - **A test mobile project** - Android, iOS, Flutter, or React Native app for testing
 
@@ -102,29 +102,29 @@ Enhancement suggestions are tracked as GitHub issues. When creating an enhanceme
    cd mobile-automator
    ```
 
-2. **Install deps and expose `mauto` on your PATH:**
+2. **Install deps and expose `glight` on your PATH:**
    ```bash
    npm install   # installs the pinned mobile-mcp engine
-   npm link      # exposes `mauto` / `mobile-automator` globally
+   npm link      # puts `glight` (and `glight-cli`) on your PATH
    ```
 
 3. **Test in a mobile project:**
    ```bash
    cd ~/path/to/test-mobile-app
-   mauto init --agent claude   # wire your agent (or: cursor | gemini | copilot | agents | all)
-   mauto setup                 # scaffold the .mobile-automator/ workspace
-   mauto devices               # confirm a device/emulator is visible
+   glight init --agent claude   # wire your agent (or: cursor | gemini | copilot | agents | all)
+   glight setup                 # scaffold the .glight/ workspace
+   glight devices               # confirm a device/emulator is visible
    ```
 
 4. **Make changes and test:**
    - Edit the workflow prose in `src/guide/content/**/*.md`, the verb handlers in
      `src/`, or the schemas in `src/schemas/`
-   - Exercise the verbs directly (`mauto guide <topic>`, `mauto elements`, `mauto validate <file>`, …)
+   - Exercise the verbs directly (`glight guide <topic>`, `glight elements`, `glight validate <file>`, …)
    - Run the test suite (`npm test`) and the guide lint guards (`npm run lint:guides`)
 
 5. **Unlink when done:**
    ```bash
-   npm unlink -g mobile-automator
+   npm unlink -g glight-cli
    ```
 
 ### Prompt Linting (Vale + pre-commit)
@@ -202,7 +202,7 @@ Tests are outside the typed block on purpose. Fakes, stubs and `expect(...).reje
 ```
 src/
 ├── cli.js                       # verb registration + handlers
-├── guide/content/               # workflow prose pulled by `mauto guide <topic>`
+├── guide/content/               # workflow prose pulled by `glight guide <topic>`
 │   ├── <topic>.aware.md         #   platform-aware variant
 │   ├── <topic>.agnostic.md      #   platform-agnostic variant
 │   └── <topic>.invariants.md    #   placeholder-free, OS-free skill core
@@ -218,7 +218,7 @@ README.md                        # user-facing documentation
 - **Each guide topic has two mode variants** — `<topic>.aware.md` and `<topic>.agnostic.md`
 - **Use `{{placeholder}}` tokens** for config-derived values; they are filled by
   `src/guide/placeholders.js` at emit time
-- **Never name raw `mobile_*` tools** — the agent drives the device only through `mauto` verbs
+- **Never name raw `mobile_*` tools** — the agent drives the device only through `glight` verbs
 - **Agnostic variants name no OS** — map gestures to the semantic actions instead
 - Lint guards in `tests/lint/guide-*.test.js` enforce all three rules
 
@@ -226,14 +226,14 @@ README.md                        # user-facing documentation
 ```markdown
 ## Resolve the target
 
-1. Call `mauto elements` to list on-screen targets.
+1. Call `glight elements` to list on-screen targets.
 2. Pick the element by visible text + role — never a resource-id.
-3. Tap it with `mauto tap --at <x,y>`.
+3. Tap it with `glight tap --at <x,y>`.
 ```
 
 ### Documentation Standards
 
-- **`src/guide/content/**/*.md`** - Agent-facing workflow prose (pulled via `mauto guide`)
+- **`src/guide/content/**/*.md`** - Agent-facing workflow prose (pulled via `glight guide`)
 - **CLAUDE.md** - Developer guide, architecture, workflows
 - **README.md** - User guide, quick start, features
 - **CHANGELOG.md** - Keep a Changelog format, semantic versioning
@@ -288,11 +288,11 @@ Test your changes with:
    - [ ] Non-standard project structure
 
 3. **Command flow:**
-   - [ ] `mauto setup` completes successfully
-   - [ ] `mauto devices` lists a connected device
-   - [ ] The generate workflow (`/mobile-automator-generate` or `mauto guide generate`) records scenarios
-   - [ ] The execute workflow (`/mobile-automator-execute` or `mauto guide execute`) replays scenarios
-   - [ ] `mauto validate <file>` accepts the generated scenario
+   - [ ] `glight setup` completes successfully
+   - [ ] `glight devices` lists a connected device
+   - [ ] The generate workflow (`/glight-generate` or `glight guide generate`) records scenarios
+   - [ ] The execute workflow (`/glight-execute` or `glight guide execute`) replays scenarios
+   - [ ] `glight validate <file>` accepts the generated scenario
    - [ ] Verbs emit the `{ok,data,error,hint,schema_version}` envelope
 
 ### Test Project Setup
@@ -300,7 +300,7 @@ Test your changes with:
 Keep test projects for each platform:
 
 ```bash
-~/mobile-automator-tests/
+~/glight-tests/
 ├── android-app/         # Gradle-based Android
 ├── ios-app/            # Xcode project
 ├── flutter-app/        # Flutter project
@@ -384,6 +384,6 @@ Don't hesitate to ask! Open an issue with the `question` label or start a discus
 
 ---
 
-**Thank you for contributing to Mobile Automator!** 🎉
+**Thank you for contributing to Greenlight!** 🎉
 
 Your efforts help make mobile QA automation accessible to everyone.

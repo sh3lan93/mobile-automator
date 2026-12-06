@@ -31,12 +31,13 @@ LINK_RE = re.compile(r"\[([^\]]+)\]\(([^)\s]+)([^)]*)\)")
 
 FRONTMATTER = """---
 title: "Changelog & Release Notes"
-description: "Release history for mobile-automator: new features, breaking changes, and migration notes for every mauto version."
+description: "Release history for Greenlight: new features, breaking changes, and migration notes for every version."
 ---
 
 # Changelog
 
-Every release of `mobile-automator`, newest first. This page is generated from
+Every release of Greenlight, newest first (releases before 2.0 were published
+as `mobile-automator`). This page is generated from
 [CHANGELOG.md]({blob}/CHANGELOG.md) on each docs build, so it cannot fall
 behind the package.
 

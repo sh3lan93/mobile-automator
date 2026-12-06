@@ -1,16 +1,16 @@
 ---
 title: "Telemetry & Privacy"
-description: "What mauto telemetry collects, field by field, and what it never sends. Nothing leaves your machine unless you run mauto telemetry enable."
+description: "What glight telemetry collects, field by field, and what it never sends. Nothing leaves your machine unless you run glight telemetry enable."
 ---
 
 # Telemetry & Privacy
 
-`mauto` collects **nothing** unless you turn telemetry on. This page describes
+`glight` collects **nothing** unless you turn telemetry on. This page describes
 what it would collect if you did, exactly, field by field.
 
-This page covers `mauto`'s own telemetry. The device engine `mauto` runs,
+This page covers `glight`'s own telemetry. The device engine `glight` runs,
 mobile-mcp, has separate telemetry of its own. Upstream it is on by default;
-`mauto` starts the engine with it turned off — see
+`glight` starts the engine with it turned off — see
 [The device engine's own telemetry](#the-device-engines-own-telemetry).
 
 ## The short version
@@ -23,23 +23,23 @@ mobile-mcp, has separate telemetry of its own. Upstream it is on by default;
 - No per-machine identifier. There is no install id, no device fingerprint and
   no user id. Events are anonymous and uncorrelated.
 - Everything is spooled to a local file first. You can read it before it goes:
-  `cat .mobile-automator/.logs/telemetry.spool`.
+  `cat .glight/.logs/telemetry.spool`.
 - Consent is yours, not the repository's. It is recorded per user, outside the
   repository, so a config someone committed cannot turn telemetry on for you.
 
 ## Turning it on and off
 
 ```bash
-mauto telemetry status     # what is on, what would be sent, what is queued
-mauto telemetry enable     # opt in
-mauto telemetry disable    # opt back out
-mauto telemetry flush      # upload what is queued now
+glight telemetry status     # what is on, what would be sent, what is queued
+glight telemetry enable     # opt in
+glight telemetry disable    # opt back out
+glight telemetry flush      # upload what is queued now
 ```
 
-`mauto telemetry enable` does two things, and telemetry is on only when both
+`glight telemetry enable` does two things, and telemetry is on only when both
 are in place:
 
-1. It writes `telemetry.enabled: true` into `.mobile-automator/config.json`:
+1. It writes `telemetry.enabled: true` into `.glight/config.json`:
    the project allows telemetry.
 2. It records **your** consent for this project in a file outside the
    repository: `$XDG_CONFIG_HOME/glight/telemetry-consent.json`, or
@@ -53,25 +53,25 @@ are in place:
 
 `config.json` is usually committed, and a committed `telemetry.enabled: true`
 on its own turns nothing on. Everyone who clones the repository has to run
-`mauto telemetry enable` themselves; until then `mauto telemetry status`
+`glight telemetry enable` themselves; until then `glight telemetry status`
 reports `enabled: false` with reason `not_consented_locally`. For the same
-reason `mauto config set telemetry.enabled true` changes only the project
+reason `glight config set telemetry.enabled true` changes only the project
 config and records no consent.
 
-`mauto telemetry disable` writes `telemetry.enabled: false` and removes this
+`glight telemetry disable` writes `telemetry.enabled: false` and removes this
 project from your consent file. A device session that is already running
 re-checks before every upload and stops sending. A session started by a
-`mauto` older than 0.40.16 does not, so run `mauto session end` after
+release older than 0.40.16 does not, so run `glight session end` after
 disabling if you upgraded with one running.
 
-`mauto telemetry status` reports why telemetry is on or off in `data.reason`:
+`glight telemetry status` reports why telemetry is on or off in `data.reason`:
 
 | `reason` | Meaning |
 |---|---|
 | `kill_switch` | `GLIGHT_TELEMETRY=0` is set. |
 | `do_not_track` | `DO_NOT_TRACK` is set. |
 | `not_configured` | `config.json` does not say `telemetry.enabled: true`. |
-| `not_consented_locally` | The project config opts in, but you have not run `mauto telemetry enable` on this machine. |
+| `not_consented_locally` | The project config opts in, but you have not run `glight telemetry enable` on this machine. |
 | `no_token` | This build has no project token, so it cannot send. |
 | `enabled` | Telemetry is on. |
 
@@ -86,7 +86,7 @@ Two environment variables override all of this and always win:
 safe to honour from the environment; an on-switch is a way to turn collection on
 for a machine — a CI image, a shared shell profile, an inherited Dockerfile —
 whose owner never consented to it. Opting in happens through
-`mauto telemetry enable`, which writes your own consent file.
+`glight telemetry enable`, which writes your own consent file.
 
 Two further environment variables can redirect **where** enabled telemetry is
 sent: `GLIGHT_TELEMETRY_HOST` (default `eu.i.posthog.com`) and
@@ -106,13 +106,13 @@ this table and that catalog disagree.
 |---|---|
 | `ts` | ISO timestamp of the event. |
 | `v` | Event schema version. |
-| `mauto_version` | The `mauto` version that produced the event. |
+| `mauto_version` | The `glight` version that produced the event. The field keeps its 1.x name. |
 | `node` | Node runtime version. |
 | `os` | `process.platform` — `darwin`, `linux`, `win32`. |
 | `level` | `debug`, `info`, `warn` or `error`. |
 | `src` | `cli` or `daemon`. |
 | `event` | The event name, e.g. `verb.end`, `call.end`, `daemon.start`. |
-| `verb` | The `mauto` verb, taken from commander's resolved command — never from your command line. |
+| `verb` | The `glight` verb, taken from commander's resolved command — never from your command line. |
 | `ok` | Whether the operation succeeded. |
 | `error_kind` | The envelope's error taxonomy: `device`, `timeout`, `invalid_input`, `test_failed`, … |
 | `exit_code` | The process exit code. |
@@ -121,7 +121,7 @@ this table and that catalog disagree.
 | `tool` | The mobile-mcp primitive behind the verb, checked against a pinned allowlist. |
 | `call_id` | A monotonic per-call counter minted by the daemon, scoped to one daemon lifetime — pairs `call.start` and `call.end`. |
 | `stop_reason` | Why the daemon stopped: `idle`, `signal`, `shutdown`, `crash`, `explicit`, `engine_exit` (the device engine died under it). |
-| `error_code` | A Node/libuv errno string such as `EACCES`, or one of mauto's own: `ELOCKED`, `ENGINE_CONNECT_TIMEOUT`, `ENGINE_EXITED`. |
+| `error_code` | A Node/libuv errno string such as `EACCES`, or one of Greenlight's own: `ELOCKED`, `ENGINE_CONNECT_TIMEOUT`, `ENGINE_EXITED`. |
 | `crash_count` | Integer count of crash reports observed. |
 | `msg_id` | A random per-event id used to deduplicate a re-sent batch. Never reused, so it cannot correlate two events. |
 | `count` | An integer count, e.g. a batch size. |
@@ -129,7 +129,7 @@ this table and that catalog disagree.
 
 ## What is never sent
 
-These fields exist in your **local** logs (`.mobile-automator/.logs/`) and are
+These fields exist in your **local** logs (`.glight/.logs/`) and are
 permanently barred from the network path. `tests/lint/telemetry-redaction.test.js`
 fails the build if any of them is reclassified.
 
@@ -148,14 +148,14 @@ fails the build if any of them is reclassified.
 
 ## How it is delivered
 
-Verbs never talk to the network. Every `mauto` verb ends by exiting, which tears
+Verbs never talk to the network. Every `glight` verb ends by exiting, which tears
 down a pending socket, so a verb that tried to POST would drop the event a large
 fraction of the time and a verb that waited for one would add a network round
 trip to every tap.
 
-Instead a verb appends one line to `.mobile-automator/.logs/telemetry.spool` —
+Instead a verb appends one line to `.glight/.logs/telemetry.spool` —
 that line is the exact payload that would be uploaded, nothing more — and the
-device session daemon uploads it during its idle window. `mauto telemetry flush`
+device session daemon uploads it during its idle window. `glight telemetry flush`
 does it on demand. Nothing is retried forever: the spool is capped at 256 KiB,
 at most three pending batches are kept, and failed uploads back off from one
 minute to thirty.
@@ -173,7 +173,7 @@ deletes a spool that is a symlink or a hard link, or one inside a `.logs/`
 directory that is a link or that another user owns, and it ignores a batch
 over 1 MiB.
 
-`mauto telemetry flush` reports its outcome in two units: `sent` and `dropped`
+`glight telemetry flush` reports its outcome in two units: `sent` and `dropped`
 count **events** (`dropped` events were permanently rejected by the endpoint
 and will not be retried), while `kept` counts **batches** left for retry — the
 next daemon drain or flush resends them — and `kept_events` counts the events
@@ -182,22 +182,22 @@ flush's own verdict, false when events were dropped or a batch was kept.
 
 Data goes to PostHog's EU cloud (`https://eu.i.posthog.com/batch/`) using their
 plain HTTP capture API and a write-only public project token. No PostHog SDK is
-installed; `mauto` has no analytics dependency.
+installed; `glight` has no analytics dependency.
 
 ## Reading the queue yourself
 
 ```bash
-mauto telemetry status
-cat .mobile-automator/.logs/telemetry.spool
+glight telemetry status
+cat .glight/.logs/telemetry.spool
 ```
 
 The spool is plain NDJSON — one upload payload per line. If you disagree with
-anything in it, `mauto telemetry disable` and delete the file.
+anything in it, `glight telemetry disable` and delete the file.
 
 ## The device engine's own telemetry
 
-Everything above is about `mauto`. To drive devices, `mauto` runs mobile-mcp
-(`@mobilenext/mobile-mcp`, pinned at 1.0.21), and mobile-mcp — not `mauto` —
+Everything above is about `glight`. To drive devices, `glight` runs mobile-mcp
+(`@mobilenext/mobile-mcp`, pinned at 1.0.21), and mobile-mcp — not `glight` —
 can report usage to its own maintainers:
 
 - a PostHog event per device call (`tool_invoked` or `tool_failed`, carrying
@@ -205,20 +205,20 @@ can report usage to its own maintainers:
 - since mobile-mcp 1.0.5, a scarf.sh pixel fetched once per engine process, on
   its first device call.
 
-Upstream, both are on unless `MOBILEMCP_DISABLE_TELEMETRY` is set. **`mauto`
+Upstream, both are on unless `MOBILEMCP_DISABLE_TELEMETRY` is set. **`glight`
 turns them off**: it starts the engine with `MOBILEMCP_DISABLE_TELEMETRY=1`,
 for the same reason its own telemetry is opt-in. None of this goes through
-`mauto`'s spool. `mauto telemetry status` reports the engine's state under
+`glight`'s spool. `glight telemetry status` reports the engine's state under
 `data.engine`:
 
 | `reason` | Meaning |
 |---|---|
-| `default_off` | You set nothing; `mauto` passed `MOBILEMCP_DISABLE_TELEMETRY=1`. |
+| `default_off` | You set nothing; `glight` passed `MOBILEMCP_DISABLE_TELEMETRY=1`. |
 | `user_env` | You set `MOBILEMCP_DISABLE_TELEMETRY`; your value was passed through unchanged. |
 | `kill_switch` | `GLIGHT_TELEMETRY=0` is set, so the engine is off whatever else you set. |
 | `do_not_track` | `DO_NOT_TRACK` is set, so the engine is off whatever else you set. |
 
-If you set `MOBILEMCP_DISABLE_TELEMETRY` yourself, `mauto` passes your value
+If you set `MOBILEMCP_DISABLE_TELEMETRY` yourself, `glight` passes your value
 through as-is. mobile-mcp checks only whether the value is non-empty, so any
 non-empty value (`1`, `0`, `false` alike) keeps its telemetry off, and only an
 explicit empty string turns it back on. `GLIGHT_TELEMETRY=0` and `DO_NOT_TRACK=1`
@@ -228,7 +228,7 @@ The engine lives inside the device session daemon, which inherits the
 environment it was started with, so end the session before changing it:
 
 ```bash
-mauto session end
+glight session end
 export MOBILEMCP_DISABLE_TELEMETRY=   # empty string: opt the engine back in
-mauto devices                         # the new daemon starts the engine with it
+glight devices                         # the new daemon starts the engine with it
 ```

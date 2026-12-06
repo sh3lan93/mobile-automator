@@ -13,41 +13,41 @@ The **Execute Command** runs your test scenarios on a real device or simulator, 
 In Claude Code, run the slash-command:
 
 ```
-/mobile-automator-execute
+/glight-execute
 ```
 
-With any other agent, have it read the guide and drive the device through `mauto` verbs:
+With any other agent, have it read the guide and drive the device through `glight` verbs:
 
 ```bash
-mauto guide execute
-# the agent then selects a scenario and device, replays it with `mauto run`,
+glight guide execute
+# the agent then selects a scenario and device, replays it with `glight run`,
 # judges whatever the run left for an agent, and reports the result
 ```
 
-Results are saved to: `.mobile-automator/results/run_YYYYMMDD_HHMMSS.json`
+Results are saved to: `.glight/results/run_YYYYMMDD_HHMMSS.json`
 
 ---
 
-## Unattended replay with `mauto run`
+## Unattended replay with `glight run`
 
 Execution starts with one command. The agent runs it first, and you can run it yourself (or from CI) with no agent at all:
 
 ```bash
-mauto run .mobile-automator/scenarios/login_flow.json
+glight run .glight/scenarios/login_flow.json
 ```
 
-`mauto run` performs the precondition device actions, every step, and every assertion the CLI can decide, then writes the finalized result file. What happens next depends on the outcome:
+`glight run` performs the precondition device actions, every step, and every assertion the CLI can decide, then writes the finalized result file. What happens next depends on the outcome:
 
 | Outcome | Exit code | What it means | What happens next |
 |---------|-----------|---------------|-------------------|
 | `passed` | `0` | Every step ran and every assertion passed | Nothing; the result file is final |
 | `test_failed` | `6` | A step or an assertion failed | The agent reports the failure from the result; it does not retry or re-judge |
-| `incomplete` | `7` | Nothing failed, but something needs an agent: an agent-judged assertion, a `screenshot_match` with no baseline yet, or a step the runner cannot perform | The agent judges what is pending, records each verdict with `mauto result add-assertion`, and finalizes again |
+| `incomplete` | `7` | Nothing failed, but something needs an agent: an agent-judged assertion, a `screenshot_match` with no baseline yet, or a step the runner cannot perform | The agent judges what is pending, records each verdict with `glight result add-assertion`, and finalizes again |
 | `timeout` | `2` | The device engine did not answer in time and nothing else failed: not a verdict about your app, although `data.status` reads `error` or `failed` | The agent says so and runs the scenario again under a new run id, or raises [`GLIGHT_TIMEOUT_SCALE`](../reference/cli-verbs.md#slow-hosts) |
 
 Any other failure is a tool, input or device error, not a verdict about your app. A scenario that contains an unsupported action is refused before any device work; the agent replays that one step by step instead.
 
-The phases described in the rest of this guide are what the agent does when it replays a scenario step by step: for the work an `incomplete` run leaves to it, or for a scenario `mauto run` refuses. For the flags and the returned data see the [CLI verbs reference](../reference/cli-verbs.md); for running in CI see the [FAQ](../faq.md#how-do-i-integrate-with-cicd).
+The phases described in the rest of this guide are what the agent does when it replays a scenario step by step: for the work an `incomplete` run leaves to it, or for a scenario `glight run` refuses. For the flags and the returned data see the [CLI verbs reference](../reference/cli-verbs.md); for running in CI see the [FAQ](../faq.md#how-do-i-integrate-with-cicd).
 
 ---
 
@@ -56,13 +56,13 @@ The phases described in the rest of this guide are what the agent does when it r
 Before running execute, ensure:
 
 1. **Setup is complete**
-   - `.mobile-automator/config.json` exists
+   - `.glight/config.json` exists
 
 2. **Scenarios exist**
-   - At least one scenario in `.mobile-automator/scenarios/*.json`
+   - At least one scenario in `.glight/scenarios/*.json`
 
 3. **Device is connected**
-   - Confirm with `mauto devices` (lists reachable devices)
+   - Confirm with `glight devices` (lists reachable devices)
 
 4. **App is installed**
    - Point the agent at a prebuilt artifact to install it directly, or — in platform-aware projects — let the agent build
@@ -75,12 +75,12 @@ When you start execution, the agent verifies:
 
 ```
 ✓ Checking setup state...
-✓ Found: .mobile-automator/config.json
+✓ Found: .glight/config.json
 
-✓ Validating the scenario (mauto validate)...
+✓ Validating the scenario (glight validate)...
   No blocking findings
 
-✓ Detecting devices (mauto devices)...
+✓ Detecting devices (glight devices)...
   Available devices:
     1. Pixel 6 (Android 34)
     2. iPhone 14 Pro (iOS 17.2)
@@ -92,7 +92,7 @@ When you start execution, the agent verifies:
   Status: Not installed
 
   Prebuilt artifact supplied: build/app/outputs/flutter-apk/app-debug.apk
-  Installing (mauto install)... ✓
+  Installing (glight install)... ✓
 
 ✓ Listing available scenarios...
   1. login_happy_path.json
@@ -104,7 +104,7 @@ When you start execution, the agent verifies:
 
 If you don't name an artifact, what happens depends on your project's `mode`:
 a **platform-aware** project builds and installs using the `build_command`
-from `.mobile-automator/config.json`, while a **platform-agnostic** project
+from `.glight/config.json`, while a **platform-agnostic** project
 never builds — it checks whether the app is already installed and asks you to
 install it if it isn't. To reuse a build you already have, name its path when
 you start the run — for example, "run checkout_flow using
@@ -118,7 +118,7 @@ data was wiped.
 
 ### Phase 1: Setup
 
-Before test execution begins, the agent reads cross-session memory (`mauto memory show`) to pull in prior run history, app-knowledge, and preferences — known flaky screens, waits, and conventions for this app inform how it runs and interprets the scenario.
+Before test execution begins, the agent reads cross-session memory (`glight memory show`) to pull in prior run history, app-knowledge, and preferences — known flaky screens, waits, and conventions for this app inform how it runs and interprets the scenario.
 
 1. **Clear previous runs** (optional)
    - Ask: "Clear app data before test? (y/n)"
@@ -138,9 +138,9 @@ For each step in your scenario:
 
 #### 2a. Get Current Screen State
 ```
-├─ Run mauto elements
+├─ Run glight elements
 ├─ Get current UI element tree (visible text + role + coordinates)
-└─ Record screenshot (mauto screenshot)
+└─ Record screenshot (glight screenshot)
 ```
 
 #### 2b. Execute Action
@@ -257,11 +257,11 @@ After all steps execute:
    - Device/environment issues
 
 4. **Create result file**
-   - Saved to `.mobile-automator/results/run_*.json`
+   - Saved to `.glight/results/run_*.json`
    - Ready for analysis
 
 5. **Harvest memory** (automatic)
-   - On `result finalize`, the typed observations (regression / flakiness / state_context) are folded into a bounded rolling per-scenario aggregate in `.mobile-automator/memory/run-history.md`, so future runs carry forward what earlier runs learned.
+   - On `result finalize`, the typed observations (regression / flakiness / state_context) are folded into a bounded rolling per-scenario aggregate in `.glight/memory/run-history.md`, so future runs carry forward what earlier runs learned.
    - This is best-effort: a memory-write failure never fails an otherwise-successful finalize — it is reported in the envelope `hint` instead.
 
 ---
@@ -502,7 +502,7 @@ Executor captures screenshots at strategic points:
 
 **Storage:**
 ```
-.mobile-automator/results/
+.glight/results/
 ├── run_20260301_143000/
 │   ├── step_1_tap_login.png
 │   ├── step_2_enter_email.png
@@ -651,7 +651,7 @@ Executor captures screenshots at strategic points:
 **Problem:** Application crashed mid-execution.
 
 **Solutions:**
-1. **Check result file** — `.mobile-automator/results/run_*.json` shows which step caused crash
+1. **Check result file** — `.glight/results/run_*.json` shows which step caused crash
 2. **Review app logs** — use your platform's logging tools (Android logcat, Xcode debugger for iOS)
 3. **Check if known issue** — May be app bug, not test issue
 4. **Add preconditions** — Start from a fresh state before the test:
@@ -678,8 +678,8 @@ Executor captures screenshots at strategic points:
 
 **Solutions:**
 1. Check device still connected
-2. Verify free disk space: `du -sh .mobile-automator/`
-3. Check folder permissions: `chmod 755 .mobile-automator/results/`
+2. Verify free disk space: `du -sh .glight/`
+3. Check folder permissions: `chmod 755 .glight/results/`
 
 ---
 
@@ -721,7 +721,7 @@ Executor captures screenshots at strategic points:
 - Could be intentional UI update or unintended change
 
 **What to do:**
-- **If intentional:** Update baseline screenshots in `.mobile-automator/screenshots/`
+- **If intentional:** Update baseline screenshots in `.glight/screenshots/`
 - **If not intentional:** File bug report, may be rendering issue
 - **If cosmetic:** Consider if assertion is too strict (color matching)
 
@@ -848,7 +848,7 @@ Executor captures screenshots at strategic points:
 
 After execution:
 
-1. **Review result file:** `.mobile-automator/results/run_*.json`
+1. **Review result file:** `.glight/results/run_*.json`
 2. **Check observations:** Look for flakiness or regression insights
 3. **View screenshots:** Visual documentation of test flow
 4. **Refine scenario:** Based on observations, improve scenario
