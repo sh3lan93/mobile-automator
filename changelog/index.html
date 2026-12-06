@@ -93,7 +93,7 @@
   
   
 
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"mobile-automator","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Intelligent mobile QA automation for any AI coding agent via the mauto CLI - auto-generate test scenarios and execute them with AI-powered assertions on real devices and emulators","url":"https://sh3lan93.github.io/mobile-automator/","softwareVersion":"2.0.0-rc.1","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/mobile-automator","installUrl":"https://www.npmjs.com/package/mobile-automator","image":"https://sh3lan93.github.io/mobile-automator/assets/og-card.png","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/mobile-automator"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"mobile-automator","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Intelligent mobile QA automation for any AI coding agent via the mauto CLI - auto-generate test scenarios and execute them with AI-powered assertions on real devices and emulators","url":"https://sh3lan93.github.io/mobile-automator/","softwareVersion":"2.0.0-rc.2","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/mobile-automator","installUrl":"https://www.npmjs.com/package/mobile-automator","image":"https://sh3lan93.github.io/mobile-automator/assets/og-card.png","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/mobile-automator"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Changelog & Release Notes","description":"Release history for mobile-automator: new features, breaking changes, and migration notes for every mauto version.","url":"https://sh3lan93.github.io/mobile-automator/changelog/","mainEntityOfPage":"https://sh3lan93.github.io/mobile-automator/changelog/","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"publisher":{"@type":"Organization","name":"mobile-automator","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/mobile-automator/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-05"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/mobile-automator/"},{"@type":"ListItem","position":2,"name":"Changelog","item":"https://sh3lan93.github.io/mobile-automator/changelog/"}]}</script>
 </head>
@@ -10900,6 +10900,19 @@ behind the package.</p>
   <code>MAUTO_TELEMETRY_HOST</code>, <code>MAUTO_TELEMETRY_TOKEN</code>, <code>MAUTO_TIMEOUT_SCALE</code> and
   <code>MAUTO_TRUST_WORKSPACE_OWNER</code>, plus the variables the CLI passes to its own
   session daemon (<code>MAUTO_SESSION_*</code>).</li>
+<li><strong>The 1.x names outside the workspace are no longer used or read</strong> (slice
+  S2, <a href="https://github.com/sh3lan93/mobile-automator/issues/485">#485</a>). Also
+  breaking, with no fallback: the <code>mauto-session-daemon</code> command and file,
+  the <code>mauto.sock</code> session socket, the per-user <code>&lt;tmpdir&gt;/mauto-&lt;uid&gt;/</code>
+  socket directory, the <code>mauto-session-proof:v1</code> handshake and the per-user
+  telemetry consent file under <code>mauto/</code>. <strong>To upgrade:</strong> a 1.x session daemon
+  still running is not recognised by this version, which neither reuses nor
+  stops it, so stop it yourself with <code>pkill -f mauto-session-daemon</code>.
+  Telemetry consent recorded by 1.x in
+  <code>$XDG_CONFIG_HOME/mauto/telemetry-consent.json</code> (else
+  <code>~/.config/mauto/telemetry-consent.json</code>) is not read, so telemetry is off
+  for those projects until you run <code>mauto telemetry enable</code> again; copying
+  the old record across comes with <code>glight migrate</code> in a later slice.</li>
 </ul>
 <h3 id="changed">🔄 Changed<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h3>
 <ul>
@@ -10919,6 +10932,24 @@ behind the package.</p>
   a file under <code>src/</code> or <code>bin/</code> spells an old-prefix name anywhere or a
   new-prefix name in code. The sample-app E2E harness reads <code>GLIGHT_BIN</code>
   (was <code>MAUTO_BIN</code>).</li>
+<li><strong>The daemon, the session socket, the handshake and the consent path carry
+  the new name</strong> (<a href="https://github.com/sh3lan93/mobile-automator/issues/485">#485</a>).
+  The session daemon is <code>glight-session-daemon</code> (<code>bin/glight-session-daemon.js</code>,
+  and the prefix of its lines in <code>.session/daemon.log</code>); <code>session end</code> and
+  stale-file cleanup treat a process as the daemon only when its command line
+  names it. The session socket is <code>.session/glight.sock</code>, or
+  <code>&lt;tmpdir&gt;/glight-&lt;uid&gt;/&lt;key&gt;.sock</code> for a project path too deep for a socket.
+  The handshake a client checks before trusting a socket is tagged
+  <code>glight-session-proof:v1</code>. Telemetry consent is recorded in
+  <code>$XDG_CONFIG_HOME/glight/telemetry-consent.json</code>, else
+  <code>~/.config/glight/telemetry-consent.json</code>. Telemetry events carry the
+  constant id <code>glight-anonymous</code> (was <code>mauto-anonymous</code>), still with no person
+  profile, and the CLI introduces itself to the device engine as <code>glight</code>.
+  The <code>mauto</code> command, the <code>mobile-automator</code> package and the
+  <code>.mobile-automator/</code> workspace folder keep their names in this slice.
+  Internally each of these names is built from <code>src/brand.js</code>, and
+  <code>tests/lint/brand-single-source.test.js</code> now fails the build when a file
+  under <code>src/</code> or <code>bin/</code> spells one out, old or new.</li>
 </ul>
 <hr />
 <h2 id="120">[1.2.0]<a class="headerlink" href="#120" title="Permanent link">&para;</a></h2>

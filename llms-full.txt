@@ -11011,8 +11011,8 @@ are in place:
 It writes telemetry.enabled: true into .mobile-automator/config.json:
    the project allows telemetry.
 It records your consent for this project in a file outside the
-   repository: $XDG_CONFIG_HOME/mauto/telemetry-consent.json, or
-   ~/.config/mauto/telemetry-consent.json when XDG_CONFIG_HOME is not set.
+   repository: $XDG_CONFIG_HOME/glight/telemetry-consent.json, or
+   ~/.config/glight/telemetry-consent.json when XDG_CONFIG_HOME is not set.
    The file is keyed by the project's real path (symlinks resolved) and holds
    nothing else:
 
@@ -11278,4 +11278,4 @@ mauto devices                         # the new daemon starts the engine with it
     
       
     
-    December 5, 2026
+    December 6, 2026
