@@ -95,7 +95,7 @@
   
   
 
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"mobile-automator","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Intelligent mobile QA automation for any AI coding agent via the mauto CLI - auto-generate test scenarios and execute them with AI-powered assertions on real devices and emulators","url":"https://sh3lan93.github.io/mobile-automator/","softwareVersion":"1.2.0","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/mobile-automator","installUrl":"https://www.npmjs.com/package/mobile-automator","image":"https://sh3lan93.github.io/mobile-automator/assets/og-card.png","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/mobile-automator"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"mobile-automator","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Intelligent mobile QA automation for any AI coding agent via the mauto CLI - auto-generate test scenarios and execute them with AI-powered assertions on real devices and emulators","url":"https://sh3lan93.github.io/mobile-automator/","softwareVersion":"2.0.0-rc.1","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/mobile-automator","installUrl":"https://www.npmjs.com/package/mobile-automator","image":"https://sh3lan93.github.io/mobile-automator/assets/og-card.png","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/mobile-automator"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Run mobile tests in CI: a GitHub Actions workflow guide","description":"Copy a GitHub Actions workflow that boots an Android emulator, runs mauto with JUnit and HTML reports, and handles exit codes 0, 6, 7 and ANR dialogs.","url":"https://sh3lan93.github.io/mobile-automator/ci/github-actions/","mainEntityOfPage":"https://sh3lan93.github.io/mobile-automator/ci/github-actions/","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"publisher":{"@type":"Organization","name":"mobile-automator","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/mobile-automator/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-05"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/mobile-automator/"},{"@type":"ListItem","position":2,"name":"Ci","item":"https://sh3lan93.github.io/mobile-automator/ci/"},{"@type":"ListItem","position":3,"name":"CI with GitHub Actions","item":"https://sh3lan93.github.io/mobile-automator/ci/github-actions/"}]}</script>
 </head>
@@ -2135,7 +2135,7 @@
 <span class="w">    </span><span class="nt">runs-on</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ubuntu-latest</span>
 <span class="w">    </span><span class="nt">timeout-minutes</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">45</span>
 <span class="w">    </span><span class="nt">env</span><span class="p">:</span>
-<span class="w">      </span><span class="nt">MAUTO_TELEMETRY</span><span class="p">:</span><span class="w"> </span><span class="s">'0'</span>
+<span class="w">      </span><span class="nt">GLIGHT_TELEMETRY</span><span class="p">:</span><span class="w"> </span><span class="s">'0'</span>
 <span class="w">      </span><span class="nt">MOBILEMCP_DISABLE_TELEMETRY</span><span class="p">:</span><span class="w"> </span><span class="s">'1'</span>
 <span class="w">    </span><span class="nt">steps</span><span class="p">:</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">actions/checkout@v7</span>
@@ -2222,7 +2222,7 @@
 <tr>
 <td><code>2</code></td>
 <td>Engine timeout: the device engine did not answer in time and nothing else failed</td>
-<td>Red; rerun, or raise <code>MAUTO_TIMEOUT_SCALE</code> on a slow runner</td>
+<td>Red; rerun, or raise <code>GLIGHT_TIMEOUT_SCALE</code> on a slow runner</td>
 </tr>
 <tr>
 <td>other</td>
@@ -2321,7 +2321,7 @@ mauto<span class="w"> </span>suite<span class="w"> </span>.mobile-automator/scen
 <li>Do not retry a <code>6</code> to get green. A retry is a new run and a new result, and a flaky pass is still a flake.</li>
 <li>Keep agent-judged assertions out of the CI suite, or run a separate agent-in-the-loop job and accept that it is not deterministic.</li>
 <li>Pin the <code>mauto</code> version for reproducible results. The CLI, envelope, schemas, and exit codes are covered by the <a href="../../reference/stability/">stability promise</a>; generated host files are not.</li>
-<li>Run with telemetry off in CI, as the workflow does. <code>MAUTO_TELEMETRY=0</code> and <code>MOBILEMCP_DISABLE_TELEMETRY=1</code> are the explicit switches.</li>
+<li>Run with telemetry off in CI, as the workflow does. <code>GLIGHT_TELEMETRY=0</code> and <code>MOBILEMCP_DISABLE_TELEMETRY=1</code> are the explicit switches.</li>
 </ul>
 <h2 id="related-pages">Related pages<a class="headerlink" href="#related-pages" title="Permanent link">&para;</a></h2>
 <ul>
@@ -2351,7 +2351,7 @@ mauto<span class="w"> </span>suite<span class="w"> </span>.mobile-automator/scen
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 5, 2026 17:22:14 UTC">December 5, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 5, 2026 22:30:15 UTC">December 5, 2026</span>
   </span>
 
     
