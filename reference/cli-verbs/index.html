@@ -95,7 +95,7 @@
   
   
 
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"mobile-automator","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Intelligent mobile QA automation for any AI coding agent via the mauto CLI - auto-generate test scenarios and execute them with AI-powered assertions on real devices and emulators","url":"https://sh3lan93.github.io/mobile-automator/","softwareVersion":"2.0.0-rc.5","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/mobile-automator","installUrl":"https://www.npmjs.com/package/mobile-automator","image":"https://sh3lan93.github.io/mobile-automator/assets/og-card.png","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/mobile-automator"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"mobile-automator","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Intelligent mobile QA automation for any AI coding agent via the mauto CLI - auto-generate test scenarios and execute them with AI-powered assertions on real devices and emulators","url":"https://sh3lan93.github.io/mobile-automator/","softwareVersion":"2.0.0-rc.6","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/mobile-automator","installUrl":"https://www.npmjs.com/package/mobile-automator","image":"https://sh3lan93.github.io/mobile-automator/assets/og-card.png","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/mobile-automator"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"CLI Verbs Reference","description":"Complete reference for every mauto CLI verb - device actions, authoring, workspace, reasoning, sessions, and memory - with the uniform JSON envelope.","url":"https://sh3lan93.github.io/mobile-automator/reference/cli-verbs/","mainEntityOfPage":"https://sh3lan93.github.io/mobile-automator/reference/cli-verbs/","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"publisher":{"@type":"Organization","name":"mobile-automator","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/mobile-automator/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-06"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/mobile-automator/"},{"@type":"ListItem","position":2,"name":"Reference","item":"https://sh3lan93.github.io/mobile-automator/reference/"},{"@type":"ListItem","position":3,"name":"CLI Verbs","item":"https://sh3lan93.github.io/mobile-automator/reference/cli-verbs/"}]}</script>
 </head>
@@ -2983,10 +2983,48 @@ mauto<span class="w"> </span><span class="nb">type</span><span class="w"> </span
 </tr>
 <tr>
 <td><code>mauto doctor</code></td>
-<td>Report whether this project's agent integration (what <code>mauto init</code> installed) is missing or out of date. Always <code>ok</code>; <code>data.hosts[]</code> carries per-file status, <code>data.stale[]</code> names the hosts to refresh, and the hint gives the <code>mauto init</code> command to run</td>
+<td>Report whether this project's agent integration (what <code>mauto init</code> installed) is missing or out of date. Always <code>ok</code>; <code>data.hosts[]</code> carries per-file status, <code>data.stale[]</code> names the hosts to refresh, and the hint gives the <code>mauto init</code> command to run. <code>data.checks[]</code> reports what a 1.x install left behind (below)</td>
 </tr>
 </tbody>
 </table>
+<p><code>doctor</code> also reports what a 1.x install left behind. It only reports: it never edits, removes or renames anything, and a leftover never changes <code>ok</code> or the exit code. <code>data.checks[]</code> always holds the four checks, in this order, each <code>{ name, status, message, found, fix }</code>. <code>status</code> is <code>pass</code> or <code>warn</code>; on <code>pass</code>, <code>found</code> is empty and <code>fix</code> is <code>null</code>; every <code>warn</code> is also spelled out in the hint.</p>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th><code>warn</code> when</th>
+<th><code>found</code></th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>previous_workspace</code></td>
+<td>the project's workspace is still <code>.mobile-automator/</code></td>
+<td><code>[".mobile-automator"]</code></td>
+<td><code>glight migrate</code></td>
+</tr>
+<tr>
+<td><code>previous_host_files</code></td>
+<td>a host file 1.x <code>init</code> generated still exists (<code>mobile-automator-&lt;topic&gt;</code> skills and commands, <code>mobile-automator.mdc</code>), or <code>.mcp.json</code> / <code>.cursor/mcp.json</code> still has the 1.x <code>mauto</code> server entry</td>
+<td><code>{ path, what: "file" }</code> per file and <code>{ path, what: "mcp_entry", edited }</code> per entry, paths relative to the project root; <code>edited</code> is <code>true</code> when the entry is not the one 1.x wrote</td>
+<td><code>glight migrate</code>, which writes the current files and removes these. An edited entry is left in place by <code>migrate</code>: remove it by hand. In a project with no workspace <code>migrate</code> has nothing to run on, so the fix given is to delete the files and run <code>glight init</code></td>
+</tr>
+<tr>
+<td><code>previous_gitignore</code></td>
+<td>the project <code>.gitignore</code> has lines that name <code>.mobile-automator</code></td>
+<td>the lines, as written</td>
+<td>change them to <code>.glight</code></td>
+</tr>
+<tr>
+<td><code>previous_env_vars</code></td>
+<td>a <code>MAUTO_*</code> variable is set</td>
+<td><code>{ name, replacement, still_read }</code> per variable, by name only (a value is never printed)</td>
+<td>rename the variable to <code>replacement</code>. <code>still_read</code> is <code>true</code> only for <code>MAUTO_TELEMETRY=0</code>, which still disables telemetry; every other old-named variable, and any other value of that one, is ignored</td>
+</tr>
+</tbody>
+</table>
+<p>In a project whose workspace is still <code>.mobile-automator/</code>, <code>doctor</code> inspects the directory that holds it, from any directory below it.</p>
 <p>All five hosts get native Agent Skills (one per workflow topic: generate / execute / setup). Claude and Cursor additionally get slash-commands / project rules plus a <code>mauto</code> MCP server entry (<code>{ "command": "mauto", "args": ["mcp"] }</code>). <code>init --agent all</code> continues on error and returns one envelope with a per-agent ok/failed map in <code>data.agents[]</code>.</p>
 <p>A successful <code>init</code> reports the canonical per-file record in <code>data.changes[]</code> (or <code>data.agents[].changes[]</code> for <code>--agent all</code>): one <code>{ path, status }</code> entry per owned file in write order, where status is <code>created</code>, <code>updated</code>, or <code>unchanged</code>. When a run refreshes a host that was previously installed, the envelope hint carries <code>refreshed N stale file(s) for &lt;agent&gt;</code>; a fresh install gets no hint.</p>
 <hr />
@@ -3187,7 +3225,7 @@ mechanics.</p>
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 6, 2026 16:24:27 UTC">December 6, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 6, 2026 16:50:58 UTC">December 6, 2026</span>
   </span>
 
     
