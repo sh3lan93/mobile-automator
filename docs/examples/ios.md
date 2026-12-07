@@ -263,7 +263,7 @@ Demonstrates UIAlertController handling, including different button actions and 
   "description": "User sees a confirmation alert and taps to confirm a destructive action",
   "platform": "ios",
   "app_package": "com.example.todo",
-  "metadata": { "app_version": "2.0.0", "environment": "staging" },
+  "metadata": { "app_version": "2.4.1", "environment": "staging" },
   "tags": ["alerts", "dialogs", "ios", "confirmation"],
   "variables": {
     "todo_item": { "type": "string", "description": "Title of the todo item targeted for deletion", "value": "Complete project setup" }
