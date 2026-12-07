@@ -112,11 +112,6 @@ const ALLOWLIST = [
     why: 'the `judge.by` value the CLI writes for its own verdict: an enum value of the frozen result schema',
   },
   {
-    paths: ['tests/unit/result/bytes/'],
-    token: /executor mauto version/,
-    why: 'the HTML report labels an executor fact by its field name, so the pinned report bytes show the frozen `mauto_version` as words',
-  },
-  {
     paths: ['src/setup/scaffold.js', 'tests/unit/setup/scaffold.test.js'],
     line: /Managed by `mauto setup`/,
     why: 'the two .gitignore bodies 1.x setup wrote, pinned byte for byte so setup can recognise and replace an unedited one',

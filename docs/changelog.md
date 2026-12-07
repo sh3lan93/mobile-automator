@@ -10,6 +10,17 @@ as `mobile-automator`). This page is generated from
 [CHANGELOG.md](https://github.com/sh3lan93/glight/blob/main/CHANGELOG.md) on each docs build, so it cannot fall
 behind the package.
 
+## [2.0.1]
+
+### 🐛 Fixed
+
+- **The HTML report labels the executor version `executor glight version`.**
+  It read `executor mauto version`: the label was built from the result field
+  `executor.mauto_version`, so the report showed the 1.x command name. Only
+  the label changed. The field keeps its name in the result file, because the
+  result schema is frozen ([Upgrade to 2.0](https://github.com/sh3lan93/glight/blob/main/docs/guides/upgrade-to-2.md)), and
+  the JUnit report is unchanged.
+
 ## [2.0.0]
 
 ### 🎉 mobile-automator is now Greenlight

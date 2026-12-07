@@ -57,11 +57,18 @@ const {
 } = require('./report-context');
 const { isPlainObject } = require('../util/is-plain-object');
 const { ownValue } = require('../util/own-key');
+const { CLI_NAME } = require('../brand');
 
 const CSP = "default-src 'none'; img-src data:; style-src 'unsafe-inline'";
 
 // The executor fields shown, in this order.
 const EXECUTOR_KEYS = ['kind', 'mauto_version', 'engine', 'platform', 'device_id', 'scenario_path', 'scenario_sha256', 'mode'];
+
+// An executor field whose name is not what the report shows. `mauto_version`
+// is a frozen result-schema name, so the field keeps it; the label a person
+// reads names the command as it is now.
+const EXECUTOR_LABELS = { mauto_version: `${CLI_NAME} version` };
+const executorLabel = (key) => `executor ${ownValue(EXECUTOR_LABELS, key) || key.replace(/_/g, ' ')}`;
 
 // The executor's subscenarios (#451) as one fact: `login <sha256>, cart
 // <sha256>`, null when there are none. An entry without a string id and hash
@@ -328,7 +335,7 @@ function runHtml({ result, run }, index, images) {
       ['tags', tags.length ? tags.join(', ') : null],
       ['summary', result.summary],
       ...METADATA_KEYS.map((key) => [key.replace(/_/g, ' '), metadata[key]]),
-      ...EXECUTOR_KEYS.map((key) => [`executor ${key.replace(/_/g, ' ')}`, executor[key]]),
+      ...EXECUTOR_KEYS.map((key) => [executorLabel(key), executor[key]]),
       ['executor subscenarios', executorSubscenarios(executor)],
     ]),
     section('Steps', run.steps.map((c) => stepHtml(c, images))),
