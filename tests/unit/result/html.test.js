@@ -8,6 +8,7 @@ const path = require('path');
 
 const { toHtml } = require('../../../src/result/html');
 const { toJUnit } = require('../../../src/result/junit');
+const { PREVIOUS } = require('../../../src/brand');
 
 const fixture = (name) => require(path.join(__dirname, 'fixtures', `${name}.json`));
 const PASSED = fixture('passed');
@@ -92,6 +93,15 @@ describe('toHtml — a run', () => {
     expect(total.body).toContain('$20.00');
     expect(total.body).toContain('$25.00');
     expect(total.body).toContain('Total mismatch');
+  });
+
+  test('the executor version fact is labelled with the current command name, and still read from the frozen `mauto_version` field', () => {
+    const result = clone(PASSED);
+    result.executor = { ...(result.executor || {}), kind: 'cli', mauto_version: '9.8.7-label' };
+    const [run] = runsOf(toHtml([result]).html);
+    expect(run).toContain('<dt>executor glight version</dt><dd>9.8.7-label</dd>');
+    expect(run).not.toContain(`${PREVIOUS.CLI_NAME} version`);
+    expect(run).toContain('<dt>executor kind</dt><dd>cli</dd>');
   });
 
   test('incomplete: needs_agent steps and assertions are pending, never passed or failed', () => {
