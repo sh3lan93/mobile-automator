@@ -5,7 +5,7 @@
 # facts they rely on still hold (Shawshank's id, title and runtime, a search that finds
 # nothing, the filters that find it, ...). This script checks those facts with curl + jq
 # before any device boots, and `--reachability` tells a TMDB outage from a real failure
-# after a scenario fails. A red run here is TMDB, not mauto.
+# after a scenario fails. A red run here is TMDB, not glight.
 #
 # It is app-specific. If you copy the showcase workflow for your own app, replace this
 # script with a check of your own app's live dependencies, or drop it.
@@ -59,7 +59,7 @@ drift=0
 
 outage() { # <path> <reason>
   echo "OUTAGE $1: $2"
-  echo "::error title=TMDB outage (not mauto)::$1: $2"
+  echo "::error title=TMDB outage (not glight)::$1: $2"
   exit "$EXIT_OUTAGE"
 }
 

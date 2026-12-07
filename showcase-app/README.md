@@ -150,18 +150,16 @@ If it fails, read `data.failed_step` and `data.failures` in the envelope and loo
 
 This repo replays every file in `scenarios/` on an Android emulator and an iOS simulator with [`showcase-replay.yml`](../.github/workflows/showcase-replay.yml), weekly and on demand. No agent is involved, and it is never a required check, so a TMDB outage cannot block a merge. It reads the TMDB key from a repository secret named `TMDB_API_KEY`. Without the secret, as in a fork, the device jobs are skipped and the run stays green.
 
-The workflow still installs the 1.x release from npm, published as `mobile-automator` with the command `mauto`, so this section uses those names: the workspace is `.mobile-automator/` and the error class is `mauto_error`.
-
 To use it for your own app:
 
 1. Copy the workflow to `.github/workflows/` in your repo, and the two generic scripts, [`ci/replay.sh`](ci/replay.sh) and [`ci/device-id.sh`](ci/device-id.sh), to a `ci/` directory in your app's directory.
-2. Edit the top-level `env:` block: your app's directory, the scenarios to replay, the build outputs and the mauto version.
+2. Edit the top-level `env:` block: your app's directory, the scenarios to replay, the build outputs and the `glight-cli` version.
 3. Replace the steps named "(app-specific)" with your own builds. Steps named "(generic)" work unchanged.
 4. Replace the live-data check. The `tmdb` job and [`ci/tmdb-check.sh`](ci/tmdb-check.sh) tell a TMDB outage or changed TMDB data apart from a failing scenario. Put your own service's check there and in `REPLAY_PROBE`. If your app needs neither, delete the job, remove it from the `needs:` of the other jobs and leave `REPLAY_PROBE` empty.
 5. Add your own secret under Settings > Secrets and variables > Actions, and rename `TMDB_API_KEY` in the workflow to match. If your app needs no secret, delete the `key` job, its `needs:` and `if:` lines, and the `env:` lines that pass the secret.
-6. Commit your `.mobile-automator/` workspace and delete the "Create the mauto workspace" steps. To replay what you recorded, set `SCENARIOS` to `.mobile-automator/scenarios/*.json`.
+6. Commit your `.glight/` workspace and delete the "Create the glight workspace" steps. To replay what you recorded, set `SCENARIOS` to `.glight/scenarios/*.json`.
 
-`ci/replay.sh` runs every scenario, even after one fails, and sorts each result by the exit code of `mauto run`:
+`ci/replay.sh` runs every scenario, even after one fails, and sorts each result by the exit code of `glight run`:
 
 | Result | Exit code | Meaning |
 |---|---|---|
@@ -170,9 +168,9 @@ To use it for your own app:
 | `failed` | 6 | The app or the scenario is broken |
 | `outage` | 6, and `REPLAY_PROBE` failed | A service the app depends on is down |
 | `needs_agent` | 7 | A step or assertion needs an agent |
-| `mauto_error` | any other | mauto, the engine or the device failed; an engine timeout (exit 2) is here |
+| `glight_error` | any other | glight, the engine or the device failed; an engine timeout (exit 2) is here |
 
-Any exit code but 0 and 7 is run once more; set `REPLAY_RETRIES: '0'` to turn that off. The iOS replay also sets `GLIGHT_TIMEOUT_SCALE: '3'`, so mauto waits longer on a slow hosted runner before it reports a timeout. The results are a table in the run's summary, and the JUnit reports, logs and failure screenshots are uploaded as artifacts.
+Any exit code but 0 and 7 is run once more; set `REPLAY_RETRIES: '0'` to turn that off. The iOS replay also sets `GLIGHT_TIMEOUT_SCALE: '3'`, so glight waits longer on a slow hosted runner before it reports a timeout. The results are a table in the run's summary, and the JUnit reports, logs and failure screenshots are uploaded as artifacts.
 
 ### When something gets stuck
 

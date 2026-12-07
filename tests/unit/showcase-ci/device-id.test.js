@@ -1,8 +1,8 @@
 'use strict';
 
-// showcase-app/ci/device-id.sh resolves the id `mauto run --device` needs from
-// `mauto devices` (#313), so the workflow YAML carries no jq over the
-// envelope. These cases run the real script under bash against a fake `mauto`
+// showcase-app/ci/device-id.sh resolves the id `glight run --device` needs from
+// `glight devices` (#313), so the workflow YAML carries no jq over the
+// envelope. These cases run the real script under bash against a fake `glight`
 // that prints a canned stdout and exits with a canned code.
 
 const fs = require('fs');
@@ -20,8 +20,8 @@ const DEVICES = [
 const envelope = (data, ok = true) =>
   JSON.stringify(ok ? { ok, data, schema_version: '2.1' } : { ok, data: null, error: { kind: 'device' }, schema_version: '2.1' });
 
-// Fake mauto: logs its argv, prints stdout.txt verbatim and exits with exit.txt (default 0).
-const FAKE_MAUTO = `#!/usr/bin/env bash
+// Fake glight: logs its argv, prints stdout.txt verbatim and exits with exit.txt (default 0).
+const FAKE_GLIGHT = `#!/usr/bin/env bash
 dir="$(cd "$(dirname "$0")" && pwd)"
 printf '%s\\n' "$*" >> "$dir/calls.txt"
 cat "$dir/stdout.txt"
@@ -30,10 +30,10 @@ exit "\${code:-0}"
 `;
 
 function run(args, { stdout = envelope(DEVICES), exit = 0 } = {}) {
-  const { bin, mauto } = sandbox('device-id-sh-', FAKE_MAUTO);
+  const { bin, glight } = sandbox('device-id-sh-', FAKE_GLIGHT);
   fs.writeFileSync(path.join(bin, 'stdout.txt'), `${stdout}\n`);
   fs.writeFileSync(path.join(bin, 'exit.txt'), String(exit));
-  const res = runScript('device-id.sh', args, { mauto });
+  const res = runScript('device-id.sh', args, { glight });
   const calls = path.join(bin, 'calls.txt');
   return { ...res, calls: fs.existsSync(calls) ? fs.readFileSync(calls, 'utf8').split('\n').filter(Boolean) : [] };
 }
@@ -41,7 +41,7 @@ function run(args, { stdout = envelope(DEVICES), exit = 0 } = {}) {
 afterEach(cleanup);
 
 describeIfBash('showcase-app/ci/device-id.sh', () => {
-  test('android prints the Android device id (the AVD name), from `mauto devices`', () => {
+  test('android prints the Android device id (the AVD name), from `glight devices`', () => {
     const r = run(['android']);
     expect(r.status).toBe(0);
     expect(r.stdout).toBe('Pixel_9_Pro\n');
@@ -92,7 +92,7 @@ describeIfBash('showcase-app/ci/device-id.sh', () => {
     const r = run(['android'], { stdout: envelope(null, false), exit: 2 });
     expect(r.status).toBe(1);
     expect(r.stdout).toBe('');
-    expect(r.stderr).toContain('::error title=mauto devices failed::');
+    expect(r.stderr).toContain('::error title=glight devices failed::');
   });
 
   test('no envelope at all: exit 1', () => {
@@ -101,7 +101,7 @@ describeIfBash('showcase-app/ci/device-id.sh', () => {
     expect(r.stdout).toBe('');
   });
 
-  test.each([[[]], [['android', 'ios']], [['windows']]])('bad usage %j: exit 64 without calling mauto', (args) => {
+  test.each([[[]], [['android', 'ios']], [['windows']]])('bad usage %j: exit 64 without calling glight', (args) => {
     const r = run(args);
     expect(r.status).toBe(64);
     expect(r.calls).toEqual([]);

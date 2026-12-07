@@ -18,6 +18,8 @@ name: Case Study (Notesnook)
 # ubuntu runners (5 runs x 2 engines) plus the aggregate.
 #
 # Reuses showcase-app/ci/replay.sh and showcase-app/ci/device-id.sh unchanged.
+# The study is a dated record: it stays pinned to the 1.x release it measured
+# (published as `mobile-automator`, command `mauto`) and keeps those names.
 # Guard: tests/lint/case-study-workflow.test.js.
 
 on:
@@ -34,11 +36,14 @@ env:
   # The mobile-automator release measured, pinned so the write-up names it and
   # a reader can rerun it: the first release carrying the engine bump (#419).
   MAUTO_VERSION: 0.43.6
+  # The shared showcase scripts (replay.sh, device-id.sh) call `glight`, the
+  # 2.0 command, unless GLIGHT names another binary: the pinned release this
+  # study measures installs `mauto`.
+  GLIGHT: mauto
   # Keep the device engine and mauto from sending usage telemetry from CI.
   MOBILEMCP_DISABLE_TELEMETRY: '1'
   GLIGHT_TELEMETRY: '0'
-  # This workflow installs a published 1.x release from npm, which reads the
-  # old-named variable; the new name is for the release that follows it.
+  # The pinned 1.x release reads the old-named variable.
   MAUTO_TELEMETRY: '0'
   # Retries off: the flake rate is the point.
   REPLAY_RETRIES: '0'

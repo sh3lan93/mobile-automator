@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Replay mobile-automator scenarios on one device and classify each result.
+# Replay Greenlight scenarios on one device and classify each result.
 #
 # Generic: copy this file into any app's repo unchanged.
 #
@@ -7,7 +7,7 @@
 #   replay.sh <device-id> <out-dir> <scenario.json>...
 #
 # For each scenario it runs
-#   $MAUTO run <scenario> --device <device-id> --junit <out-dir>/junit/<name>.xml
+#   $GLIGHT run <scenario> --device <device-id> --junit <out-dir>/junit/<name>.xml
 # saving stdout and stderr to <out-dir>/logs/<name>.log. Every scenario runs,
 # even after a failure. A scenario that exits with anything but 0 or 7 is run
 # once more (unless REPLAY_RETRIES=0), since a device engine can time out
@@ -24,18 +24,18 @@
 #          next, and a non-zero probe makes it an outage of an external
 #          service instead
 #   7      needs_agent: a step or assertion needs an agent
-#   other  mauto_error: mauto, the engine (2 when it timed out) or the device
+#   other  glight_error: glight, the engine (2 when it timed out) or the device
 # A scenario that failed both attempts names both exit codes.
 #
 # Output: a Markdown table appended to $GITHUB_STEP_SUMMARY (stdout when it is
 # unset), one GitHub `::error` annotation per scenario that did not pass, one
 # `::warning` per flaky scenario, and <out-dir>/summary.tsv for machines, one
 # line per scenario with the columns: name, class (passed, flaky, failed,
-# outage, needs_agent, mauto_error), the final attempt's exit code, and the
+# outage, needs_agent, glight_error), the final attempt's exit code, and the
 # number of attempts (1 or 2).
 #
 # Environment:
-#   MAUTO                the mauto binary (default: mauto)
+#   GLIGHT                the glight binary (default: glight)
 #   REPLAY_PROBE         optional shell command, run with `bash -c` after the
 #                        final attempt exits 6; non-zero means an external
 #                        service is down
@@ -64,7 +64,7 @@ device="$1"
 out="$2"
 shift 2
 
-mauto="${MAUTO:-mauto}"
+glight="${GLIGHT:-glight}"
 probe="${REPLAY_PROBE:-}"
 
 mkdir -p "$out/junit" "$out/logs"
@@ -78,9 +78,9 @@ table="### Replay on $device
 "
 all_passed=1
 
-# replay_once <scenario> <junit> <log>: one `mauto run`; returns its exit code.
+# replay_once <scenario> <junit> <log>: one `glight run`; returns its exit code.
 replay_once() {
-  "$mauto" run "$1" --device "$device" --junit "$2" > "$3" 2>&1
+  "$glight" run "$1" --device "$device" --junit "$2" > "$3" 2>&1
 }
 
 for file in "$@"; do
@@ -110,14 +110,14 @@ for file in "$@"; do
       if [ -n "$probe" ]; then
         echo "--- REPLAY_PROBE: $probe" >> "$log"
         if ! bash -c "$probe" >> "$log" 2>&1; then
-          class=outage; label="external service outage"; title="Outage (not mauto)"
+          class=outage; label="external service outage"; title="Outage (not glight)"
         fi
       fi
       ;;
     7)
       class=needs_agent; label="incomplete: a step or assertion needs an agent"; title="Needs agent" ;;
     *)
-      class=mauto_error; label="mauto or device error (exit $code)"; title="mauto or device error" ;;
+      class=glight_error; label="glight or device error (exit $code)"; title="glight or device error" ;;
   esac
 
   if [ -n "$first" ]; then

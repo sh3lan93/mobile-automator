@@ -1,9 +1,9 @@
 'use strict';
 
 // Shared harness for the showcase CI script tests (#313): a temp sandbox with
-// a fake `mauto` executable in it, and a runner that executes a real script
-// under bash with MAUTO pointing at the fake. replay.test.js and
-// device-id.test.js both use it, so there is one fake-mauto setup to keep
+// a fake `glight` executable in it, and a runner that executes a real script
+// under bash with GLIGHT pointing at the fake. replay.test.js and
+// device-id.test.js both use it, so there is one fake-glight setup to keep
 // right, not two.
 
 const fs = require('fs');
@@ -18,7 +18,7 @@ const describeIfBash = hasBash ? describe : describe.skip;
 let current;
 
 /**
- * Create a sandbox: `<root>/bin/fake-mauto` holding `body` (a bash script).
+ * Create a sandbox: `<root>/bin/fake-glight` holding `body` (a bash script).
  * The sandbox is removed by `cleanup()` (call it from afterEach).
  */
 function sandbox(prefix, body) {
@@ -26,16 +26,16 @@ function sandbox(prefix, body) {
   current = root;
   const bin = path.join(root, 'bin');
   fs.mkdirSync(bin);
-  const mauto = path.join(bin, 'fake-mauto');
-  fs.writeFileSync(mauto, body, { mode: 0o755 });
-  return { root, bin, mauto };
+  const glight = path.join(bin, 'fake-glight');
+  fs.writeFileSync(glight, body, { mode: 0o755 });
+  return { root, bin, glight };
 }
 
-/** Run `showcase-app/ci/<script>` under bash with MAUTO set to the sandbox's fake. */
-function runScript(script, args, { mauto, env = {} }) {
+/** Run `showcase-app/ci/<script>` under bash with GLIGHT set to the sandbox's fake. */
+function runScript(script, args, { glight, env = {} }) {
   return spawnSync('bash', [path.join(CI_DIR, script), ...args], {
     encoding: 'utf8',
-    env: { PATH: process.env.PATH, MAUTO: mauto, ...env },
+    env: { PATH: process.env.PATH, GLIGHT: glight, ...env },
   });
 }
 

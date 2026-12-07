@@ -82,10 +82,12 @@ Android emulator running. Commands run from this directory
    rough edges for the release command.
 
 3. Replay every scenario with retries off, through the showcase's generic
-   replay script (the device id is the one `mauto devices` lists):
+   replay script (the device id is the one `mauto devices` lists). The script
+   calls the 2.0 command unless `GLIGHT` names another binary, so point it at
+   `mauto`:
 
    ```bash
-   REPLAY_RETRIES=0 ../../showcase-app/ci/replay.sh <device-id> /tmp/cs/run1 scenarios/*.json
+   GLIGHT=mauto REPLAY_RETRIES=0 ../../showcase-app/ci/replay.sh <device-id> /tmp/cs/run1 scenarios/*.json
    ```
 
    It writes `summary.tsv`, `junit/` and `logs/` into the output directory and
