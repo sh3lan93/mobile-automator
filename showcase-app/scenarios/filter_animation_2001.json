@@ -1,0 +1,74 @@
+{
+  "$schema_version": "2.2",
+  "scenario_id": "filter_animation_2001",
+  "name": "Filter by Animation, 2001 and Highest rated, and find Spirited Away",
+  "description": "Resets app data through the reset_app_data subscenario, then opens Filters and picks Highest rated, the year 2001 and the Animation genre. Checks the active-filters line above the list, the film count and that Spirited Away is listed. It checks facts that do not change (the filters line, the title), not the order of the list. Leaves the filters set; the next scenario that needs a clean state resets app data. Needs a configured TMDB key (showcase-app/tmdb.properties).",
+  "platform": "cross-platform",
+  "app_package": "io.github.sh3lan93.mobileautomator.showcase",
+  "mode": "platform-agnostic",
+  "metadata": { "app_version": "debug", "environment": "local" },
+  "tags": ["showcase", "filters", "subscenarios"],
+  "steps": [
+    { "id": "launch", "action": "launch_app", "cold": true, "description": "Launch Reel Tracker" },
+    {
+      "id": "wait_list",
+      "action": "wait_for_element",
+      "description": "Wait for the popular films screen title",
+      "target_pattern": "^Popular films$",
+      "wait_config": { "type": "element_visible", "timeout_ms": 30000 },
+      "on_failure": "fail"
+    },
+    { "id": "reset", "action": "run_scenario", "subscenario": "reset_app_data", "description": "Start from the first-launch state with the shared reset flow" },
+    {
+      "id": "open_filters",
+      "action": "tap",
+      "description": "Open the Filters screen",
+      "target_pattern": "^Filters$",
+      "on_failure": "retry",
+      "retry_policy": { "max_attempts": 2, "backoff_ms": 1500 }
+    },
+    {
+      "id": "wait_filters",
+      "action": "wait_for_element",
+      "description": "Wait for the Filters screen",
+      "target": "Minimum rating",
+      "wait_config": { "type": "element_visible", "timeout_ms": 10000 },
+      "on_failure": "fail"
+    },
+    { "id": "sort_rating", "action": "tap", "description": "Sort by Highest rated", "target_pattern": "^Highest rated$" },
+    { "id": "decade_2000s", "action": "tap", "description": "Open the 2000s decade so its years are listed", "target_pattern": "^.00s$" },
+    {
+      "id": "wait_years",
+      "action": "wait_for_element",
+      "description": "Wait for the 2001 year chip",
+      "target_pattern": "^2001$",
+      "wait_config": { "type": "element_visible", "timeout_ms": 10000 },
+      "on_failure": "fail"
+    },
+    { "id": "year_2001", "action": "tap", "description": "Pick the year 2001", "target_pattern": "^2001$" },
+    { "id": "genre_animation", "action": "tap", "description": "Pick the Animation genre", "target_pattern": "^Animation$" },
+    { "id": "done", "action": "tap", "description": "Apply the filters", "target_pattern": "^Done$" },
+    {
+      "id": "wait_filtered",
+      "action": "wait_for_element",
+      "description": "Wait for the active-filters line above the list",
+      "target": "Animation · 2001 · Highest rated",
+      "wait_config": { "type": "element_visible", "timeout_ms": 30000 },
+      "on_failure": "fail"
+    },
+    {
+      "id": "wait_film",
+      "action": "wait_for_element",
+      "description": "Wait for Spirited Away in the filtered list",
+      "target_pattern": "^Spirited Away$",
+      "wait_config": { "type": "element_visible", "timeout_ms": 30000 },
+      "on_failure": "fail",
+      "expected_state": "The list shows the filters line, a film count and 2001 animated films, Spirited Away among them"
+    }
+  ],
+  "assertions": [
+    { "id": "filters_shown", "after_step": "wait_film", "type": "element_visible", "element_description": "Animation · 2001 · Highest rated", "expected_visible": true, "description": "The active-filters line names the three picks" },
+    { "id": "count_shown", "after_step": "wait_film", "type": "pattern_match", "pattern": "^\\d+ films?$", "description": "[auto-generated] A film count is shown above the list" },
+    { "id": "film_listed", "after_step": "wait_film", "type": "element_visible", "element_description": "Spirited Away", "expected_visible": true, "description": "Spirited Away is listed" }
+  ]
+}

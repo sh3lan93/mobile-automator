@@ -105,6 +105,8 @@ No agent is involved: `glight run` replays the scenario by itself and prints one
 - `data.result_path` is the result file, under `.glight/results/`.
 - On a failing step the runner saves a screenshot of the screen as `step_<id>_failure.png` under `.glight/screenshots/<scenario_id>/<run_id>/`, and `data.failed_step` and `data.failures` say what broke.
 
+A scenario that calls a subscenario needs the subscenarios in the workspace: copy them in once before you replay one, as [Subscenarios](#subscenarios) shows.
+
 The shipped scenarios are curated fixtures, written by hand from the app's plans. They are not recordings made with Greenlight. Step 6 shows how to record one.
 
 ### 5. Replay the same file on iOS
@@ -123,8 +125,8 @@ Recording needs an AI agent today. The agent follows `glight guide generate`: in
 
 Pick a flow that is not already shipped. To change a search field's text after typing in it, tap the field, use `clear_text`, then `type`. Two flows that work:
 
-- Reset app data, open Filters, pick Animation, 2001 and Highest rated, then check that Spirited Away is listed.
-- Reset app data, search for `Spirited Away`, open it, add it to the watchlist, then open Watchlist and check it is listed.
+- Reset app data, search for `Shawshank`, open The Shawshank Redemption, add it to the watchlist and rate it 8/10, then check that Watchlist and My ratings both list it.
+- Reset app data, add two films to the watchlist, open Watchlist, remove one from its details screen, then check the other is still listed.
 
 Ask the agent to check facts that do not change, such as a title or a release year, never the order of the popular list or a vote average: TMDB's live data moves.
 
@@ -153,11 +155,11 @@ This repo replays every file in `scenarios/` on an Android emulator and an iOS s
 To use it for your own app:
 
 1. Copy the workflow to `.github/workflows/` in your repo, and the two generic scripts, [`ci/replay.sh`](ci/replay.sh) and [`ci/device-id.sh`](ci/device-id.sh), to a `ci/` directory in your app's directory.
-2. Edit the top-level `env:` block: your app's directory, the scenarios to replay, the build outputs and the `glight-cli` version.
+2. Edit the top-level `env:` block: your app's directory, the scenarios to replay, the subscenarios they call (`SUBSCENARIOS`; a glob that matches nothing copies nothing), the build outputs and the `glight-cli` version.
 3. Replace the steps named "(app-specific)" with your own builds. Steps named "(generic)" work unchanged.
 4. Replace the live-data check. The `tmdb` job and [`ci/tmdb-check.sh`](ci/tmdb-check.sh) tell a TMDB outage or changed TMDB data apart from a failing scenario. Put your own service's check there and in `REPLAY_PROBE`. If your app needs neither, delete the job, remove it from the `needs:` of the other jobs and leave `REPLAY_PROBE` empty.
 5. Add your own secret under Settings > Secrets and variables > Actions, and rename `TMDB_API_KEY` in the workflow to match. If your app needs no secret, delete the `key` job, its `needs:` and `if:` lines, and the `env:` lines that pass the secret.
-6. Commit your `.glight/` workspace and delete the "Create the glight workspace" steps. To replay what you recorded, set `SCENARIOS` to `.glight/scenarios/*.json`.
+6. Commit your `.glight/` workspace and delete the "Create the glight workspace" and "Install the subscenarios" steps. To replay what you recorded, set `SCENARIOS` to `.glight/scenarios/*.json`; your subscenarios are then already in `.glight/subscenarios/`.
 
 `ci/replay.sh` runs every scenario, even after one fails, and sorts each result by the exit code of `glight run`:
 
@@ -195,10 +197,31 @@ Scenarios live in `scenarios/`. Each is platform-agnostic and runs unchanged on 
 | `details_layout_compact.json` | Reset app data, choose the compact details layout in Settings, open The Shawshank Redemption and see the one-line `1994 · 2h 22m` facts and the Overview heading |
 | `watchlist_remove_at_once.json` | Reset app data, choose "Remove at once" in Settings, add The Shawshank Redemption to the watchlist and remove it with one tap |
 | `watchlist_remove_ask_first.json` | Reset app data, choose "Ask first" in Settings, add The Shawshank Redemption, keep it once from the confirmation, then confirm the removal |
+| `filter_animation_2001.json` | Reset app data (subscenario), filter by Highest rated, 2001 and Animation; check the active-filters line, the count and Spirited Away |
+| `watchlist_from_search.json` | Reset app data, add Spirited Away through the nested `add_to_watchlist` subscenario, check the Watchlist screen lists the title it returned, then remove it and see the watchlist empty |
+| `watchlist_two_films.json` | Reset app data, call `add_to_watchlist` twice (The Shawshank Redemption, Spirited Away), check the Watchlist screen counts and lists both, then reset app data again |
 
 The filter scenarios check the active-filters line the app shows above the list (for example `Drama · 1994 · Rated 8+ · Highest rated`), not a chip's selected state, and pick combinations whose results have not changed in years.
 
 The search scenarios check what typing caused (the result count, the film shown), never the search field's own text: Android exposes what was typed, iOS does not.
+
+### Subscenarios
+
+`filter_animation_2001.json`, `watchlist_from_search.json` and `watchlist_two_films.json` are built from shared subscenarios in `scenarios/subscenarios/`, each a block of steps a scenario calls with a `run_scenario` step:
+
+- `reset_app_data.json` opens Settings, taps Reset app data and waits for the popular films list to load again.
+- `open_film_from_search.json` searches for `query`, opens the film titled `title` from the results, and returns the title its details screen shows as `film_title`. The query must not contain the whole title (search `Spirited` to open Spirited Away): Android exposes the search field's text, so a query with the title in it would match the field instead of the result.
+- `add_to_watchlist.json` calls `open_film_from_search` (a call inside a call), adds the film to the watchlist and goes back to the popular films list, passing `film_title` up. `watchlist_from_search.json` keeps it in a variable and checks the Watchlist screen lists the same title.
+
+glight reads a subscenario only from the workspace's `.glight/subscenarios/`, never from a path. The replay workflow copies these files there in its "Install the subscenarios" step. To validate or replay those scenarios locally, copy them once from `showcase-app/`:
+
+```bash
+mkdir -p .glight/subscenarios && cp scenarios/subscenarios/*.json .glight/subscenarios/
+```
+
+They are never replayed on their own: `scenarios/*.json` does not reach into `scenarios/subscenarios/`.
+
+### Check and replay
 
 Check one from `showcase-app/`:
 
@@ -214,7 +237,7 @@ glight run scenarios/browse_popular.json --device <device-id>
 
 ## Settings
 
-Greenlight cannot clear an app's saved data or turn a device's network off, so the app does both itself. Settings (on the popular films screen) has a "Reset app data" button, which clears everything the app saved on the device and returns to the start, and two switches, "Simulate offline" and "Simulate server error", which make every TMDB request fail with the matching message until you turn them off. Scenarios that depend on saved state start with Reset app data, so they begin from the first-launch state whatever ran before them: `simulate_offline.json`, `simulate_server_error.json`, both filter scenarios, `rate_and_remove.json`, `watchlist_add_remove.json` and the four feature-flag scenarios do, and the simulation scenarios leave their switch off.
+Greenlight cannot clear an app's saved data or turn a device's network off, so the app does both itself. Settings (on the popular films screen) has a "Reset app data" button, which clears everything the app saved on the device and returns to the start, and two switches, "Simulate offline" and "Simulate server error", which make every TMDB request fail with the matching message until you turn them off. Scenarios that depend on saved state start with Reset app data, so they begin from the first-launch state whatever ran before them: `simulate_offline.json`, `simulate_server_error.json`, the three filter scenarios, `rate_and_remove.json`, `watchlist_add_remove.json`, the four feature-flag scenarios, `watchlist_from_search.json` and `watchlist_two_films.json` do, and the simulation scenarios leave their switch off. The scenarios built from subscenarios reset through `reset_app_data`, and `watchlist_two_films.json` calls it again at the end, so it leaves the watchlist empty.
 
 ## Ratings
 

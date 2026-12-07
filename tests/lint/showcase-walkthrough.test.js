@@ -17,7 +17,8 @@
 //   3. docs/examples/showcase.md links to the full walkthrough and is in the
 //      mkdocs nav (it is a pointer and restates none of the steps);
 //   4. the Scenarios table has one row per file in showcase-app/scenarios/,
-//      and no row for a file that is not there;
+//      and no row for a file that is not there; so does the docs page's table,
+//      and the number of scenarios it says the app ships is that count;
 //   5. README.md and sample-app/README.md link to the walkthrough;
 //   6. steps 4, 5 and 7 replay with `glight run`, step 6 says recording needs an
 //      AI agent following `glight guide generate`, and the walkthrough says the
@@ -109,11 +110,22 @@ describe('showcase walkthrough — the Scenarios table', () => {
     expect(files.length).toBeGreaterThan(0);
   });
 
+  const oneToOne = (tableRows) => ({
+    missingRows: files.filter((f) => !tableRows.includes(f)),
+    rowsWithoutFile: tableRows.filter((r) => !files.includes(r)),
+  });
+
   test('every scenario file has a row, and every row names a file that exists', () => {
-    expect({
-      missingRows: files.filter((f) => !rows.includes(f)),
-      rowsWithoutFile: rows.filter((r) => !files.includes(r)),
-    }).toEqual({ missingRows: [], rowsWithoutFile: [] });
+    expect(oneToOne(rows)).toEqual({ missingRows: [], rowsWithoutFile: [] });
+  });
+
+  test('the docs page tables the same files, and every count of them it states is the file count', () => {
+    const page = read(DOCS_PAGE);
+    expect(oneToOne(codeKeyedRows(requireSection(page, '## What the scenarios cover', DOCS_PAGE))))
+      .toEqual({ missingRows: [], rowsWithoutFile: [] });
+    const counts = [...page.matchAll(/\b(\d+) (?:platform-agnostic )?scenarios\b/g)].map((m) => Number(m[1]));
+    expect(counts.length).toBeGreaterThan(0);
+    expect(counts.filter((n) => n !== files.length)).toEqual([]);
   });
 });
 
@@ -184,11 +196,11 @@ describe('showcase walkthrough — step 8, the workflow to copy', () => {
       expect(body).toContain(`\`${job}\` job`);
       expect(Object.keys(wf.jobs)).toContain(job);
     }
-    for (const key of ['REPLAY_PROBE', 'SCENARIOS']) {
+    for (const key of ['REPLAY_PROBE', 'SCENARIOS', 'SUBSCENARIOS']) {
       expect(body).toContain(`\`${key}\``);
       expect(Object.keys(wf.env)).toContain(key);
     }
-    for (const label of ['(app-specific)', '(generic)', 'Create the glight workspace']) {
+    for (const label of ['(app-specific)', '(generic)', 'Create the glight workspace', 'Install the subscenarios']) {
       expect(body).toContain(`"${label}"`);
       expect(stepNames.filter((n) => n.includes(label))).not.toEqual([]);
     }

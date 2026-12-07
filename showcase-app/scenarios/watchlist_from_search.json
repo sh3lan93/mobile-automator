@@ -1,0 +1,85 @@
+{
+  "$schema_version": "2.2",
+  "scenario_id": "watchlist_from_search",
+  "name": "Save Spirited Away from search, find it on the Watchlist screen, and remove it",
+  "description": "Resets app data, then adds Spirited Away to the watchlist through the nested add_to_watchlist subscenario (which searches through open_film_from_search) and keeps the title its details screen showed. Opens Watchlist and checks it lists one film with that same title, opens the film, removes it, and checks the watchlist is empty again. Leaves the watchlist empty. Needs a configured TMDB key (showcase-app/tmdb.properties).",
+  "platform": "cross-platform",
+  "app_package": "io.github.sh3lan93.mobileautomator.showcase",
+  "mode": "platform-agnostic",
+  "metadata": { "app_version": "debug", "environment": "local" },
+  "tags": ["showcase", "watchlist", "search", "subscenarios"],
+  "variables": {
+    "saved_title": { "type": "string", "description": "The title the details screen showed when the film was saved" }
+  },
+  "steps": [
+    { "id": "launch", "action": "launch_app", "cold": true, "description": "Launch Reel Tracker" },
+    {
+      "id": "wait_list",
+      "action": "wait_for_element",
+      "description": "Wait for the popular films screen title",
+      "target_pattern": "^Popular films$",
+      "wait_config": { "type": "element_visible", "timeout_ms": 30000 },
+      "on_failure": "fail"
+    },
+    { "id": "reset", "action": "run_scenario", "subscenario": "reset_app_data", "description": "Start with an empty watchlist" },
+    {
+      "id": "save_film",
+      "action": "run_scenario",
+      "subscenario": "add_to_watchlist",
+      "with": { "query": "Spirited", "title": "Spirited Away" },
+      "outputs": { "film_title": "saved_title" },
+      "description": "Search for Spirited Away, add it to the watchlist and return to the list"
+    },
+    {
+      "id": "open_watchlist",
+      "action": "tap",
+      "description": "Open the Watchlist screen from the filter row",
+      "target_pattern": "^Watchlist$",
+      "on_failure": "retry",
+      "retry_policy": { "max_attempts": 2, "backoff_ms": 1500 }
+    },
+    {
+      "id": "wait_listed",
+      "action": "wait_for_element",
+      "description": "Wait for the saved film on the Watchlist screen",
+      "target_pattern": "^Spirited Away$",
+      "wait_config": { "type": "element_visible", "timeout_ms": 10000 },
+      "on_failure": "fail",
+      "expected_state": "The Watchlist screen says 1 film and lists Spirited Away, 2001"
+    },
+    { "id": "open_saved_film", "action": "tap", "description": "Open the saved film", "target_pattern": "^Spirited Away$" },
+    {
+      "id": "wait_saved",
+      "action": "wait_for_element",
+      "description": "Wait for the details screen to say the film is saved",
+      "target_pattern": "^In your watchlist$",
+      "wait_config": { "type": "element_visible", "timeout_ms": 10000 },
+      "on_failure": "fail"
+    },
+    { "id": "remove", "action": "tap", "description": "Remove the film from the watchlist", "target_pattern": "^Remove from watchlist$" },
+    {
+      "id": "wait_removed",
+      "action": "wait_for_element",
+      "description": "Wait for the details screen to say the film is not saved",
+      "target_pattern": "^Not saved to your watchlist$",
+      "wait_config": { "type": "element_visible", "timeout_ms": 10000 },
+      "on_failure": "fail"
+    },
+    { "id": "back_to_watchlist", "action": "press_back", "description": "Go back to the Watchlist screen" },
+    {
+      "id": "wait_empty",
+      "action": "wait_for_element",
+      "description": "Wait for the empty watchlist message",
+      "target": "Your watchlist is empty",
+      "wait_config": { "type": "element_visible", "timeout_ms": 10000 },
+      "on_failure": "fail"
+    }
+  ],
+  "assertions": [
+    { "id": "one_film_listed", "after_step": "wait_listed", "type": "text_contains", "element_description": "1 film", "expected_substring": "1 film", "description": "The Watchlist screen counts one film" },
+    { "id": "listed_title_matches", "after_step": "wait_listed", "type": "value_matches_variable", "element_description": "Spirited Away", "variable_name": "saved_title", "description": "The watchlist lists the same title the details screen showed when the film was saved" },
+    { "id": "removed_shown", "after_step": "wait_removed", "type": "element_visible", "element_description": "Not saved to your watchlist", "expected_visible": true, "description": "[auto-generated] The details screen says the film is no longer saved" },
+    { "id": "empty_at_end", "after_step": "wait_empty", "type": "element_visible", "element_description": "Your watchlist is empty", "expected_visible": true, "description": "The watchlist is empty again" },
+    { "id": "film_gone", "after_step": "wait_empty", "type": "element_not_exists", "element_description": "Spirited Away", "description": "Spirited Away is no longer listed" }
+  ]
+}
