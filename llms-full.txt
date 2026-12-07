@@ -7,7 +7,7 @@
 
 ## AI mobile test automation, driven by your coding agent
 
-URL: https://sh3lan93.github.io/mobile-automator/
+URL: https://sh3lan93.github.io/glight/
 
 AI mobile test automation, driven by your coding agent
 Greenlight is an open-source, host-agnostic glight CLI that turns any AI coding agent into a mobile QA engineer. Your agent analyzes the app, writes structured test scenarios, and runs them against a real device or emulator through mobile-mcp.
@@ -141,7 +141,7 @@ Ready to automate? Install glight, then run glight init in your mobile project!
 
 ## Claude Code mobile testing: install Greenlight and run a test
 
-URL: https://sh3lan93.github.io/mobile-automator/claude-code-mobile-testing/
+URL: https://sh3lan93.github.io/glight/claude-code-mobile-testing/
 
 Claude Code mobile testing: install Greenlight and run a test
 Claude Code can drive a real Android or iOS device, but it should not improvise every tap. glight gives it a deterministic tool surface for mobile QA: list elements, tap, type, swipe, assert, and replay a saved scenario. Claude Code decides what the test should do. glight performs the steps and returns a JSON envelope the agent can branch on.
@@ -422,7 +422,7 @@ GitHub Actions recipe to replay the same scenario in CI.
 
 ## How do AI agents test mobile apps? Inside the Greenlight model
 
-URL: https://sh3lan93.github.io/mobile-automator/how-ai-agents-test-mobile-apps/
+URL: https://sh3lan93.github.io/glight/how-ai-agents-test-mobile-apps/
 
 How do AI agents test mobile apps? Inside the Greenlight model
 AI agents test mobile apps by inspecting the app's UI through a tool interface, acting on what they find, and judging only the results a deterministic tool cannot decide. In the glight model, the agent is the brain: it chooses the flow, describes targets, assembles the test, and judges eight visual assertion types. The glight CLI is the hands: it lists elements, taps, types, swipes, evaluates eighteen mechanical assertions, and compares screenshots against baselines. A device engine, mobile-mcp, translates those calls into Android and iOS actions. Replay runs without an agent when every assertion is mechanical or baseline-backed.
@@ -538,7 +538,7 @@ Architecture for the full contract and data flow.
 
 ## Mobile MCP server: how Greenlight exposes mobile QA to agents
 
-URL: https://sh3lan93.github.io/mobile-automator/mobile-mcp/
+URL: https://sh3lan93.github.io/glight/mobile-mcp/
 
 Mobile MCP server: how Greenlight exposes mobile QA to agents
 A mobile MCP server is a process that lets an AI agent discover and request mobile-QA capabilities over the Model Context Protocol. There are two ways to build one. It can expose device primitives as MCP tools, so the model calls tap, swipe, and type directly. Or it can expose workflows as MCP prompts, so the model receives instructions and drives a deterministic CLI through its shell.
@@ -709,7 +709,7 @@ Telemetry and privacy for what glight does and does not send.
 
 ## Quick Start
 
-URL: https://sh3lan93.github.io/mobile-automator/getting-started/quick-start/
+URL: https://sh3lan93.github.io/glight/getting-started/quick-start/
 
 Quick Start
 Get Greenlight working in 5 minutes with a real test scenario. This is the canonical end-to-end walkthrough — the other getting-started, guides, and setup pages link here instead of repeating it.
@@ -879,7 +879,7 @@ Congratulations! You've completed your first mobile test. Now explore the full d
 
 ## Installation
 
-URL: https://sh3lan93.github.io/mobile-automator/getting-started/installation/
+URL: https://sh3lan93.github.io/glight/getting-started/installation/
 
 Installation
 glight is a host-agnostic CLI. You install it once from npm, then wire it into each mobile project with glight init and glight setup.
@@ -919,8 +919,8 @@ To run a verb without installing anything globally, use npx glight-cli <verb>.
 Upgrading from mobile-automator 1.x? The package, the command and the workspace folder were renamed in 2.0. Follow Upgrade to 2.0: install glight-cli, run glight migrate in each project, and rename your MAUTO_* environment variables.
 From source instead
 Only needed if you want unreleased changes or intend to contribute:
-git clone https://github.com/sh3lan93/mobile-automator
-cd mobile-automator
+git clone https://github.com/sh3lan93/glight
+cd glight
 npm install && npm link        # exposes `glight` globally
 
 2. Verify the CLI Is Available
@@ -1052,7 +1052,7 @@ Need more help? See the Troubleshooting Guide for additional solutions.
 
 ## React Native test automation: the Notesnook case study
 
-URL: https://sh3lan93.github.io/mobile-automator/react-native-test-automation/
+URL: https://sh3lan93.github.io/glight/react-native-test-automation/
 
 React Native test automation: the Notesnook case study
 React Native test automation usually splits into three layers. Jest tests exercise JavaScript logic without a device. Detox runs a gray-box E2E suite against a test build with native synchronization hooks. A black-box tool drives the installed app through the accessibility tree, with no knowledge of the JavaScript running inside it.
@@ -1253,7 +1253,7 @@ GitHub Actions recipe for agent-free replay in CI.
 
 ## Flutter automated testing: widget tests vs device replay
 
-URL: https://sh3lan93.github.io/mobile-automator/flutter-test-automation/
+URL: https://sh3lan93.github.io/glight/flutter-test-automation/
 
 Flutter automated testing: widget tests vs device replay
 Flutter automated testing is not one thing. flutter test runs Dart tests without a device. integration_test runs the app on a device under Flutter's harness, with test code compiled into the app. glight drives an installed build from outside, through the accessibility tree, with no test code in the app.
@@ -1436,7 +1436,7 @@ GitHub Actions recipe for a full CI workflow.
 
 ## Run mobile tests in CI: a GitHub Actions workflow guide
 
-URL: https://sh3lan93.github.io/mobile-automator/ci/github-actions/
+URL: https://sh3lan93.github.io/glight/ci/github-actions/
 
 Run mobile tests in CI: a GitHub Actions workflow guide
 A mobile E2E job has four jobs: boot a device, install the app, run the tests, and keep the evidence when the tests fail. glight run and glight suite are built for the third job. They replay saved scenarios with no agent, decide every assertion the CLI can decide, write a result file, and exit with a verdict code.
@@ -1661,7 +1661,7 @@ Stability promise for what version pinning guarantees.
 
 ## Maestro alternative: Greenlight for agent-authored mobile tests
 
-URL: https://sh3lan93.github.io/mobile-automator/vs/maestro/
+URL: https://sh3lan93.github.io/glight/vs/maestro/
 
 Maestro alternative: Greenlight for agent-authored mobile tests
 Maestro and glight both drive a mobile app from outside the app process. Both can tap a button, type into a field, and fail a CI job when the screen is wrong. The difference is where the test comes from and what the file can express once it exists.
@@ -1826,7 +1826,7 @@ Assertion types for the 18/1/8 split.
 
 ## Appium alternative: Greenlight and the element-first approach
 
-URL: https://sh3lan93.github.io/mobile-automator/vs/appium/
+URL: https://sh3lan93.github.io/glight/vs/appium/
 
 Appium alternative: Greenlight and the element-first approach
 Appium is a WebDriver-based automation server. A client library opens a session, passes capabilities that select a driver and a device, and sends WebDriver commands to find and interact with elements.
@@ -2051,7 +2051,7 @@ GitHub Actions recipe for a copy-paste CI job.
 
 ## React Native test automation: testing Notesnook with Greenlight
 
-URL: https://sh3lan93.github.io/mobile-automator/case-studies/notesnook/
+URL: https://sh3lan93.github.io/glight/case-studies/notesnook/
 
 React Native test automation: testing Notesnook with Greenlight
 React Native test automation usually means working around a WebView and a
@@ -2403,7 +2403,7 @@ gh workflow run case-study-notesnook.yml
 
 ## CLI Verbs Reference
 
-URL: https://sh3lan93.github.io/mobile-automator/reference/cli-verbs/
+URL: https://sh3lan93.github.io/glight/reference/cli-verbs/
 
 CLI Verbs Reference
 glight is a host-agnostic CLI for AI-driven mobile QA automation. Any AI coding agent drives a device through glight verbs; the verbs wrap the internal mobile-mcp engine, which talks to the real device or emulator. The agent is the brain (it decides what); the verbs are the hands (they perform deterministic actions).
@@ -3103,7 +3103,7 @@ Internal Engine (mobile-mcp) — the primitives glight verbs wrap
 
 ## Assertion Types Reference
 
-URL: https://sh3lan93.github.io/mobile-automator/reference/assertions/
+URL: https://sh3lan93.github.io/glight/reference/assertions/
 
 Assertion Types Reference
 Greenlight supports 27 assertion types organized in 8 categories for comprehensive test verification.
@@ -3766,7 +3766,7 @@ Test Result Schema — How assertion results are stored
 
 ## Test Scenario Schema Reference
 
-URL: https://sh3lan93.github.io/mobile-automator/reference/schema/
+URL: https://sh3lan93.github.io/glight/reference/schema/
 
 Test Scenario Schema Reference
 The schema for test scenarios. Defines the complete structure for test steps, assertions, variables, execution metadata, and advanced features like retry policies and conditional branching.
@@ -4748,7 +4748,7 @@ Subscenarios — Reusable blocks of steps called with run_scenario
 
 ## Test Result Schema
 
-URL: https://sh3lan93.github.io/mobile-automator/reference/result-schema/
+URL: https://sh3lan93.github.io/glight/reference/result-schema/
 
 Test Result Schema
 The test result schema defines the structure and format of test execution result files produced by the execute workflow (glight guide execute, finalized with glight result finalize). Every time a test scenario runs, it produces a result file conforming to this schema, capturing detailed execution metrics, assertion outcomes, and intelligent observations.
@@ -5535,7 +5535,7 @@ MCP Tools Reference — Mobile automation primitives available to test steps
 
 ## FAQ & Troubleshooting
 
-URL: https://sh3lan93.github.io/mobile-automator/faq/
+URL: https://sh3lan93.github.io/glight/faq/
 
 FAQ & Troubleshooting
 Comprehensive guide to common questions, issues, and solutions when using Greenlight.
@@ -6155,7 +6155,7 @@ MCP / Automation Engine Issues
 "mobile-mcp not loading":
 mobile-mcp is pinned as a dependency of glight and resolved from node_modules at runtime — it is never fetched on the fly.
 # Reinstall dependencies from the cloned repo
-cd /path/to/mobile-automator
+cd /path/to/glight
 npm install
 
 # Confirm the pinned engine is present
@@ -6263,7 +6263,7 @@ Back to Docs →
 
 ## Core Concepts
 
-URL: https://sh3lan93.github.io/mobile-automator/concepts/
+URL: https://sh3lan93.github.io/glight/concepts/
 
 Core Concepts
 Greenlight is a host-agnostic glight CLI: an AI agent decides what to do, deterministic verbs perform the actions, and the mobile-mcp engine drives the device. These pages explain each part of that split and how it changes the way tests are written and run.
@@ -6292,7 +6292,7 @@ Ready to run something instead? Start with Quick Start.
 
 ## Architecture Overview
 
-URL: https://sh3lan93.github.io/mobile-automator/concepts/architecture/
+URL: https://sh3lan93.github.io/glight/concepts/architecture/
 
 Architecture Overview
 Greenlight is a host-agnostic glight CLI for AI-driven mobile QA automation. Any AI agent drives a real device or emulator through glight verbs; the agent pulls its reasoning on demand via glight guide. The CLI never reasons for the agent and the agent never touches the device directly — each does what it is best at.
@@ -6606,7 +6606,7 @@ Generate Guide — How test generation works
 
 ## Cross-Session Memory
 
-URL: https://sh3lan93.github.io/mobile-automator/concepts/memory/
+URL: https://sh3lan93.github.io/glight/concepts/memory/
 
 Cross-Session Memory
 Greenlight keeps a small, durable memory alongside your scenarios and results so the agent gets smarter about this app over time — instead of re-discovering the same flakiness, selectors, and conventions on every run.
@@ -6723,7 +6723,7 @@ Executor Guide — how observations become run-history
 
 ## How Skills Work
 
-URL: https://sh3lan93.github.io/mobile-automator/concepts/skills/
+URL: https://sh3lan93.github.io/glight/concepts/skills/
 
 How Skills Work
 Understanding skills: how they're installed per host, how guide content is customized, and how the agent uses them during generate and execute.
@@ -7210,7 +7210,7 @@ Executor Guide — How test execution works
 
 ## Examples
 
-URL: https://sh3lan93.github.io/mobile-automator/examples/
+URL: https://sh3lan93.github.io/glight/examples/
 
 Examples
 Every example here is a complete scenario you can copy, adapt, and replay. Each link goes to the section that covers it.
@@ -7260,7 +7260,7 @@ Reuse a flow with a subscenario — Move shared steps into a subscenario, call i
 
 ## Android Examples
 
-URL: https://sh3lan93.github.io/mobile-automator/examples/android/
+URL: https://sh3lan93.github.io/glight/examples/android/
 
 Android Examples
 Complete test scenario examples for Android applications. Each example demonstrates key patterns and best practices.
@@ -7640,7 +7640,7 @@ Back to Examples →
 
 ## iOS Examples
 
-URL: https://sh3lan93.github.io/mobile-automator/examples/ios/
+URL: https://sh3lan93.github.io/glight/examples/ios/
 
 iOS Examples
 Complete test scenario examples for iOS applications. Each example demonstrates iOS-specific patterns and best practices.
@@ -8031,7 +8031,7 @@ Back to Examples →
 
 ## Sample Shop walkthrough: a real glight run
 
-URL: https://sh3lan93.github.io/mobile-automator/examples/sample-app-walkthrough/
+URL: https://sh3lan93.github.io/glight/examples/sample-app-walkthrough/
 
 Sample Shop walkthrough: a real glight run
 Sample Shop is the repository's deterministic Flutter fixture: an e-commerce
@@ -8115,7 +8115,7 @@ include the status bar and system navigation, not a cropped marketing image.
 
 ## Showcase App: Reel Tracker
 
-URL: https://sh3lan93.github.io/mobile-automator/examples/showcase/
+URL: https://sh3lan93.github.io/glight/examples/showcase/
 
 Showcase App: Reel Tracker
 Reel Tracker is a small Compose Multiplatform movie tracker for Android and iOS, built on live data from TMDB. It lives in showcase-app/ in the repository. It has no UI test code — no Espresso, XCUITest, or Compose UI tests — because every on-device check is a platform-agnostic JSON scenario, and one file runs unchanged on both platforms.
@@ -8202,7 +8202,7 @@ iOS Examples — iOS-specific scenario patterns
 
 ## Reuse a Flow with a Subscenario
 
-URL: https://sh3lan93.github.io/mobile-automator/examples/subscenarios/
+URL: https://sh3lan93.github.io/glight/examples/subscenarios/
 
 Reuse a Flow with a Subscenario
 When several scenarios repeat the same steps (signing in, dismissing onboarding), move those steps into one subscenario and call it from each scenario. This page walks through it with a sign-in flow. The Subscenarios reference covers every rule.
@@ -8302,7 +8302,7 @@ The repository's sample app has a fixture that exercises an input, an output and
 
 ## Getting Started
 
-URL: https://sh3lan93.github.io/mobile-automator/getting-started/
+URL: https://sh3lan93.github.io/glight/getting-started/
 
 Getting Started
 Greenlight is a host-agnostic glight CLI that turns any AI coding agent into a mobile QA engineer. This section takes you from installation to a first result; use the two pages below in order.
@@ -8330,7 +8330,7 @@ Once you have a result file, continue with Core Concepts to understand the agent
 
 ## Guides
 
-URL: https://sh3lan93.github.io/mobile-automator/guides/
+URL: https://sh3lan93.github.io/glight/guides/
 
 Guides
 These guides cover each glight command in depth. For the full end-to-end path — install, init, setup, device, generate, execute — use Quick Start, which is the canonical walkthrough. Come back here when you want the details of one stage.
@@ -8360,7 +8360,7 @@ New to the tool? Read Core Concepts for the architecture before the command deta
 
 ## Execute Command Guide
 
-URL: https://sh3lan93.github.io/mobile-automator/guides/execute/
+URL: https://sh3lan93.github.io/glight/guides/execute/
 
 Execute Command Guide
 The Execute Command runs your test scenarios on a real device or simulator, evaluates assertions, captures screenshots, and generates detailed result reports with intelligent observations about flakiness, regressions, and device context.
@@ -9147,7 +9147,7 @@ FAQ: Execution Issues
 
 ## Generate Command Guide
 
-URL: https://sh3lan93.github.io/mobile-automator/guides/generate/
+URL: https://sh3lan93.github.io/glight/guides/generate/
 
 Generate Command Guide
 The Generate Command creates test scenarios using natural language descriptions. It understands what you want to test, launches your app on a device, resolves UI elements, and generates a JSON scenario file ready for execution.
@@ -9732,7 +9732,7 @@ Assertion Types Reference — All assertion types available
 
 ## Setup Guide
 
-URL: https://sh3lan93.github.io/mobile-automator/guides/setup/
+URL: https://sh3lan93.github.io/glight/guides/setup/
 
 Setup Guide
 Setup has two halves. The glight setup verb is mechanical: it scaffolds the .glight/ workspace and writes a starter config.json. The setup workflow (glight guide setup) is the valuable half: your agent inspects the project, confirms what it finds with you, and persists project knowledge with glight config set. This page covers the verb's flags and behaviour and the analysis step. For the full install → init → setup → device → generate → execute ladder, see Quick Start.
@@ -9944,7 +9944,7 @@ FAQ: Setup Issues
 
 ## Upgrade to 2.0
 
-URL: https://sh3lan93.github.io/mobile-automator/guides/upgrade-to-2/
+URL: https://sh3lan93.github.io/glight/guides/upgrade-to-2/
 
 Upgrade to 2.0
 2.0 renames the tool from mobile-automator to Greenlight. The command is glight, the npm package is glight-cli, the workspace folder is .glight/ and the environment variables start with GLIGHT_. Nothing else changed: every verb, option, exit code and schema of 1.x is in 2.0, and your scenarios, results and config.json are valid as they are.
@@ -10139,7 +10139,7 @@ Changelog
 
 ## Reference Documentation
 
-URL: https://sh3lan93.github.io/mobile-automator/reference/
+URL: https://sh3lan93.github.io/glight/reference/
 
 Reference Documentation
 Exact specifications for the glight surface, the scenario format, the assertion catalog, and the result format. Pick the page that answers your question.
@@ -10174,7 +10174,7 @@ New to scenarios? Read Test Scenario Schema first, then Assertion Types. For cro
 
 ## iOS Support and Verification
 
-URL: https://sh3lan93.github.io/mobile-automator/reference/ios-verification/
+URL: https://sh3lan93.github.io/glight/reference/ios-verification/
 
 iOS Support and Verification
 This page says what is checked on iOS, how, and what is not. iOS needs a macOS host with Xcode installed.
@@ -10283,7 +10283,7 @@ Troubleshooting: known engine issues and their workarounds
 
 ## MCP Tool Reference
 
-URL: https://sh3lan93.github.io/mobile-automator/reference/mcp-tools/
+URL: https://sh3lan93.github.io/glight/reference/mcp-tools/
 
 MCP Tool Reference
 
@@ -10899,7 +10899,7 @@ Test Result Schema — How tool operations are logged
 
 ## Stability Promise
 
-URL: https://sh3lan93.github.io/mobile-automator/reference/stability/
+URL: https://sh3lan93.github.io/glight/reference/stability/
 
 Stability Promise
 Greenlight follows semantic versioning, and has since 1.0. This page lists the surfaces that version number makes promises about, the rule that decides whether a change to one of them is breaking, and the test that fails the build when a change breaks that rule.
@@ -11118,7 +11118,7 @@ Changelog
 
 ## Subscenarios
 
-URL: https://sh3lan93.github.io/mobile-automator/reference/subscenarios/
+URL: https://sh3lan93.github.io/glight/reference/subscenarios/
 
 Subscenarios
 A subscenario is a reusable block of steps and assertions with typed inputs and outputs. A scenario calls it by id with a run_scenario step instead of repeating the same steps in every file. When the login screen changes, you fix one subscenario and every scenario that calls it picks up the change.
@@ -11310,7 +11310,7 @@ Test Result Schema
 
 ## Telemetry & Privacy
 
-URL: https://sh3lan93.github.io/mobile-automator/reference/telemetry/
+URL: https://sh3lan93.github.io/glight/reference/telemetry/
 
 Telemetry & Privacy
 glight collects nothing unless you turn telemetry on. This page describes
