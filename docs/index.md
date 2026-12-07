@@ -145,8 +145,8 @@ Every one of the 35 legacy failures had a single cause, and we filed it. [Read t
 
 ## Support
 
-- **Documentation**: Full guides and reference at [Greenlight docs](https://sh3lan93.github.io/mobile-automator/)
-- **Issues**: Report bugs at [GitHub Issues](https://github.com/sh3lan93/mobile-automator/issues)
+- **Documentation**: Full guides and reference at [Greenlight docs](https://sh3lan93.github.io/glight/)
+- **Issues**: Report bugs at [GitHub Issues](https://github.com/sh3lan93/glight/issues)
 - **Contributing**: See [Contributing Guide](contributing.md)
 
 ---

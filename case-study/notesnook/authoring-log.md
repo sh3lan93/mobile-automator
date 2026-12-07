@@ -24,7 +24,7 @@ published case-study numbers; those come from the CI workflow.
    `business_domain`, `business_critical_paths`, `loading_indicators`,
    `protected_directories` (empty list). `ios_bundle_id` was set, then removed
    by editing `config.json`, because nothing proved its value and there is no
-   `mauto config unset` (filed as [#426](https://github.com/sh3lan93/mobile-automator/issues/426)).
+   `mauto config unset` (filed as [#426](https://github.com/sh3lan93/glight/issues/426)).
 2. `mauto guide generate`, followed as an agent user: `mauto memory show`
    (empty), `mauto devices`, app already installed, then each flow driven step
    by step with `mauto elements` before every interaction, `mauto tap --at`
@@ -71,7 +71,7 @@ do not depend on an empty list.
 the known mobilecli#470 hold on UiAutomation. `pkill -f 'mobilecli.* daemon'`
 released it. Then 4/11 passed. The other 7 all fail at their first
 `clear_text` step with `Button "BACKSPACE" is not supported`: the legacy robot
-has no delete key on Android. This is the known limit closed in [#378](https://github.com/sh3lan93/mobile-automator/issues/378), not a
+has no delete key on Android. This is the known limit closed in [#378](https://github.com/sh3lan93/glight/issues/378), not a
 new defect: the generate guide already warns about it and the failure carries
 that hint.
 Every scenario that names a note needs `clear_text`, because the editor
@@ -106,7 +106,7 @@ scenario below lists only its own changes.
    The draft's `wait_for_element "CS Create Note"` was replaced by
    `"CS Create Note, Created by the case study"`, which only the list row's
    accessibility label contains. See suspected tool defect 1 below
-   ([#421](https://github.com/sh3lan93/mobile-automator/issues/421)).
+   ([#421](https://github.com/sh3lan93/glight/issues/421)).
 4. **Exact-title assertion added** (scenario fault). `"CS Create Note, …"`
    still matches as a substring if the title was not cleared
    (`Note …CS Create Note, …`), so `create_note` and `edit_note_title` gained
@@ -130,7 +130,7 @@ scenario below lists only its own changes.
    to add a `visual_state: "loaded"` assertion after every major action.
    `visual_state` is not a mechanical type, so `mauto run` would end every
    scenario `incomplete` (exit 7). The drafts used `element_exists` /
-   `element_not_exists` / `pattern_match` instead (filed in [#424](https://github.com/sh3lan93/mobile-automator/issues/424)).
+   `element_not_exists` / `pattern_match` instead (filed in [#424](https://github.com/sh3lan93/glight/issues/424)).
 9. **Wait for the generated title before tapping it** (scenario fault, found
    by the first CI dispatch, after this log's local runs). The tap on
    `^Note \d{2}-\d{2}-\d{4}` came straight after typing the body. Locally
@@ -293,13 +293,13 @@ exploration pass and the shared corrections above.
 - **Onboarding** is exercised only on a fresh install (first scenario after
   `pm clear`).
 - **Legacy engine:** `clear_text` is unavailable on Android, which blocks 7
-  of 11 scenarios (the known limit of [#378](https://github.com/sh3lan93/mobile-automator/issues/378)).
+  of 11 scenarios (the known limit of [#378](https://github.com/sh3lan93/glight/issues/378)).
 - **iOS** not run (Android-only study, see the plan).
 
 ## Generate-guide friction
 
 The placeholder rendering, the auto-assertion rule and the gaps below are
-filed as [#424](https://github.com/sh3lan93/mobile-automator/issues/424).
+filed as [#424](https://github.com/sh3lan93/glight/issues/424).
 
 - The guide is built for "the user dictates steps, the agent records". For a
   suite of independent scenarios the hard parts were state, not steps: making
@@ -324,7 +324,7 @@ filed as [#424](https://github.com/sh3lan93/mobile-automator/issues/424).
   protected_directories.`
 - `mauto setup`'s guide assumes app source is present; for a binary-only app
   most steps do not apply, and there is no `mauto config unset` to take back a
-  guessed value ([#426](https://github.com/sh3lan93/mobile-automator/issues/426)).
+  guessed value ([#426](https://github.com/sh3lan93/glight/issues/426)).
 
 ## Suspected tool defects
 
@@ -337,24 +337,24 @@ Each is filed; the issue is linked at the end of its entry.
    resolution (`src/run/resolve.js`, first match in list order) treat it the
    same, while `element_fully_visible` already uses the screen size.
    Suspected: `src/assertion/evaluator.js` (`element_visible` is
-   `findFirst`), `src/run/resolve.js`. Filed: [#421](https://github.com/sh3lan93/mobile-automator/issues/421).
+   `findFirst`), `src/run/resolve.js`. Filed: [#421](https://github.com/sh3lan93/glight/issues/421).
 2. **Generic hint for the mobilecli#470 legacy failure.** After switching to
    `engine: legacy`, `mauto elements` fails `device` with `Cannot read
    properties of undefined (reading 'node')` and the hint `Ensure a device or
    simulator is connected and the app is running.`; the #470 remedy is only
    in the `config set` hint. Suspected: `src/device/engine-hints.js`.
-   Filed: [#422](https://github.com/sh3lan93/mobile-automator/issues/422).
+   Filed: [#422](https://github.com/sh3lan93/glight/issues/422).
 3. **Crash probe warns on every legacy failure.** On legacy the failure probe
    logs `[warn] crash.probe_failed … mobilecli … device crashes list --device
    emulator-5554 … device not found` (mobile-mcp's crash tool goes through
    mobilecli, which does not know the adb serial). Suspected:
    `src/device/failure-probe.js` / `DeviceBridge#listCrashes`. Filed:
-   [#423](https://github.com/sh3lan93/mobile-automator/issues/423).
+   [#423](https://github.com/sh3lan93/glight/issues/423).
 4. **Guide placeholder rendering** (`…editor..`, `in not configured — mauto
    config set protected_directories.`). Suspected: `src/guide/placeholders.js`
    and `src/guide/content/generate.agnostic.md`. Filed, with the
-   auto-assertion rule and the guide gaps above: [#424](https://github.com/sh3lan93/mobile-automator/issues/424).
+   auto-assertion rule and the guide gaps above: [#424](https://github.com/sh3lan93/glight/issues/424).
 5. **`mauto elements --human` prints only `ok: 33 item(s)`**, none of the
-   elements. Filed: [#425](https://github.com/sh3lan93/mobile-automator/issues/425).
+   elements. Filed: [#425](https://github.com/sh3lan93/glight/issues/425).
 6. **No `mauto config unset`** to take back a guessed config value (setup step
-   1 above). Filed: [#426](https://github.com/sh3lan93/mobile-automator/issues/426).
+   1 above). Filed: [#426](https://github.com/sh3lan93/glight/issues/426).

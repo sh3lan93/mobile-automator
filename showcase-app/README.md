@@ -1,6 +1,6 @@
 # Reel Tracker (showcase app)
 
-A small Compose Multiplatform movie tracker for Android and iOS, built on [TMDB](https://www.themoviedb.org). It sits beside the Sample Shop fixture in `sample-app/`: Sample Shop is the deterministic target the CI E2E drives, while this app shows Greenlight driving a real cross-platform app with live data, one scenario for both platforms. PRD: https://github.com/sh3lan93/mobile-automator/issues/304
+A small Compose Multiplatform movie tracker for Android and iOS, built on [TMDB](https://www.themoviedb.org). It sits beside the Sample Shop fixture in `sample-app/`: Sample Shop is the deterministic target the CI E2E drives, while this app shows Greenlight driving a real cross-platform app with live data, one scenario for both platforms. PRD: https://github.com/sh3lan93/glight/issues/304
 
 The [walkthrough](#walkthrough) below goes from a fresh clone to replaying a shipped scenario on Android and iOS, then recording a flow of your own and replaying it on the other platform. The reference sections after it describe the scenarios and the app's test hooks.
 
@@ -23,8 +23,8 @@ find . -type d \( -name androidTest -o -name androidInstrumentedTest -o -name '*
 ### 1. Clone and add your TMDB key
 
 ```bash
-git clone https://github.com/sh3lan93/mobile-automator
-cd mobile-automator/showcase-app
+git clone https://github.com/sh3lan93/glight
+cd glight/showcase-app
 ```
 
 The app calls TMDB with your own free key; no key is committed.

@@ -116,7 +116,7 @@ The `steps` field is an **ordered array** of step objects. Each object requires 
 
 Each step's `action` field is one of these values: the **15 core actions** documented below, plus **semantic actions** for workspaces whose `mode` (`.glight/config.json`, set by `glight setup`; a scenario has no `mode` field) is `platform-agnostic` — `press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission`, and `clear_text` — which resolve to the right per-platform mechanics at replay time. `clear_text` works in `platform-aware` workspaces too.
 
-`clear_text` (since 0.41.0) empties the focused text field. It takes no `target` and no `value`: tap the field in an earlier step, and follow with `type` to replace its text. The step passes only when the field is seen empty, and fails when no focused text field is visible. `$schema_version` stays `"2.1"`, so versions before 0.41.0 reject a scenario that uses it. Known limits are in [clear_text fails](https://github.com/sh3lan93/mobile-automator/blob/main/TROUBLESHOOTING.md#-clear_text-fails).
+`clear_text` (since 0.41.0) empties the focused text field. It takes no `target` and no `value`: tap the field in an earlier step, and follow with `type` to replace its text. The step passes only when the field is seen empty, and fails when no focused text field is visible. `$schema_version` stays `"2.1"`, so versions before 0.41.0 reject a scenario that uses it. Known limits are in [clear_text fails](https://github.com/sh3lan93/glight/blob/main/TROUBLESHOOTING.md#-clear_text-fails).
 
 ```json
 [

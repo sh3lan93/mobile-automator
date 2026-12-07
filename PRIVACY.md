@@ -116,7 +116,7 @@ off. `glight telemetry status` reports the engine's state under `data.engine`.
 ## Contact
 
 For privacy questions, open an issue at
-[github.com/sh3lan93/mobile-automator/issues](https://github.com/sh3lan93/mobile-automator/issues/new)
+[github.com/sh3lan93/glight/issues](https://github.com/sh3lan93/glight/issues/new)
 and ask for a private channel. Do not include personal data, device
 identifiers, logs or screenshots in the public issue itself. Security
 vulnerabilities go through [SECURITY.md](SECURITY.md).

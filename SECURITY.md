@@ -2,11 +2,12 @@
 
 ## Supported versions
 
-Greenlight is published as the `glight-cli` npm package from 2.0. The 1.x line
-was published as `mobile-automator`. Security fixes go to
-the **1.x** line: every published 1.x release, prereleases included. Run
-`npm view mobile-automator dist-tags` to see what is published right now.
-The 0.x line is end-of-life and receives no fixes; upgrade to 1.x before reporting.
+Greenlight is published as the `glight-cli` npm package from 2.0. Security
+fixes go to the **2.x** line: every published 2.x release, prereleases
+included. Run `npm view glight-cli dist-tags` to see what is published right now.
+The 1.x and 0.x lines, published as `mobile-automator`, are end-of-life and
+receive no fixes; [upgrade to 2.0](https://sh3lan93.github.io/glight/guides/upgrade-to-2/)
+before reporting.
 
 ## Reporting a vulnerability
 
@@ -17,7 +18,7 @@ repository (checked 2026-12-05), so there is no private Security-tab form to
 use yet. Report through this route instead:
 
 1. Open a short issue at
-   [github.com/sh3lan93/mobile-automator/issues](https://github.com/sh3lan93/mobile-automator/issues/new)
+   [github.com/sh3lan93/glight/issues](https://github.com/sh3lan93/glight/issues/new)
    saying only that you have a security report and asking the maintainers for a
    private channel. Do not include the vulnerability, proof-of-concept code,
    logs, screenshots or device/app data in that issue.

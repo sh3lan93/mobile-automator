@@ -42,7 +42,7 @@ const DOCS_PAGE = 'docs/examples/showcase.md';
 const MKDOCS = 'mkdocs.yml';
 const SCENARIOS = 'showcase-app/scenarios/';
 const WORKFLOW = '.github/workflows/showcase-replay.yml';
-const WALKTHROUGH_URL = 'https://github.com/sh3lan93/mobile-automator/blob/main/showcase-app/README.md#walkthrough';
+const WALKTHROUGH_URL = 'https://github.com/sh3lan93/glight/blob/main/showcase-app/README.md#walkthrough';
 
 // The walkthrough's steps, in order: what the README's numbered headings must be.
 const WALKTHROUGH = [

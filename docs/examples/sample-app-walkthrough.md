@@ -77,6 +77,6 @@ that the screen finished loading.
 The run used `cart_two_products_quantities.json`, the two-product cart scenario
 in the sample app's workspace. Build and install the debug APK, point `glight`
 at `sample-app`, and replay the file with `glight run`; the
-[Sample Shop README](https://github.com/sh3lan93/mobile-automator/blob/main/sample-app/README.md#local-setup)
+[Sample Shop README](https://github.com/sh3lan93/glight/blob/main/sample-app/README.md#local-setup)
 has the commands. The screenshots are 1280 × 2856 emulator captures, so they
 include the status bar and system navigation, not a cropped marketing image.

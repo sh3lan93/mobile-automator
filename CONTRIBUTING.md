@@ -98,8 +98,8 @@ Enhancement suggestions are tracked as GitHub issues. When creating an enhanceme
 
 1. **Clone your fork:**
    ```bash
-   git clone https://github.com/YOUR-USERNAME/mobile-automator.git
-   cd mobile-automator
+   git clone https://github.com/YOUR-USERNAME/glight.git
+   cd glight
    ```
 
 2. **Install deps and expose `glight` on your PATH:**
@@ -354,7 +354,7 @@ We especially welcome contributions in these areas:
 
 ## 💬 Community
 
-- **Issues** - [GitHub Issues](https://github.com/sh3lan93/mobile-automator/issues)
+- **Issues** - [GitHub Issues](https://github.com/sh3lan93/glight/issues)
 - **Discussions** - Use GitHub Discussions for questions and ideas
 - **Contributing** - This guide!
 

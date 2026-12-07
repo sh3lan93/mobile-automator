@@ -1,8 +1,8 @@
 site_name: Greenlight
 site_description: Intelligent mobile QA automation for any AI coding agent via the glight CLI - auto-generate test scenarios and execute them with AI-powered assertions on real devices and emulators
-site_url: https://sh3lan93.github.io/mobile-automator/
-repo_url: https://github.com/sh3lan93/mobile-automator
-repo_name: sh3lan93/mobile-automator
+site_url: https://sh3lan93.github.io/glight/
+repo_url: https://github.com/sh3lan93/glight
+repo_name: sh3lan93/glight
 edit_uri: edit/main/docs/
 docs_dir: docs
 site_dir: site
@@ -63,7 +63,7 @@ extra:
   author: Mobile QA Skills Contributors
   social:
     - icon: fontawesome/brands/github
-      link: https://github.com/sh3lan93/mobile-automator
+      link: https://github.com/sh3lan93/glight
       name: Greenlight on GitHub
     - icon: fontawesome/brands/npm
       link: https://www.npmjs.com/package/glight-cli
@@ -72,10 +72,10 @@ extra:
     # purpose: a relative `llms.txt` would resolve against the page it is
     # rendered on (/vs/maestro/llms.txt) and 404.
     - icon: fontawesome/solid/file-lines
-      link: https://sh3lan93.github.io/mobile-automator/llms.txt
+      link: https://sh3lan93.github.io/glight/llms.txt
       name: llms.txt - documentation index for AI agents
     - icon: fontawesome/solid/file-code
-      link: https://sh3lan93.github.io/mobile-automator/llms-full.txt
+      link: https://sh3lan93.github.io/glight/llms-full.txt
       name: llms-full.txt - full documentation text for AI agents
   generator: false
 

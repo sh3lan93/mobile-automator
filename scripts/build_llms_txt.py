@@ -89,7 +89,7 @@ def sitemap_urls(site_dir: str) -> list[tuple[str, str]]:
     """Every sitemap URL as `(path relative to site_dir, absolute URL)`.
 
     Sitemap `<loc>` values are absolute and include the site's base path (this
-    site is served from `/mobile-automator/`), which does not exist inside the
+    site is served from `/glight/`), which does not exist inside the
     build directory. Strip the longest leading prefix that is not present on
     disk, so the script works for a root-served site and a project-page site
     alike without being told which it is.
@@ -163,7 +163,7 @@ def main() -> None:
         "> judges agent-decided assertions; `glight` performs deterministic device",
         "> actions through mobile-mcp and emits a uniform JSON envelope.",
         "",
-        "Install: `npm i -g glight-cli`. Source: https://github.com/sh3lan93/mobile-automator",
+        "Install: `npm i -g glight-cli`. Source: https://github.com/sh3lan93/glight",
         "",
         "## Pages",
         "",

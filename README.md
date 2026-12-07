@@ -2,7 +2,7 @@
 
 Greenlight is a command-line tool that lets an AI coding agent write and run UI tests for Android and iOS apps on a device, emulator or simulator. Its command is `glight`, and it drives the device through [mobile-mcp](https://github.com/mobile-next/mobile-mcp).
 
-Greenlight was called `mobile-automator` (command `mauto`) before 2.0. To move a 1.x project over, see [Upgrade to 2.0](https://sh3lan93.github.io/mobile-automator/guides/upgrade-to-2/).
+Greenlight was called `mobile-automator` (command `mauto`) before 2.0. To move a 1.x project over, see [Upgrade to 2.0](https://sh3lan93.github.io/glight/guides/upgrade-to-2/).
 
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20iOS%20%7C%20Flutter%20%7C%20RN%20%7C%20KMP%20%7C%20CMP-green.svg)](#)
@@ -17,7 +17,7 @@ Greenlight was called `mobile-automator` (command `mauto`) before 2.0. To move a
 
 - **Tests from a description.** Describe a flow in plain language. The agent runs it on the app and saves it as a JSON scenario.
 - **One scenario for Android and iOS.** Steps target visible text and element roles, not platform IDs, so a cross-platform app (Flutter, React Native, KMP, CMP) can share one scenario.
-- **Shared flows written once.** A subscenario holds steps that many scenarios share, such as signing in, with typed inputs and outputs. Scenarios call it by id with a `run_scenario` step ([reference](https://sh3lan93.github.io/mobile-automator/reference/subscenarios/)).
+- **Shared flows written once.** A subscenario holds steps that many scenarios share, such as signing in, with typed inputs and outputs. Scenarios call it by id with a `run_scenario` step ([reference](https://sh3lan93.github.io/glight/reference/subscenarios/)).
 - **Replay without an agent.** `glight run` and `glight suite` replay saved scenarios, return an exit code and can write JUnit and HTML reports for CI.
 - **Works with any agent.** Setup is built in for Claude Code, Cursor, Gemini CLI, GitHub Copilot and OpenAI Agents. Any other agent that can run shell commands can use it too, with the workflows served over MCP or read from `glight guide`.
 
@@ -106,28 +106,28 @@ glight run .glight/scenarios/login.json --junit report.xml
 glight suite .glight/scenarios --html report.html
 ```
 
-Both commands work without an agent. Exit codes: `0` passed, `6` a test failed, `7` incomplete (a step needs an agent's judgment), `2` the device could not be driven or did not answer in time (not a verdict on your app). Any other non-zero code is a setup or input error. See the [CI recipe](https://sh3lan93.github.io/mobile-automator/faq/#how-do-i-integrate-with-cicd).
+Both commands work without an agent. Exit codes: `0` passed, `6` a test failed, `7` incomplete (a step needs an agent's judgment), `2` the device could not be driven or did not answer in time (not a verdict on your app). Any other non-zero code is a setup or input error. See the [CI recipe](https://sh3lan93.github.io/glight/faq/#how-do-i-integrate-with-cicd).
 
 ## Known limitations
 
 - **Windows:** not supported. Use WSL2.
-- **Flutter:** on the default engine, Android text-field labels are missing from `glight elements`, and content from a hidden tab is listed as if it were on screen ([#251](https://github.com/sh3lan93/mobile-automator/issues/251), upstream [mobilecli#534](https://github.com/mobile-next/mobilecli/issues/534)). On an iOS simulator, labels are missing too when the app is built with a recent Flutter ([#440](https://github.com/sh3lan93/mobile-automator/issues/440)). On Android, `glight config set engine legacy` fixes the hidden-tab content, and the labels on recent Android versions ([details](TROUBLESHOOTING.md#-text-field-labels-are-missing-or-elements-lists-a-hidden-tabs-content)).
-- **iOS:** simulators are tested weekly in CI; real devices are not tested ([details](https://sh3lan93.github.io/mobile-automator/reference/ios-verification/)).
+- **Flutter:** on the default engine, Android text-field labels are missing from `glight elements`, and content from a hidden tab is listed as if it were on screen ([#251](https://github.com/sh3lan93/glight/issues/251), upstream [mobilecli#534](https://github.com/mobile-next/mobilecli/issues/534)). On an iOS simulator, labels are missing too when the app is built with a recent Flutter ([#440](https://github.com/sh3lan93/glight/issues/440)). On Android, `glight config set engine legacy` fixes the hidden-tab content, and the labels on recent Android versions ([details](TROUBLESHOOTING.md#-text-field-labels-are-missing-or-elements-lists-a-hidden-tabs-content)).
+- **iOS:** simulators are tested weekly in CI; real devices are not tested ([details](https://sh3lan93.github.io/glight/reference/ios-verification/)).
 
 ## Learn more
 
-- [Documentation](https://sh3lan93.github.io/mobile-automator/): guides, concepts and FAQ
-- [llms.txt](https://sh3lan93.github.io/mobile-automator/llms.txt) and [llms-full.txt](https://sh3lan93.github.io/mobile-automator/llms-full.txt): the docs as machine-readable indexes, for agents
-- [Command reference](https://sh3lan93.github.io/mobile-automator/reference/cli-verbs/), or `glight <command> --help`
+- [Documentation](https://sh3lan93.github.io/glight/): guides, concepts and FAQ
+- [llms.txt](https://sh3lan93.github.io/glight/llms.txt) and [llms-full.txt](https://sh3lan93.github.io/glight/llms-full.txt): the docs as machine-readable indexes, for agents
+- [Command reference](https://sh3lan93.github.io/glight/reference/cli-verbs/), or `glight <command> --help`
 - [Example on a real app](showcase-app/README.md#walkthrough): a Compose Multiplatform app whose UI checks are all JSON scenarios
-- [Stability promise](https://sh3lan93.github.io/mobile-automator/reference/stability/): what stays compatible within a major version
-- [Upgrade to 2.0](https://sh3lan93.github.io/mobile-automator/guides/upgrade-to-2/): from `mobile-automator` 1.x, in three steps
-- [Telemetry](https://sh3lan93.github.io/mobile-automator/reference/telemetry/): off by default; `glight telemetry enable` opts in
+- [Stability promise](https://sh3lan93.github.io/glight/reference/stability/): what stays compatible within a major version
+- [Upgrade to 2.0](https://sh3lan93.github.io/glight/guides/upgrade-to-2/): from `mobile-automator` 1.x, in three steps
+- [Telemetry](https://sh3lan93.github.io/glight/reference/telemetry/): off by default; `glight telemetry enable` opts in
 - [Troubleshooting](TROUBLESHOOTING.md)
 
 ## Contributing
 
-Contributions are welcome. See the [contributing guide](https://sh3lan93.github.io/mobile-automator/contributing/) and [open issues](https://github.com/sh3lan93/mobile-automator/issues).
+Contributions are welcome. See the [contributing guide](https://sh3lan93.github.io/glight/contributing/) and [open issues](https://github.com/sh3lan93/glight/issues).
 
 ## License
 

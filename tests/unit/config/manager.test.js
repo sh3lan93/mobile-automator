@@ -105,7 +105,7 @@ describe('config/manager', () => {
       expect(get(root, 'mode')).toBe('platform-agnostic');
     });
 
-    it('creates the mobile-automator directory when missing', () => {
+    it('creates the workspace directory when missing', () => {
       const root = tmpRoot();
       set(root, 'mode', 'platform-aware');
       expect(fs.existsSync(configPath(root))).toBe(true);

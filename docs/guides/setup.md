@@ -114,13 +114,13 @@ glight config set ios_bundle_id <id>       # e.g. com.example.MyApp
 
 ### Device engine
 
-`engine` selects the robot mobile-mcp drives the device with: `mobilecli` (the default) or `legacy` (adb/uiautomator on Android, go-ios/WDA on real iOS devices; iOS simulators always use `mobilecli`). Keep the default unless the element list is wrong on an Android device: with the app on a screen that has a text field or tabs, run `glight elements`, and set `legacy` only if it misses the label of a text field you can see or lists content from a tab that is not showing. Flutter on Android is the confirmed case ([#251](https://github.com/sh3lan93/mobile-automator/issues/251)); the framework alone is not a reason to switch. `legacy` hides the hidden-tab content on every Android version tested, but recovers text-field labels only from Android 16 / API 36; not on API 35 or older (measured on API 33, 34 and 35).
+`engine` selects the robot mobile-mcp drives the device with: `mobilecli` (the default) or `legacy` (adb/uiautomator on Android, go-ios/WDA on real iOS devices; iOS simulators always use `mobilecli`). Keep the default unless the element list is wrong on an Android device: with the app on a screen that has a text field or tabs, run `glight elements`, and set `legacy` only if it misses the label of a text field you can see or lists content from a tab that is not showing. Flutter on Android is the confirmed case ([#251](https://github.com/sh3lan93/glight/issues/251)); the framework alone is not a reason to switch. `legacy` hides the hidden-tab content on every Android version tested, but recovers text-field labels only from Android 16 / API 36; not on API 35 or older (measured on API 33, 34 and 35).
 
 ```bash
 glight config set engine legacy
 ```
 
-If `glight elements` looks no better afterwards, switch back with `glight config set engine mobilecli`. Switching clears the pinned device (the engines name Android emulators differently — re-select with `glight devices use <id>`), and the next device verb restarts the session on the new engine. An exported `MOBILEMCP_LEGACY_ROBOT` overrides the key. See [TROUBLESHOOTING.md](https://github.com/sh3lan93/mobile-automator/blob/main/TROUBLESHOOTING.md) for the Android `DeviceServer` cleanup the hint mentions.
+If `glight elements` looks no better afterwards, switch back with `glight config set engine mobilecli`. Switching clears the pinned device (the engines name Android emulators differently — re-select with `glight devices use <id>`), and the next device verb restarts the session on the new engine. An exported `MOBILEMCP_LEGACY_ROBOT` overrides the key. See [TROUBLESHOOTING.md](https://github.com/sh3lan93/glight/blob/main/TROUBLESHOOTING.md) for the Android `DeviceServer` cleanup the hint mentions.
 
 ### Replay timings (optional)
 

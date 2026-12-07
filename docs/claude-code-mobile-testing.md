@@ -292,7 +292,7 @@ The MCP entry is a prompts server, not a device-tool server. It exposes `generat
 
 **Generation cannot find the app package.** The app must be installed, or you must name a prebuilt artifact. A platform-aware project can build through its configured `build_command`; a platform-agnostic project asks you to install the app yourself. You can install an APK, `.app`, or `.ipa` directly with `glight install <path>`.
 
-**A step fails with "element not found".** Run `glight elements` on the screen in question, take a screenshot with `glight screenshot /tmp/screen.png`, and add a `wait_for_element` before the action. On Flutter apps, some text-field labels are missing from the default engine ([#251](https://github.com/sh3lan93/mobile-automator/issues/251)); target the field by coordinates or try the legacy engine on Android. Do not paper over a missing wait with a longer fixed delay.
+**A step fails with "element not found".** Run `glight elements` on the screen in question, take a screenshot with `glight screenshot /tmp/screen.png`, and add a `wait_for_element` before the action. On Flutter apps, some text-field labels are missing from the default engine ([#251](https://github.com/sh3lan93/glight/issues/251)); target the field by coordinates or try the legacy engine on Android. Do not paper over a missing wait with a longer fixed delay.
 
 **A run exits `7` during execute.** That is expected when a scenario uses an agent-judged assertion. Let Claude finish the pending verdicts. If you want CI to replay the same scenario with no agent, replace those assertions with mechanical ones or a `screenshot_match` baseline.
 
