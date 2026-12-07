@@ -2879,7 +2879,7 @@ For each host that still has files 1.x init generated (mobile-automator-<topic> 
 Reports the lines that name .mobile-automator in data.leftovers.gitignore. Never edited
 
 Environment
-Reports the MAUTO_* variables that are set in data.leftovers.env, by name. They are no longer read; the hint gives each new name
+Reports the MAUTO_* variables that are set in data.leftovers.env, by name. They are no longer read, except MAUTO_TELEMETRY=0, which still turns telemetry off; the hint gives each new name and says which case applies
 
 On success data is:
 {
@@ -3097,7 +3097,7 @@ Internal Engine (mobile-mcp) — the primitives glight verbs wrap
     
       
     
-    December 6, 2026
+    December 7, 2026
 
 ---
 
@@ -7873,7 +7873,7 @@ Scenario JSON
   "description": "User sees a confirmation alert and taps to confirm a destructive action",
   "platform": "ios",
   "app_package": "com.example.todo",
-  "metadata": { "app_version": "2.0.0", "environment": "staging" },
+  "metadata": { "app_version": "2.4.1", "environment": "staging" },
   "tags": ["alerts", "dialogs", "ios", "confirmation"],
   "variables": {
     "todo_item": { "type": "string", "description": "Title of the todo item targeted for deletion", "value": "Complete project setup" }
@@ -8025,7 +8025,7 @@ Back to Examples →
     
       
     
-    December 6, 2026
+    December 7, 2026
 
 ---
 
