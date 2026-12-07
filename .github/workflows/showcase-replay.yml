@@ -44,8 +44,13 @@ env:
   # The app's directory; every path below is relative to it.
   APP_DIR: showcase-app
   # The scenarios to replay, relative to APP_DIR. A glob, so a new scenario is
-  # replayed without editing this file.
+  # replayed without editing this file. It does not descend into
+  # subdirectories, so the subscenarios below are never replayed on their own.
   SCENARIOS: 'scenarios/*.json'
+  # The subscenarios the scenarios call, relative to APP_DIR. glight reads a
+  # subscenario only from the workspace's .glight/subscenarios/, so each device
+  # job copies these there. A glob that matches nothing copies nothing.
+  SUBSCENARIOS: 'scenarios/subscenarios/*.json'
   ANDROID_APK: androidApp/build/outputs/apk/debug/androidApp-debug.apk
   IOS_APP: build/ios/Build/Products/Debug-iphonesimulator/Reel Tracker.app
   # The glight-cli release from npm: `latest`, or pin one like `2.0.0`.
@@ -141,6 +146,17 @@ jobs:
       - name: Create the glight workspace (generic)
         run: glight setup --mode agnostic
 
+      # generic: put the subscenarios where glight reads them. If you commit
+      # your workspace with its subscenarios/, drop this step.
+      # $SUBSCENARIOS is unquoted on purpose: the shell expands the glob.
+      - name: Install the subscenarios (generic)
+        run: |
+          mkdir -p .glight/subscenarios
+          for f in $SUBSCENARIOS; do
+            if [ -f "$f" ]; then cp "$f" .glight/subscenarios/; fi
+          done
+          ls .glight/subscenarios
+
       - name: Enable KVM (generic)
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -229,6 +245,17 @@ jobs:
       # CI creates it. If you commit your workspace, drop this step.
       - name: Create the glight workspace (generic)
         run: glight setup --mode agnostic
+
+      # generic: put the subscenarios where glight reads them. If you commit
+      # your workspace with its subscenarios/, drop this step.
+      # $SUBSCENARIOS is unquoted on purpose: the shell expands the glob.
+      - name: Install the subscenarios (generic)
+        run: |
+          mkdir -p .glight/subscenarios
+          for f in $SUBSCENARIOS; do
+            if [ -f "$f" ]; then cp "$f" .glight/subscenarios/; fi
+          done
+          ls .glight/subscenarios
 
       # generic: the newest available iPhone on the newest iOS runtime.
       - name: Boot an iPhone simulator and install the app (generic)

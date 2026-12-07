@@ -57,6 +57,12 @@
 //      macOS runner can take longer than the unscaled bounds to answer. Only
 //      that step: anywhere else it would hide a slow Android emulator. The
 //      value must be one glight accepts, or it is silently unscaled.
+//  16. glight reads a subscenario only from the workspace's
+//      .glight/subscenarios/, so each device job copies the top-level
+//      `SUBSCENARIOS` glob (which resolves to exactly the files in
+//      showcase-app/scenarios/subscenarios/) there, unquoted so the shell
+//      expands it, after the step that runs `glight setup` and before the
+//      replay. Without it every scenario that calls one fails to load.
 
 const fs = require('fs');
 const path = require('path');
@@ -76,6 +82,7 @@ const FILTER_STATE =
 const TMDB_CLIENT =
   'showcase-app/shared/src/commonMain/kotlin/io/github/sh3lan93/mobileautomator/showcase/data/KtorTmdbClient.kt';
 const SCENARIO_DIR = 'showcase-app/scenarios';
+const SUBSCENARIO_DIR = `${SCENARIO_DIR}/subscenarios`;
 const DEVICE_JOBS = ['android', 'ios'];
 const DEVICE_JOB_PLATFORM = { android: 'android', ios: 'ios' };
 
@@ -322,5 +329,25 @@ describe('showcase replay workflow (#313)', () => {
     const step = jobs.ios.steps.findIndex((s) => executedScripts([s]).some((x) => x.includes('ci/replay.sh')));
     expect(set[0].path).toEqual(['jobs', 'ios', 'steps', step, 'env', TIMEOUT_SCALE_ENV]);
     expect(resolveTimeoutScale({ [TIMEOUT_SCALE_ENV]: set[0].value })).toBeGreaterThan(MIN_TIMEOUT_SCALE);
+  });
+
+  test('16. each device job copies $SUBSCENARIOS into .glight/subscenarios/ after glight setup, before the replay', () => {
+    const shipped = fs
+      .readdirSync(path.join(REPO_ROOT, SUBSCENARIO_DIR))
+      .filter((f) => f.endsWith('.json'))
+      .map((f) => `${SUBSCENARIO_DIR}/${f}`)
+      .sort();
+    expect(shipped.length).toBeGreaterThanOrEqual(1);
+    expect(resolveGlob(env.APP_DIR, String(env.SUBSCENARIOS))).toEqual(shipped);
+
+    for (const id of DEVICE_JOBS) {
+      const steps = jobs[id].steps || [];
+      const at = (pred) => steps.findIndex((s) => executedScripts([s]).some(pred));
+      const setup = at((x) => /^\s*glight setup\b/m.test(x));
+      const copy = at((x) => /\bfor \w+ in \$\{?SUBSCENARIOS\}?;/.test(x) && /\bcp\b[^\n]*\.glight\/subscenarios\//.test(x));
+      const replay = at((x) => x.includes('ci/replay.sh'));
+      expect({ id, setup: setup >= 0, copy: copy >= 0, order: setup < copy && copy < replay })
+        .toEqual({ id, setup: true, copy: true, order: true });
+    }
   });
 });
