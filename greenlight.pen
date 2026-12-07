@@ -1,271 +1,610 @@
 {
-  "version": "2.9",
+  "version": "2.26",
   "children": [
     {
-      "type": "frame",
-      "id": "GXKPy",
-      "x": 0,
-      "y": 0,
-      "name": "Greenlight Logo",
-      "width": 512,
-      "height": 512,
-      "fill": "$bg-dark",
-      "cornerRadius": 56,
-      "layout": "none",
+      "type": "page",
+      "id": "page",
+      "name": "Page 1",
       "children": [
         {
-          "type": "rectangle",
-          "cornerRadius": 32,
-          "id": "cq1ey",
-          "x": 168,
-          "y": 96,
-          "name": "Phone Glow",
-          "fill": "$glow-green",
-          "width": 176,
-          "height": 320,
-          "effect": {
-            "type": "blur",
-            "radius": 30
-          }
-        },
-        {
-          "type": "rectangle",
-          "cornerRadius": 26,
-          "id": "gqgHT",
-          "x": 180,
-          "y": 108,
-          "name": "Phone Body",
-          "fill": "$slate-dark",
-          "width": 152,
-          "height": 296,
-          "stroke": {
-            "align": "inside",
-            "thickness": 2,
-            "fill": "$neon-green"
-          }
-        },
-        {
-          "type": "rectangle",
-          "cornerRadius": 3,
-          "id": "Lkgtx",
-          "x": 232,
-          "y": 116,
-          "name": "Phone Notch",
-          "fill": "$slate-mid",
-          "width": 48,
-          "height": 6
-        },
-        {
           "type": "frame",
-          "id": "jP5c7",
-          "x": 194,
-          "y": 134,
-          "name": "Terminal Window",
-          "width": 124,
-          "height": 248,
-          "fill": "$terminal-bg",
-          "cornerRadius": 8,
-          "stroke": {
-            "align": "inside",
-            "thickness": 1,
-            "fill": "$neon-green-dim"
-          },
+          "id": "GXKPy",
+          "x": 0,
+          "y": 0,
+          "name": "Greenlight Logo",
+          "width": 512,
+          "height": 512,
+          "fill": "$bg-dark",
+          "cornerRadius": 56,
           "layout": "none",
           "children": [
             {
-              "type": "frame",
-              "id": "tAMB4",
-              "x": 0,
-              "y": 0,
-              "name": "Terminal Header",
-              "width": 124,
-              "height": 20,
+              "type": "rectangle",
+              "cornerRadius": 32,
+              "id": "cq1ey",
+              "x": 168,
+              "y": 96,
+              "name": "Phone Glow",
+              "fill": "$glow-green",
+              "width": 176,
+              "height": 320,
+              "effect": {
+                "type": "blur",
+                "radius": 30
+              }
+            },
+            {
+              "type": "rectangle",
+              "cornerRadius": 26,
+              "id": "gqgHT",
+              "x": 180,
+              "y": 108,
+              "name": "Phone Body",
+              "fill": "$slate-dark",
+              "width": 152,
+              "height": 296,
+              "stroke": "$neon-green",
+              "strokeWidth": 2,
+              "strokeAlignment": "inner"
+            },
+            {
+              "type": "rectangle",
+              "cornerRadius": 3,
+              "id": "Lkgtx",
+              "x": 232,
+              "y": 116,
+              "name": "Phone Notch",
               "fill": "$slate-mid",
-              "cornerRadius": [
-                8,
-                8,
-                0,
-                0
-              ],
-              "gap": 5,
-              "padding": [
-                0,
-                0,
-                0,
-                10
-              ],
-              "alignItems": "center",
-              "children": [
-                {
-                  "type": "ellipse",
-                  "id": "IKDUy",
-                  "name": "Dot Red",
-                  "fill": "#FF5F57",
-                  "width": 6,
-                  "height": 6
-                },
-                {
-                  "type": "ellipse",
-                  "id": "i2dsO",
-                  "name": "Dot Yellow",
-                  "fill": "#FEBC2E",
-                  "width": 6,
-                  "height": 6
-                },
-                {
-                  "type": "ellipse",
-                  "id": "FWGP7",
-                  "name": "Dot Green",
-                  "fill": "#28C840",
-                  "width": 6,
-                  "height": 6
-                }
-              ]
+              "width": 48,
+              "height": 6
             },
             {
               "type": "frame",
-              "id": "Y7Yce",
-              "x": 10,
-              "y": 30,
-              "name": "Prompt Line",
-              "width": 104,
-              "height": 10,
-              "gap": 4,
-              "alignItems": "center",
+              "id": "jP5c7",
+              "x": 194,
+              "y": 134,
+              "name": "Terminal Window",
+              "width": 124,
+              "height": 248,
+              "fill": "$terminal-bg",
+              "cornerRadius": 8,
+              "stroke": "$neon-green-dim",
+              "strokeWidth": 1,
+              "strokeAlignment": "inner",
+              "layout": "none",
               "children": [
                 {
-                  "type": "text",
-                  "id": "hIiax",
-                  "name": "chevron",
-                  "fill": "$neon-green",
-                  "content": ">_",
-                  "fontFamily": "monospace",
-                  "fontSize": 8,
-                  "fontWeight": "700"
+                  "type": "frame",
+                  "id": "tAMB4",
+                  "x": 0,
+                  "y": 0,
+                  "name": "Terminal Header",
+                  "width": 124,
+                  "height": 20,
+                  "fill": "$slate-mid",
+                  "cornerRadius": [
+                    8,
+                    8,
+                    0,
+                    0
+                  ],
+                  "gap": 5,
+                  "padding": [
+                    0,
+                    0,
+                    0,
+                    10
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "ellipse",
+                      "id": "IKDUy",
+                      "name": "Dot Red",
+                      "fill": "#FF5F57",
+                      "width": 6,
+                      "height": 6
+                    },
+                    {
+                      "type": "ellipse",
+                      "id": "i2dsO",
+                      "name": "Dot Yellow",
+                      "fill": "#FEBC2E",
+                      "width": 6,
+                      "height": 6
+                    },
+                    {
+                      "type": "ellipse",
+                      "id": "FWGP7",
+                      "name": "Dot Green",
+                      "fill": "#28C840",
+                      "width": 6,
+                      "height": 6
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "Y7Yce",
+                  "x": 10,
+                  "y": 30,
+                  "name": "Prompt Line",
+                  "width": 104,
+                  "height": 10,
+                  "gap": 4,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "hIiax",
+                      "name": "chevron",
+                      "fill": "$neon-green",
+                      "content": ">_",
+                      "fontFamily": "monospace",
+                      "fontSize": 8,
+                      "fontWeight": "700"
+                    },
+                    {
+                      "type": "rectangle",
+                      "cornerRadius": 2,
+                      "id": "iTnBB",
+                      "name": "Command",
+                      "fill": "$neon-green",
+                      "width": 50,
+                      "height": 4
+                    }
+                  ]
                 },
                 {
                   "type": "rectangle",
                   "cornerRadius": 2,
-                  "id": "iTnBB",
-                  "name": "Command",
-                  "fill": "$neon-green",
+                  "id": "nHqvO",
+                  "x": 10,
+                  "y": 50,
+                  "name": "Code Line 1",
+                  "fill": "$code-cyan",
+                  "width": 70,
+                  "height": 3
+                },
+                {
+                  "type": "rectangle",
+                  "cornerRadius": 2,
+                  "id": "ww32u",
+                  "x": 10,
+                  "y": 60,
+                  "name": "Code Line 2",
+                  "opacity": 0.8,
+                  "fill": "$code-green",
+                  "width": 90,
+                  "height": 3
+                },
+                {
+                  "type": "rectangle",
+                  "cornerRadius": 2,
+                  "id": "oCT52",
+                  "x": 18,
+                  "y": 70,
+                  "name": "Code Line 3",
+                  "opacity": 0.6,
+                  "fill": "$code-cyan",
+                  "width": 55,
+                  "height": 3
+                },
+                {
+                  "type": "rectangle",
+                  "cornerRadius": 2,
+                  "id": "GhjFX",
+                  "x": 18,
+                  "y": 80,
+                  "name": "Code Line 4",
+                  "opacity": 0.7,
+                  "fill": "$code-green",
+                  "width": 72,
+                  "height": 3
+                },
+                {
+                  "type": "rectangle",
+                  "cornerRadius": 2,
+                  "id": "1qzFT",
+                  "x": 10,
+                  "y": 90,
+                  "name": "Code Line 5",
+                  "opacity": 0.5,
+                  "fill": "$code-cyan",
+                  "width": 40,
+                  "height": 3
+                },
+                {
+                  "type": "rectangle",
+                  "cornerRadius": 2,
+                  "id": "NDUQQ",
+                  "x": 10,
+                  "y": 106,
+                  "name": "Code Line 6",
+                  "fill": "$code-green",
+                  "width": 85,
+                  "height": 3
+                },
+                {
+                  "type": "rectangle",
+                  "cornerRadius": 2,
+                  "id": "bsYuZ",
+                  "x": 18,
+                  "y": 116,
+                  "name": "Code Line 7",
+                  "opacity": 0.7,
+                  "fill": "$code-cyan",
+                  "width": 60,
+                  "height": 3
+                },
+                {
+                  "type": "rectangle",
+                  "cornerRadius": 2,
+                  "id": "gmjRy",
+                  "x": 18,
+                  "y": 126,
+                  "name": "Code Line 8",
+                  "opacity": 0.6,
+                  "fill": "$code-green",
+                  "width": 48,
+                  "height": 3
+                },
+                {
+                  "type": "rectangle",
+                  "cornerRadius": 2,
+                  "id": "uD7VR",
+                  "x": 10,
+                  "y": 136,
+                  "name": "Code Line 9",
+                  "opacity": 0.5,
+                  "fill": "$code-cyan",
+                  "width": 65,
+                  "height": 3
+                },
+                {
+                  "type": "rectangle",
+                  "id": "H3LgM",
+                  "x": 0,
+                  "y": 150,
+                  "name": "Scan Beam",
+                  "fill": {
+                    "type": "gradient",
+                    "gradientType": "linear",
+                    "enabled": true,
+                    "rotation": 90,
+                    "size": {
+                      "height": 1
+                    },
+                    "colors": [
+                      {
+                        "color": "#00E5FF00",
+                        "position": 0
+                      },
+                      {
+                        "color": "#00E5FF",
+                        "position": 0.5
+                      },
+                      {
+                        "color": "#00E5FF00",
+                        "position": 1
+                      }
+                    ]
+                  },
+                  "width": 124,
+                  "height": 3
+                },
+                {
+                  "type": "rectangle",
+                  "id": "bnZcU",
+                  "x": 0,
+                  "y": 142,
+                  "name": "Scan Glow",
+                  "fill": {
+                    "type": "gradient",
+                    "gradientType": "linear",
+                    "enabled": true,
+                    "rotation": 0,
+                    "size": {
+                      "height": 1
+                    },
+                    "colors": [
+                      {
+                        "color": "#00E5FF00",
+                        "position": 0
+                      },
+                      {
+                        "color": "#00E5FF22",
+                        "position": 0.5
+                      },
+                      {
+                        "color": "#00E5FF00",
+                        "position": 1
+                      }
+                    ]
+                  },
+                  "width": 124,
+                  "height": 20
+                },
+                {
+                  "type": "rectangle",
+                  "cornerRadius": 2,
+                  "id": "zuDjd",
+                  "x": 10,
+                  "y": 170,
+                  "name": "Code Line 10",
+                  "opacity": 0.4,
+                  "fill": "$code-green",
+                  "width": 80,
+                  "height": 3
+                },
+                {
+                  "type": "rectangle",
+                  "cornerRadius": 2,
+                  "id": "aaBtw",
+                  "x": 18,
+                  "y": 180,
+                  "name": "Code Line 11",
+                  "opacity": 0.3,
+                  "fill": "$code-cyan",
+                  "width": 55,
+                  "height": 3
+                },
+                {
+                  "type": "rectangle",
+                  "cornerRadius": 2,
+                  "id": "dly2c",
+                  "x": 18,
+                  "y": 190,
+                  "name": "Code Line 12",
+                  "opacity": 0.3,
+                  "fill": "$code-green",
+                  "width": 68,
+                  "height": 3
+                },
+                {
+                  "type": "rectangle",
+                  "cornerRadius": 2,
+                  "id": "7mquy",
+                  "x": 10,
+                  "y": 200,
+                  "name": "Code Line 13",
+                  "opacity": 0.25,
+                  "fill": "$code-cyan",
+                  "width": 45,
+                  "height": 3
+                },
+                {
+                  "type": "rectangle",
+                  "cornerRadius": 2,
+                  "id": "hmLoQ",
+                  "x": 10,
+                  "y": 216,
+                  "name": "Code Line 14",
+                  "opacity": 0.2,
+                  "fill": "$code-green",
+                  "width": 75,
+                  "height": 3
+                },
+                {
+                  "type": "rectangle",
+                  "cornerRadius": 2,
+                  "id": "bsesh",
+                  "x": 18,
+                  "y": 226,
+                  "name": "Code Line 15",
+                  "opacity": 0.15,
+                  "fill": "$code-cyan",
                   "width": 50,
-                  "height": 4
+                  "height": 3
                 }
               ]
             },
             {
               "type": "rectangle",
-              "cornerRadius": 2,
-              "id": "nHqvO",
-              "x": 10,
-              "y": 50,
-              "name": "Code Line 1",
-              "fill": "$code-cyan",
-              "width": 70,
+              "id": "iYRUi",
+              "x": 318,
+              "y": 148,
+              "name": "Scan Line to Phone",
+              "opacity": 0.6,
+              "fill": "$neon-cyan",
+              "width": 14,
+              "height": 2
+            },
+            {
+              "type": "text",
+              "id": "5gROr",
+              "x": 100,
+              "y": 220,
+              "name": "Bracket Left",
+              "opacity": 0.15,
+              "fill": "$neon-green",
+              "content": "<",
+              "fontFamily": "Inter",
+              "fontSize": 32,
+              "fontWeight": "700"
+            },
+            {
+              "type": "text",
+              "id": "Q56LJ",
+              "x": 380,
+              "y": 300,
+              "name": "Bracket Right",
+              "opacity": 0.12,
+              "fill": "$neon-cyan",
+              "content": "/>",
+              "fontFamily": "Inter",
+              "fontSize": 28,
+              "fontWeight": "700"
+            },
+            {
+              "type": "text",
+              "id": "1ZO5t",
+              "x": 80,
+              "y": 340,
+              "name": "Hash Symbol",
+              "opacity": 0.1,
+              "fill": "$neon-green",
+              "content": "#",
+              "fontFamily": "Inter",
+              "fontSize": 24,
+              "fontWeight": "700"
+            },
+            {
+              "type": "text",
+              "id": "KWQYA",
+              "x": 400,
+              "y": 220,
+              "name": "Curly Brace",
+              "opacity": 0.1,
+              "fill": "$neon-cyan",
+              "content": "{",
+              "fontFamily": "Inter",
+              "fontSize": 36,
+              "fontWeight": "700"
+            },
+            {
+              "type": "ellipse",
+              "id": "EJ8HU",
+              "x": 120,
+              "y": 160,
+              "name": "Data Particle 1",
+              "opacity": 0.4,
+              "fill": "$neon-green",
+              "width": 4,
+              "height": 4
+            },
+            {
+              "type": "ellipse",
+              "id": "Mfvis",
+              "x": 140,
+              "y": 200,
+              "name": "Data Particle 2",
+              "opacity": 0.3,
+              "fill": "$neon-cyan",
+              "width": 3,
               "height": 3
             },
             {
-              "type": "rectangle",
-              "cornerRadius": 2,
-              "id": "ww32u",
-              "x": 10,
-              "y": 60,
-              "name": "Code Line 2",
+              "type": "ellipse",
+              "id": "tQIdL",
+              "x": 370,
+              "y": 260,
+              "name": "Data Particle 3",
+              "opacity": 0.35,
+              "fill": "$neon-green",
+              "width": 5,
+              "height": 5
+            },
+            {
+              "type": "ellipse",
+              "id": "7rxAR",
+              "x": 390,
+              "y": 180,
+              "name": "Data Particle 4",
+              "opacity": 0.25,
+              "fill": "$neon-cyan",
+              "width": 3,
+              "height": 3
+            },
+            {
+              "type": "ellipse",
+              "id": "pzaFT",
+              "x": 150,
+              "y": 310,
+              "name": "Data Particle 5",
+              "opacity": 0.2,
+              "fill": "$neon-green",
+              "width": 4,
+              "height": 4
+            },
+            {
+              "type": "path",
+              "id": "O2Oty",
+              "x": 100,
+              "y": 120,
+              "name": "Sparkle 1",
+              "opacity": 0.3,
+              "geometry": "M12 0l2 10 10 2-10 2-2 10-2-10-10-2 10-2z",
+              "fill": "$neon-green",
+              "width": 24,
+              "height": 24
+            },
+            {
+              "type": "path",
+              "id": "NhEyE",
+              "x": 360,
+              "y": 340,
+              "name": "Sparkle 2",
+              "opacity": 0.25,
+              "geometry": "M8 0l1.5 6.5 6.5 1.5-6.5 1.5-1.5 6.5-1.5-6.5-6.5-1.5 6.5-1.5z",
+              "fill": "$neon-cyan",
+              "width": 16,
+              "height": 16
+            },
+            {
+              "type": "ellipse",
+              "id": "dE5ky",
+              "x": 320,
+              "y": 100,
+              "name": "AI Eye Glow",
+              "fill": "$neon-cyan-dim",
+              "width": 100,
+              "height": 100,
+              "effect": {
+                "type": "blur",
+                "radius": 20
+              }
+            },
+            {
+              "type": "ellipse",
+              "id": "2RD2f",
+              "x": 330,
+              "y": 110,
+              "name": "AI Eye Outer",
+              "opacity": 0.5,
+              "fill": "#00000000",
+              "width": 80,
+              "height": 80,
+              "stroke": "$neon-cyan",
+              "strokeWidth": 3
+            },
+            {
+              "type": "ellipse",
+              "id": "hu0lI",
+              "x": 352,
+              "y": 132,
+              "name": "AI Eye Inner",
               "opacity": 0.8,
-              "fill": "$code-green",
-              "width": 90,
-              "height": 3
+              "fill": "$neon-cyan",
+              "width": 36,
+              "height": 36
+            },
+            {
+              "type": "ellipse",
+              "id": "g8PUn",
+              "x": 360,
+              "y": 140,
+              "name": "AI Eye Pupil",
+              "fill": "$bg-dark",
+              "width": 20,
+              "height": 20
+            },
+            {
+              "type": "ellipse",
+              "id": "ofooC",
+              "x": 365,
+              "y": 145,
+              "name": "AI Eye Dot",
+              "fill": "$neon-cyan",
+              "width": 10,
+              "height": 10
             },
             {
               "type": "rectangle",
-              "cornerRadius": 2,
-              "id": "oCT52",
-              "x": 18,
-              "y": 70,
-              "name": "Code Line 3",
-              "opacity": 0.6,
-              "fill": "$code-cyan",
-              "width": 55,
-              "height": 3
-            },
-            {
-              "type": "rectangle",
-              "cornerRadius": 2,
-              "id": "GhjFX",
-              "x": 18,
-              "y": 80,
-              "name": "Code Line 4",
-              "opacity": 0.7,
-              "fill": "$code-green",
-              "width": 72,
-              "height": 3
-            },
-            {
-              "type": "rectangle",
-              "cornerRadius": 2,
-              "id": "1qzFT",
-              "x": 10,
-              "y": 90,
-              "name": "Code Line 5",
-              "opacity": 0.5,
-              "fill": "$code-cyan",
-              "width": 40,
-              "height": 3
-            },
-            {
-              "type": "rectangle",
-              "cornerRadius": 2,
-              "id": "NDUQQ",
-              "x": 10,
-              "y": 106,
-              "name": "Code Line 6",
-              "fill": "$code-green",
-              "width": 85,
-              "height": 3
-            },
-            {
-              "type": "rectangle",
-              "cornerRadius": 2,
-              "id": "bsYuZ",
-              "x": 18,
-              "y": 116,
-              "name": "Code Line 7",
-              "opacity": 0.7,
-              "fill": "$code-cyan",
-              "width": 60,
-              "height": 3
-            },
-            {
-              "type": "rectangle",
-              "cornerRadius": 2,
-              "id": "gmjRy",
-              "x": 18,
-              "y": 126,
-              "name": "Code Line 8",
-              "opacity": 0.6,
-              "fill": "$code-green",
-              "width": 48,
-              "height": 3
-            },
-            {
-              "type": "rectangle",
-              "cornerRadius": 2,
-              "id": "uD7VR",
-              "x": 10,
-              "y": 136,
-              "name": "Code Line 9",
-              "opacity": 0.5,
-              "fill": "$code-cyan",
-              "width": 65,
-              "height": 3
-            },
-            {
-              "type": "rectangle",
-              "id": "H3LgM",
-              "x": 0,
-              "y": 150,
-              "name": "Scan Beam",
+              "id": "AezXx",
+              "x": 180,
+              "y": 282,
+              "name": "Scan Beam Extended",
               "fill": {
                 "type": "gradient",
                 "gradientType": "linear",
@@ -280,8 +619,16 @@
                     "position": 0
                   },
                   {
+                    "color": "#00E5FF66",
+                    "position": 0.3
+                  },
+                  {
                     "color": "#00E5FF",
                     "position": 0.5
+                  },
+                  {
+                    "color": "#00E5FF66",
+                    "position": 0.7
                   },
                   {
                     "color": "#00E5FF00",
@@ -289,15 +636,15 @@
                   }
                 ]
               },
-              "width": 124,
-              "height": 3
+              "width": 152,
+              "height": 2
             },
             {
               "type": "rectangle",
-              "id": "bnZcU",
-              "x": 0,
-              "y": 142,
-              "name": "Scan Glow",
+              "id": "eybQt",
+              "x": 180,
+              "y": 274,
+              "name": "Scan Glow Extended",
               "fill": {
                 "type": "gradient",
                 "gradientType": "linear",
@@ -312,7 +659,7 @@
                     "position": 0
                   },
                   {
-                    "color": "#00E5FF22",
+                    "color": "#00E5FF15",
                     "position": 0.5
                   },
                   {
@@ -321,455 +668,438 @@
                   }
                 ]
               },
-              "width": 124,
-              "height": 20
+              "width": 152,
+              "height": 18
             },
             {
               "type": "rectangle",
               "cornerRadius": 2,
-              "id": "zuDjd",
-              "x": 10,
-              "y": 170,
-              "name": "Code Line 10",
+              "id": "35lQN",
+              "x": 230,
+              "y": 388,
+              "name": "Home Indicator",
               "opacity": 0.4,
-              "fill": "$code-green",
-              "width": 80,
-              "height": 3
-            },
-            {
-              "type": "rectangle",
-              "cornerRadius": 2,
-              "id": "aaBtw",
-              "x": 18,
-              "y": 180,
-              "name": "Code Line 11",
-              "opacity": 0.3,
-              "fill": "$code-cyan",
-              "width": 55,
-              "height": 3
-            },
-            {
-              "type": "rectangle",
-              "cornerRadius": 2,
-              "id": "dly2c",
-              "x": 18,
-              "y": 190,
-              "name": "Code Line 12",
-              "opacity": 0.3,
-              "fill": "$code-green",
-              "width": 68,
-              "height": 3
-            },
-            {
-              "type": "rectangle",
-              "cornerRadius": 2,
-              "id": "7mquy",
-              "x": 10,
-              "y": 200,
-              "name": "Code Line 13",
-              "opacity": 0.25,
-              "fill": "$code-cyan",
-              "width": 45,
-              "height": 3
-            },
-            {
-              "type": "rectangle",
-              "cornerRadius": 2,
-              "id": "hmLoQ",
-              "x": 10,
-              "y": 216,
-              "name": "Code Line 14",
-              "opacity": 0.2,
-              "fill": "$code-green",
-              "width": 75,
-              "height": 3
-            },
-            {
-              "type": "rectangle",
-              "cornerRadius": 2,
-              "id": "bsesh",
-              "x": 18,
-              "y": 226,
-              "name": "Code Line 15",
-              "opacity": 0.15,
-              "fill": "$code-cyan",
-              "width": 50,
-              "height": 3
+              "fill": "$neon-green",
+              "width": 52,
+              "height": 4
             }
           ]
         },
         {
-          "type": "rectangle",
-          "id": "iYRUi",
-          "x": 318,
-          "y": 148,
-          "name": "Scan Line to Phone",
-          "opacity": 0.6,
-          "fill": "$neon-cyan",
-          "width": 14,
-          "height": 2
-        },
-        {
-          "type": "text",
-          "id": "5gROr",
-          "x": 100,
-          "y": 220,
-          "name": "Bracket Left",
-          "opacity": 0.15,
-          "fill": "$neon-green",
-          "content": "<",
-          "fontFamily": "Inter",
-          "fontSize": 32,
-          "fontWeight": "700"
-        },
-        {
-          "type": "text",
-          "id": "Q56LJ",
-          "x": 380,
-          "y": 300,
-          "name": "Bracket Right",
-          "opacity": 0.12,
-          "fill": "$neon-cyan",
-          "content": "/>",
-          "fontFamily": "Inter",
-          "fontSize": 28,
-          "fontWeight": "700"
-        },
-        {
-          "type": "text",
-          "id": "1ZO5t",
-          "x": 80,
-          "y": 340,
-          "name": "Hash Symbol",
-          "opacity": 0.1,
-          "fill": "$neon-green",
-          "content": "#",
-          "fontFamily": "Inter",
-          "fontSize": 24,
-          "fontWeight": "700"
-        },
-        {
-          "type": "text",
-          "id": "KWQYA",
-          "x": 400,
-          "y": 220,
-          "name": "Curly Brace",
-          "opacity": 0.1,
-          "fill": "$neon-cyan",
-          "content": "{",
-          "fontFamily": "Inter",
-          "fontSize": 36,
-          "fontWeight": "700"
-        },
-        {
-          "type": "ellipse",
-          "id": "EJ8HU",
-          "x": 120,
-          "y": 160,
-          "name": "Data Particle 1",
-          "opacity": 0.4,
-          "fill": "$neon-green",
-          "width": 4,
-          "height": 4
-        },
-        {
-          "type": "ellipse",
-          "id": "Mfvis",
-          "x": 140,
-          "y": 200,
-          "name": "Data Particle 2",
-          "opacity": 0.3,
-          "fill": "$neon-cyan",
-          "width": 3,
-          "height": 3
-        },
-        {
-          "type": "ellipse",
-          "id": "tQIdL",
-          "x": 370,
-          "y": 260,
-          "name": "Data Particle 3",
-          "opacity": 0.35,
-          "fill": "$neon-green",
-          "width": 5,
-          "height": 5
-        },
-        {
-          "type": "ellipse",
-          "id": "7rxAR",
-          "x": 390,
-          "y": 180,
-          "name": "Data Particle 4",
-          "opacity": 0.25,
-          "fill": "$neon-cyan",
-          "width": 3,
-          "height": 3
-        },
-        {
-          "type": "ellipse",
-          "id": "pzaFT",
-          "x": 150,
-          "y": 310,
-          "name": "Data Particle 5",
-          "opacity": 0.2,
-          "fill": "$neon-green",
-          "width": 4,
-          "height": 4
-        },
-        {
-          "type": "path",
-          "id": "O2Oty",
-          "x": 100,
-          "y": 120,
-          "name": "Sparkle 1",
-          "opacity": 0.3,
-          "geometry": "M12 0l2 10 10 2-10 2-2 10-2-10-10-2 10-2z",
-          "fill": "$neon-green",
-          "width": 24,
-          "height": 24
-        },
-        {
-          "type": "path",
-          "id": "NhEyE",
-          "x": 360,
-          "y": 340,
-          "name": "Sparkle 2",
-          "opacity": 0.25,
-          "geometry": "M8 0l1.5 6.5 6.5 1.5-6.5 1.5-1.5 6.5-1.5-6.5-6.5-1.5 6.5-1.5z",
-          "fill": "$neon-cyan",
-          "width": 16,
-          "height": 16
-        },
-        {
-          "type": "ellipse",
-          "id": "dE5ky",
-          "x": 320,
-          "y": 100,
-          "name": "AI Eye Glow",
-          "fill": "$neon-cyan-dim",
-          "width": 100,
-          "height": 100,
-          "effect": {
-            "type": "blur",
-            "radius": 20
-          }
-        },
-        {
-          "type": "ellipse",
-          "id": "2RD2f",
-          "x": 330,
-          "y": 110,
-          "name": "AI Eye Outer",
-          "opacity": 0.5,
-          "fill": "#00000000",
-          "width": 80,
-          "height": 80,
-          "stroke": {
-            "align": "center",
-            "thickness": 3,
-            "fill": "$neon-cyan"
-          }
-        },
-        {
-          "type": "ellipse",
-          "id": "hu0lI",
-          "x": 352,
-          "y": 132,
-          "name": "AI Eye Inner",
-          "opacity": 0.8,
-          "fill": "$neon-cyan",
-          "width": 36,
-          "height": 36
-        },
-        {
-          "type": "ellipse",
-          "id": "g8PUn",
-          "x": 360,
-          "y": 140,
-          "name": "AI Eye Pupil",
-          "fill": "$bg-dark",
-          "width": 20,
-          "height": 20
-        },
-        {
-          "type": "ellipse",
-          "id": "ofooC",
-          "x": 365,
-          "y": 145,
-          "name": "AI Eye Dot",
-          "fill": "$neon-cyan",
-          "width": 10,
-          "height": 10
-        },
-        {
-          "type": "rectangle",
-          "id": "AezXx",
-          "x": 180,
-          "y": 282,
-          "name": "Scan Beam Extended",
-          "fill": {
-            "type": "gradient",
-            "gradientType": "linear",
-            "enabled": true,
-            "rotation": 90,
-            "size": {
-              "height": 1
+          "type": "frame",
+          "id": "02s1Z",
+          "x": 612,
+          "y": 0,
+          "name": "Greenlight Logo V2",
+          "width": 512,
+          "height": 512,
+          "fill": "#1E293B",
+          "cornerRadius": 24,
+          "layout": "none",
+          "children": [
+            {
+              "type": "path",
+              "id": "FIi47",
+              "x": 156,
+              "y": 56,
+              "name": "Device Outline",
+              "geometry": "M40 0l120 0c22 0 40 18 40 40l0 320c0 22-18 40-40 40l-120 0c-22 0-40-18-40-40l0-320c0-22 18-40 40-40z",
+              "fill": {
+                "type": "color",
+                "color": "#10B981",
+                "enabled": false
+              },
+              "width": 200,
+              "height": 400,
+              "stroke": "#10B981",
+              "strokeWidth": 8
             },
-            "colors": [
-              {
-                "color": "#00E5FF00",
-                "position": 0
-              },
-              {
-                "color": "#00E5FF66",
-                "position": 0.3
-              },
-              {
-                "color": "#00E5FF",
-                "position": 0.5
-              },
-              {
-                "color": "#00E5FF66",
-                "position": 0.7
-              },
-              {
-                "color": "#00E5FF00",
-                "position": 1
-              }
-            ]
-          },
-          "width": 152,
-          "height": 2
-        },
-        {
-          "type": "rectangle",
-          "id": "eybQt",
-          "x": 180,
-          "y": 274,
-          "name": "Scan Glow Extended",
-          "fill": {
-            "type": "gradient",
-            "gradientType": "linear",
-            "enabled": true,
-            "rotation": 0,
-            "size": {
-              "height": 1
+            {
+              "type": "line",
+              "id": "7sc0k",
+              "x": 226,
+              "y": 76,
+              "name": "Speaker Notch",
+              "width": 60,
+              "height": 0,
+              "stroke": "#10B981",
+              "strokeWidth": 4,
+              "strokeLinecap": "round"
             },
-            "colors": [
-              {
-                "color": "#00E5FF00",
-                "position": 0
+            {
+              "type": "path",
+              "id": "uc9IO",
+              "x": 192,
+              "y": 200,
+              "name": "Terminal Chevron",
+              "geometry": "M0 0l26 32-26 32",
+              "fill": {
+                "type": "color",
+                "color": "#10B981",
+                "enabled": false
               },
-              {
-                "color": "#00E5FF15",
-                "position": 0.5
-              },
-              {
-                "color": "#00E5FF00",
-                "position": 1
-              }
-            ]
-          },
-          "width": 152,
-          "height": 18
+              "width": 52,
+              "height": 64,
+              "stroke": "#10B981",
+              "strokeWidth": 8,
+              "strokeLinejoin": "round",
+              "strokeLinecap": "round"
+            },
+            {
+              "type": "line",
+              "id": "AtWpF",
+              "x": 258,
+              "y": 240,
+              "name": "Terminal Cursor",
+              "width": 44,
+              "height": 0,
+              "stroke": "#10B981",
+              "strokeWidth": 8,
+              "strokeLinecap": "round"
+            }
+          ]
         },
         {
-          "type": "rectangle",
-          "cornerRadius": 2,
-          "id": "35lQN",
-          "x": 230,
-          "y": 388,
-          "name": "Home Indicator",
-          "opacity": 0.4,
-          "fill": "$neon-green",
-          "width": 52,
-          "height": 4
-        }
-      ]
-    },
-    {
-      "type": "frame",
-      "id": "02s1Z",
-      "x": 612,
-      "y": 0,
-      "name": "Greenlight Logo V2",
-      "width": 512,
-      "height": 512,
-      "fill": "#1E293B",
-      "cornerRadius": 24,
-      "layout": "none",
-      "children": [
-        {
-          "type": "path",
-          "id": "FIi47",
-          "x": 156,
-          "y": 56,
-          "name": "Device Outline",
-          "geometry": "M40 0l120 0c22 0 40 18 40 40l0 320c0 22-18 40-40 40l-120 0c-22 0-40-18-40-40l0-320c0-22 18-40 40-40z",
-          "fill": {
-            "type": "color",
-            "color": "#10B981",
-            "enabled": false
-          },
-          "width": 200,
-          "height": 400,
-          "stroke": {
-            "align": "center",
-            "thickness": 8,
-            "fill": "#10B981"
-          }
+          "type": "frame",
+          "id": "y67iY",
+          "x": 0,
+          "y": 612,
+          "name": "Icon A - Light",
+          "clip": true,
+          "width": 512,
+          "height": 512,
+          "fill": "#0B100E",
+          "cornerRadius": 112,
+          "justifyContent": "center",
+          "alignItems": "center",
+          "children": [
+            {
+              "type": "ellipse",
+              "id": "XOwqJ",
+              "name": "Green Light",
+              "fill": "#22C55E",
+              "width": 240,
+              "height": 240
+            }
+          ]
         },
         {
-          "type": "line",
-          "id": "7sc0k",
-          "x": 226,
-          "y": 76,
-          "name": "Speaker Notch",
-          "width": 60,
-          "height": 0,
-          "stroke": {
-            "align": "center",
-            "thickness": 4,
-            "cap": "round",
-            "fill": "#10B981"
-          }
+          "type": "frame",
+          "id": "qUEdp",
+          "x": 612,
+          "y": 612,
+          "name": "Icon C - Prompt",
+          "clip": true,
+          "width": 512,
+          "height": 512,
+          "fill": "#0B100E",
+          "cornerRadius": 112,
+          "justifyContent": "center",
+          "alignItems": "center",
+          "children": [
+            {
+              "type": "frame",
+              "id": "qBFFD",
+              "name": "Green Light Disc",
+              "width": 300,
+              "height": 300,
+              "fill": "#22C55E",
+              "cornerRadius": 150,
+              "justifyContent": "center",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "icon",
+                  "id": "hvnVu",
+                  "name": "Prompt Chevron",
+                  "width": 200,
+                  "height": 200,
+                  "icon": "chevron-right",
+                  "library": "lucide",
+                  "fill": "#0B100E"
+                }
+              ]
+            }
+          ]
         },
         {
-          "type": "path",
-          "id": "uc9IO",
-          "x": 192,
-          "y": 200,
-          "name": "Terminal Chevron",
-          "geometry": "M0 0l26 32-26 32",
-          "fill": {
-            "type": "color",
-            "color": "#10B981",
-            "enabled": false
-          },
-          "width": 52,
-          "height": 64,
-          "stroke": {
-            "align": "center",
-            "thickness": 8,
-            "join": "round",
-            "cap": "round",
-            "fill": "#10B981"
-          }
+          "type": "frame",
+          "id": "RLJ9b",
+          "x": 0,
+          "y": 1224,
+          "name": "Greenlight Icon",
+          "clip": true,
+          "width": 512,
+          "height": 512,
+          "fill": "#0B100E",
+          "cornerRadius": 112,
+          "justifyContent": "center",
+          "alignItems": "center",
+          "children": [
+            {
+              "type": "frame",
+              "id": "KWl3N",
+              "name": "Signal Housing",
+              "fill": "#1A2420",
+              "cornerRadius": 78,
+              "layout": "vertical",
+              "gap": 20,
+              "padding": 22,
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "ellipse",
+                  "id": "Y4VLR",
+                  "name": "Off Light Top",
+                  "fill": "#33423B",
+                  "width": 112,
+                  "height": 112
+                },
+                {
+                  "type": "ellipse",
+                  "id": "NmCIu",
+                  "name": "Off Light Middle",
+                  "fill": "#33423B",
+                  "width": 112,
+                  "height": 112
+                },
+                {
+                  "type": "ellipse",
+                  "id": "rKB2R",
+                  "name": "Green Light",
+                  "fill": "#10B981",
+                  "width": 112,
+                  "height": 112
+                }
+              ]
+            }
+          ]
         },
         {
-          "type": "line",
-          "id": "AtWpF",
-          "x": 258,
-          "y": 240,
-          "name": "Terminal Cursor",
-          "width": 44,
-          "height": 0,
-          "stroke": {
-            "align": "center",
-            "thickness": 8,
-            "cap": "round",
-            "fill": "#10B981"
-          }
+          "type": "frame",
+          "id": "v6R56",
+          "x": 0,
+          "y": 1836,
+          "name": "GitHub Social Preview",
+          "clip": true,
+          "width": 1280,
+          "height": 640,
+          "fill": "#0B100E",
+          "gap": 80,
+          "padding": [
+            0,
+            120
+          ],
+          "alignItems": "center",
+          "children": [
+            {
+              "type": "frame",
+              "id": "dZuAi",
+              "name": "Card Signal Housing",
+              "fill": "#1A2420",
+              "cornerRadius": 68,
+              "layout": "vertical",
+              "gap": 18,
+              "padding": 20,
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "ellipse",
+                  "id": "FlXLp",
+                  "name": "Card Off Light Top",
+                  "fill": "#33423B",
+                  "width": 96,
+                  "height": 96
+                },
+                {
+                  "type": "ellipse",
+                  "id": "I7Pudc",
+                  "name": "Card Off Light Middle",
+                  "fill": "#33423B",
+                  "width": 96,
+                  "height": 96
+                },
+                {
+                  "type": "ellipse",
+                  "id": "htuhq",
+                  "name": "Card Green Light",
+                  "fill": "#10B981",
+                  "width": 96,
+                  "height": 96
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "E7pcXI",
+              "name": "Card Text Block",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 20,
+              "children": [
+                {
+                  "type": "text",
+                  "id": "YkBA7",
+                  "name": "Card Wordmark",
+                  "fill": "#F2F7F4",
+                  "content": "Greenlight",
+                  "fontFamily": "Inter",
+                  "fontSize": 112,
+                  "fontWeight": "700",
+                  "letterSpacing": -3
+                },
+                {
+                  "type": "text",
+                  "id": "xAtaZ",
+                  "name": "Card Tagline",
+                  "fill": "#9DB0A7",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "AI agents write and run mobile UI tests for Android and iOS, from the command line.",
+                  "lineHeight": 1.35,
+                  "fontFamily": "Inter",
+                  "fontSize": 36,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "frame",
+                  "id": "HmUbI",
+                  "name": "Card Install Chip",
+                  "fill": "#141B18",
+                  "cornerRadius": 12,
+                  "padding": [
+                    14,
+                    22
+                  ],
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "vi8Va",
+                      "name": "Card Install Command",
+                      "fill": "#10B981",
+                      "content": "npm i -g glight-cli",
+                      "fontFamily": "JetBrains Mono",
+                      "fontSize": 28,
+                      "fontWeight": "normal"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "sgmHD",
+          "x": 1380,
+          "y": 1836,
+          "name": "Docs Link Preview",
+          "clip": true,
+          "width": 1200,
+          "height": 630,
+          "fill": "#0B100E",
+          "gap": 80,
+          "padding": [
+            0,
+            100
+          ],
+          "alignItems": "center",
+          "children": [
+            {
+              "type": "frame",
+              "id": "YyfhB",
+              "name": "Card Signal Housing",
+              "fill": "#1A2420",
+              "cornerRadius": 68,
+              "layout": "vertical",
+              "gap": 18,
+              "padding": 20,
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "ellipse",
+                  "id": "Zb2QV",
+                  "name": "Card Off Light Top",
+                  "fill": "#33423B",
+                  "width": 96,
+                  "height": 96
+                },
+                {
+                  "type": "ellipse",
+                  "id": "tcurn",
+                  "name": "Card Off Light Middle",
+                  "fill": "#33423B",
+                  "width": 96,
+                  "height": 96
+                },
+                {
+                  "type": "ellipse",
+                  "id": "x6xXi1",
+                  "name": "Card Green Light",
+                  "fill": "#10B981",
+                  "width": 96,
+                  "height": 96
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "Mj0W5",
+              "name": "Card Text Block",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 20,
+              "children": [
+                {
+                  "type": "text",
+                  "id": "hobib",
+                  "name": "Card Wordmark",
+                  "fill": "#F2F7F4",
+                  "content": "Greenlight",
+                  "fontFamily": "Inter",
+                  "fontSize": 112,
+                  "fontWeight": "700",
+                  "letterSpacing": -3
+                },
+                {
+                  "type": "text",
+                  "id": "KVf9k",
+                  "name": "Card Tagline",
+                  "fill": "#9DB0A7",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "AI agents write and run mobile UI tests for Android and iOS, from the command line.",
+                  "lineHeight": 1.35,
+                  "fontFamily": "Inter",
+                  "fontSize": 36,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "frame",
+                  "id": "kxQSJ",
+                  "name": "Card Install Chip",
+                  "fill": "#141B18",
+                  "cornerRadius": 12,
+                  "padding": [
+                    14,
+                    22
+                  ],
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "VRl4v",
+                      "name": "Card Install Command",
+                      "fill": "#10B981",
+                      "content": "npm i -g glight-cli",
+                      "fontFamily": "JetBrains Mono",
+                      "fontSize": 28,
+                      "fontWeight": "normal"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     }
@@ -871,5 +1201,6 @@
       "type": "color",
       "value": "#0A0F1A"
     }
-  }
+  },
+  "fileToken": "3932cc29-f4cf-44f3-8ace-a66ec464a01a"
 }
