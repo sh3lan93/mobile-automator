@@ -351,7 +351,7 @@ The mode is chosen at setup and stored as `mode` in `config.json`: `--mode aware
 | Telemetry consent | Copies this project's entry from the 1.x per-user record (`mauto/telemetry-consent.json` in your config directory) to the 2.0 one. Other projects' entries are not copied, an entry already in the 2.0 record is never overwritten, and the 1.x file is left as it is |
 | Host files | For each host that still has files 1.x `init` generated (`mobile-automator-<topic>` skills and commands, `mobile-automator.mdc`) or the 1.x `mauto` MCP server entry: writes what `glight init` writes for that host, then removes those 1.x files and the skill folders they leave empty. The `mauto` entry is removed from `.mcp.json` / `.cursor/mcp.json` only when it is exactly the one 1.x wrote; an entry you edited is left in place and the hint says so. A host with nothing from 1.x is not touched |
 | `.gitignore` | Reports the lines that name `.mobile-automator` in `data.leftovers.gitignore`. Never edited |
-| Environment | Reports the `MAUTO_*` variables that are set in `data.leftovers.env`, by name. They are no longer read; the hint gives each new name |
+| Environment | Reports the `MAUTO_*` variables that are set in `data.leftovers.env`, by name. They are no longer read, except `MAUTO_TELEMETRY=0`, which still turns telemetry off; the hint gives each new name and says which case applies |
 
 On success `data` is:
 

@@ -36,7 +36,7 @@
 const realFs = require('fs');
 const path = require('path');
 
-const { CLI_NAME, PREVIOUS, currentEnvName, previousEnvNamesSet } = require('../brand');
+const { CLI_NAME, PREVIOUS, previousEnvNamesSet } = require('../brand');
 const { copyLocalConsent } = require('../observe/consent');
 const { ok, fail } = require('../output/envelope');
 const { isFsError } = require('../output/fs-error');
@@ -50,6 +50,7 @@ const {
   previousWorkspaceDir,
 } = require('../workspace/layout');
 const { readProjectFile, safePreviousWorkspaceDir } = require('../workspace/safe-fs');
+const { describePreviousEnv } = require('./env-leftovers');
 const { migrateHostFiles } = require('./host-files');
 
 const MIGRATE_DESCRIPTION = `Move a ${PREVIOUS_WORKSPACE_DIRNAME}/ workspace to ${WORKSPACE_DIRNAME}/`;
@@ -146,16 +147,15 @@ const messageOf = (err) => (err && err.message) || String(err);
 const DAEMON_HINT = `Stop any daemon the 1.x version left running: pkill -f ${PREVIOUS.DAEMON_NAME}.`;
 
 // What the user still has to do by hand, one sentence each.
-function leftoverHints({ leftovers, edited }) {
+function leftoverHints({ leftovers, edited, env }) {
   const hints = [];
   if (leftovers.gitignore.length) {
     hints.push(
       `.gitignore still names ${PREVIOUS_WORKSPACE_DIRNAME} (${leftovers.gitignore.length} line(s), in data.leftovers.gitignore): change them to ${WORKSPACE_DIRNAME}.`
     );
   }
-  if (leftovers.env.length) {
-    const renames = leftovers.env.map((name) => `${name} (now ${currentEnvName(name)})`);
-    hints.push(`Set but no longer read: ${renames.join(', ')}.`);
+  for (const part of describePreviousEnv(env).parts) {
+    hints.push(`${part[0].toUpperCase()}${part.slice(1)}.`);
   }
   for (const rel of edited) {
     hints.push(
@@ -194,7 +194,7 @@ function finishMigration(root, renamed, { env, homedir, getuid, fs, adapters }) 
     host_files: { written: hosts.written, removed: hosts.removed },
     leftovers,
   };
-  const hints = [DAEMON_HINT, ...leftoverHints({ leftovers, edited: hosts.edited })];
+  const hints = [DAEMON_HINT, ...leftoverHints({ leftovers, edited: hosts.edited, env })];
 
   if (failed.length === 0) return { envelope: ok(data, hints.join(' ')), exitKind: 'ok' };
 
