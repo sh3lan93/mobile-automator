@@ -458,6 +458,18 @@
   border-left-color: var(--color-green-500);
 }
 
+/* A note in dark mode. --color-green-100 (#D1FAE5) is deliberately not
+   redefined for slate, because slate code text reads it as a foreground
+   colour, so the card kept its light-mode mint while the slate scheme put
+   near-white text on it: the card rendered and the words in it did not.
+   Tint the note over the dark page instead: green-500 at 12% over the slate
+   background measures rgb(28, 51, 52), where the body text is 7.6:1 and a
+   link (green-500) 5.3:1, both above AA. The base card above needs nothing:
+   slate already redefines --color-light-gray as #1E293B. */
+[data-md-color-scheme="slate"] .md-typeset .admonition.note {
+  background-color: rgba(16, 185, 129, 0.12);
+}
+
 /* CODE BLOCK */
 .md-typeset code {
   background-color: var(--color-light-gray);
