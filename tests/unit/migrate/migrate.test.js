@@ -597,6 +597,19 @@ describe('leftovers are reported, never edited', () => {
     expect(envelope.hint).toContain('MAUTO_LOG_DIR');
     expect(envelope.hint).toContain('GLIGHT_LOG_DIR');
     expect(envelope.hint).not.toContain('/x');
+    expect(envelope.hint).toContain('Set but no longer read: MAUTO_LOG_DIR');
+  });
+
+  test('the 1.x telemetry off-switch is reported as still read, not as ignored', () => {
+    const root = project();
+    const env = userConfigEnv({ MAUTO_TELEMETRY: '0', MAUTO_LOG_DIR: '/x' });
+
+    const { envelope } = run(root, env);
+
+    expect(envelope.data.leftovers.env).toEqual(['MAUTO_LOG_DIR', 'MAUTO_TELEMETRY']);
+    expect(envelope.hint).toContain('MAUTO_TELEMETRY=0 still disables telemetry');
+    expect(envelope.hint).toContain('GLIGHT_TELEMETRY');
+    expect(envelope.hint).not.toMatch(/no longer read:[^.]*MAUTO_TELEMETRY/);
   });
 
   test('they are reported on a second run too', () => {

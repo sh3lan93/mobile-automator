@@ -1,13 +1,251 @@
 ---
 title: "Changelog & Release Notes"
-description: "Release history for mobile-automator: new features, breaking changes, and migration notes for every mauto version."
+description: "Release history for Greenlight: new features, breaking changes, and migration notes for every version."
 ---
 
 # Changelog
 
-Every release of `mobile-automator`, newest first. This page is generated from
-[CHANGELOG.md](https://github.com/sh3lan93/mobile-automator/blob/main/CHANGELOG.md) on each docs build, so it cannot fall
+Every release of Greenlight, newest first (releases before 2.0 were published
+as `mobile-automator`). This page is generated from
+[CHANGELOG.md](https://github.com/sh3lan93/glight/blob/main/CHANGELOG.md) on each docs build, so it cannot fall
 behind the package.
+
+## [2.0.0]
+
+### 🎉 mobile-automator is now Greenlight
+
+- **2.0 renames the tool, and changes nothing else** (Greenlight rename PRD
+  [#483](https://github.com/sh3lan93/glight/issues/483), slices
+  [#484](https://github.com/sh3lan93/glight/issues/484)–[#491](https://github.com/sh3lan93/glight/issues/491)).
+  The product is Greenlight, the command is `glight` and the npm package is
+  `glight-cli`. Every verb, option, exit code, `error.kind` and schema of 1.x
+  is in 2.0 unchanged, and so is the layout inside the workspace folder: a
+  1.x scenario, result or `config.json` is valid as it is.
+- **This is a breaking change with no deprecation step.** Every 1.x name in
+  the table under Removed is gone, with no alias, shim or fallback. The
+  [stability promise](https://github.com/sh3lan93/glight/blob/main/docs/reference/stability.md) says a frozen surface is
+  removed only after a minor release deprecates it; that step was skipped
+  here, once, because on 2026-12-05 the maintainer was the tool's only user
+  and a deprecation period would have protected nobody. The promise applies
+  in full from 2.0.
+- **To upgrade, three steps** ([Upgrade to 2.0](https://github.com/sh3lan93/glight/blob/main/docs/guides/upgrade-to-2.md)):
+  1. Install the new package: `npm i -g glight-cli`. First stop a session
+     daemon that 1.x left running, `pkill -f mauto-session-daemon`: 2.0
+     cannot identify it, so it neither reuses nor stops it.
+  2. Run `glight migrate` in each project.
+  3. Rename each `MAUTO_*` environment variable you set to `GLIGHT_*`.
+
+  Then run `glight doctor`, which lists anything left over.
+
+### 🗑️ Removed
+
+- **Every 1.x name.** None of these is read, written or recognised by 2.0,
+  except where the last column says so.
+
+  | Surface | 1.x (removed) | 2.0 | Slice |
+  |---|---|---|---|
+  | npm package | `mobile-automator` | `glight-cli` | [#486](https://github.com/sh3lan93/glight/issues/486) |
+  | Commands | `mauto`, `mobile-automator` | `glight`, `glight-cli` | [#486](https://github.com/sh3lan93/glight/issues/486), [#487](https://github.com/sh3lan93/glight/issues/487) |
+  | Session daemon command | `mauto-session-daemon` | `glight-session-daemon` | [#485](https://github.com/sh3lan93/glight/issues/485) |
+  | Workspace folder | `.mobile-automator/` | `.glight/` | [#487](https://github.com/sh3lan93/glight/issues/487) |
+  | Environment variables | `MAUTO_LOG_DIR`, `MAUTO_LOG_LEVEL`, `MAUTO_RUN_ID`, `MAUTO_TELEMETRY`, `MAUTO_TELEMETRY_HOST`, `MAUTO_TELEMETRY_TOKEN`, `MAUTO_TIMEOUT_SCALE`, `MAUTO_TRUST_WORKSPACE_OWNER` | `GLIGHT_*`, same suffixes and values | [#484](https://github.com/sh3lan93/glight/issues/484) |
+  | Variables the CLI passes to its own daemon | `MAUTO_SESSION_*` | `GLIGHT_SESSION_*` | [#484](https://github.com/sh3lan93/glight/issues/484) |
+  | Skills and slash commands `init` writes | `mobile-automator-generate`, `mobile-automator-execute`, `mobile-automator-setup` | `glight-generate`, `glight-execute`, `glight-setup` | [#486](https://github.com/sh3lan93/glight/issues/486) |
+  | Cursor rule | `mobile-automator.mdc` | `glight.mdc` | [#486](https://github.com/sh3lan93/glight/issues/486) |
+  | MCP server entry and server name | `mauto` (running `mauto mcp`) | `glight` (running `glight mcp`) | [#486](https://github.com/sh3lan93/glight/issues/486) |
+  | Session socket | `.session/mauto.sock`, or `<tmpdir>/mauto-<uid>/<key>.sock` | `.session/glight.sock`, or `<tmpdir>/glight-<uid>/<key>.sock` | [#485](https://github.com/sh3lan93/glight/issues/485) |
+  | Session handshake tag | `mauto-session-proof:v1` | `glight-session-proof:v1` | [#485](https://github.com/sh3lan93/glight/issues/485) |
+  | Telemetry consent record | `$XDG_CONFIG_HOME/mauto/telemetry-consent.json`, else `~/.config/mauto/telemetry-consent.json` | the same path under `glight/` | [#485](https://github.com/sh3lan93/glight/issues/485) |
+  | Telemetry event id | `mauto-anonymous` | `glight-anonymous` | [#485](https://github.com/sh3lan93/glight/issues/485) |
+  | CLI event log | `.logs/mauto.ndjson` | `.logs/glight.ndjson` | [#487](https://github.com/sh3lan93/glight/issues/487) |
+  | JUnit `<testsuites name>` | `mauto` | `glight` | [#486](https://github.com/sh3lan93/glight/issues/486) |
+  | HTML report title | `mauto report` | `glight report` | [#486](https://github.com/sh3lan93/glight/issues/486) |
+
+- **One 1.x name is still honoured: `MAUTO_TELEMETRY=0` turns telemetry
+  off**, for the CLI and for the device engine, so an opt-out made before the
+  rename keeps holding
+  ([#484](https://github.com/sh3lan93/glight/issues/484)). Any
+  other value under that name has no effect, and it never turns telemetry on.
+  `glight telemetry enable` names whichever of the two variables is set when
+  it reports the override. Every other variable set under its old name is
+  ignored.
+- **Two 1.x names are not renamed, because they are frozen result-schema
+  values:** the verdict source `judge.by: "mauto"` and the field
+  `executor.mauto_version`.
+- **What 2.0 does not do for you.** A 1.x session daemon still running is
+  not recognised: stop it with `pkill -f mauto-session-daemon`. Telemetry
+  consent recorded by 1.x is not read, so a project stays opted out until
+  `glight migrate` copies its entry or you run `glight telemetry enable`
+  again. Host files 1.x `init` generated stay on disk, calling a command
+  2.0 does not install, until `glight migrate` replaces them. A
+  `mauto.ndjson` that came across with a migrated workspace is left where it
+  is and no longer appended to.
+
+### 🔄 Changed
+
+- **The command is `glight` and the package is `glight-cli`**
+  ([#486](https://github.com/sh3lan93/glight/issues/486)). Install
+  with `npm i -g glight-cli`. Every hint, error message, help text and guide
+  (`glight guide <topic>`) names the command as `glight` and the product as
+  Greenlight. `glight init` writes the `glight-<topic>` skills and slash
+  commands and the Cursor rule `glight.mdc`, and registers the MCP server as
+  `glight`, which is also the name the server reports. A workspace
+  `.gitignore` that `setup` wrote and you never edited is rewritten once so
+  its first line names `glight setup`; the rules in it are the same.
+- **The workspace folder is `.glight/`**
+  ([#487](https://github.com/sh3lan93/glight/issues/487)).
+  `glight setup` creates `.glight/`, every verb reads and writes there, and
+  a 1.x `.mobile-automator/` workspace is never adopted and never read. The
+  layout inside is unchanged (`config.json`, `scenarios/`, `subscenarios/`,
+  `screenshots/`, `results/`, `memory/`). In a project that still has
+  `.mobile-automator/`, every verb that needs a workspace, and
+  `glight setup`, fail with `error.kind: "environment"` (exit 5) and a hint
+  that names the folder, `glight migrate` and the old daemon; `setup`
+  refuses rather than create a second, empty workspace beside yours. The
+  folder is found from a subdirectory too, up to the repository root, and
+  when both folders sit in one directory `.glight/` is used. The older
+  visible `mobile-automator/` folder is still only reported, and its hint
+  now says `mv mobile-automator .glight`.
+- **Environment variables are `GLIGHT_*`**
+  ([#484](https://github.com/sh3lan93/glight/issues/484)), with
+  the suffixes and values they had: `GLIGHT_LOG_DIR`, `GLIGHT_LOG_LEVEL`,
+  `GLIGHT_RUN_ID`, `GLIGHT_TELEMETRY`, `GLIGHT_TELEMETRY_HOST`,
+  `GLIGHT_TELEMETRY_TOKEN`, `GLIGHT_TIMEOUT_SCALE` and
+  `GLIGHT_TRUST_WORKSPACE_OWNER`.
+- **The daemon, the session socket, the handshake and the consent path
+  carry the new name**
+  ([#485](https://github.com/sh3lan93/glight/issues/485)). The
+  session daemon is `glight-session-daemon`
+  (`bin/glight-session-daemon.js`, and the prefix of its lines in
+  `.session/daemon.log`); `session end` and stale-file cleanup treat a
+  process as the daemon only when its command line names it. Telemetry
+  events carry the constant id `glight-anonymous`, still with no person
+  profile, and the CLI introduces itself to the device engine as `glight`.
+- **The CLI's own event log is `.logs/glight.ndjson`**
+  ([#487](https://github.com/sh3lan93/glight/issues/487)).
+  `.logs/` is outside the stability promise. `daemon.ndjson`, the
+  `run-<run_id>.ndjson` traces and `telemetry.spool` keep their names.
+- **Internals.** Every brand-derived name is built in one module,
+  `src/brand.js`; the workspace folder's name, and the previous one, are
+  spelled once in `src/workspace/layout.js`. Two lint guards fail the build
+  when another file spells one out:
+  `tests/lint/brand-single-source.test.js` and
+  `tests/lint/workspace-dirname-single-source.test.js`. The frozen
+  command-line baseline is re-cut as `tests/fixtures/cli_surface_v2.json`,
+  which differs from v1 in the program name alone. The sample-app E2E
+  harness reads `GLIGHT_BIN` (was `MAUTO_BIN`) and
+  `scripts/install-packed-glight.sh` (was `install-packed-mauto.sh`) installs
+  the packed tarball.
+- **The repository is `sh3lan93/glight` and the docs are at
+  <https://sh3lan93.github.io/glight/>**
+  ([#491](https://github.com/sh3lan93/glight/issues/491)). `package.json`
+  `repository`, `homepage` and `bugs`, the docs site's own address and every
+  link in the README, the docs and the policy pages use the new addresses.
+  GitHub redirects the old repository address, for links and for git
+  remotes. It does not redirect the old docs address
+  (`sh3lan93.github.io/mobile-automator`), which stops answering: update
+  bookmarks to the new one. `LICENSE` now names "Greenlight contributors", and
+  `SECURITY.md` says security fixes go to the 2.x line only. The title of the config schema
+  (`glight schema config`) is now "Greenlight Workspace Config"; no key or
+  type changed.
+- **A lint guard keeps the 1.x names out**
+  ([#491](https://github.com/sh3lan93/glight/issues/491)).
+  `tests/lint/no-previous-brand.test.js` reads every text file in the
+  repository and fails, listing each `file:line`, when one names the old
+  command, package, environment prefix or product outside an allowlist in
+  which every entry gives its reason; a second rule fails on a link to the
+  old repository or docs address outside the historical records. An
+  allowlist entry that no longer matches anything fails too.
+
+### ✨ Added
+
+- **A third command, `glight-cli`, so that `npx glight-cli <verb>` works**
+  ([#487](https://github.com/sh3lan93/glight/issues/487)). `npx`
+  picks a command by itself only when one is named after the package, so the
+  package installs `glight-cli` beside `glight` and `glight-session-daemon`.
+  It runs the same CLI as `glight`, and help text prints `glight` whichever
+  name ran it. `npx glight-cli <verb>` is the way to run without installing.
+- **`glight migrate` moves a 1.x project to the 2.0 names**
+  ([#488](https://github.com/sh3lan93/glight/issues/488)). This is
+  the verb the `.mobile-automator/` failure hint names. Run it once in each
+  project, from the project root or any directory below it; it takes no
+  flags, prints one envelope and is safe to run again. **It moves** the
+  workspace: `.mobile-automator/` is renamed to `.glight/`, and nothing
+  inside is rewritten (scenarios, results, memory and `config.json` are the
+  same bytes). **It copies** this project's telemetry consent entry from the
+  1.x per-user record (`mauto/telemetry-consent.json` in your config
+  directory) to the 2.0 one; other projects' entries are not copied, an
+  entry already in the 2.0 record is never overwritten, and the 1.x file is
+  left as it is. **It replaces host files:** for each host that still has
+  what 1.x `init` generated (the `mobile-automator-<topic>` skills and
+  commands, `mobile-automator.mdc`, the `mauto` MCP server entry), it writes
+  what `glight init` writes for that host, then removes those 1.x files and
+  the skill folders they leave empty. The `mauto` entry is removed from
+  `.mcp.json` / `.cursor/mcp.json` only when it is exactly the one 1.x wrote;
+  an entry you edited is left in place and the hint says so. A host with
+  nothing from 1.x is not touched. **It only reports**, and never edits, the
+  lines in the project `.gitignore` that name `.mobile-automator`
+  (`data.leftovers.gitignore`) and the `MAUTO_*` variables that are set
+  (`data.leftovers.env`, by name; the hint gives each new name). The hint
+  also names the 1.x daemon to stop. `data` is `{status, root, renamed,
+  consent, host_files: {written, removed}, leftovers: {gitignore, env}}`; on
+  a migrated project `renamed` is `null`, and `status` is `nothing_to_do`
+  when the run changed nothing. **It refuses** with `error.kind:
+  "environment"` (exit 5), before touching anything, when both
+  `.mobile-automator/` and `.glight/` exist (the message names both), when
+  there is no 1.x workspace at or above the current directory up to the
+  repository root, and when `.mobile-automator` is a symbolic link, is not a
+  directory, belongs to another user or is writable by every user. The
+  folder is renamed first; if a later step fails (a malformed `.mcp.json`, a
+  host path that is a link), the verb fails with that step's kind, the
+  message says the folder is already moved, `data.failed[]` names the step,
+  and running it again finishes the rest. It does not rename the old log
+  file in `.logs/`, stop a daemon, or handle the older visible
+  `mobile-automator/` folder. The verb is a pure addition to the CLI surface
+  baseline and to the telemetry verb vocabulary (`migrate`); no `error.kind`
+  or exit code is new.
+- **`glight doctor` reports what a 1.x install left behind**
+  ([#489](https://github.com/sh3lan93/glight/issues/489)). `data`
+  gains `checks[]`: four entries, always present and in this order, each
+  `{name, status, message, found, fix}` with `status` `pass` or `warn`
+  (`found` is empty and `fix` is `null` on `pass`). `previous_workspace`
+  warns when the project's workspace is still `.mobile-automator/`; fix:
+  `glight migrate`. `previous_host_files` lists, as project-relative paths,
+  every host file 1.x `init` generated that still exists and the 1.x `mauto`
+  MCP server entry in `.mcp.json` / `.cursor/mcp.json`, with `edited: true`
+  when it is not the entry 1.x wrote; fix: `glight migrate`, plus removing
+  an edited entry by hand, since `migrate` leaves it in place. In a project
+  with no workspace `migrate` refuses, so there the fix given is to delete
+  the files and run `glight init`. `previous_gitignore` lists the project
+  `.gitignore` lines that name `.mobile-automator`; fix: change them to
+  `.glight`. `previous_env_vars` lists each `MAUTO_*` variable that is set
+  with its `GLIGHT_*` name, by name only (a value is never printed); fix:
+  rename it. `MAUTO_TELEMETRY=0` is marked `still_read: true` and the message
+  says it still disables telemetry. `doctor` only reports: it edits, removes
+  and renames nothing, a leftover never changes `ok` or the exit code, and
+  every `warn` is also written out in the hint. With no leftover the hint is
+  unchanged. In a 1.x project `doctor` inspects the directory that holds
+  `.mobile-automator/` from any directory below it, and its hint names
+  `glight migrate` instead of `glight init`; the same goes for a project
+  that has 1.x host files and no current ones, because `migrate` writes the
+  current files itself. `data.checks` is additive; no flag, `error.kind` or
+  exit code is new.
+
+### 📝 Docs
+
+- **The docs and prose use the new names**
+  ([#490](https://github.com/sh3lan93/glight/issues/490)): the
+  README, the docs site, `TROUBLESHOOTING.md`, `SECURITY.md`, `PRIVACY.md`,
+  `ROADMAP.md`, the contributing guides and every `CLAUDE.md`. New page:
+  [Upgrade to 2.0](https://github.com/sh3lan93/glight/blob/main/docs/guides/upgrade-to-2.md), with the three steps, what
+  `migrate` moves, copies, replaces and only reports, the `doctor` checks
+  and a table of old and new names. The
+  [stability promise](https://github.com/sh3lan93/glight/blob/main/docs/reference/stability.md) is rewritten for 2.0 and
+  records, under its own heading, that the 1.x names were removed without
+  the deprecation step, and why. The repository and docs-site addresses
+  moved with [#491](https://github.com/sh3lan93/glight/issues/491).
+
+---
 
 ## [1.2.0]
 
@@ -19,7 +257,7 @@ behind the package.
   entries below, slices S1–S10, ship together here. Scenario schema 2.2, the
   subscenario schema, the optional `subscenarios/` directory and the result
   field `executor.subscenarios` are now frozen under the
-  [stability promise](https://github.com/sh3lan93/mobile-automator/blob/main/docs/reference/stability.md), each with its guard: a
+  [stability promise](https://github.com/sh3lan93/glight/blob/main/docs/reference/stability.md), each with its guard: a
   new byte-copied baseline `tests/fixtures/subscenario_schema_v1.json`, the
   2.2 and 1.0 result baselines refreshed so `run_scenario`'s `with` and
   `outputs` and `executor.subscenarios` are frozen too (the refresh also
@@ -34,8 +272,8 @@ behind the package.
   suite`. `mauto suite` is tested never to pick up a subscenario from a
   `subscenarios/` directory. `./scripts/pack-smoke.sh` lists and expands a
   subscenario call from the packed tarball. New docs: a
-  [Subscenarios reference](https://github.com/sh3lan93/mobile-automator/blob/main/docs/reference/subscenarios.md), a
-  [how-to](https://github.com/sh3lan93/mobile-automator/blob/main/docs/examples/subscenarios.md), a README line and a FAQ entry.
+  [Subscenarios reference](https://github.com/sh3lan93/glight/blob/main/docs/reference/subscenarios.md), a
+  [how-to](https://github.com/sh3lan93/glight/blob/main/docs/examples/subscenarios.md), a README line and a FAQ entry.
   The `generate` guides' example assertion named its element with `target`,
   which `mauto run` never reads on a scenario assertion; it now uses
   `element_description`, and a lint guard keeps it that way.
@@ -304,7 +542,7 @@ behind the package.
   real-app case study is published
   ([#374](https://github.com/sh3lan93/mobile-automator/issues/374)).
   - From this release `mauto` follows semantic versioning over the surfaces
-    listed in [`docs/reference/stability.md`](https://github.com/sh3lan93/mobile-automator/blob/main/docs/reference/stability.md):
+    listed in [`docs/reference/stability.md`](https://github.com/sh3lan93/glight/blob/main/docs/reference/stability.md):
     the verb set and envelope, error kinds and exit codes, scenario schema
     2.0/2.1, the result schema, `config.json` keys and the workspace layout.
     Within 1.x they only grow; a removal or narrowing is a major release.

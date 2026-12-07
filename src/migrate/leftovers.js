@@ -25,12 +25,12 @@
 const realFs = require('fs');
 const path = require('path');
 
-const { CLI_NAME, PREVIOUS, currentEnvName, previousEnvNamesSet } = require('../brand');
+const { CLI_NAME, PREVIOUS } = require('../brand');
 const { HOSTS, PREVIOUS_MCP_SERVER, inspectMcp, previousHostFiles, previousHostPlan } = require('../init/host-plan');
 const { initCommands } = require('../init/stale-notice');
-const { killSwitchName } = require('../observe/telemetry');
 const { previousWorkspaceFailure } = require('../workspace/discover');
 const { WORKSPACE_DIRNAME, PREVIOUS_WORKSPACE_DIRNAME } = require('../workspace/layout');
+const { describePreviousEnv } = require('./env-leftovers');
 const { lexists } = require('./host-files');
 const { previousGitignoreLines } = require('./migrate');
 
@@ -134,30 +134,11 @@ function gitignoreCheck(projectRoot, deps) {
   );
 }
 
-// Names only, never a value: one of these variables held a token. `still_read`
-// is true for the single old-named variable anything still reads, and only
-// with the value that makes it an off-switch (that value is the one printed);
-// asking telemetry about that one variable alone keeps the rule in
-// telemetry.js.
+// The wording is describePreviousEnv's, shared with migrate's hint.
 function envCheck(env) {
   const name = 'previous_env_vars';
-  const found = previousEnvNamesSet(env).map((variable) => ({
-    name: variable,
-    replacement: currentEnvName(variable),
-    still_read: killSwitchName({ [variable]: env[variable] }) === variable,
-  }));
+  const { found, parts } = describePreviousEnv(env);
   if (found.length === 0) return pass(name, `no ${PREVIOUS.ENV_PREFIX}* variable is set`);
-
-  const parts = [];
-  const ignored = found.filter((v) => !v.still_read);
-  if (ignored.length) {
-    parts.push(`set but no longer read: ${ignored.map((v) => `${v.name} (now ${v.replacement})`).join(', ')}`);
-  }
-  for (const v of found.filter((x) => x.still_read)) {
-    parts.push(
-      `${v.name}=${env[v.name]} still disables telemetry (the one 1.x variable still read, and only as this off-switch); move it to ${v.replacement}`
-    );
-  }
   return warn(name, parts.join('; '), found, 'rename each variable to its new name');
 }
 
