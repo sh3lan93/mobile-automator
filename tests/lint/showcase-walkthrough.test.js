@@ -26,7 +26,7 @@
 //   8. step 8 links the replay workflow and every `ci/` script it runs, names
 //      each secret the workflow reads and the steps and env keys it tells a
 //      copier to edit, and its result table is exactly replay.sh's classes
-//      with mauto's exit codes.
+//      with glight's exit codes.
 
 const fs = require('fs');
 const path = require('path');
@@ -188,13 +188,13 @@ describe('showcase walkthrough — step 8, the workflow to copy', () => {
       expect(body).toContain(`\`${key}\``);
       expect(Object.keys(wf.env)).toContain(key);
     }
-    for (const label of ['(app-specific)', '(generic)', 'Create the mauto workspace']) {
+    for (const label of ['(app-specific)', '(generic)', 'Create the glight workspace']) {
       expect(body).toContain(`"${label}"`);
       expect(stepNames.filter((n) => n.includes(label))).not.toEqual([]);
     }
   });
 
-  test('the result table is exactly the classes replay.sh reports, with mauto\'s exit codes', () => {
+  test('the result table is exactly the classes replay.sh reports, with glight\'s exit codes', () => {
     const classes = replayClasses();
     expect(classes.length).toBeGreaterThan(0);
     expect(unique(/^\| `([a-z_]+)` \|/gm, body)).toEqual(classes);

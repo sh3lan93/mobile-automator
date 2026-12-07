@@ -20,6 +20,10 @@
 //      or the matrix runs are not 1..5, or `fail-fast` is not false.
 //   f. MAUTO_VERSION is not an exact semver (`latest` would measure whatever
 //      npm serves that day).
+//   q. the top-level env does not point the shared scripts at the pinned
+//      release's command (`GLIGHT: mauto`), or a shared script stops reading
+//      `GLIGHT`: they call the 2.0 command by default, which this study's
+//      pinned 1.x install does not provide.
 //   g. `ci/fetch-apk.sh x86_64 <dest>` does not run before the `adb install`
 //      of that same <dest>, or app.env lacks a 64-hex SHA-256 for an APK URL.
 //   h. an upload-artifact step lacks `if: always()`.
@@ -158,6 +162,24 @@ describe('case-study workflow (#374)', () => {
   test('f. MAUTO_VERSION is an exact semver and is what npm installs', () => {
     expect(String(env.MAUTO_VERSION)).toMatch(/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/);
     expect(executedScripts(replaySteps).some((s) => /npm i(nstall)? -g "mobile-automator@\$\{MAUTO_VERSION\}"/.test(s))).toBe(true);
+  });
+
+  test('q. the shared scripts run the command the pinned release installs', () => {
+    const installed = executedScripts(replaySteps)
+      .map((x) => /^\s*(\S+) --version$/m.exec(x))
+      .filter(Boolean)
+      .map((m) => m[1]);
+    expect(installed).toEqual(['mauto']);
+    expect(env.GLIGHT).toBe(installed[0]);
+    for (const file of Object.values(SHARED)) expect(read(file)).toMatch(/^\w+="\$\{GLIGHT:-\w+\}"$/m);
+    const overrides = [];
+    for (const [id, job] of Object.entries(jobs)) {
+      if ('GLIGHT' in (job.env || {})) overrides.push(`job ${id}`);
+      (job.steps || []).filter(Boolean).forEach((x, i) => {
+        if ('GLIGHT' in (x.env || {})) overrides.push(`job ${id}, step ${x.name || i}`);
+      });
+    }
+    expect(overrides).toEqual([]);
   });
 
   test('g. fetch-apk.sh runs before the install of the file it fetched; app.env pins every APK', () => {

@@ -29,7 +29,7 @@ afterEach(() => {
 const { EXIT: MAUTO_EXIT } = require('../../../src/output/envelope');
 
 // The exit column replay.sh writes next to each class; the aggregator ignores it.
-const EXIT = { passed: MAUTO_EXIT.OK, flaky: MAUTO_EXIT.OK, failed: MAUTO_EXIT.TEST_FAILED, outage: MAUTO_EXIT.TEST_FAILED, needs_agent: MAUTO_EXIT.INCOMPLETE, mauto_error: 2, bogus: 1 };
+const EXIT = { passed: MAUTO_EXIT.OK, flaky: MAUTO_EXIT.OK, failed: MAUTO_EXIT.TEST_FAILED, outage: MAUTO_EXIT.TEST_FAILED, needs_agent: MAUTO_EXIT.INCOMPLETE, glight_error: 2, bogus: 1 };
 
 // job(dir, { engine, run, suite, scenarios: { name: [class, seconds?] } })
 // writes one replay job's out-dir. A scenario with no seconds writes no JUnit;
@@ -74,12 +74,12 @@ describe('aggregate', () => {
   test('a scenario that both passed and did not pass on one engine is flaky', () => {
     job('a', { engine: 'mobilecli', run: 1, scenarios: { s: ['passed'] } });
     job('b', { engine: 'mobilecli', run: 2, scenarios: { s: ['failed'] } });
-    job('c', { engine: 'mobilecli', run: 3, scenarios: { s: ['mauto_error'] } });
+    job('c', { engine: 'mobilecli', run: 3, scenarios: { s: ['glight_error'] } });
     job('d', { engine: 'mobilecli', run: 4, scenarios: { s: ['passed'] } });
     const { summary } = aggregate(root);
     const s = scenarioOf(summary, 'mobilecli', 's');
     expect(s).toMatchObject({ runs: 4, passed: 2, pass_rate: 0.5, flaky: true });
-    expect(s.outcomes).toEqual({ passed: 2, failed: 1, mauto_error: 1 });
+    expect(s.outcomes).toEqual({ passed: 2, failed: 1, glight_error: 1 });
     expect(engineOf(summary, 'mobilecli').flaky_scenarios).toBe(1);
   });
 
@@ -129,7 +129,7 @@ describe('aggregate', () => {
   test('median and p90 seconds come from JUnit time, over runs that wrote one', () => {
     const times = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
     times.forEach((t, i) => job(`j${i}`, { engine: 'mobilecli', run: i + 1, scenarios: { s: ['passed', t] } }));
-    job('nojunit', { engine: 'mobilecli', run: 11, scenarios: { s: ['mauto_error'] } });
+    job('nojunit', { engine: 'mobilecli', run: 11, scenarios: { s: ['glight_error'] } });
     const s = scenarioOf(aggregate(root).summary, 'mobilecli', 's');
     expect(s.timed_runs).toBe(10);
     expect(s.median_seconds).toBe(55);

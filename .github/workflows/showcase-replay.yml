@@ -1,7 +1,7 @@
 name: Showcase Replay
 
 # Replays every shipped showcase scenario (showcase-app/, PRD #304, #313) with
-# agent-free `mauto run` on an Android emulator and an iOS simulator, against
+# agent-free `glight run` on an Android emulator and an iOS simulator, against
 # the live TMDB API. Weekly and on demand; never on a pull request and never a
 # required check, so a TMDB outage cannot block a merge.
 #
@@ -21,7 +21,7 @@ name: Showcase Replay
 #
 # Each scenario's result is classified by its exit code (see ci/replay.sh):
 # passed, flaky (passed only when re-run once, a warning and not a failure),
-# scenario failed, external service outage, needs agent, or a mauto / device
+# scenario failed, external service outage, needs agent, or a glight / device
 # error. Any exit but 0 or 7 is re-run once (REPLAY_RETRIES=0 turns that off),
 # since an iOS engine timeout can hit once and then clear. TMDB drift is
 # caught before any device boots by the `tmdb` job.
@@ -48,19 +48,16 @@ env:
   SCENARIOS: 'scenarios/*.json'
   ANDROID_APK: androidApp/build/outputs/apk/debug/androidApp-debug.apk
   IOS_APP: build/ios/Build/Products/Debug-iphonesimulator/Reel Tracker.app
-  # The mobile-automator release from npm: `latest`, or pin one like `0.41.0`.
-  MAUTO_VERSION: latest
+  # The glight-cli release from npm: `latest`, or pin one like `2.0.0`.
+  GLIGHT_VERSION: latest
   # app-specific: ci/replay.sh runs REPLAY_PROBE after a failed scenario; a
   # non-zero exit reclassifies the failure as an outage of the app's live
   # dependency. This is the showcase's TMDB check: set your own probe, or
   # leave it empty to classify every failure as a failure.
   REPLAY_PROBE: bash ci/tmdb-check.sh --reachability
-  # Keep the device engine and mauto from sending usage telemetry from CI.
+  # Keep the device engine and glight from sending usage telemetry from CI.
   MOBILEMCP_DISABLE_TELEMETRY: '1'
   GLIGHT_TELEMETRY: '0'
-  # This workflow installs a published 1.x release from npm, which reads the
-  # old-named variable; the new name is for the release that follows it.
-  MAUTO_TELEMETRY: '0'
 
 jobs:
   # generic: skip the run cleanly when the secret is not available (forks).
@@ -85,9 +82,9 @@ jobs:
           fi
 
   # app-specific: the showcase's live-data contract with TMDB. A red job here
-  # is TMDB (an outage or drifted data), not mauto; both device jobs skip.
+  # is TMDB (an outage or drifted data), not glight; both device jobs skip.
   tmdb:
-    name: TMDB live data (outage or drift, not mauto)
+    name: TMDB live data (outage or drift, not glight)
     needs: key
     if: needs.key.outputs.has_key == 'true'
     runs-on: ubuntu-latest
@@ -134,15 +131,15 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Install mauto from npm (generic)
+      - name: Install glight from npm (generic)
         run: |
-          npm i -g "mobile-automator@${MAUTO_VERSION}"
-          mauto --version
+          npm i -g "glight-cli@${GLIGHT_VERSION}"
+          glight --version
 
-      # generic. The showcase's .mobile-automator/ workspace is git-ignored, so
+      # generic. The showcase's .glight/ workspace is git-ignored, so
       # CI creates it. If you commit your workspace, drop this step.
-      - name: Create the mauto workspace (generic)
-        run: mauto setup --mode agnostic
+      - name: Create the glight workspace (generic)
+        run: glight setup --mode agnostic
 
       - name: Enable KVM (generic)
         run: |
@@ -171,7 +168,7 @@ jobs:
           working-directory: ${{ env.APP_DIR }}
           # Each line runs as its own `sh -c`, so keep commands single-line
           # (the id and the replay share one line). ci/device-id.sh reads the
-          # id from `mauto devices`: the engine may name the emulator by its
+          # id from `glight devices`: the engine may name the emulator by its
           # AVD, not `emulator-5554`.
           # $SCENARIOS is unquoted on purpose: the shell expands the glob.
           script: |
@@ -185,8 +182,8 @@ jobs:
           name: showcase-replay-android
           path: |
             ${{ runner.temp }}/replay-android
-            ${{ env.APP_DIR }}/.mobile-automator/results
-            ${{ env.APP_DIR }}/.mobile-automator/screenshots
+            ${{ env.APP_DIR }}/.glight/results
+            ${{ env.APP_DIR }}/.glight/screenshots
           if-no-files-found: warn
 
   ios:
@@ -223,15 +220,15 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Install mauto from npm (generic)
+      - name: Install glight from npm (generic)
         run: |
-          npm i -g "mobile-automator@${MAUTO_VERSION}"
-          mauto --version
+          npm i -g "glight-cli@${GLIGHT_VERSION}"
+          glight --version
 
-      # generic. The showcase's .mobile-automator/ workspace is git-ignored, so
+      # generic. The showcase's .glight/ workspace is git-ignored, so
       # CI creates it. If you commit your workspace, drop this step.
-      - name: Create the mauto workspace (generic)
-        run: mauto setup --mode agnostic
+      - name: Create the glight workspace (generic)
+        run: glight setup --mode agnostic
 
       # generic: the newest available iPhone on the newest iOS runtime.
       - name: Boot an iPhone simulator and install the app (generic)
@@ -266,10 +263,8 @@ jobs:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           # A hosted macOS runner can be slow to answer: wait up to 3x longer (#387).
           GLIGHT_TIMEOUT_SCALE: '3'
-          # The 1.x release this workflow installs from npm reads the old name.
-          MAUTO_TIMEOUT_SCALE: '3'
-        # The id comes from `mauto devices` (ci/device-id.sh), as on Android,
-        # so the replay targets the device mauto reports.
+        # The id comes from `glight devices` (ci/device-id.sh), as on Android,
+        # so the replay targets the device glight reports.
         # $SCENARIOS is unquoted on purpose: the shell expands the glob.
         run: |
           ID="$(bash ci/device-id.sh ios)"
@@ -282,6 +277,6 @@ jobs:
           name: showcase-replay-ios
           path: |
             ${{ runner.temp }}/replay-ios
-            ${{ env.APP_DIR }}/.mobile-automator/results
-            ${{ env.APP_DIR }}/.mobile-automator/screenshots
+            ${{ env.APP_DIR }}/.glight/results
+            ${{ env.APP_DIR }}/.glight/screenshots
           if-no-files-found: warn

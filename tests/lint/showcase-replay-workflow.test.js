@@ -3,7 +3,7 @@
 // tests/lint/showcase-replay-workflow.test.js
 //
 // PRD #304, #313: `.github/workflows/showcase-replay.yml` replays every
-// shipped showcase scenario with agent-free `mauto run` on an Android emulator
+// shipped showcase scenario with agent-free `glight run` on an Android emulator
 // and an iOS simulator, against the live TMDB API, on a weekly schedule. It is
 // also the file people copy into their own app's repo. Nothing runs it on a
 // PR, so a broken wiring would sit unnoticed until the next Monday (or, in a
@@ -24,26 +24,26 @@
 //   5. Both device jobs replay `$SCENARIOS`, a glob that resolves to every
 //      scenario in `showcase-app/scenarios/`, so there is no hand list to fall
 //      behind when a scenario is added.
-//   6. `replay.sh` really runs `mauto run` with `--device` and `--junit`.
+//   6. `replay.sh` really runs `glight run` with `--device` and `--junit`.
 //   7. The artifacts upload with `if: always()`: the report matters most when
 //      the replay failed, which is when a plain upload step is skipped.
 //   8. `tmdb-check.sh` restates FilterState.kt's discover query and
 //      KtorTmdbClient.searchMovies's search query in shell (a second copy,
 //      decision 4 of the plan), so its parameter names and
 //      MIN_VOTES_FOR_RATING must equal the Kotlin ones.
-//   9. mauto installs from npm at `MAUTO_VERSION`, never a packed tarball: a
-//      copy of this workflow has no mauto source tree to pack.
+//   9. glight installs from npm at `GLIGHT_VERSION`, never a packed tarball: a
+//      copy of this workflow has no glight source tree to pack.
 //  10. Each device job resolves the replay's device id with the generic
 //      `ci/device-id.sh <its platform>`, and no workflow script runs jq over
-//      `mauto devices` output: that parsing lives in one tested script.
+//      `glight devices` output: that parsing lives in one tested script.
 //  11. replay.sh's exit-code case labels for passed, failed and needs_agent
-//      equal mauto's own EXIT.OK, EXIT.TEST_FAILED and EXIT.INCOMPLETE
+//      equal glight's own EXIT.OK, EXIT.TEST_FAILED and EXIT.INCOMPLETE
 //      (src/output/envelope.js), and the codes its retry skips are exactly
 //      EXIT.OK and EXIT.INCOMPLETE, so a renumbered exit code cannot leave the
 //      copyable script classifying (or retrying) by stale numbers.
 //  12. No annotation title in the workflow or its ci/ scripts contains a
 //      comma: GitHub splits workflow-command properties on `,`, so
-//      `::error title=Outage, not mauto::` shows the title "Outage".
+//      `::error title=Outage, not glight::` shows the title "Outage".
 //  13. Steps named `(generic)` stay copyable: none names `tmdb` (any case,
 //      so `ci/tmdb-check.sh` too) in its `run:`, `with.script` or `env:`, and
 //      none sets REPLAY_PROBE. The probe is the top-level env's REPLAY_PROBE,
@@ -56,7 +56,7 @@
 //  15. The iOS replay step stretches the engine's timeouts (#387): a hosted
 //      macOS runner can take longer than the unscaled bounds to answer. Only
 //      that step: anywhere else it would hide a slow Android emulator. The
-//      value must be one mauto accepts, or it is silently unscaled.
+//      value must be one glight accepts, or it is silently unscaled.
 
 const fs = require('fs');
 const path = require('path');
@@ -181,10 +181,10 @@ describe('showcase replay workflow (#313)', () => {
     }
   });
 
-  test('6. replay.sh runs mauto run with --device and --junit', () => {
+  test('6. replay.sh runs glight run with --device and --junit', () => {
     const sh = read(REPLAY_SH);
-    expect(sh).toMatch(/^mauto="\$\{MAUTO:-mauto\}"$/m);
-    const run = sh.split('\n').find((l) => /"\$mauto" run\b/.test(l));
+    expect(sh).toMatch(/^glight="\$\{GLIGHT:-glight\}"$/m);
+    const run = sh.split('\n').find((l) => /"\$glight" run\b/.test(l));
     expect(run).toBeDefined();
     expect(run).toMatch(/\s--device\s/);
     expect(run).toMatch(/\s--junit\s/);
@@ -234,16 +234,16 @@ describe('showcase replay workflow (#313)', () => {
     expect(shVotes[1]).toBe(ktVotes[1]);
   });
 
-  test('9. mauto installs from npm at MAUTO_VERSION, never from a packed tarball', () => {
-    expect(env.MAUTO_VERSION).toBeTruthy();
+  test('9. glight installs from npm at GLIGHT_VERSION, never from a packed tarball', () => {
+    expect(env.GLIGHT_VERSION).toBeTruthy();
     for (const id of DEVICE_JOBS) {
       const all = scripts(jobs[id]);
-      expect(all.some((s) => /npm i(nstall)? -g "?mobile-automator@\$\{?MAUTO_VERSION\}?"?/.test(s))).toBe(true);
+      expect(all.some((s) => /npm i(nstall)? -g "?glight-cli@\$\{?GLIGHT_VERSION\}?"?/.test(s))).toBe(true);
       expect(all.filter((s) => /npm pack|\.tgz\b/.test(s))).toEqual([]);
     }
   });
 
-  test('10. each device job resolves its id with ci/device-id.sh, and no script parses mauto devices itself', () => {
+  test('10. each device job resolves its id with ci/device-id.sh, and no script parses glight devices itself', () => {
     for (const id of DEVICE_JOBS) {
       const platform = DEVICE_JOB_PLATFORM[id];
       const lines = scripts(jobs[id]).flatMap((s) => s.split('\n'));
@@ -257,7 +257,7 @@ describe('showcase replay workflow (#313)', () => {
     expect(parsing).toEqual([]);
   });
 
-  test("11. replay.sh's exit-code labels equal mauto's EXIT codes", () => {
+  test("11. replay.sh's exit-code labels equal glight's EXIT codes", () => {
     const sh = read(REPLAY_SH);
     // Each case arm: a numeric label line, then the `class=<name>;` it sets.
     const arms = Object.fromEntries(

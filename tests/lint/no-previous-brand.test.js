@@ -179,42 +179,35 @@ const ALLOWLIST = [
     why: 'supported versions: the end-of-life 1.x and 0.x lines were published under the old package name',
   },
 
-  // ── 5. Things that still run a published 1.x ─────────────────────────────
-  // S9 (#492) removes every entry in this group: when the two workflows
-  // install 2.0, their scripts, write-ups and guards take the current names.
+  // ── 5. The Notesnook case study, pinned to the release it measured ───────
+  // A dated study (#374): its published numbers were measured on
+  // `mobile-automator` 0.43.6 and its workflow stays pinned to that release,
+  // so a rerun measures the same thing. It keeps the 1.x names as a record.
   {
-    paths: [
-      '.github/workflows/showcase-replay.yml',
-      '.github/workflows/case-study-notesnook.yml',
-      'showcase-app/ci/',
-      'case-study/',
-    ],
-    why: 'S9 (#492) removes: the workflows install the 1.x release from npm, so they and their scripts call its command and read its workspace',
+    paths: ['.github/workflows/case-study-notesnook.yml', 'case-study/'],
+    why: 'the case-study workflow installs the pinned `mobile-automator` 0.43.6 from npm, so it and its scripts call that release\'s command and read its workspace',
   },
   {
-    paths: ['docs/case-studies/notesnook.md', 'showcase-app/README.md'],
-    why: 'S9 (#492) removes: the case-study write-up and the showcase "run it in CI" walkthrough describe those 1.x workflows',
+    paths: ['docs/case-studies/notesnook.md'],
+    why: 'the case-study write-up shows commands, variables and paths as they were run on 0.43.6, and says so at its top',
   },
   {
     paths: [
-      'tests/lint/showcase-replay-workflow.test.js',
-      'tests/lint/showcase-walkthrough.test.js',
       'tests/lint/case-study-workflow.test.js',
       'tests/lint/case-study-scenarios.test.js',
-      'tests/unit/showcase-ci/',
       'tests/unit/case-study/',
     ],
-    why: 'S9 (#492) removes: the guards and unit tests of those workflows and scripts pin the 1.x names they use',
+    why: 'the guards and unit tests of the pinned case study: they pin the 1.x command, package and version variable its workflow uses',
   },
   {
     paths: ['tests/lint/CLAUDE.md'],
-    line: /showcase replay workflow|case-study workflow/,
-    why: 'S9 (#492) removes: the two paragraphs that describe those guards',
+    line: /case-study workflow/,
+    why: 'the paragraph that describes the case-study guard names the 1.x command and variable the guard pins',
   },
   {
-    paths: ['.gitignore', 'showcase-app/.gitignore'],
-    line: /^\.mobile-automator\/$|[Cc]ase-study/,
-    why: 'S9 (#492) removes: the workspace the 1.x workflows create in CI is ignored',
+    paths: ['.gitignore'],
+    line: /[Cc]ase-study/,
+    why: 'the workspace the pinned 1.x release creates under case-study/ is ignored',
   },
 
   // ── 6. Guards that name the old strings in order to ban them ─────────────

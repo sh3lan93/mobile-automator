@@ -58,7 +58,7 @@ const path = require('path');
 // carrying it, or any class outside this list, is a harness error rather than
 // a result. tests/lint/case-study-workflow.test.js pins RESULT_CLASSES plus
 // RETRY_ONLY_CLASS to exactly replay.sh's `class=` labels.
-const RESULT_CLASSES = Object.freeze(['failed', 'mauto_error', 'needs_agent', 'outage', 'passed']);
+const RESULT_CLASSES = Object.freeze(['failed', 'glight_error', 'needs_agent', 'outage', 'passed']);
 const RETRY_ONLY_CLASS = 'flaky';
 
 const byName = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
