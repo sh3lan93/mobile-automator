@@ -1,0 +1,72 @@
+{
+  "$schema_version": "2.2",
+  "subscenario_id": "add_to_watchlist",
+  "description": "From the popular films screen, finds a film through open_film_from_search, adds it to the watchlist from its details screen, and returns to the popular films screen. Expects the film not to be saved yet (start from Reset app data). Passes the details screen's title back up.",
+  "inputs": {
+    "query": { "type": "string", "description": "Search query, passed on to open_film_from_search" },
+    "title": { "type": "string", "description": "The film's title, passed on to open_film_from_search" }
+  },
+  "outputs": {
+    "film_title": { "type": "string", "description": "open_film_from_search's film_title, returned unchanged" }
+  },
+  "steps": [
+    {
+      "id": "open_film",
+      "action": "run_scenario",
+      "description": "Search for the film and open its details",
+      "subscenario": "open_film_from_search",
+      "with": { "query": "${query}", "title": "${title}" },
+      "outputs": { "film_title": "film_title" }
+    },
+    {
+      "id": "wait_not_saved",
+      "action": "wait_for_element",
+      "description": "Check the film is not in the watchlist yet",
+      "target_pattern": "^Not saved to your watchlist$",
+      "wait_config": { "type": "element_visible", "timeout_ms": 10000 },
+      "on_failure": "fail"
+    },
+    {
+      "id": "add",
+      "action": "tap",
+      "description": "Add the film to the watchlist",
+      "target_pattern": "^Add to watchlist$"
+    },
+    {
+      "id": "wait_saved",
+      "action": "wait_for_element",
+      "description": "Wait for the details screen to say the film is saved",
+      "target_pattern": "^In your watchlist$",
+      "wait_config": { "type": "element_visible", "timeout_ms": 10000 },
+      "on_failure": "fail",
+      "expected_state": "The details screen says In your watchlist and offers Remove from watchlist"
+    },
+    {
+      "id": "back_to_results",
+      "action": "press_back",
+      "description": "Go back to the search results"
+    },
+    {
+      "id": "wait_results",
+      "action": "wait_for_element",
+      "description": "Wait for the search screen",
+      "target": "Search films",
+      "wait_config": { "type": "element_visible", "timeout_ms": 10000 },
+      "on_failure": "fail"
+    },
+    {
+      "id": "back_to_list",
+      "action": "press_back",
+      "description": "Go back to the popular films screen"
+    },
+    {
+      "id": "wait_list",
+      "action": "wait_for_element",
+      "description": "Wait for the popular films screen",
+      "target_pattern": "^Popular films$",
+      "wait_config": { "type": "element_visible", "timeout_ms": 10000 },
+      "on_failure": "fail"
+    }
+  ],
+  "assertions": []
+}

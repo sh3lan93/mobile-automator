@@ -1,0 +1,79 @@
+{
+  "$schema_version": "2.2",
+  "subscenario_id": "open_film_from_search",
+  "description": "From the popular films screen, searches for a query, opens the film with the given title from the results, and returns the title the details screen shows. The query must not contain the whole title: the search field exposes its text on some platforms, so a query equal to the title would match the field instead of the result (search 'Spirited' to open 'Spirited Away').",
+  "inputs": {
+    "query": { "type": "string", "description": "What to type into the search field, shorter than the title" },
+    "title": { "type": "string", "description": "The film's title as listed in the results" }
+  },
+  "outputs": {
+    "film_title": { "type": "string", "description": "The title read from the details screen" }
+  },
+  "steps": [
+    {
+      "id": "open_search",
+      "action": "tap",
+      "description": "Open the search screen",
+      "target_pattern": "^Search$",
+      "on_failure": "retry",
+      "retry_policy": { "max_attempts": 2, "backoff_ms": 1500 }
+    },
+    {
+      "id": "wait_search",
+      "action": "wait_for_element",
+      "description": "Wait for the search field before typing",
+      "target": "Search films",
+      "wait_config": { "type": "element_visible", "timeout_ms": 10000 },
+      "on_failure": "fail"
+    },
+    {
+      "id": "focus_field",
+      "action": "tap",
+      "description": "Focus the search field",
+      "target": "Search films"
+    },
+    {
+      "id": "type_query",
+      "action": "type",
+      "description": "Type the search query",
+      "value": "${query}"
+    },
+    {
+      "id": "hide_keyboard",
+      "action": "dismiss_keyboard",
+      "description": "Close the keyboard so the results are visible"
+    },
+    {
+      "id": "wait_result",
+      "action": "wait_for_element",
+      "description": "Wait for the film to appear in the results",
+      "target": "${title}",
+      "wait_config": { "type": "element_visible", "timeout_ms": 30000 },
+      "on_failure": "fail",
+      "expected_state": "The results show a film count and the film"
+    },
+    {
+      "id": "open_film",
+      "action": "tap",
+      "description": "Open the film's details",
+      "target": "${title}"
+    },
+    {
+      "id": "wait_details",
+      "action": "wait_for_element",
+      "description": "Wait for the details screen's watchlist line",
+      "target_pattern": "your watchlist$",
+      "wait_config": { "type": "element_visible", "timeout_ms": 30000 },
+      "on_failure": "fail",
+      "expected_state": "The film's details: poster, release year, runtime, genres, overview, the watchlist line and the rating buttons"
+    },
+    {
+      "id": "read_title",
+      "action": "capture_value",
+      "description": "Read the title the details screen shows",
+      "target": "${title}",
+      "capture_to": "film_title"
+    }
+  ],
+  "assertions": []
+}

@@ -1,0 +1,69 @@
+{
+  "$schema_version": "2.2",
+  "scenario_id": "watchlist_two_films",
+  "name": "Save two films and see both on the Watchlist screen",
+  "description": "Resets app data, then calls the add_to_watchlist subscenario twice, for The Shawshank Redemption and Spirited Away. Opens Watchlist and checks it counts two films and lists both titles. Ends with reset_app_data, which empties the watchlist again. Needs a configured TMDB key (showcase-app/tmdb.properties).",
+  "platform": "cross-platform",
+  "app_package": "io.github.sh3lan93.mobileautomator.showcase",
+  "mode": "platform-agnostic",
+  "metadata": { "app_version": "debug", "environment": "local" },
+  "tags": ["showcase", "watchlist", "subscenarios"],
+  "steps": [
+    { "id": "launch", "action": "launch_app", "cold": true, "description": "Launch Reel Tracker" },
+    {
+      "id": "wait_list",
+      "action": "wait_for_element",
+      "description": "Wait for the popular films screen title",
+      "target_pattern": "^Popular films$",
+      "wait_config": { "type": "element_visible", "timeout_ms": 30000 },
+      "on_failure": "fail"
+    },
+    { "id": "reset", "action": "run_scenario", "subscenario": "reset_app_data", "description": "Start with an empty watchlist" },
+    {
+      "id": "add_shawshank",
+      "action": "run_scenario",
+      "subscenario": "add_to_watchlist",
+      "with": { "query": "Shawshank", "title": "The Shawshank Redemption" },
+      "description": "Save The Shawshank Redemption"
+    },
+    {
+      "id": "add_spirited_away",
+      "action": "run_scenario",
+      "subscenario": "add_to_watchlist",
+      "with": { "query": "Spirited", "title": "Spirited Away" },
+      "description": "Save Spirited Away"
+    },
+    {
+      "id": "open_watchlist",
+      "action": "tap",
+      "description": "Open the Watchlist screen from the filter row",
+      "target_pattern": "^Watchlist$",
+      "on_failure": "retry",
+      "retry_policy": { "max_attempts": 2, "backoff_ms": 1500 }
+    },
+    {
+      "id": "wait_listed",
+      "action": "wait_for_element",
+      "description": "Wait for the two-film count on the Watchlist screen",
+      "target_pattern": "^2 films$",
+      "wait_config": { "type": "element_visible", "timeout_ms": 10000 },
+      "on_failure": "fail",
+      "expected_state": "The Watchlist screen says 2 films and lists The Shawshank Redemption (1994) and Spirited Away (2001)"
+    },
+    { "id": "back_to_list", "action": "press_back", "description": "Go back to the popular films screen" },
+    {
+      "id": "wait_list_again",
+      "action": "wait_for_element",
+      "description": "Wait for the popular films screen",
+      "target_pattern": "^Popular films$",
+      "wait_config": { "type": "element_visible", "timeout_ms": 10000 },
+      "on_failure": "fail"
+    },
+    { "id": "cleanup", "action": "run_scenario", "subscenario": "reset_app_data", "description": "Empty the watchlist again so the next scenario starts clean" }
+  ],
+  "assertions": [
+    { "id": "two_films_counted", "after_step": "wait_listed", "type": "element_visible", "element_description": "2 films", "expected_visible": true, "description": "The Watchlist screen counts two films" },
+    { "id": "shawshank_listed", "after_step": "wait_listed", "type": "element_visible", "element_description": "The Shawshank Redemption", "expected_visible": true, "description": "The Shawshank Redemption is listed" },
+    { "id": "spirited_away_listed", "after_step": "wait_listed", "type": "element_visible", "element_description": "Spirited Away", "expected_visible": true, "description": "Spirited Away is listed" }
+  ]
+}

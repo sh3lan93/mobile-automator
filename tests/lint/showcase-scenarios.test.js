@@ -11,7 +11,7 @@
 //   1. at least one scenario exists, so the per-file rules are not vacuous;
 //   2. every scenario passes `glight validate --strict`, through the same
 //      loader (`src/scenario/load.js`) the CLI and `glight run` use;
-//   3. every scenario is schema 2.1, platform-agnostic and cross-platform,
+//   3. every scenario is schema 2.1 or 2.2, platform-agnostic and cross-platform,
 //      uses only mechanical assertion types, and names no OS element id;
 //   4. every scenario launches the id both platforms build, and the Android
 //      applicationId and iOS bundle id are the same string;
@@ -20,20 +20,37 @@
 //      text typed before it (see typedTextOffenders);
 //   7. the showcase declares no UI test dependency or UI test source set;
 //   8. no screen copies the back-arrow top bar: only screens/common/BackTopBar.kt
-//      names ArrowBack, and it does.
+//      names ArrowBack, and it does;
+//   9. the subscenarios the scenarios call (showcase-app/scenarios/subscenarios/,
+//      copied into the workspace's subscenarios/ by the replay workflow) each
+//      load by id the way a call reads them, use only mechanical assertions and
+//      name no OS element id; every call names one of them, and every one of
+//      them is reached by some scenario.
+//
+// Rules 2 and 6 read the scenarios through a scratch workspace (under the OS
+// temp dir) holding copies of the subscenarios, since glight reads a
+// subscenario only from a workspace; rule 6 walks the EXPANDED scenario with
+// each call's inputs bound (bindCallInputs), so a query typed inside a
+// subscenario is checked against the title it then looks for.
 
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 
 const { REPO_ROOT, repoFiles } = require('./docs-corpus');
 const { targetValues, patternValues, osIdLines, nonMechanicalAssertions } = require('./scenario-targets');
 const { createValidators } = require('../../src/scenario/validator');
-const { loadScenario } = require('../../src/scenario/load');
+const { loadScenario, readSubscenario } = require('../../src/scenario/load');
+const { subscenariosDir } = require('../../src/scenario/subscenario-store');
+const { subscenariosUsed } = require('../../src/scenario/expand');
 const { flattenSteps } = require('../../src/scenario/steps');
 const { matches } = require('../../src/assertion/evaluator');
+const { bindInputs } = require('../../src/scenario/inputs');
+const { substitute, substituteStep, substituteAssertion, UndefinedVariableError } = require('../../src/run/variables');
 
 const APP = 'showcase-app';
 const SCENARIOS = `${APP}/scenarios/`;
+const SUBSCENARIOS = `${SCENARIOS}subscenarios/`;
 const ANDROID_GRADLE = `${APP}/androidApp/build.gradle.kts`;
 const IOS_XCCONFIG = `${APP}/iosApp/Configuration/Config.xcconfig`;
 const IOS_PBXPROJ = `${APP}/iosApp/iosApp.xcodeproj/project.pbxproj`;
@@ -44,7 +61,21 @@ const read = (rel) => fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8');
 // Every file git knows under showcase-app/ (tracked plus not-yet-staged, minus
 // ignored build output and the git-ignored key file).
 const appFiles = repoFiles(APP);
-const scenarioFiles = appFiles.filter((f) => f.startsWith(SCENARIOS) && f.endsWith('.json'));
+// Top-level files of a directory only, as `glight suite` and the replay
+// workflow's `scenarios/*.json` glob list them: subscenarios/ is never a scenario.
+const topLevelJson = (dir) => appFiles.filter((f) => f.startsWith(dir) && f.endsWith('.json') && !f.slice(dir.length).includes('/'));
+const scenarioFiles = topLevelJson(SCENARIOS);
+const subscenarioFiles = topLevelJson(SUBSCENARIOS);
+const subscenarioId = (file) => path.posix.basename(file, '.json');
+
+// The scratch workspace the scenarios are loaded against: its subscenarios/
+// holds a copy of each showcase subscenario, as the replay workflow installs them.
+const projectRoot = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-showcase-')));
+fs.mkdirSync(subscenariosDir(projectRoot), { recursive: true });
+for (const file of subscenarioFiles) {
+  fs.copyFileSync(path.join(REPO_ROOT, file), path.join(subscenariosDir(projectRoot), path.posix.basename(file)));
+}
+afterAll(() => fs.rmSync(projectRoot, { recursive: true, force: true }));
 
 function androidApplicationId() {
   const m = read(ANDROID_GRADLE).match(/applicationId\s*=\s*"([^"]+)"/);
@@ -81,23 +112,30 @@ describe('showcase app id — one id for both platforms', () => {
 
 const validators = createValidators();
 
+// The exact path `glight validate --strict` and `glight run` take: one call to
+// the shared loader per scenario, so a new strict-mode rule reaches this guard
+// unrestated. A success carries the expanded scenario (its calls' steps inlined).
+const loaded = new Map(scenarioFiles.map((file) => [
+  file,
+  loadScenario(validators, path.join(REPO_ROOT, file), { projectRoot, strict: true }),
+]));
+
 for (const file of scenarioFiles) describe(file, () => {
   const raw = read(file);
   const scenario = JSON.parse(raw);
 
-  // The exact path `glight validate --strict` and `glight run` take: one call to
-  // the shared loader, so a new strict-mode rule reaches this guard unrestated.
   test('passes glight validate --strict', () => {
-    const { failure } = loadScenario(validators, path.join(REPO_ROOT, file), { projectRoot: REPO_ROOT, strict: true });
+    const { failure } = loaded.get(file);
     expect(failure && failure.envelope).toBeUndefined();
   });
 
-  test('is schema 2.1, platform-agnostic and cross-platform', () => {
+  // 2.2 is the version that can call a subscenario; nothing else differs.
+  test('is schema 2.1 or 2.2, platform-agnostic and cross-platform', () => {
     expect({
-      $schema_version: scenario.$schema_version,
+      $schema_version: ['2.1', '2.2'].includes(scenario.$schema_version),
       mode: scenario.mode,
       platform: scenario.platform,
-    }).toEqual({ $schema_version: '2.1', mode: 'platform-agnostic', platform: 'cross-platform' });
+    }).toEqual({ $schema_version: true, mode: 'platform-agnostic', platform: 'cross-platform' });
   });
 
   test('uses only mechanical assertion types', () => {
@@ -111,6 +149,47 @@ for (const file of scenarioFiles) describe(file, () => {
   test('launches the app id both platforms build', () => {
     expect(scenario.app_package).toBe(androidApplicationId());
     expect(scenario.app_package).toBe(iosBundleId());
+  });
+});
+
+for (const file of subscenarioFiles) describe(file, () => {
+  const raw = read(file);
+  const subscenario = JSON.parse(raw);
+
+  // readSubscenario is the one reader a call and `glight subscenario list` use:
+  // the id check, the file-name check, the schema and every blocking finding.
+  test('loads by its id from the workspace, as a call reads it', () => {
+    const { failure } = readSubscenario(validators.subscenario, projectRoot, subscenarioId(file));
+    expect(failure && failure.envelope).toBeUndefined();
+  });
+
+  test('uses only mechanical assertion types', () => {
+    expect(nonMechanicalAssertions(subscenario)).toEqual([]);
+  });
+
+  test('names no OS element id', () => {
+    expect(osIdLines(file, raw)).toEqual([]);
+  });
+});
+
+describe('showcase subscenarios — every call resolves, every subscenario is called', () => {
+  const ids = subscenarioFiles.map(subscenarioId);
+  const callsIn = (doc) => flattenSteps(doc).map(({ step }) => step).filter((s) => s.action === 'run_scenario');
+
+  test('every run_scenario step names a subscenario in showcase-app/scenarios/subscenarios/', () => {
+    const offenders = [...scenarioFiles, ...subscenarioFiles].flatMap((file) =>
+      callsIn(JSON.parse(read(file)))
+        .filter((s) => !ids.includes(s.subscenario))
+        .map((s) => `${file} step ${s.id}: ${JSON.stringify(s.subscenario)}`));
+    expect(offenders).toEqual([]);
+  });
+
+  test('every subscenario is reached by at least one scenario', () => {
+    expect(ids.length).toBeGreaterThan(0);
+    const reached = new Set([...loaded.values()]
+      .filter((l) => !l.failure)
+      .flatMap((l) => subscenariosUsed(l.scenario).map((u) => u.subscenario_id)));
+    expect(ids.filter((id) => !reached.has(id))).toEqual([]);
   });
 });
 
@@ -129,7 +208,7 @@ describe('showcase scenarios — on-screen strings, not testTags', () => {
   test('no scenario target or expected value equals a testTag literal in the app source', () => {
     const tags = testTags();
     const offenders = [];
-    for (const file of scenarioFiles) {
+    for (const file of [...scenarioFiles, ...subscenarioFiles]) {
       for (const { where, value } of targetValues(JSON.parse(read(file)))) {
         if (tags.has(value)) offenders.push(`${file} ${where}: ${JSON.stringify(value)}`);
       }
@@ -186,10 +265,50 @@ function typedTextOffenders(scenario) {
   return offenders;
 }
 
+// The expanded scenario with each call's inputs bound, as the runner binds
+// them (src/run/tree.js childScope, which is not exported): bindInputs over the
+// call's `with`, each string substituted against the caller's scope, then every
+// step inside the call substituted against that scope (substituteStep), and
+// each assertion against the scope of the call its after_step is in. Only
+// values known before the run bind: a field that reads a variable captured at
+// run time is left as written, so it matches nothing typed.
+function bindCallInputs(doc) {
+  const attempt = (fn, node, variables) => {
+    try { return fn(node, variables); } catch (err) { if (err instanceof UndefinedVariableError) return node; throw err; }
+  };
+  const scopes = new Map([['', {}]]);
+  const bindSteps = (steps, variables) => steps.map((step) => {
+    const own = attempt(substituteStep, step, variables);
+    if (!Array.isArray(step.sub_steps)) return own;
+    let inner = variables;
+    if (step.expansion) {
+      const { values } = bindInputs(step.expansion.inputs, step.with, () => undefined);
+      inner = Object.fromEntries(Object.entries(values).flatMap(([name, value]) => {
+        if (typeof value !== 'string') return [[name, value]];
+        try { return [[name, substitute(value, variables)]]; } catch (err) {
+          if (err instanceof UndefinedVariableError) return [];
+          throw err;
+        }
+      }));
+      scopes.set(step.id, inner);
+    }
+    return { ...own, sub_steps: bindSteps(step.sub_steps, inner) };
+  });
+  const steps = bindSteps(doc.steps || [], {});
+  const scopeOf = (stepId) => scopes.get(String(stepId).split('.').slice(0, -1).join('.')) || {};
+  const assertions = (doc.assertions || []).map((a) => attempt(substituteAssertion, a, scopeOf(a.after_step)));
+  return { ...doc, steps, assertions };
+}
+
 describe('showcase scenarios — the effect of typing, never the typed text', () => {
+  // Over the expanded scenario: a subscenario's `${query}` is only known once a
+  // call binds it, and what follows the call in the caller counts too.
   test('no target, expected value or pattern after a type step matches text typed before it', () => {
-    const offenders = scenarioFiles.flatMap((file) =>
-      typedTextOffenders(JSON.parse(read(file))).map((line) => `${file} ${line}`));
+    const offenders = scenarioFiles.flatMap((file) => {
+      const { scenario, failure } = loaded.get(file);
+      if (failure) return [`${file}: does not load (see the validate --strict test)`];
+      return typedTextOffenders(bindCallInputs(scenario)).map((line) => `${file} ${line}`);
+    });
     expect(offenders).toEqual([]);
   });
 });
