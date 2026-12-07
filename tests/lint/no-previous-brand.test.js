@@ -163,11 +163,6 @@ const ALLOWLIST = [
     why: 'pointers to the upgrade: a reader who knows the tool by its 1.x name has to find them',
   },
 
-  {
-    paths: ['scripts/pages-redirect/README.md'],
-    why: 'the redirect kit for the old docs URL: its README names the old address and the stub repository that would serve it',
-  },
-
   // ── 4. History ───────────────────────────────────────────────────────────
   {
     paths: HISTORICAL,
@@ -180,13 +175,8 @@ const ALLOWLIST = [
   },
   {
     paths: ['SECURITY.md'],
-    line: /published as `mobile-automator`|npm view mobile-automator dist-tags/,
-    why: 'supported versions: the 1.x line is published under the old package name (wording is the owner\'s to change)',
-  },
-  {
-    paths: ['LICENSE'],
-    line: /^\s*Copyright 2025 mobile-automator contributors$/,
-    why: 'the copyright line names the holder as first published (the owner\'s to change)',
+    line: /published as `mobile-automator`/,
+    why: 'supported versions: the end-of-life 1.x and 0.x lines were published under the old package name',
   },
 
   // ── 5. Things that still run a published 1.x ─────────────────────────────
@@ -285,10 +275,6 @@ const ALLOWLIST = [
 const URL_ALLOWLIST = [
   { paths: HISTORICAL, why: 'historical records: their links keep working through the redirect of the renamed repository' },
   { paths: [SELF], why: 'this guard: its matcher test spells the URLs it bans' },
-  {
-    paths: ['scripts/pages-redirect/README.md'],
-    why: 'the redirect kit: it names the old docs URL it redirects from and the old repository slug a stub would take',
-  },
 ];
 
 const covers = (entryPath, file) => (entryPath.endsWith('/') ? file.startsWith(entryPath) : file === entryPath);

@@ -139,9 +139,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `repository`, `homepage` and `bugs`, the docs site's own address and every
   link in the README, the docs and the policy pages use the new addresses.
   GitHub redirects the old repository address, for links and for git
-  remotes. It does not redirect the old docs address:
-  `scripts/pages-redirect/` builds a redirect site for it, and its README
-  says what publishing that costs. The title of the config schema
+  remotes. It does not redirect the old docs address
+  (`sh3lan93.github.io/mobile-automator`), which stops answering: update
+  bookmarks to the new one. `LICENSE` now names "Greenlight contributors", and
+  `SECURITY.md` says security fixes go to the 2.x line only. The title of the config schema
   (`glight schema config`) is now "Greenlight Workspace Config"; no key or
   type changed.
 - **A lint guard keeps the 1.x names out**
