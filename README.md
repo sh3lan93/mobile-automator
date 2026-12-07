@@ -1,3 +1,5 @@
+<img src="docs/assets/logo.svg" alt="Greenlight logo" width="96" height="96">
+
 # Greenlight
 
 Greenlight is a command-line tool that lets an AI coding agent write and run UI tests for Android and iOS apps on a device, emulator or simulator. Its command is `glight`, and it drives the device through [mobile-mcp](https://github.com/mobile-next/mobile-mcp).
