@@ -116,9 +116,10 @@ jobs:
           # usage) or a failed device id fails the step.
           # $SCENARIOS is unquoted on purpose: the shell expands the glob.
           # The first line waits out the boot-time ANR dialog that can cover
-          # every screen of a fresh CI emulator (see ci/settle-emulator.sh).
+          # every screen of a fresh CI emulator (see the showcase's shared
+          # ci/settle-emulator.sh).
           script: |
-            bash ci/settle-emulator.sh
+            bash ../../showcase-app/ci/settle-emulator.sh
             adb install "$RUNNER_TEMP/notesnook.apk"
             ID="$(bash ../../showcase-app/ci/device-id.sh android)" && START="$(date +%s)" && { bash ../../showcase-app/ci/replay.sh "$ID" "$OUT" $SCENARIOS; RC=$?; } && END="$(date +%s)" && printf '{"engine":"%s","run":%s,"suite_seconds":%s}\n' "$ENGINE" "$RUN" "$((END - START))" > "$OUT/meta.json" && [ "$RC" -le 1 ]
 

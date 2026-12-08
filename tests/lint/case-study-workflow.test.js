@@ -13,9 +13,10 @@
 //   b. a job's check name (matrix-expanded) is in `.github/required-checks.json`.
 //   c. REPLAY_RETRIES is not '0' in the top-level env, or any job, step or
 //      script sets it again: a retry turns a flake into a pass.
-//   d. the replay does not call `showcase-app/ci/replay.sh` and
-//      `showcase-app/ci/device-id.sh` (paths resolved from the step's working
-//      directory), or a copy of either exists under `case-study/`: one copy.
+//   d. the replay does not call `showcase-app/ci/replay.sh`,
+//      `showcase-app/ci/device-id.sh` and `showcase-app/ci/settle-emulator.sh`
+//      (paths resolved from the step's working directory), or a copy of any
+//      exists under `case-study/`: one copy.
 //   e. the matrix engines are not exactly the config schema's `engine` enum,
 //      or the matrix runs are not 1..5, or `fail-fast` is not false.
 //   f. GLIGHT_VERSION is not an exact semver (`latest` would measure whatever
@@ -37,13 +38,13 @@
 //      below where aggregate.js reads it), a replay-job step after the
 //      emulator lacks `if: always()`, or the aggregate job's download is not
 //      `case-study-*` with merge-multiple false (one directory per run).
-//   p. the emulator script's first line is not `bash ci/settle-emulator.sh`:
-//      a boot-time ANR dialog over the app would be counted as failed
-//      scenarios (the first dispatch lost 5 of 10 runs to one).
+//   p. the emulator script's first line does not run the shared
+//      `showcase-app/ci/settle-emulator.sh`: a boot-time ANR dialog over the
+//      app would be counted as failed scenarios (the first dispatch lost 5 of
+//      10 runs to one). The script's own behaviour is tested in
+//      showcase-replay-workflow.test.js, next to the other shared scripts.
 //   And fetch-apk.sh itself: a checksum mismatch exits 1 and deletes the file,
-//   a match exits 0, an unknown ABI exits 64. And settle-emulator.sh, against a
-//   stub adb: it answers "Wait" on an ANR dialog and then settles, and exits 1
-//   when the device never settles.
+//   a match exits 0, an unknown ABI exits 64.
 
 const fs = require('fs');
 const os = require('os');
@@ -70,9 +71,12 @@ const REQUIRED_FILE = '.github/required-checks.json';
 const CONFIG_SCHEMA = 'src/schemas/config_schema.json';
 const CASE_ROOT = 'case-study';
 const FETCH_APK = 'case-study/notesnook/ci/fetch-apk.sh';
+const SETTLE = 'showcase-app/ci/settle-emulator.sh';
+// The shared scripts that run glight (rule q), and every shared script the
+// replay calls, settle-emulator.sh too (rule d: one copy, under showcase-app/).
 const SHARED = { 'replay.sh': REPLAY_SCRIPT, 'device-id.sh': 'showcase-app/ci/device-id.sh' };
+const SHARED_CALLED = { ...SHARED, 'settle-emulator.sh': SETTLE };
 const AGGREGATE = 'case-study/notesnook/ci/aggregate.js';
-const SETTLE = 'case-study/notesnook/ci/settle-emulator.sh';
 const EMULATOR = /^reactivecircus\/android-emulator-runner@/;
 const UPLOAD = /^actions\/upload-artifact@/;
 
@@ -124,20 +128,20 @@ describe('case-study workflow (#374)', () => {
     expect(overrides).toEqual([]);
   });
 
-  test('d. the replay calls the shared replay.sh and device-id.sh, and case-study/ has no copy', () => {
+  test('d. the replay calls the shared replay.sh, device-id.sh and settle-emulator.sh, and case-study/ has no copy', () => {
     expect(emulator).toHaveLength(1);
     const dir = resolveDir(emulator[0].with && emulator[0].with['working-directory'], env);
     const script = String((emulator[0].with || {}).script || '');
-    for (const [base, target] of Object.entries(SHARED)) {
+    for (const [base, target] of Object.entries(SHARED_CALLED)) {
       const calls = [...script.matchAll(new RegExp(`\\bbash\\s+(\\S*${base.replace('.', '\\.')})`, 'g'))].map((m) => m[1]);
       expect(calls.length).toBeGreaterThan(0);
       for (const call of calls) expect(path.posix.normalize(path.posix.join(dir, call))).toBe(target);
     }
     expect(script).toMatch(/device-id\.sh android\b/);
 
-    const shared = Object.values(SHARED).map(read);
+    const shared = Object.values(SHARED_CALLED).map(read);
     const copies = repoFiles(CASE_ROOT).filter(
-      (f) => Object.keys(SHARED).includes(path.posix.basename(f)) || shared.includes(read(f)),
+      (f) => Object.keys(SHARED_CALLED).includes(path.posix.basename(f)) || shared.includes(read(f)),
     );
     expect(copies).toEqual([]);
   });
@@ -278,69 +282,12 @@ describe('case-study workflow (#374)', () => {
     }
   });
 
-  test('p. the emulator settles before anything else runs on it', () => {
+  test('p. the emulator settles, through the shared settle-emulator.sh, before anything else runs on it', () => {
     const lines = String((emulator[0].with || {}).script || '').split('\n').filter((l) => l.trim());
-    expect(lines[0].trim()).toBe('bash ci/settle-emulator.sh');
-    expect(path.posix.join(String(emulator[0].with['working-directory']).replace('${{ env.CASE_DIR }}', env.CASE_DIR), 'ci/settle-emulator.sh')).toBe(SETTLE);
-  });
-});
-
-describe('settle-emulator.sh (#374)', () => {
-  const script = path.join(REPO_ROOT, SETTLE);
-  let tmp;
-
-  beforeEach(() => {
-    tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'settle-'));
-  });
-  afterEach(() => fs.rmSync(tmp, { recursive: true, force: true }));
-
-  // A stub adb: `dumpsys window` prints the next line of focus.txt (the last
-  // one repeats), `cat` prints a UI dump with a "Wait" button, and every call
-  // is logged to calls.txt.
-  const run = (focusLines, extraEnv = {}) => {
-    fs.writeFileSync(path.join(tmp, 'focus.txt'), `${focusLines.join('\n')}\n`);
-    const adb = path.join(tmp, 'adb');
-    fs.writeFileSync(
-      adb,
-      [
-        '#!/usr/bin/env bash',
-        `dir=${JSON.stringify(tmp)}`,
-        'echo "$*" >> "$dir/calls.txt"',
-        'case "$*" in',
-        '  "shell dumpsys window")',
-        '    n=$(cat "$dir/n" 2>/dev/null || echo 1)',
-        '    line=$(sed -n "${n}p" "$dir/focus.txt"); [ -n "$line" ] || line=$(tail -n 1 "$dir/focus.txt")',
-        '    echo "$((n + 1))" > "$dir/n"',
-        '    echo "  mCurrentFocus=$line" ;;',
-        '  "shell cat /sdcard/settle.xml")',
-        '    echo \'<node index="0" text="Close app" bounds="[0,0][10,10]" /><node index="1" text="Wait" resource-id="" bounds="[100,200][300,400]" />\' ;;',
-        'esac',
-        'exit 0',
-      ].join('\n')
-    );
-    fs.chmodSync(adb, 0o755);
-    const res = spawnSync('bash', [script], {
-      env: { ...process.env, PATH: `${tmp}:${process.env.PATH}`, SETTLE_INTERVAL: '0', ...extraEnv },
-      encoding: 'utf8',
-    });
-    const calls = fs.readFileSync(path.join(tmp, 'calls.txt'), 'utf8').split('\n');
-    return { status: res.status, calls, stderr: res.stderr };
-  };
-
-  test('turns error dialogs off, answers Wait on an ANR dialog, then settles', () => {
-    const anr = 'Window{1 u0 Application Not Responding: com.android.systemui}';
-    const home = 'Window{2 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity}';
-    const r = run([anr, home], { SETTLE_STABLE: '3' });
-    expect(r.status).toBe(0);
-    expect(r.calls[0]).toBe('shell settings put global hide_error_dialogs 1');
-    expect(r.calls).toContain('shell input tap 200 300');
-    expect(r.calls.filter((c) => c === 'shell dumpsys window')).toHaveLength(4);
-  });
-
-  test('exits 1 when the device never settles', () => {
-    const r = run(['null'], { SETTLE_TIMEOUT: '1' });
-    expect(r.status).toBe(1);
-    expect(r.stderr).toMatch(/did not settle/);
+    const first = /^bash (\S*settle-emulator\.sh)$/.exec(lines[0].trim());
+    expect(first).not.toBeNull();
+    const dir = resolveDir(emulator[0].with['working-directory'], env);
+    expect(path.posix.normalize(path.posix.join(dir, first[1]))).toBe(SETTLE);
   });
 });
 
