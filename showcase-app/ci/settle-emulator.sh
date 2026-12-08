@@ -1,15 +1,18 @@
 #!/usr/bin/env bash
-# Wait until a freshly booted emulator is usable before the case study replays
-# on it (#374).
+# Wait until a freshly booted Android emulator is usable before a CI replay
+# runs on it. Generic: it reads nothing from the app, so copy it next to
+# ci/replay.sh. Both showcase-replay.yml and the Notesnook case study
+# (case-study-notesnook.yml, #374) run this one copy.
 #
 # Usage: bash ci/settle-emulator.sh
 #
 # "Boot completed" is not "ready": on a loaded CI runner, System UI or the
 # launcher (Quickstep) often hits an ANR in the first minute, and its
-# "isn't responding" dialog then covers every screen. The first recorded
-# dispatch lost 5 of its 10 runs to that dialog, every scenario of each run
-# failing at its first wait. A dialog over the app is not a result of the
-# app or of glight, so this script takes it off the measurement:
+# "isn't responding" dialog then covers every screen. The case study's first
+# recorded dispatch lost 5 of its 10 runs to that dialog, and showcase replay
+# run 48112521567 lost all 16 Android scenarios to it, every scenario failing
+# at its first wait. A dialog over the app is not a result of the app or of
+# glight, so this script takes it off the measurement:
 #
 #   1. turns error dialogs off (settings global hide_error_dialogs 1), so an
 #      ANR raised after this point shows no dialog;

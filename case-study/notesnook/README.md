@@ -25,7 +25,7 @@ the lint guards all read.
 | [`scenarios/`](scenarios/) | The scenarios, schema 2.1, platform-agnostic |
 | [`ci/fetch-apk.sh`](ci/fetch-apk.sh) | Downloads the APK for one ABI and fails closed on a checksum mismatch |
 | [`ci/aggregate.js`](ci/aggregate.js) | Folds the replay runs into pass, flake and timing tables |
-| [`ci/settle-emulator.sh`](ci/settle-emulator.sh) | Waits out boot-time "isn't responding" dialogs before a CI replay |
+| [`../../showcase-app/ci/settle-emulator.sh`](../../showcase-app/ci/settle-emulator.sh) | Shared with the showcase replay: waits out boot-time "isn't responding" dialogs before a CI replay |
 | [`authoring-log.md`](authoring-log.md) | How each scenario was written and every correction it needed |
 | [`results/`](results/) | The recorded dispatches' tables |
 

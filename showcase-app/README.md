@@ -154,7 +154,7 @@ This repo replays every file in `scenarios/` on an Android emulator and an iOS s
 
 To use it for your own app:
 
-1. Copy the workflow to `.github/workflows/` in your repo, and the two generic scripts, [`ci/replay.sh`](ci/replay.sh) and [`ci/device-id.sh`](ci/device-id.sh), to a `ci/` directory in your app's directory.
+1. Copy the workflow to `.github/workflows/` in your repo, and the three generic scripts, [`ci/replay.sh`](ci/replay.sh), [`ci/device-id.sh`](ci/device-id.sh) and [`ci/settle-emulator.sh`](ci/settle-emulator.sh), to a `ci/` directory in your app's directory.
 2. Edit the top-level `env:` block: your app's directory, the scenarios to replay, the subscenarios they call (`SUBSCENARIOS`; a glob that matches nothing copies nothing), the build outputs and the `glight-cli` version.
 3. Replace the steps named "(app-specific)" with your own builds. Steps named "(generic)" work unchanged.
 4. Replace the live-data check. The `tmdb` job and [`ci/tmdb-check.sh`](ci/tmdb-check.sh) tell a TMDB outage or changed TMDB data apart from a failing scenario. Put your own service's check there and in `REPLAY_PROBE`. If your app needs neither, delete the job, remove it from the `needs:` of the other jobs and leave `REPLAY_PROBE` empty.
@@ -172,7 +172,7 @@ To use it for your own app:
 | `needs_agent` | 7 | A step or assertion needs an agent |
 | `glight_error` | any other | glight, the engine or the device failed; an engine timeout (exit 2) is here |
 
-Any exit code but 0 and 7 is run once more; set `REPLAY_RETRIES: '0'` to turn that off. The iOS replay also sets `GLIGHT_TIMEOUT_SCALE: '3'`, so glight waits longer on a slow hosted runner before it reports a timeout. The results are a table in the run's summary, and the JUnit reports, logs and failure screenshots are uploaded as artifacts.
+Any exit code but 0 and 7 is run once more; set `REPLAY_RETRIES: '0'` to turn that off. The iOS replay also sets `GLIGHT_TIMEOUT_SCALE: '3'`, so glight waits longer on a slow hosted runner before it reports a timeout. Before the Android replay, `ci/settle-emulator.sh` waits out a boot-time "isn't responding" dialog from System UI or the launcher, which would otherwise cover every screen and fail every scenario at its first wait; an emulator that never settles fails the job before any scenario runs. The iOS job has no such step: a simulator raises no ANR dialog, and its warm-up launch covers its own first-run delay. The results are a table in the run's summary, and the JUnit reports, logs and failure screenshots are uploaded as artifacts.
 
 ### When something gets stuck
 

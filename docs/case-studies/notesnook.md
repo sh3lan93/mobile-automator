@@ -177,10 +177,10 @@ this case study's own harness, not in Greenlight or the app:
   first minute, and its dialog then covers the app; every scenario of those
   runs failed at its first wait, with the dialog's text in the failure
   message. The workflow now runs
-  [`ci/settle-emulator.sh`](https://github.com/sh3lan93/glight/blob/main/case-study/notesnook/ci/settle-emulator.sh)
-  before installing the app: it turns error dialogs off, answers "Wait" on
-  any dialog already up, and waits until some other window (in practice the
-  launcher) holds focus. In the two later 0.43.6 dispatches it answered such
+  [`settle-emulator.sh`](https://github.com/sh3lan93/glight/blob/main/showcase-app/ci/settle-emulator.sh),
+  shared with the showcase replay since 2026-12-08, before installing the
+  app: it turns error dialogs off, answers "Wait" on any dialog already up,
+  and waits until some other window (in practice the launcher) holds focus. In the two later 0.43.6 dispatches it answered such
   a dialog in 7 of 20 runs, and in the 2026-12-08 dispatch in 5 of 10.
 - **A race in the scenarios (mobilecli, 7 scenarios, every run that got past
   boot).** Each scenario tapped the generated title right after typing the

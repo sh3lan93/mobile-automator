@@ -135,59 +135,13 @@ Pass `--app-version` and `--environment` if you want them recorded in the result
 
 A freshly booted CI emulator is not ready when `adb` says it is. On a loaded runner, System UI or the launcher can raise an "isn't responding" dialog in the first minute, and that dialog covers the app. Every scenario then fails at its first wait, and the failure message contains the dialog's text rather than anything about your app.
 
-The Notesnook case study hit this in its first dispatch. Five of ten runs were lost to ANR dialogs, and the default engine was reported at 14.5% instead of its eventual 55/55. The study's `ci/settle-emulator.sh` addresses it in three steps:
+The Notesnook case study hit this in its first dispatch. Five of ten runs were lost to ANR dialogs, and the default engine was reported at 14.5% instead of its eventual 55/55. The showcase's weekly replay later lost all 16 Android scenarios of one run to a frozen launcher's dialog. Both workflows now run the same script, [`showcase-app/ci/settle-emulator.sh`](https://github.com/sh3lan93/glight/blob/main/showcase-app/ci/settle-emulator.sh), which works in three steps:
 
 1. Turn error dialogs off with `settings put global hide_error_dialogs 1`.
 2. Answer "Wait" on any ANR dialog already showing, by reading its bounds from a UI dump and tapping the center.
 3. Return only after a window that is not an ANR dialog has held focus for five consecutive checks, three seconds apart.
 
-Save this as `ci/settle-emulator.sh` and make it executable:
-
-```bash
-#!/usr/bin/env bash
-# Adapted from case-study/notesnook/ci/settle-emulator.sh.
-set -u
-
-timeout="${SETTLE_TIMEOUT:-180}"
-stable_needed="${SETTLE_STABLE:-5}"
-interval="${SETTLE_INTERVAL:-3}"
-deadline=$((SECONDS + timeout))
-
-adb shell settings put global hide_error_dialogs 1 || true
-
-answer_wait() {
-  adb shell uiautomator dump /sdcard/settle.xml > /dev/null 2>&1 || return 0
-  local box
-  box="$(adb shell cat /sdcard/settle.xml 2>/dev/null \
-    | grep -o 'text="Wait"[^>]*bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' \
-    | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | head -n 1)"
-  [ -n "$box" ] || return 0
-  local x1 y1 x2 y2
-  read -r x1 y1 x2 y2 <<< "$(printf '%s' "$box" | tr -c '0-9' ' ')"
-  adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2)) || true
-}
-
-stable=0
-while [ "$SECONDS" -lt "$deadline" ]; do
-  focus="$(adb shell dumpsys window 2> /dev/null | grep -m 1 'mCurrentFocus=')"
-  if printf '%s' "$focus" | grep -q 'Not Responding'; then
-    echo "settle: ANR dialog in focus: ${focus#*mCurrentFocus=}" >&2
-    stable=0
-    answer_wait
-  elif [ -n "$focus" ] && ! printf '%s' "$focus" | grep -q 'mCurrentFocus=null'; then
-    stable=$((stable + 1))
-    if [ "$stable" -ge "$stable_needed" ]; then
-      echo "settle: settled on ${focus#*mCurrentFocus=}" >&2
-      exit 0
-    fi
-  else
-    stable=0
-  fi
-  sleep "$interval"
-done
-echo "settle: the emulator did not settle within ${timeout}s" >&2
-exit 1
-```
+The script reads nothing from the app. Copy it to `ci/settle-emulator.sh` in your repo, keep it executable, and run it as the emulator script's first line, before the scenarios, as the recipe above does.
 
 The script is a harness fix, not a test fix. It does not make a real app failure pass. A device that never settles exits `1`, which should fail the job as a broken harness.
 
