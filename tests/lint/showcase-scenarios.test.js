@@ -25,7 +25,9 @@
 //      copied into the workspace's subscenarios/ by the replay workflow) each
 //      load by id the way a call reads them, use only mechanical assertions and
 //      name no OS element id; every call names one of them, and every one of
-//      them is reached by some scenario.
+//      them is reached by some scenario;
+//  10. no scenario taps Reset app data in its own steps: it calls the
+//      reset_app_data subscenario, the one place that taps it.
 //
 // Rules 2 and 6 read the scenarios through a scratch workspace (under the OS
 // temp dir) holding copies of the subscenarios, since glight reads a
@@ -190,6 +192,21 @@ describe('showcase subscenarios — every call resolves, every subscenario is ca
       .filter((l) => !l.failure)
       .flatMap((l) => subscenariosUsed(l.scenario).map((u) => u.subscenario_id)));
     expect(ids.filter((id) => !reached.has(id))).toEqual([]);
+  });
+
+  // Resetting is one subscenario, not a block each scenario copies: a step that
+  // taps the button in a scenario's own file (before expansion) fails, and
+  // reset_app_data itself must still tap it, so the rule is not vacuous.
+  const RESET_BUTTON = 'Reset app data';
+  const tapsReset = (doc) => flattenSteps(doc).map(({ step }) => step).filter((s) => s.action === 'tap' && (
+    (typeof s.target === 'string' && matches({ text: RESET_BUTTON }, s.target))
+    || (typeof s.target_pattern === 'string' && new RegExp(s.target_pattern).test(RESET_BUTTON))));
+
+  test('only the reset_app_data subscenario taps Reset app data; scenarios call it', () => {
+    const offenders = scenarioFiles.flatMap((file) =>
+      tapsReset(JSON.parse(read(file))).map((s) => `${file} step ${s.id}`));
+    expect(offenders).toEqual([]);
+    expect(tapsReset(JSON.parse(read(`${SUBSCENARIOS}reset_app_data.json`))).length).toBeGreaterThan(0);
   });
 });
 
