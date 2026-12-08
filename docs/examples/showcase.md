@@ -16,8 +16,8 @@ Reel Tracker is a small Compose Multiplatform movie tracker for Android and iOS,
 | `browse_popular.json` | The popular films list, then About and back |
 | `search_open_details.json` | Search `Shawshank`, open The Shawshank Redemption, check its release year, go back to the results |
 | `search_no_results.json` | Search for a title nothing matches and see the empty message |
-| `filter_drama_1994.json` | Filter by Highest rated, 8+, 1994 and Drama; check the active-filters line, the count and The Shawshank Redemption |
-| `filter_no_results.json` | Filter by 9+, 1931 and Animation, see the empty message, then clear the filters |
+| `filter_drama_1994.json` | Reset app data, filter by Highest rated, 8+, 1994 and Drama; check the active-filters line, the count and The Shawshank Redemption |
+| `filter_no_results.json` | Reset app data, filter by 9+, 1931 and Animation, see the empty message, then clear the filters |
 | `rate_and_remove.json` | Reset app data, rate The Shawshank Redemption 8/10, see the rating on its details and in My ratings, then remove it |
 | `watchlist_add_remove.json` | Reset app data, add The Shawshank Redemption to the watchlist, restart the app and see it still listed, then remove it |
 | `simulate_offline.json` | Reset app data, turn on Simulate offline, see No connection with Retry, then recover |
@@ -26,13 +26,11 @@ Reel Tracker is a small Compose Multiplatform movie tracker for Android and iOS,
 | `details_layout_compact.json` | Reset app data, choose the compact details layout, then check `1994 · 2h 22m` and the Overview heading |
 | `watchlist_remove_at_once.json` | Reset app data, choose Remove at once, add the film and remove it with one tap |
 | `watchlist_remove_ask_first.json` | Reset app data, choose Ask first, add the film, keep it once from the confirmation, then confirm removal |
-| `filter_animation_2001.json` | Reset app data (subscenario), filter by Highest rated, 2001 and Animation; check the filters line, the count and Spirited Away |
+| `filter_animation_2001.json` | Reset app data, filter by Highest rated, 2001 and Animation; check the filters line, the count and Spirited Away |
 | `watchlist_from_search.json` | Reset app data, add Spirited Away through the nested `add_to_watchlist` subscenario, check Watchlist lists the title it returned, then remove it |
 | `watchlist_two_films.json` | Reset app data, call `add_to_watchlist` twice, check Watchlist counts and lists both films, then reset again |
 
-The four feature-flag scenarios each reset app data first, so a run never depends on what an earlier run left behind.
-
-The last three are built from shared [subscenarios](subscenarios.md) in `showcase-app/scenarios/subscenarios/`: `reset_app_data`, `open_film_from_search` and `add_to_watchlist`, which calls `open_film_from_search` in turn. Greenlight reads a subscenario only from the workspace, so copy them in before you replay those three, from `showcase-app/`:
+Every scenario that starts with Reset app data calls the shared `reset_app_data` [subscenario](subscenarios.md) for it, so a run never depends on what an earlier run left behind. The last two also call `add_to_watchlist`, which calls `open_film_from_search` in turn. All three live in `showcase-app/scenarios/subscenarios/`. Greenlight reads a subscenario only from the workspace, so copy them in before you replay a scenario that calls one, from `showcase-app/`:
 
 ```bash
 mkdir -p .glight/subscenarios && cp scenarios/subscenarios/*.json .glight/subscenarios/

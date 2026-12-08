@@ -130,7 +130,7 @@ Pick a flow that is not already shipped. To change a search field's text after t
 
 Ask the agent to check facts that do not change, such as a title or a release year, never the order of the popular list or a vote average: TMDB's live data moves.
 
-Begin the recording with Reset app data in Settings, so it starts from a known state.
+Begin the recording with Reset app data in Settings, so it starts from a known state. A scenario you then add to `scenarios/` calls the `reset_app_data` subscenario instead of tapping the button itself (see [Subscenarios](#subscenarios)).
 
 Check the file your agent wrote:
 
@@ -187,8 +187,8 @@ Scenarios live in `scenarios/`. Each is platform-agnostic and runs unchanged on 
 | `browse_popular.json` | The popular films list, then About and back |
 | `search_open_details.json` | Search `Shawshank`, open The Shawshank Redemption, check its release year, go back to the results |
 | `search_no_results.json` | Search for a title nothing matches and see the empty message |
-| `filter_drama_1994.json` | Filter by Highest rated, 8+, 1994 and Drama; check the active-filters line, the count and The Shawshank Redemption |
-| `filter_no_results.json` | Filter by 9+, 1931 and Animation, see the empty message, then clear the filters |
+| `filter_drama_1994.json` | Reset app data, filter by Highest rated, 8+, 1994 and Drama; check the active-filters line, the count and The Shawshank Redemption |
+| `filter_no_results.json` | Reset app data, filter by 9+, 1931 and Animation, see the empty message, then clear the filters |
 | `rate_and_remove.json` | Reset app data, rate The Shawshank Redemption 8/10, see the rating on its details and in My ratings, then remove it and see both cleared |
 | `watchlist_add_remove.json` | Reset app data, add The Shawshank Redemption to the watchlist, restart the app and see it still listed, then remove it and see the watchlist empty |
 | `simulate_offline.json` | Reset app data, turn on "Simulate offline" in Settings, reload the list and see No connection with its Retry button, then turn the switch off and see Retry load the list again |
@@ -197,7 +197,7 @@ Scenarios live in `scenarios/`. Each is platform-agnostic and runs unchanged on 
 | `details_layout_compact.json` | Reset app data, choose the compact details layout in Settings, open The Shawshank Redemption and see the one-line `1994 · 2h 22m` facts and the Overview heading |
 | `watchlist_remove_at_once.json` | Reset app data, choose "Remove at once" in Settings, add The Shawshank Redemption to the watchlist and remove it with one tap |
 | `watchlist_remove_ask_first.json` | Reset app data, choose "Ask first" in Settings, add The Shawshank Redemption, keep it once from the confirmation, then confirm the removal |
-| `filter_animation_2001.json` | Reset app data (subscenario), filter by Highest rated, 2001 and Animation; check the active-filters line, the count and Spirited Away |
+| `filter_animation_2001.json` | Reset app data, filter by Highest rated, 2001 and Animation; check the active-filters line, the count and Spirited Away |
 | `watchlist_from_search.json` | Reset app data, add Spirited Away through the nested `add_to_watchlist` subscenario, check the Watchlist screen lists the title it returned, then remove it and see the watchlist empty |
 | `watchlist_two_films.json` | Reset app data, call `add_to_watchlist` twice (The Shawshank Redemption, Spirited Away), check the Watchlist screen counts and lists both, then reset app data again |
 
@@ -207,13 +207,13 @@ The search scenarios check what typing caused (the result count, the film shown)
 
 ### Subscenarios
 
-`filter_animation_2001.json`, `watchlist_from_search.json` and `watchlist_two_films.json` are built from shared subscenarios in `scenarios/subscenarios/`, each a block of steps a scenario calls with a `run_scenario` step:
+Every scenario that resets app data does it by calling the shared `reset_app_data` subscenario, and `watchlist_from_search.json` and `watchlist_two_films.json` are also built from the other two. All three live in `scenarios/subscenarios/`, each a block of steps a scenario calls with a `run_scenario` step:
 
-- `reset_app_data.json` opens Settings, taps Reset app data and waits for the popular films list to load again.
+- `reset_app_data.json` opens Settings, taps Reset app data and waits for the popular films list to load again. It is the only file that taps Reset app data: `tests/lint/showcase-scenarios.test.js` fails when a scenario taps it in its own steps.
 - `open_film_from_search.json` searches for `query`, opens the film titled `title` from the results, and returns the title its details screen shows as `film_title`. The query must not contain the whole title (search `Spirited` to open Spirited Away): Android exposes the search field's text, so a query with the title in it would match the field instead of the result.
 - `add_to_watchlist.json` calls `open_film_from_search` (a call inside a call), adds the film to the watchlist and goes back to the popular films list, passing `film_title` up. `watchlist_from_search.json` keeps it in a variable and checks the Watchlist screen lists the same title.
 
-glight reads a subscenario only from the workspace's `.glight/subscenarios/`, never from a path. The replay workflow copies these files there in its "Install the subscenarios" step. To validate or replay those scenarios locally, copy them once from `showcase-app/`:
+glight reads a subscenario only from the workspace's `.glight/subscenarios/`, never from a path. The replay workflow copies these files there in its "Install the subscenarios" step. To validate or replay a scenario that calls one locally, copy them once from `showcase-app/`:
 
 ```bash
 mkdir -p .glight/subscenarios && cp scenarios/subscenarios/*.json .glight/subscenarios/
@@ -237,7 +237,7 @@ glight run scenarios/browse_popular.json --device <device-id>
 
 ## Settings
 
-Greenlight cannot clear an app's saved data or turn a device's network off, so the app does both itself. Settings (on the popular films screen) has a "Reset app data" button, which clears everything the app saved on the device and returns to the start, and two switches, "Simulate offline" and "Simulate server error", which make every TMDB request fail with the matching message until you turn them off. Scenarios that depend on saved state start with Reset app data, so they begin from the first-launch state whatever ran before them: `simulate_offline.json`, `simulate_server_error.json`, the three filter scenarios, `rate_and_remove.json`, `watchlist_add_remove.json`, the four feature-flag scenarios, `watchlist_from_search.json` and `watchlist_two_films.json` do, and the simulation scenarios leave their switch off. The scenarios built from subscenarios reset through `reset_app_data`, and `watchlist_two_films.json` calls it again at the end, so it leaves the watchlist empty.
+Greenlight cannot clear an app's saved data or turn a device's network off, so the app does both itself. Settings (on the popular films screen) has a "Reset app data" button, which clears everything the app saved on the device and returns to the start, and two switches, "Simulate offline" and "Simulate server error", which make every TMDB request fail with the matching message until you turn them off. Scenarios that depend on saved state start by calling the `reset_app_data` subscenario, which taps Reset app data and waits for the fresh list to load, so they begin from the first-launch state whatever ran before them: `simulate_offline.json`, `simulate_server_error.json`, the three filter scenarios, `rate_and_remove.json`, `watchlist_add_remove.json`, the four feature-flag scenarios, `watchlist_from_search.json` and `watchlist_two_films.json` do, and the simulation scenarios leave their switch off. `watchlist_two_films.json` calls it again at the end, so it leaves the watchlist empty.
 
 ## Ratings
 
