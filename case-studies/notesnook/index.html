@@ -91,12 +91,12 @@
   
   
   
-  <meta property="article:modified_time" content="2026-12-06" />
+  <meta property="article:modified_time" content="2026-12-08" />
   
   
 
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Intelligent mobile QA automation for any AI coding agent via the glight CLI - auto-generate test scenarios and execute them with AI-powered assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"2.0.1","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"React Native test automation: a Notesnook case study","description":"React Native test automation on a real encrypted notes app: 11 agent-free scenarios, 55/55 runs passed on the default engine, 0 flaky, every failure explained.","url":"https://sh3lan93.github.io/glight/case-studies/notesnook/","mainEntityOfPage":"https://sh3lan93.github.io/glight/case-studies/notesnook/","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-06"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"React Native test automation: a Notesnook case study","description":"React Native test automation on a real encrypted notes app: 11 agent-free scenarios, 55/55 runs passed on the default engine, 0 flaky, every failure explained.","url":"https://sh3lan93.github.io/glight/case-studies/notesnook/","mainEntityOfPage":"https://sh3lan93.github.io/glight/case-studies/notesnook/","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-08"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/glight/"},{"@type":"ListItem","position":2,"name":"Case Studies","item":"https://sh3lan93.github.io/glight/case-studies/"},{"@type":"ListItem","position":3,"name":"Notesnook (React Native)","item":"https://sh3lan93.github.io/glight/case-studies/notesnook/"}]}</script>
 </head>
   
@@ -2262,12 +2262,9 @@ Notesnook — an open-source, end-to-end encrypted React Native notes app that
 this project did not write and does not control — and reports the result:
 <strong>11 scenarios, 5 runs each, 100% pass (55/55 scenario runs) on the default
 <code>mobilecli</code> engine, agent-free, with 0 flaky scenarios</strong>, against the pinned, unmodified
-Notesnook 3.4.18 APK. The legacy engine passed 20/55 (36.4%). Every timing,
-failure and limit below is published primary data.</p>
-<p>The study was run before the 2.0 rename, on release 0.43.6, when Greenlight was
-published as <code>mobile-automator</code> and its command was <code>mauto</code>. Commands, variable
-names and paths on this page are shown as they were run; in 2.0 the command is
-<code>glight</code> (<a href="../../guides/upgrade-to-2/">upgrade guide</a>).</p>
+Notesnook 3.4.18 APK. The legacy engine passed 20/55 (36.4%). The numbers were
+measured on release 2.0.1 of <code>glight-cli</code>, on 2026-12-08. Every timing, failure
+and limit below is published primary data.</p>
 <p>It is part of the 1.0 readiness gate
 (<a href="https://github.com/sh3lan93/glight/issues/267">#267</a>), tracked in
 <a href="https://github.com/sh3lan93/glight/issues/374">#374</a>.</p>
@@ -2362,25 +2359,25 @@ one install.</p>
 </tbody>
 </table>
 <p>Every assertion is mechanical (<code>element_exists</code>, <code>element_not_exists</code>,
-<code>pattern_match</code>), so <code>mauto run</code> decides each one itself and never stops for
+<code>pattern_match</code>), so <code>glight run</code> decides each one itself and never stops for
 an agent.</p>
 <h2 id="method">Method<a class="headerlink" href="#method" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>Authoring:</strong> the scenarios were written by following <code>mauto guide setup</code>
-  and <code>mauto guide generate</code> as an agent would, driving the app only through
-  <code>mauto</code> verbs, and checked with <code>mauto validate --strict</code>. Every manual
+<li><strong>Authoring:</strong> the scenarios were written on release 0.43.6, before the 2.0
+  rename, by following <code>guide setup</code> and <code>guide generate</code> as an agent would,
+  driving the app only through the CLI's verbs, and checked with
+  <code>validate --strict</code>. They replay unchanged on the release measured here. Every manual
   correction between the first draft and the committed file is in the
   <a href="https://github.com/sh3lan93/glight/blob/main/case-study/notesnook/authoring-log.md">authoring log</a>.</li>
-<li><strong>Replay:</strong> agent-free <code>mauto run --junit</code>, through the same replay script
+<li><strong>Replay:</strong> agent-free <code>glight run --junit</code>, through the same replay script
   as the showcase app, with <strong>retries off</strong>: a retry would turn a flake into a
   pass, and the flake rate is what this measures.</li>
 <li><strong>Runs:</strong> 5 runs on each device engine (<code>mobilecli</code>, the default, and
   <code>legacy</code>), each on its own fresh emulator: GitHub-hosted <code>ubuntu-latest</code>,
   x86_64, API 36, <code>pixel_6</code> profile, animations off.</li>
 <li><strong>Version:</strong> the release installed from npm is pinned in the
-  workflow's <code>MAUTO_VERSION</code>; each scenario's result records it as
-  <code>executor.mauto_version</code>. The published numbers were measured with
-  <code>mobile-automator</code> 0.43.6.</li>
+  workflow's <code>GLIGHT_VERSION</code>; each scenario's result records it in
+  <code>executor</code>. The published numbers were measured on release 2.0.1.</li>
 <li><strong>Workflow:</strong>
   <a href="https://github.com/sh3lan93/glight/blob/main/.github/workflows/case-study-notesnook.yml"><code>case-study-notesnook.yml</code></a>,
   dispatch only, never a required check. An <code>aggregate</code> job folds the 10 runs
@@ -2388,9 +2385,9 @@ an agent.</p>
 </ul>
 <h2 id="results">Results<a class="headerlink" href="#results" title="Permanent link">&para;</a></h2>
 <p>From dispatch
-<a href="https://github.com/sh3lan93/glight/actions/runs/47255638700">47255638700</a>
-(2026-12-04). The raw tables are committed in
-<a href="https://github.com/sh3lan93/glight/tree/main/case-study/notesnook/results/47255638700"><code>results/47255638700/</code></a>.</p>
+<a href="https://github.com/sh3lan93/glight/actions/runs/48091161165">48091161165</a>
+(2026-12-08, measured on release 2.0.1). The raw tables are committed in
+<a href="https://github.com/sh3lan93/glight/tree/main/case-study/notesnook/results/48091161165"><code>results/48091161165/</code></a>.</p>
 <table>
 <thead>
 <tr>
@@ -2405,28 +2402,31 @@ an agent.</p>
 <td>mobilecli (default)</td>
 <td><strong>55 / 55 (100%)</strong></td>
 <td>0</td>
-<td>203 s (202–243)</td>
+<td>248 s (216–271)</td>
 </tr>
 <tr>
 <td>legacy</td>
 <td>20 / 55 (36.4%)</td>
 <td>0</td>
-<td>325 s (317–341)</td>
+<td>336 s (327–350)</td>
 </tr>
 </tbody>
 </table>
 <p>No scenario was flaky on either engine: every scenario gave the same outcome
 in all 5 runs.</p>
-<p><strong>Reproduced from <code>main</code>.</strong> The published dispatch ran from the pull
-request's branch. A later dispatch on <code>main</code>
-(<a href="https://github.com/sh3lan93/glight/actions/runs/47258814705">47258814705</a>,
-same release, tables in
-<a href="https://github.com/sh3lan93/glight/tree/main/case-study/notesnook/results/47258814705"><code>results/47258814705/</code></a>)
-gave the same outcome for every scenario in every run: mobilecli 55/55,
-legacy 20/55 with the same 35 <code>clear_text</code> failures, nothing flaky. Only
-timings moved: the suite median was 217 s on mobilecli (published 203 s) and
-332 s on legacy (published 325 s), and per-scenario medians differed by at
-most 3.9 s.</p>
+<p><strong>Against the first measurement.</strong> The study was first measured on
+2026-12-04 with release 0.43.6, before the 2.0 rename (dispatch
+<a href="https://github.com/sh3lan93/glight/actions/runs/47255638700">47255638700</a>,
+tables in
+<a href="https://github.com/sh3lan93/glight/tree/main/case-study/notesnook/results/47255638700"><code>results/47255638700/</code></a>).
+It gave the same outcome for every scenario in every run: mobilecli 55/55,
+legacy 20/55, the same 35 legacy failures at the same steps, nothing flaky.
+Only timings moved: the suite medians were then 203 s on mobilecli and 325 s
+on legacy, and in this measurement every per-scenario median is 0.8 to 5.5 s higher on
+mobilecli and 0.0 to 4.3 s higher on legacy. A reproduction of that release
+from <code>main</code> the same day
+(<a href="https://github.com/sh3lan93/glight/actions/runs/47258814705">47258814705</a>)
+gave the same outcomes again, with suite medians of 217 s and 332 s.</p>
 <h3 id="per-scenario">Per scenario<a class="headerlink" href="#per-scenario" title="Permanent link">&para;</a></h3>
 <p>Times are per scenario run, from the JUnit <code>&lt;testsuite time&gt;</code>; p90 is
 nearest-rank over the 5 runs.</p>
@@ -2444,96 +2444,97 @@ nearest-rank over the 5 runs.</p>
 <tr>
 <td><code>create_note</code></td>
 <td>5/5</td>
-<td>20.7 / 23.5</td>
+<td>23.3 / 25.9</td>
 <td>0/5</td>
-<td>35.7 / 40.0</td>
+<td>36.7 / 38.4</td>
 </tr>
 <tr>
 <td><code>edit_note_title</code></td>
 <td>5/5</td>
-<td>22.4 / 28.2</td>
+<td>25.2 / 29.9</td>
 <td>0/5</td>
-<td>25.7 / 31.2</td>
+<td>30.1 / 31.4</td>
 </tr>
 <tr>
 <td><code>first_run_offline_home</code></td>
 <td>5/5</td>
-<td>4.7 / 5.3</td>
+<td>5.5 / 6.5</td>
 <td>5/5</td>
-<td>12.7 / 13.5</td>
+<td>12.7 / 18.8</td>
 </tr>
 <tr>
 <td><code>notebook_create_delete</code></td>
 <td>5/5</td>
-<td>13.3 / 14.7</td>
+<td>15.4 / 17.9</td>
 <td>5/5</td>
-<td>47.2 / 48.6</td>
+<td>48.3 / 53.1</td>
 </tr>
 <tr>
 <td><code>pin_note</code></td>
 <td>5/5</td>
-<td>20.3 / 23.3</td>
+<td>23.9 / 26.0</td>
 <td>0/5</td>
-<td>25.0 / 25.8</td>
+<td>25.4 / 26.1</td>
 </tr>
 <tr>
 <td><code>search_finds_note</code></td>
 <td>5/5</td>
-<td>21.0 / 26.5</td>
+<td>24.4 / 26.9</td>
 <td>0/5</td>
-<td>25.3 / 26.1</td>
+<td>27.0 / 30.6</td>
 </tr>
 <tr>
 <td><code>search_no_results</code></td>
 <td>5/5</td>
-<td>7.2 / 8.0</td>
+<td>8.1 / 9.5</td>
 <td>5/5</td>
-<td>19.8 / 20.4</td>
+<td>21.1 / 21.7</td>
 </tr>
 <tr>
 <td><code>settings_font_size</code></td>
 <td>5/5</td>
-<td>9.7 / 12.0</td>
+<td>12.9 / 15.2</td>
 <td>5/5</td>
-<td>41.4 / 44.4</td>
+<td>42.4 / 42.7</td>
 </tr>
 <tr>
 <td><code>sort_by_title</code></td>
 <td>5/5</td>
-<td>20.4 / 23.1</td>
+<td>25.3 / 25.5</td>
 <td>0/5</td>
-<td>24.2 / 30.5</td>
+<td>25.6 / 28.5</td>
 </tr>
 <tr>
 <td><code>tag_note</code></td>
 <td>5/5</td>
-<td>36.3 / 41.1</td>
+<td>41.2 / 46.4</td>
 <td>0/5</td>
-<td>25.1 / 26.1</td>
+<td>26.2 / 26.6</td>
 </tr>
 <tr>
 <td><code>trash_and_restore</code></td>
 <td>5/5</td>
-<td>29.2 / 33.4</td>
+<td>34.7 / 38.3</td>
 <td>0/5</td>
-<td>25.0 / 26.4</td>
+<td>26.0 / 26.4</td>
 </tr>
 </tbody>
 </table>
 <p>A failing legacy scenario stops at its first failed step, so its time is not
 comparable with a passing run. On the four scenarios both engines pass,
-legacy's median is 2.7 to 4.3 times mobilecli's.</p>
+legacy's median is 2.3 to 3.3 times mobilecli's.</p>
 <h2 id="every-failure-with-its-cause">Every failure, with its cause<a class="headerlink" href="#every-failure-with-its-cause" title="Permanent link">&para;</a></h2>
 <p><strong>Legacy, 35 of 35 failures: <code>clear_text</code> is unavailable on Android.</strong> Each of
 the 7 scenarios that names a note fails at its first <code>clear_text</code> step with
-<code>Button "BACKSPACE" is not supported</code>. Notesnook pre-fills a new note's title
+<code>Button "BACKSPACE" is not supported</code>, in every run, at the same step as on
+0.43.6. Notesnook pre-fills a new note's title
 with <code>Note &lt;date&gt; &lt;time&gt;</code>, so naming a note means clearing that text first.
 The legacy robot has no delete key on Android; this is the known limit
 recorded in <a href="https://github.com/sh3lan93/glight/issues/378">#378</a>,
 the failure carries its hint, and the default engine is not affected.</p>
 <p><strong>No failure on mobilecli.</strong></p>
 <h3 id="what-the-first-dispatch-found">What the first dispatch found<a class="headerlink" href="#what-the-first-dispatch-found" title="Permanent link">&para;</a></h3>
-<p>The published numbers come from the third dispatch. The first
+<p>The first measurement, on 0.43.6, took three dispatches. The first
 (<a href="https://github.com/sh3lan93/glight/actions/runs/47252065802">47252065802</a>,
 on <code>main</code>) reported mobilecli at 14.5% and legacy at 21.8%. Both faults were in
 this case study's own harness, not in Greenlight or the app:</p>
@@ -2546,8 +2547,8 @@ this case study's own harness, not in Greenlight or the app:</p>
   <a href="https://github.com/sh3lan93/glight/blob/main/case-study/notesnook/ci/settle-emulator.sh"><code>ci/settle-emulator.sh</code></a>
   before installing the app: it turns error dialogs off, answers "Wait" on
   any dialog already up, and waits until some other window (in practice the
-  launcher) holds focus. In the two later dispatches it answered such a
-  dialog in 7 of 20 runs.</li>
+  launcher) holds focus. In the two later 0.43.6 dispatches it answered such
+  a dialog in 7 of 20 runs, and in the 2026-12-08 dispatch in 5 of 10.</li>
 <li><strong>A race in the scenarios (mobilecli, 7 scenarios, every run that got past
   boot).</strong> Each scenario tapped the generated title right after typing the
   note body. On the authoring machine the editor had always saved by then;
@@ -2557,9 +2558,9 @@ this case study's own harness, not in Greenlight or the app:</p>
 </ul>
 <p>The second dispatch
 (<a href="https://github.com/sh3lan93/glight/actions/runs/47254423282">47254423282</a>)
-gave the same results as the published one, but one mobilecli run was
-cancelled mid-replay from outside the workflow, so it is kept as a record and
-not published. The
+gave the same results as the third, but one mobilecli run was cancelled
+mid-replay from outside the workflow, so it is kept as a record and not
+published. The
 <a href="https://github.com/sh3lan93/glight/blob/main/case-study/notesnook/results/README.md">results index</a>
 lists every dispatch.</p>
 <h2 id="authoring-effort">Authoring effort<a class="headerlink" href="#authoring-effort" title="Permanent link">&para;</a></h2>
@@ -2590,7 +2591,7 @@ the log's per-scenario estimates. Most corrections were shared by every scenario
 <tbody>
 <tr>
 <td><a href="https://github.com/sh3lan93/glight/issues/421">#421</a></td>
-<td>On mobilecli, off-screen elements (the closed note editor) count as visible and can be chosen as tap targets; the scenarios work around it by targeting a list row's full accessibility label. Fixed since 0.43.7, after these measurements</td>
+<td>On mobilecli, off-screen elements (the closed note editor) count as visible and can be chosen as tap targets; the scenarios work around it by targeting a list row's full accessibility label. Fixed in 0.43.7, after the 0.43.6 measurement; the scenarios keep the workaround</td>
 </tr>
 <tr>
 <td><a href="https://github.com/sh3lan93/glight/issues/422">#422</a></td>
@@ -2602,15 +2603,15 @@ the log's per-scenario estimates. Most corrections were shared by every scenario
 </tr>
 <tr>
 <td><a href="https://github.com/sh3lan93/glight/issues/424">#424</a></td>
-<td>The generate guide renders some placeholders badly, and its auto-assertion rule produces scenarios <code>mauto run</code> cannot finish unattended</td>
+<td>The generate guide renders some placeholders badly, and its auto-assertion rule produces scenarios <code>glight run</code> cannot finish unattended</td>
 </tr>
 <tr>
 <td><a href="https://github.com/sh3lan93/glight/issues/425">#425</a></td>
-<td><code>mauto elements --human</code> prints only a count</td>
+<td><code>glight elements --human</code> printed only a count (fixed since)</td>
 </tr>
 <tr>
 <td><a href="https://github.com/sh3lan93/glight/issues/426">#426</a></td>
-<td>There is no <code>mauto config unset</code></td>
+<td>There was no <code>glight config unset</code> (added since)</td>
 </tr>
 </tbody>
 </table>
@@ -2661,7 +2662,7 @@ In CI, dispatch the workflow:</p>
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 6, 2026 19:05:16 UTC">December 6, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 8, 2026 15:30:50 UTC">December 8, 2026</span>
   </span>
 
     

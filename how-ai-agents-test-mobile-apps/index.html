@@ -91,12 +91,12 @@
   
   
   
-  <meta property="article:modified_time" content="2026-12-06" />
+  <meta property="article:modified_time" content="2026-12-08" />
   
   
 
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Intelligent mobile QA automation for any AI coding agent via the glight CLI - auto-generate test scenarios and execute them with AI-powered assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"2.0.1","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"How do AI agents test mobile apps? Inside the Greenlight model","description":"How do AI agents test mobile apps? They inspect the UI through tools, act, and judge only what tools cannot. See the agent, CLI, engine, and device split.","url":"https://sh3lan93.github.io/glight/how-ai-agents-test-mobile-apps/","mainEntityOfPage":"https://sh3lan93.github.io/glight/how-ai-agents-test-mobile-apps/","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-06"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"How do AI agents test mobile apps? Inside the Greenlight model","description":"How do AI agents test mobile apps? They inspect the UI through tools, act, and judge only what tools cannot. See the agent, CLI, engine, and device split.","url":"https://sh3lan93.github.io/glight/how-ai-agents-test-mobile-apps/","mainEntityOfPage":"https://sh3lan93.github.io/glight/how-ai-agents-test-mobile-apps/","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-08"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/glight/"},{"@type":"ListItem","position":2,"name":"How AI agents test mobile apps","item":"https://sh3lan93.github.io/glight/how-ai-agents-test-mobile-apps/"}]}</script>
 </head>
   
@@ -2214,7 +2214,7 @@ Device, emulator, or simulator
 <p>A scenario that uses only the first two groups replays to a verdict with no agent. That is the path a CI job needs. A missing <code>screenshot_match</code> baseline also returns <code>needs_agent</code>, so record baselines on a known-good screen and commit them with the scenarios.</p>
 <p><code>glight run</code> and <code>glight suite</code> do not start an agent. They never call a model. If a scenario needs judgment, they stop honestly at exit <code>7</code> instead of guessing. That is the difference between a deterministic test suite and a model in the loop.</p>
 <h2 id="what-the-evidence-supports">What the evidence supports<a class="headerlink" href="#what-the-evidence-supports" title="Permanent link">&para;</a></h2>
-<p>The repository's Notesnook case study is the public example: a real React Native app, a pinned release APK, 11 scenarios and 55 assertions, all mechanical. On the default <code>mobilecli</code> engine, 55 of 55 scenario runs passed across five repetitions, with zero flaky scenarios and a suite median of 203 seconds. On the <code>legacy</code> engine, 20 of 55 passed; all 35 failures were the same <code>clear_text</code> limitation on Android. The first dispatch reported 14.5% because of ANR dialogs and a race in the study's own harness, not because of the app or <code>glight</code>. Six tool defects were filed during authoring.</p>
+<p>The repository's Notesnook case study is the public example: a real React Native app, a pinned release APK, 11 scenarios and 55 assertions, all mechanical. On the default <code>mobilecli</code> engine, 55 of 55 scenario runs passed across five repetitions, with zero flaky scenarios and a suite median of 248 seconds, measured on release 2.0.1. On the <code>legacy</code> engine, 20 of 55 passed; all 35 failures were the same <code>clear_text</code> limitation on Android. The first dispatch reported 14.5% because of ANR dialogs and a race in the study's own harness, not because of the app or <code>glight</code>. Six tool defects were filed during authoring.</p>
 <p>Those numbers say something narrow and useful: a mechanical suite can replay a real app reproducibly on the default engine. They do not say that an agent can test anything, or that agent-judged assertions are reliable. The split is what makes the claim honest.</p>
 <h2 id="where-to-go-next">Where to go next<a class="headerlink" href="#where-to-go-next" title="Permanent link">&para;</a></h2>
 <ul>
@@ -2246,7 +2246,7 @@ Device, emulator, or simulator
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 6, 2026 18:05:32 UTC">December 6, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 8, 2026 15:30:50 UTC">December 8, 2026</span>
   </span>
 
     

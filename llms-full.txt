@@ -508,7 +508,7 @@ needs_agent, exit 7
 A scenario that uses only the first two groups replays to a verdict with no agent. That is the path a CI job needs. A missing screenshot_match baseline also returns needs_agent, so record baselines on a known-good screen and commit them with the scenarios.
 glight run and glight suite do not start an agent. They never call a model. If a scenario needs judgment, they stop honestly at exit 7 instead of guessing. That is the difference between a deterministic test suite and a model in the loop.
 What the evidence supports
-The repository's Notesnook case study is the public example: a real React Native app, a pinned release APK, 11 scenarios and 55 assertions, all mechanical. On the default mobilecli engine, 55 of 55 scenario runs passed across five repetitions, with zero flaky scenarios and a suite median of 203 seconds. On the legacy engine, 20 of 55 passed; all 35 failures were the same clear_text limitation on Android. The first dispatch reported 14.5% because of ANR dialogs and a race in the study's own harness, not because of the app or glight. Six tool defects were filed during authoring.
+The repository's Notesnook case study is the public example: a real React Native app, a pinned release APK, 11 scenarios and 55 assertions, all mechanical. On the default mobilecli engine, 55 of 55 scenario runs passed across five repetitions, with zero flaky scenarios and a suite median of 248 seconds, measured on release 2.0.1. On the legacy engine, 20 of 55 passed; all 35 failures were the same clear_text limitation on Android. The first dispatch reported 14.5% because of ANR dialogs and a race in the study's own harness, not because of the app or glight. Six tool defects were filed during authoring.
 Those numbers say something narrow and useful: a mechanical suite can replay a real app reproducibly on the default engine. They do not say that an agent can test anything, or that agent-judged assertions are reliable. The split is what makes the claim honest.
 Where to go next
 
@@ -532,7 +532,7 @@ Architecture for the full contract and data flow.
     
       
     
-    December 6, 2026
+    December 8, 2026
 
 ---
 
@@ -1099,7 +1099,7 @@ The editor's default font size can be raised
 
 Every assertion is mechanical: element_exists, element_not_exists, or pattern_match. glight run decides each one from the element list and never stops for an agent.
 Results
-Five runs per engine, each on a fresh API 36 x86_64 emulator on GitHub-hosted runners, animations off, retries off.
+Five runs per engine, measured on release 2.0.1 of glight-cli, each on a fresh API 36 x86_64 emulator on GitHub-hosted runners, animations off, retries off.
 
 Engine
 Scenario runs passed
@@ -1109,12 +1109,12 @@ Suite median
 mobilecli (default)
 55 / 55 (100%)
 0
-203 s
+248 s
 
 legacy
 20 / 55 (36.4%)
 0
-325 s
+336 s
 
 No scenario was flaky: every scenario gave the same outcome in all five runs. All 35 legacy failures had one cause. Notesnook pre-fills a new note's title, so naming a note means clearing that text. The legacy engine has no delete key on Android and fails with Button "BACKSPACE" is not supported. Seven scenarios hit that at their first clear_text; the default engine is unaffected.
 The first dispatch reported 14.5% on the default engine. Both causes were in the study's harness: ANR dialogs covered the app in 5 of 10 runs, and seven scenarios tapped a generated title before the editor had saved it. After settling the emulator and adding a wait_for_element on the generated title, the suite reached 55/55. Six glight defects were filed while authoring.
@@ -1247,7 +1247,7 @@ GitHub Actions recipe for agent-free replay in CI.
     
       
     
-    December 6, 2026
+    December 8, 2026
 
 ---
 
@@ -1707,14 +1707,14 @@ Suite median
 mobilecli (default)
 55 / 55 (100%)
 0
-203 s
+248 s
 
 legacy
 20 / 55 (36.4%)
 0
-325 s
+336 s
 
-Five runs per engine, one fresh emulator per run, retries off. All 35 legacy failures were the same cause: clear_text is unsupported on Android in the legacy engine, so each of the seven scenarios that names a note failed at its first clear_text.
+Five runs per engine, measured on release 2.0.1 of glight-cli, one fresh emulator per run, retries off. All 35 legacy failures were the same cause: clear_text is unsupported on Android in the legacy engine, so each of the seven scenarios that names a note failed at its first clear_text.
 The first dispatch of the same study reported 14.5% on the default engine. Both causes were in the study's own harness: boot-time ANR dialogs covering the app, and a race where a scenario tapped a note title before the editor had saved it. After the harness was fixed, the suite reached 55/55. Six glight defects were filed during authoring. The first number was wrong, and the write-up says so.
 What this evidence supports: glight run can replay a nontrivial suite on a real app reproducibly on its default engine, across five repetitions. It does not support any claim that glight is better than Maestro. No such comparison was run.
 Side by side
@@ -1820,7 +1820,7 @@ Assertion types for the 18/1/8 split.
     
       
     
-    December 6, 2026
+    December 8, 2026
 
 ---
 
@@ -2060,12 +2060,9 @@ Notesnook — an open-source, end-to-end encrypted React Native notes app that
 this project did not write and does not control — and reports the result:
 11 scenarios, 5 runs each, 100% pass (55/55 scenario runs) on the default
 mobilecli engine, agent-free, with 0 flaky scenarios, against the pinned, unmodified
-Notesnook 3.4.18 APK. The legacy engine passed 20/55 (36.4%). Every timing,
-failure and limit below is published primary data.
-The study was run before the 2.0 rename, on release 0.43.6, when Greenlight was
-published as mobile-automator and its command was mauto. Commands, variable
-names and paths on this page are shown as they were run; in 2.0 the command is
-glight (upgrade guide).
+Notesnook 3.4.18 APK. The legacy engine passed 20/55 (36.4%). The numbers were
+measured on release 2.0.1 of glight-cli, on 2026-12-08. Every timing, failure
+and limit below is published primary data.
 It is part of the 1.0 readiness gate
 (#267), tracked in
 #374.
@@ -2143,25 +2140,25 @@ settings_font_size
 The editor's default font size can be raised in Settings
 
 Every assertion is mechanical (element_exists, element_not_exists,
-pattern_match), so mauto run decides each one itself and never stops for
+pattern_match), so glight run decides each one itself and never stops for
 an agent.
 Method
 
-Authoring: the scenarios were written by following mauto guide setup
-  and mauto guide generate as an agent would, driving the app only through
-  mauto verbs, and checked with mauto validate --strict. Every manual
+Authoring: the scenarios were written on release 0.43.6, before the 2.0
+  rename, by following guide setup and guide generate as an agent would,
+  driving the app only through the CLI's verbs, and checked with
+  validate --strict. They replay unchanged on the release measured here. Every manual
   correction between the first draft and the committed file is in the
   authoring log.
-Replay: agent-free mauto run --junit, through the same replay script
+Replay: agent-free glight run --junit, through the same replay script
   as the showcase app, with retries off: a retry would turn a flake into a
   pass, and the flake rate is what this measures.
 Runs: 5 runs on each device engine (mobilecli, the default, and
   legacy), each on its own fresh emulator: GitHub-hosted ubuntu-latest,
   x86_64, API 36, pixel_6 profile, animations off.
 Version: the release installed from npm is pinned in the
-  workflow's MAUTO_VERSION; each scenario's result records it as
-  executor.mauto_version. The published numbers were measured with
-  mobile-automator 0.43.6.
+  workflow's GLIGHT_VERSION; each scenario's result records it in
+  executor. The published numbers were measured on release 2.0.1.
 Workflow:
   case-study-notesnook.yml,
   dispatch only, never a required check. An aggregate job folds the 10 runs
@@ -2169,9 +2166,9 @@ Workflow:
 
 Results
 From dispatch
-47255638700
-(2026-12-04). The raw tables are committed in
-results/47255638700/.
+48091161165
+(2026-12-08, measured on release 2.0.1). The raw tables are committed in
+results/48091161165/.
 
 Engine
 Scenario runs passed
@@ -2181,25 +2178,28 @@ Suite wall-clock, median (min–max)
 mobilecli (default)
 55 / 55 (100%)
 0
-203 s (202–243)
+248 s (216–271)
 
 legacy
 20 / 55 (36.4%)
 0
-325 s (317–341)
+336 s (327–350)
 
 No scenario was flaky on either engine: every scenario gave the same outcome
 in all 5 runs.
-Reproduced from main. The published dispatch ran from the pull
-request's branch. A later dispatch on main
-(47258814705,
-same release, tables in
-results/47258814705/)
-gave the same outcome for every scenario in every run: mobilecli 55/55,
-legacy 20/55 with the same 35 clear_text failures, nothing flaky. Only
-timings moved: the suite median was 217 s on mobilecli (published 203 s) and
-332 s on legacy (published 325 s), and per-scenario medians differed by at
-most 3.9 s.
+Against the first measurement. The study was first measured on
+2026-12-04 with release 0.43.6, before the 2.0 rename (dispatch
+47255638700,
+tables in
+results/47255638700/).
+It gave the same outcome for every scenario in every run: mobilecli 55/55,
+legacy 20/55, the same 35 legacy failures at the same steps, nothing flaky.
+Only timings moved: the suite medians were then 203 s on mobilecli and 325 s
+on legacy, and in this measurement every per-scenario median is 0.8 to 5.5 s higher on
+mobilecli and 0.0 to 4.3 s higher on legacy. A reproduction of that release
+from main the same day
+(47258814705)
+gave the same outcomes again, with suite medians of 217 s and 332 s.
 Per scenario
 Times are per scenario run, from the JUnit <testsuite time>; p90 is
 nearest-rank over the 5 runs.
@@ -2212,84 +2212,85 @@ legacy median / p90 s
 
 create_note
 5/5
-20.7 / 23.5
+23.3 / 25.9
 0/5
-35.7 / 40.0
+36.7 / 38.4
 
 edit_note_title
 5/5
-22.4 / 28.2
+25.2 / 29.9
 0/5
-25.7 / 31.2
+30.1 / 31.4
 
 first_run_offline_home
 5/5
-4.7 / 5.3
+5.5 / 6.5
 5/5
-12.7 / 13.5
+12.7 / 18.8
 
 notebook_create_delete
 5/5
-13.3 / 14.7
+15.4 / 17.9
 5/5
-47.2 / 48.6
+48.3 / 53.1
 
 pin_note
 5/5
-20.3 / 23.3
+23.9 / 26.0
 0/5
-25.0 / 25.8
+25.4 / 26.1
 
 search_finds_note
 5/5
-21.0 / 26.5
+24.4 / 26.9
 0/5
-25.3 / 26.1
+27.0 / 30.6
 
 search_no_results
 5/5
-7.2 / 8.0
+8.1 / 9.5
 5/5
-19.8 / 20.4
+21.1 / 21.7
 
 settings_font_size
 5/5
-9.7 / 12.0
+12.9 / 15.2
 5/5
-41.4 / 44.4
+42.4 / 42.7
 
 sort_by_title
 5/5
-20.4 / 23.1
+25.3 / 25.5
 0/5
-24.2 / 30.5
+25.6 / 28.5
 
 tag_note
 5/5
-36.3 / 41.1
+41.2 / 46.4
 0/5
-25.1 / 26.1
+26.2 / 26.6
 
 trash_and_restore
 5/5
-29.2 / 33.4
+34.7 / 38.3
 0/5
-25.0 / 26.4
+26.0 / 26.4
 
 A failing legacy scenario stops at its first failed step, so its time is not
 comparable with a passing run. On the four scenarios both engines pass,
-legacy's median is 2.7 to 4.3 times mobilecli's.
+legacy's median is 2.3 to 3.3 times mobilecli's.
 Every failure, with its cause
 Legacy, 35 of 35 failures: clear_text is unavailable on Android. Each of
 the 7 scenarios that names a note fails at its first clear_text step with
-Button "BACKSPACE" is not supported. Notesnook pre-fills a new note's title
+Button "BACKSPACE" is not supported, in every run, at the same step as on
+0.43.6. Notesnook pre-fills a new note's title
 with Note <date> <time>, so naming a note means clearing that text first.
 The legacy robot has no delete key on Android; this is the known limit
 recorded in #378,
 the failure carries its hint, and the default engine is not affected.
 No failure on mobilecli.
 What the first dispatch found
-The published numbers come from the third dispatch. The first
+The first measurement, on 0.43.6, took three dispatches. The first
 (47252065802,
 on main) reported mobilecli at 14.5% and legacy at 21.8%. Both faults were in
 this case study's own harness, not in Greenlight or the app:
@@ -2302,8 +2303,8 @@ Boot-time "isn't responding" dialogs (5 of 10 runs). On a freshly
   ci/settle-emulator.sh
   before installing the app: it turns error dialogs off, answers "Wait" on
   any dialog already up, and waits until some other window (in practice the
-  launcher) holds focus. In the two later dispatches it answered such a
-  dialog in 7 of 20 runs.
+  launcher) holds focus. In the two later 0.43.6 dispatches it answered such
+  a dialog in 7 of 20 runs, and in the 2026-12-08 dispatch in 5 of 10.
 A race in the scenarios (mobilecli, 7 scenarios, every run that got past
   boot). Each scenario tapped the generated title right after typing the
   note body. On the authoring machine the editor had always saved by then;
@@ -2313,9 +2314,9 @@ A race in the scenarios (mobilecli, 7 scenarios, every run that got past
 
 The second dispatch
 (47254423282)
-gave the same results as the published one, but one mobilecli run was
-cancelled mid-replay from outside the workflow, so it is kept as a record and
-not published. The
+gave the same results as the third, but one mobilecli run was cancelled
+mid-replay from outside the workflow, so it is kept as a record and not
+published. The
 results index
 lists every dispatch.
 Authoring effort
@@ -2341,7 +2342,7 @@ Issue
 Defect
 
 #421
-On mobilecli, off-screen elements (the closed note editor) count as visible and can be chosen as tap targets; the scenarios work around it by targeting a list row's full accessibility label. Fixed since 0.43.7, after these measurements
+On mobilecli, off-screen elements (the closed note editor) count as visible and can be chosen as tap targets; the scenarios work around it by targeting a list row's full accessibility label. Fixed in 0.43.7, after the 0.43.6 measurement; the scenarios keep the workaround
 
 #422
 The reading 'node' error after switching to the legacy engine gets a generic hint instead of the known remedy
@@ -2350,13 +2351,13 @@ The reading 'node' error after switching to the legacy engine gets a generic hin
 On legacy, every failing step logs a crash-probe warning
 
 #424
-The generate guide renders some placeholders badly, and its auto-assertion rule produces scenarios mauto run cannot finish unattended
+The generate guide renders some placeholders badly, and its auto-assertion rule produces scenarios glight run cannot finish unattended
 
 #425
-mauto elements --human prints only a count
+glight elements --human printed only a count (fixed since)
 
 #426
-There is no mauto config unset
+There was no glight config unset (added since)
 
 The CI dispatches found no further Greenlight defects: every failure above has a
 cause outside Greenlight or is the known #378 limit.
@@ -2397,7 +2398,7 @@ gh workflow run case-study-notesnook.yml
     
       
     
-    December 6, 2026
+    December 8, 2026
 
 ---
 
