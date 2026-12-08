@@ -1,8 +1,8 @@
 {
-  "$schema_version": "2.1",
+  "$schema_version": "2.2",
   "scenario_id": "simulate_server_error",
   "name": "Simulated server error shows Something went wrong, and Retry recovers",
-  "description": "Resets app data from Settings, turns Simulate server error on, reloads the popular films list and checks the Something went wrong screen with its Retry button, then turns the switch off and checks that Retry loads the list again. Starts by resetting app data and leaves the switch off. Needs a configured TMDB key (showcase-app/tmdb.properties): without one the app shows the add-your-key screen and the film-count checks fail.",
+  "description": "Resets app data through the reset_app_data subscenario, turns Simulate server error on, reloads the popular films list and checks the Something went wrong screen with its Retry button, then turns the switch off and checks that Retry loads the list again. Starts by resetting app data and leaves the switch off. Needs a configured TMDB key (showcase-app/tmdb.properties): without one the app shows the add-your-key screen and the film-count checks fail.",
   "platform": "cross-platform",
   "app_package": "io.github.sh3lan93.mobileautomator.showcase",
   "mode": "platform-agnostic",
@@ -33,54 +33,10 @@
       "on_failure": "fail"
     },
     {
-      "id": "open_settings",
-      "action": "tap",
-      "description": "Open the Settings screen",
-      "target": "Settings",
-      "on_failure": "retry",
-      "retry_policy": {
-        "max_attempts": 2,
-        "backoff_ms": 1500
-      }
-    },
-    {
-      "id": "wait_settings",
-      "action": "wait_for_element",
-      "description": "Wait for the Reset app data button on the Settings screen",
-      "target": "Reset app data",
-      "wait_config": {
-        "type": "element_visible",
-        "timeout_ms": 10000
-      },
-      "on_failure": "fail"
-    },
-    {
       "id": "reset",
-      "action": "tap",
-      "description": "Reset app data, which clears everything the app saved and returns to the start",
-      "target": "Reset app data"
-    },
-    {
-      "id": "wait_reset",
-      "action": "wait_for_element",
-      "description": "Wait for the popular films screen after the reset",
-      "target": "Popular films",
-      "wait_config": {
-        "type": "element_visible",
-        "timeout_ms": 30000
-      },
-      "on_failure": "fail"
-    },
-    {
-      "id": "reset_loaded",
-      "action": "wait_for_element_gone",
-      "description": "Wait for the fresh list to finish loading (the title shows while it loads)",
-      "target": "Loading films…",
-      "wait_config": {
-        "type": "element_gone",
-        "timeout_ms": 30000
-      },
-      "on_failure": "fail"
+      "action": "run_scenario",
+      "subscenario": "reset_app_data",
+      "description": "Reset app data, which clears everything the app saved and returns to the start"
     },
     {
       "id": "open_settings_again",
@@ -217,7 +173,7 @@
   "assertions": [
     {
       "id": "fresh_list_shown",
-      "after_step": "reset_loaded",
+      "after_step": "reset",
       "type": "pattern_match",
       "description": "The film-count line is shown after the reset, which proves the fresh first-launch list loaded (the add-your-key screen shares the title, but has no count)",
       "pattern": "^\\d+ films$"

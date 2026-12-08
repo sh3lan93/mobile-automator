@@ -1,8 +1,8 @@
 {
-  "$schema_version": "2.1",
+  "$schema_version": "2.2",
   "scenario_id": "rate_and_remove",
   "name": "Rate a film, see it on My ratings, and remove the rating",
-  "description": "Resets app data from Settings, searches for The Shawshank Redemption, rates it 8 out of 10 on its details screen, checks the rating there and on the My ratings screen (read back from TMDB), then removes the rating from the details screen and checks that My ratings is empty again. Starts by resetting app data, which starts a new TMDB guest session with no ratings, and removes the rating it adds. Needs a configured TMDB key (showcase-app/tmdb.properties): without one the app shows the add-your-key screen and the search never runs.",
+  "description": "Resets app data through the reset_app_data subscenario, searches for The Shawshank Redemption, rates it 8 out of 10 on its details screen, checks the rating there and on the My ratings screen (read back from TMDB), then removes the rating from the details screen and checks that My ratings is empty again. Starts by resetting app data, which starts a new TMDB guest session with no ratings, and removes the rating it adds. Needs a configured TMDB key (showcase-app/tmdb.properties): without one the app shows the add-your-key screen and the search never runs.",
   "platform": "cross-platform",
   "app_package": "io.github.sh3lan93.mobileautomator.showcase",
   "mode": "platform-agnostic",
@@ -32,43 +32,10 @@
       "on_failure": "fail"
     },
     {
-      "id": "open_settings",
-      "action": "tap",
-      "description": "Open the Settings screen",
-      "target": "Settings",
-      "on_failure": "retry",
-      "retry_policy": {
-        "max_attempts": 2,
-        "backoff_ms": 1500
-      }
-    },
-    {
-      "id": "wait_settings",
-      "action": "wait_for_element",
-      "description": "Wait for the Reset app data button on the Settings screen",
-      "target": "Reset app data",
-      "wait_config": {
-        "type": "element_visible",
-        "timeout_ms": 10000
-      },
-      "on_failure": "fail"
-    },
-    {
       "id": "reset",
-      "action": "tap",
-      "description": "Reset app data, which clears the saved guest session so the next rating starts a new one with no ratings",
-      "target": "Reset app data"
-    },
-    {
-      "id": "wait_reset",
-      "action": "wait_for_element",
-      "description": "Wait for the popular films screen after the reset",
-      "target": "Popular films",
-      "wait_config": {
-        "type": "element_visible",
-        "timeout_ms": 30000
-      },
-      "on_failure": "fail"
+      "action": "run_scenario",
+      "subscenario": "reset_app_data",
+      "description": "Reset app data, which clears the saved guest session so the next rating starts a new one with no ratings"
     },
     {
       "id": "open_search",

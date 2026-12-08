@@ -1,8 +1,8 @@
 {
-  "$schema_version": "2.1",
+  "$schema_version": "2.2",
   "scenario_id": "watchlist_remove_at_once",
   "name": "Remove from the watchlist at once",
-  "description": "Resets app data from Settings, then chooses Remove at once for the watchlist removal feature flag (the default, set explicitly) and checks the setting's status line. It searches for The Shawshank Redemption, adds it to the watchlist from its details screen, removes it, and checks it was removed straight away with no confirmation dialog. Starts by resetting app data and leaves the watchlist empty. Needs a configured TMDB key (showcase-app/tmdb.properties): without one the app shows the add-your-key screen and the search never runs.",
+  "description": "Resets app data through the reset_app_data subscenario, then chooses Remove at once for the watchlist removal feature flag (the default, set explicitly) and checks the setting's status line. It searches for The Shawshank Redemption, adds it to the watchlist from its details screen, removes it, and checks it was removed straight away with no confirmation dialog. Starts by resetting app data and leaves the watchlist empty. Needs a configured TMDB key (showcase-app/tmdb.properties): without one the app shows the add-your-key screen and the search never runs.",
   "platform": "cross-platform",
   "app_package": "io.github.sh3lan93.mobileautomator.showcase",
   "mode": "platform-agnostic",
@@ -33,43 +33,10 @@
       "on_failure": "fail"
     },
     {
-      "id": "open_settings",
-      "action": "tap",
-      "description": "Open the Settings screen",
-      "target": "Settings",
-      "on_failure": "retry",
-      "retry_policy": {
-        "max_attempts": 2,
-        "backoff_ms": 1500
-      }
-    },
-    {
-      "id": "wait_settings",
-      "action": "wait_for_element",
-      "description": "Wait for the Reset app data button on the Settings screen",
-      "target": "Reset app data",
-      "wait_config": {
-        "type": "element_visible",
-        "timeout_ms": 10000
-      },
-      "on_failure": "fail"
-    },
-    {
       "id": "reset",
-      "action": "tap",
-      "description": "Reset app data, which turns every feature flag back to its default",
-      "target": "Reset app data"
-    },
-    {
-      "id": "wait_reset",
-      "action": "wait_for_element",
-      "description": "Wait for the popular films screen after the reset",
-      "target": "Popular films",
-      "wait_config": {
-        "type": "element_visible",
-        "timeout_ms": 30000
-      },
-      "on_failure": "fail"
+      "action": "run_scenario",
+      "subscenario": "reset_app_data",
+      "description": "Reset app data, which turns every feature flag back to its default"
     },
     {
       "id": "open_settings_again",
