@@ -9,7 +9,7 @@
 # "isn't responding" dialog then covers every screen. The first recorded
 # dispatch lost 5 of its 10 runs to that dialog, every scenario of each run
 # failing at its first wait. A dialog over the app is not a result of the
-# app or of mauto, so this script takes it off the measurement:
+# app or of glight, so this script takes it off the measurement:
 #
 #   1. turns error dialogs off (settings global hide_error_dialogs 1), so an
 #      ANR raised after this point shows no dialog;

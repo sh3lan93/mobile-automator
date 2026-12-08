@@ -59,9 +59,9 @@ sample-app/ios/Pods/
 sample-app/ios/.symlinks/
 sample-app/android/.gradle/
 sample-app/android/local.properties
-# Case-study workspace (#374): `mauto setup` writes its config, session and
+# Case-study workspace (#374): `glight setup` writes its config, session and
 # replay output here; only the committed scenarios under scenarios/ matter.
-case-study/notesnook/.mobile-automator/
+case-study/notesnook/.glight/
 
 # Python bytecode from the mkdocs hooks (scripts/mkdocs_hooks/)
 __pycache__/

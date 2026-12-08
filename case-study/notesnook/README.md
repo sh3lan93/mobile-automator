@@ -2,13 +2,14 @@
 
 This directory holds the real-app case study for issue
 [#374](https://github.com/sh3lan93/glight/issues/374): agent-free
-`mauto run` replaying a suite of scenarios against an Android app we did not
+`glight run` replaying a suite of scenarios against an Android app we did not
 write and do not control, measuring pass rate, flakiness and time on both
 device engines.
 
-The study was run before the 2.0 rename, on release 0.43.6, when Greenlight was
-published as `mobile-automator` and its command was `mauto`. The workflow still
-installs that release, so this directory keeps those names.
+The workflow installs `glight-cli` at the release pinned in its
+`GLIGHT_VERSION`. The first published numbers were measured on release 0.43.6,
+before the 2.0 rename; [`results/`](results/) says which release each recorded
+dispatch ran.
 
 The app is [Notesnook](https://github.com/streetwriters/notesnook)
 (`streetwriters/notesnook`, GPL-3.0), an open-source notes app built with
@@ -49,13 +50,13 @@ install.
 | `trash_and_restore.json` | A note moved to trash can be restored from Trash and is back in Notes |
 
 The scenarios are guarded by `tests/lint/case-study-scenarios.test.js`: strict
-validation, mechanical assertions only (so `mauto run` never ends
+validation, mechanical assertions only (so `glight run` never ends
 `incomplete`), no OS element ids, the package from `app.env`, and this table
 one-to-one with the directory.
 
 ## Reproduce locally
 
-You need `mauto` installed (`npm i -g mobile-automator`), `adb`, and one
+You need `glight` installed (`npm i -g glight-cli`), `adb`, and one
 Android emulator running. Commands run from this directory
 (`case-study/notesnook/`).
 
@@ -68,13 +69,13 @@ Android emulator running. Commands run from this directory
    adb install /tmp/notesnook.apk
    ```
 
-2. Create the mauto workspace here (it is git-ignored) and pick the engine to
+2. Create the glight workspace here (it is git-ignored) and pick the engine to
    measure:
 
    ```bash
-   mauto setup --mode agnostic
-   mauto config set engine mobilecli   # or: legacy
-   mauto session end
+   glight setup --mode agnostic
+   glight config set engine mobilecli   # or: legacy
+   glight session end
    ```
 
    After switching from mobilecli to legacy on Android, the device can stay
@@ -82,12 +83,10 @@ Android emulator running. Commands run from this directory
    rough edges for the release command.
 
 3. Replay every scenario with retries off, through the showcase's generic
-   replay script (the device id is the one `mauto devices` lists). The script
-   calls the 2.0 command unless `GLIGHT` names another binary, so point it at
-   `mauto`:
+   replay script (the device id is the one `glight devices` lists):
 
    ```bash
-   GLIGHT=mauto REPLAY_RETRIES=0 ../../showcase-app/ci/replay.sh <device-id> /tmp/cs/run1 scenarios/*.json
+   REPLAY_RETRIES=0 ../../showcase-app/ci/replay.sh <device-id> /tmp/cs/run1 scenarios/*.json
    ```
 
    It writes `summary.tsv`, `junit/` and `logs/` into the output directory and
@@ -120,7 +119,7 @@ gh workflow run case-study-notesnook.yml
 One dispatch runs the whole suite 5 times on each engine, each run on a fresh
 x86_64 API 36 emulator with retries off, then an `aggregate` job uploads the
 `case-study-results` artifact with the pass, flake and timing tables. The
-mauto release it measures is pinned in the workflow's `MAUTO_VERSION`. Its
+glight-cli release it measures is pinned in the workflow's `GLIGHT_VERSION`. Its
 wiring is guarded by `tests/lint/case-study-workflow.test.js`.
 
 ## Recorded results

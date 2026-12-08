@@ -90,7 +90,7 @@ A scenario that uses only the first two groups replays to a verdict with no agen
 
 ## What the evidence supports
 
-The repository's Notesnook case study is the public example: a real React Native app, a pinned release APK, 11 scenarios and 55 assertions, all mechanical. On the default `mobilecli` engine, 55 of 55 scenario runs passed across five repetitions, with zero flaky scenarios and a suite median of 203 seconds. On the `legacy` engine, 20 of 55 passed; all 35 failures were the same `clear_text` limitation on Android. The first dispatch reported 14.5% because of ANR dialogs and a race in the study's own harness, not because of the app or `glight`. Six tool defects were filed during authoring.
+The repository's Notesnook case study is the public example: a real React Native app, a pinned release APK, 11 scenarios and 55 assertions, all mechanical. On the default `mobilecli` engine, 55 of 55 scenario runs passed across five repetitions, with zero flaky scenarios and a suite median of 248 seconds, measured on release 2.0.1. On the `legacy` engine, 20 of 55 passed; all 35 failures were the same `clear_text` limitation on Android. The first dispatch reported 14.5% because of ANR dialogs and a race in the study's own harness, not because of the app or `glight`. Six tool defects were filed during authoring.
 
 Those numbers say something narrow and useful: a mechanical suite can replay a real app reproducibly on the default engine. They do not say that an agent can test anything, or that agent-judged assertions are reliable. The split is what makes the claim honest.
 

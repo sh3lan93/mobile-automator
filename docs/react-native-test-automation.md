@@ -33,12 +33,12 @@ Every assertion is mechanical: `element_exists`, `element_not_exists`, or `patte
 
 ## Results
 
-Five runs per engine, each on a fresh API 36 x86_64 emulator on GitHub-hosted runners, animations off, retries off.
+Five runs per engine, measured on release 2.0.1 of `glight-cli`, each on a fresh API 36 x86_64 emulator on GitHub-hosted runners, animations off, retries off.
 
 | Engine | Scenario runs passed | Flaky scenarios | Suite median |
 |---|---|---|---|
-| `mobilecli` (default) | 55 / 55 (100%) | 0 | 203 s |
-| `legacy` | 20 / 55 (36.4%) | 0 | 325 s |
+| `mobilecli` (default) | 55 / 55 (100%) | 0 | 248 s |
+| `legacy` | 20 / 55 (36.4%) | 0 | 336 s |
 
 No scenario was flaky: every scenario gave the same outcome in all five runs. All 35 legacy failures had one cause. Notesnook pre-fills a new note's title, so naming a note means clearing that text. The legacy engine has no delete key on Android and fails with `Button "BACKSPACE" is not supported`. Seven scenarios hit that at their first `clear_text`; the default engine is unaffected.
 

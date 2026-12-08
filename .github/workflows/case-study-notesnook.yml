@@ -1,7 +1,7 @@
 name: Case Study (Notesnook)
 
 # The real-app case study (#374, gate #267): replays the scenarios in
-# case-study/notesnook/scenarios/ with agent-free `mauto run` against the
+# case-study/notesnook/scenarios/ with agent-free `glight run` against the
 # Notesnook Android app (a pinned release APK from its GitHub releases,
 # downloaded and SHA-256 checked by ci/fetch-apk.sh, never built here), and
 # measures pass rate, flakiness and time.
@@ -17,9 +17,8 @@ name: Case Study (Notesnook)
 # and it is never a required check. One dispatch is 10 parallel jobs on free
 # ubuntu runners (5 runs x 2 engines) plus the aggregate.
 #
-# Reuses showcase-app/ci/replay.sh and showcase-app/ci/device-id.sh unchanged.
-# The study is a dated record: it stays pinned to the 1.x release it measured
-# (published as `mobile-automator`, command `mauto`) and keeps those names.
+# Reuses showcase-app/ci/replay.sh and showcase-app/ci/device-id.sh unchanged;
+# both call `glight`, the command glight-cli installs.
 # Guard: tests/lint/case-study-workflow.test.js.
 
 on:
@@ -33,18 +32,12 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  # The mobile-automator release measured, pinned so the write-up names it and
-  # a reader can rerun it: the first release carrying the engine bump (#419).
-  MAUTO_VERSION: 0.43.6
-  # The shared showcase scripts (replay.sh, device-id.sh) call `glight`, the
-  # 2.0 command, unless GLIGHT names another binary: the pinned release this
-  # study measures installs `mauto`.
-  GLIGHT: mauto
-  # Keep the device engine and mauto from sending usage telemetry from CI.
+  # The glight-cli release measured, pinned so the write-up names it and a
+  # reader can rerun it. Never `latest`: that measures whatever npm serves.
+  GLIGHT_VERSION: 2.0.1
+  # Keep the device engine and glight from sending usage telemetry from CI.
   MOBILEMCP_DISABLE_TELEMETRY: '1'
   GLIGHT_TELEMETRY: '0'
-  # The pinned 1.x release reads the old-named variable.
-  MAUTO_TELEMETRY: '0'
   # Retries off: the flake rate is the point.
   REPLAY_RETRIES: '0'
   # The case study's directory; the replay job's paths are relative to it.
@@ -80,20 +73,20 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Install mauto from npm
+      - name: Install glight from npm
         run: |
-          npm i -g "mobile-automator@${MAUTO_VERSION}"
-          mauto --version
+          npm i -g "glight-cli@${GLIGHT_VERSION}"
+          glight --version
 
       - name: Fetch the pinned APK
         run: bash ci/fetch-apk.sh x86_64 "$RUNNER_TEMP/notesnook.apk"
 
-      - name: Create the mauto workspace on this engine
+      - name: Create the glight workspace on this engine
         env:
           ENGINE: ${{ matrix.engine }}
         run: |
-          mauto setup --mode agnostic
-          mauto config set engine "$ENGINE"
+          glight setup --mode agnostic
+          glight config set engine "$ENGINE"
 
       - name: Enable KVM
         run: |
@@ -135,9 +128,9 @@ jobs:
       - name: Copy the result files and screenshots into the run
         if: always()
         run: |
-          mkdir -p "$RUNNER_TEMP/case-study-out/mauto"
+          mkdir -p "$RUNNER_TEMP/case-study-out/glight"
           for d in results screenshots; do
-            if [ -d ".mobile-automator/$d" ]; then cp -R ".mobile-automator/$d" "$RUNNER_TEMP/case-study-out/mauto/"; fi
+            if [ -d ".glight/$d" ]; then cp -R ".glight/$d" "$RUNNER_TEMP/case-study-out/glight/"; fi
           done
 
       - name: Upload the run
