@@ -1,8 +1,8 @@
 {
-  "$schema_version": "2.1",
+  "$schema_version": "2.2",
   "scenario_id": "watchlist_add_remove",
   "name": "Add a film to the watchlist, see it after a restart, and remove it",
-  "description": "Resets app data from Settings and checks the watchlist is empty. Then it searches for The Shawshank Redemption, adds it to the watchlist from its details screen and checks the details screen says so. It restarts the app, checks the film is still listed on the Watchlist screen (the list is stored on the device), removes the film from its details screen, and checks the watchlist is empty again. Starts by resetting app data and leaves the watchlist empty. Needs a configured TMDB key (showcase-app/tmdb.properties): without one the app shows the add-your-key screen and the search never runs.",
+  "description": "Resets app data through the reset_app_data subscenario and checks the watchlist is empty. Then it searches for The Shawshank Redemption, adds it to the watchlist from its details screen and checks the details screen says so. It restarts the app, checks the film is still listed on the Watchlist screen (the list is stored on the device), removes the film from its details screen, and checks the watchlist is empty again. Starts by resetting app data and leaves the watchlist empty. Needs a configured TMDB key (showcase-app/tmdb.properties): without one the app shows the add-your-key screen and the search never runs.",
   "platform": "cross-platform",
   "app_package": "io.github.sh3lan93.mobileautomator.showcase",
   "mode": "platform-agnostic",
@@ -32,43 +32,10 @@
       "on_failure": "fail"
     },
     {
-      "id": "open_settings",
-      "action": "tap",
-      "description": "Open the Settings screen",
-      "target": "Settings",
-      "on_failure": "retry",
-      "retry_policy": {
-        "max_attempts": 2,
-        "backoff_ms": 1500
-      }
-    },
-    {
-      "id": "wait_settings",
-      "action": "wait_for_element",
-      "description": "Wait for the Reset app data button on the Settings screen",
-      "target": "Reset app data",
-      "wait_config": {
-        "type": "element_visible",
-        "timeout_ms": 10000
-      },
-      "on_failure": "fail"
-    },
-    {
       "id": "reset",
-      "action": "tap",
-      "description": "Reset app data, which empties the watchlist",
-      "target": "Reset app data"
-    },
-    {
-      "id": "wait_reset",
-      "action": "wait_for_element",
-      "description": "Wait for the popular films screen after the reset",
-      "target": "Popular films",
-      "wait_config": {
-        "type": "element_visible",
-        "timeout_ms": 30000
-      },
-      "on_failure": "fail"
+      "action": "run_scenario",
+      "subscenario": "reset_app_data",
+      "description": "Reset app data, which empties the watchlist"
     },
     {
       "id": "open_watchlist",
