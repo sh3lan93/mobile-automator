@@ -91,12 +91,12 @@
   
   
   
-  <meta property="article:modified_time" content="2026-12-07" />
+  <meta property="article:modified_time" content="2026-12-08" />
   
   
 
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Intelligent mobile QA automation for any AI coding agent via the glight CLI - auto-generate test scenarios and execute them with AI-powered assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"2.0.1","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Showcase App: Reel Tracker","description":"Reel Tracker, a Compose Multiplatform movie app in the repo: 16 platform-agnostic scenarios, some built from shared subscenarios, replayed on Android and iOS, plus a clone-to-recording walkthrough.","url":"https://sh3lan93.github.io/glight/examples/showcase/","mainEntityOfPage":"https://sh3lan93.github.io/glight/examples/showcase/","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-07"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Showcase App: Reel Tracker","description":"Reel Tracker, a Compose Multiplatform movie app in the repo: 16 platform-agnostic scenarios, some built from shared subscenarios, replayed on Android and iOS, plus a clone-to-recording walkthrough.","url":"https://sh3lan93.github.io/glight/examples/showcase/","mainEntityOfPage":"https://sh3lan93.github.io/glight/examples/showcase/","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-08"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/glight/"},{"@type":"ListItem","position":2,"name":"Examples","item":"https://sh3lan93.github.io/glight/examples/"},{"@type":"ListItem","position":3,"name":"Showcase App","item":"https://sh3lan93.github.io/glight/examples/showcase/"}]}</script>
 </head>
   
@@ -2081,11 +2081,11 @@
 </tr>
 <tr>
 <td><code>filter_drama_1994.json</code></td>
-<td>Filter by Highest rated, 8+, 1994 and Drama; check the active-filters line, the count and The Shawshank Redemption</td>
+<td>Reset app data, filter by Highest rated, 8+, 1994 and Drama; check the active-filters line, the count and The Shawshank Redemption</td>
 </tr>
 <tr>
 <td><code>filter_no_results.json</code></td>
-<td>Filter by 9+, 1931 and Animation, see the empty message, then clear the filters</td>
+<td>Reset app data, filter by 9+, 1931 and Animation, see the empty message, then clear the filters</td>
 </tr>
 <tr>
 <td><code>rate_and_remove.json</code></td>
@@ -2121,7 +2121,7 @@
 </tr>
 <tr>
 <td><code>filter_animation_2001.json</code></td>
-<td>Reset app data (subscenario), filter by Highest rated, 2001 and Animation; check the filters line, the count and Spirited Away</td>
+<td>Reset app data, filter by Highest rated, 2001 and Animation; check the filters line, the count and Spirited Away</td>
 </tr>
 <tr>
 <td><code>watchlist_from_search.json</code></td>
@@ -2133,8 +2133,7 @@
 </tr>
 </tbody>
 </table>
-<p>The four feature-flag scenarios each reset app data first, so a run never depends on what an earlier run left behind.</p>
-<p>The last three are built from shared <a href="../subscenarios/">subscenarios</a> in <code>showcase-app/scenarios/subscenarios/</code>: <code>reset_app_data</code>, <code>open_film_from_search</code> and <code>add_to_watchlist</code>, which calls <code>open_film_from_search</code> in turn. Greenlight reads a subscenario only from the workspace, so copy them in before you replay those three, from <code>showcase-app/</code>:</p>
+<p>Every scenario that starts with Reset app data calls the shared <code>reset_app_data</code> <a href="../subscenarios/">subscenario</a> for it, so a run never depends on what an earlier run left behind. The last two also call <code>add_to_watchlist</code>, which calls <code>open_film_from_search</code> in turn. All three live in <code>showcase-app/scenarios/subscenarios/</code>. Greenlight reads a subscenario only from the workspace, so copy them in before you replay a scenario that calls one, from <code>showcase-app/</code>:</p>
 <div class="highlight"><pre><span></span><code>mkdir<span class="w"> </span>-p<span class="w"> </span>.glight/subscenarios<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>cp<span class="w"> </span>scenarios/subscenarios/*.json<span class="w"> </span>.glight/subscenarios/
 </code></pre></div>
 <p>The replay workflow does the same in its "Install the subscenarios" step.</p>
@@ -2177,7 +2176,7 @@ glight<span class="w"> </span>run<span class="w"> </span>.glight/scenarios/&lt;i
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 7, 2026 17:58:15 UTC">December 7, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 8, 2026 18:21:36 UTC">December 8, 2026</span>
   </span>
 
     
