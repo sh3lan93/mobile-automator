@@ -63,9 +63,19 @@
 //      showcase-app/scenarios/subscenarios/) there, unquoted so the shell
 //      expands it, after the step that runs `glight setup` and before the
 //      replay. Without it every scenario that calls one fails to load.
+//  17. The Android emulator step runs the generic `ci/settle-emulator.sh`
+//      (resolved from the step's working directory to
+//      showcase-app/ci/settle-emulator.sh, the one copy the Notesnook case
+//      study runs too) after `adb install` and before the replay: a boot-time
+//      "isn't responding" dialog over the launcher otherwise covers every
+//      screen, and run 48112521567 lost all 16 Android scenarios to one.
+//   And settle-emulator.sh itself, against a stub adb: it answers "Wait" on
+//   an ANR dialog and then settles, and exits 1 when the device never settles.
 
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
+const { spawnSync } = require('child_process');
 
 const { REPO_ROOT } = require('./docs-corpus');
 const { loadWorkflow, asList, executedScripts, isAlways } = require('./workflow-guard');
@@ -77,6 +87,7 @@ const REQUIRED_FILE = '.github/required-checks.json';
 const REPLAY_SH = 'showcase-app/ci/replay.sh';
 const TMDB_CHECK = 'showcase-app/ci/tmdb-check.sh';
 const DEVICE_ID_SH = 'showcase-app/ci/device-id.sh';
+const SETTLE_SH = 'showcase-app/ci/settle-emulator.sh';
 const FILTER_STATE =
   'showcase-app/shared/src/commonMain/kotlin/io/github/sh3lan93/mobileautomator/showcase/data/FilterState.kt';
 const TMDB_CLIENT =
@@ -281,7 +292,7 @@ describe('showcase replay workflow (#313)', () => {
 
   test('12. no annotation title contains a comma', () => {
     const titles = [];
-    for (const file of [WORKFLOW, REPLAY_SH, TMDB_CHECK, DEVICE_ID_SH]) {
+    for (const file of [WORKFLOW, REPLAY_SH, TMDB_CHECK, DEVICE_ID_SH, SETTLE_SH]) {
       const text = read(file);
       for (const m of text.matchAll(/::(error|warning|notice) title=([^:]*)::/g)) titles.push({ file, title: m[2] });
       // replay.sh builds its annotation from a `title="…"` variable.
@@ -349,5 +360,78 @@ describe('showcase replay workflow (#313)', () => {
       expect({ id, setup: setup >= 0, copy: copy >= 0, order: setup < copy && copy < replay })
         .toEqual({ id, setup: true, copy: true, order: true });
     }
+  });
+
+  test('17. the Android emulator settles after adb install and before the replay', () => {
+    const emulator = (jobs.android.steps || []).filter((s) => /^reactivecircus\/android-emulator-runner@/.test(String(s.uses || '')));
+    expect(emulator).toHaveLength(1);
+    const dir = String((emulator[0].with || {})['working-directory'] || '.').replace(/\$\{\{\s*env\.APP_DIR\s*\}\}/, env.APP_DIR);
+    const lines = String((emulator[0].with || {}).script || '').split('\n').map((l) => l.trim()).filter(Boolean);
+    const settle = lines.findIndex((l) => /^bash \S*settle-emulator\.sh$/.test(l));
+    const install = lines.findIndex((l) => /^adb install\b/.test(l));
+    const replay = lines.findIndex((l) => /\bci\/replay\.sh\b/.test(l));
+    expect(settle).toBeGreaterThanOrEqual(0);
+    expect(path.posix.normalize(path.posix.join(dir, lines[settle].split(/\s+/)[1]))).toBe(SETTLE_SH);
+    expect({ install, settle, replay, order: install >= 0 && install < settle && settle < replay })
+      .toEqual({ install, settle, replay, order: true });
+  });
+});
+
+describe('settle-emulator.sh (#374, shared by the showcase and the case study)', () => {
+  const script = path.join(REPO_ROOT, SETTLE_SH);
+  let tmp;
+
+  beforeEach(() => {
+    tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'settle-'));
+  });
+  afterEach(() => fs.rmSync(tmp, { recursive: true, force: true }));
+
+  // A stub adb: `dumpsys window` prints the next line of focus.txt (the last
+  // one repeats), `cat` prints a UI dump with a "Wait" button, and every call
+  // is logged to calls.txt.
+  const run = (focusLines, extraEnv = {}) => {
+    fs.writeFileSync(path.join(tmp, 'focus.txt'), `${focusLines.join('\n')}\n`);
+    const adb = path.join(tmp, 'adb');
+    fs.writeFileSync(
+      adb,
+      [
+        '#!/usr/bin/env bash',
+        `dir=${JSON.stringify(tmp)}`,
+        'echo "$*" >> "$dir/calls.txt"',
+        'case "$*" in',
+        '  "shell dumpsys window")',
+        '    n=$(cat "$dir/n" 2>/dev/null || echo 1)',
+        '    line=$(sed -n "${n}p" "$dir/focus.txt"); [ -n "$line" ] || line=$(tail -n 1 "$dir/focus.txt")',
+        '    echo "$((n + 1))" > "$dir/n"',
+        '    echo "  mCurrentFocus=$line" ;;',
+        '  "shell cat /sdcard/settle.xml")',
+        '    echo \'<node index="0" text="Close app" bounds="[0,0][10,10]" /><node index="1" text="Wait" resource-id="" bounds="[100,200][300,400]" />\' ;;',
+        'esac',
+        'exit 0',
+      ].join('\n')
+    );
+    fs.chmodSync(adb, 0o755);
+    const res = spawnSync('bash', [script], {
+      env: { ...process.env, PATH: `${tmp}:${process.env.PATH}`, SETTLE_INTERVAL: '0', ...extraEnv },
+      encoding: 'utf8',
+    });
+    const calls = fs.readFileSync(path.join(tmp, 'calls.txt'), 'utf8').split('\n');
+    return { status: res.status, calls, stderr: res.stderr };
+  };
+
+  test('turns error dialogs off, answers Wait on an ANR dialog, then settles', () => {
+    const anr = 'Window{1 u0 Application Not Responding: com.android.systemui}';
+    const home = 'Window{2 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity}';
+    const r = run([anr, home], { SETTLE_STABLE: '3' });
+    expect(r.status).toBe(0);
+    expect(r.calls[0]).toBe('shell settings put global hide_error_dialogs 1');
+    expect(r.calls).toContain('shell input tap 200 300');
+    expect(r.calls.filter((c) => c === 'shell dumpsys window')).toHaveLength(4);
+  });
+
+  test('exits 1 when the device never settles', () => {
+    const r = run(['null'], { SETTLE_TIMEOUT: '1' });
+    expect(r.status).toBe(1);
+    expect(r.stderr).toMatch(/did not settle/);
   });
 });

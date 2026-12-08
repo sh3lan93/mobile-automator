@@ -13,8 +13,8 @@ name: Showcase Replay
 #   - Steps marked `app-specific` (the builds and the TMDB job) are the
 #     showcase's own: replace them with your app's build and your own
 #     live-dependency check, or drop the check.
-#   - Copy showcase-app/ci/replay.sh and ci/device-id.sh (both generic) next
-#     to your scenarios.
+#   - Copy showcase-app/ci/replay.sh, ci/device-id.sh and
+#     ci/settle-emulator.sh (all generic) next to your scenarios.
 #
 # Secret: TMDB_API_KEY, a TMDB v3 key. Where it is unavailable (forks), every
 # job after `key` is skipped and the run stays green.
@@ -186,9 +186,15 @@ jobs:
           # (the id and the replay share one line). ci/device-id.sh reads the
           # id from `glight devices`: the engine may name the emulator by its
           # AVD, not `emulator-5554`.
+          # ci/settle-emulator.sh waits out a boot-time "isn't responding"
+          # dialog (System UI or the launcher), which would otherwise cover
+          # every screen and fail every scenario at its first wait (run
+          # 48112521567). It exits 1 when the emulator never settles, which
+          # fails the step as a broken harness before any scenario runs.
           # $SCENARIOS is unquoted on purpose: the shell expands the glob.
           script: |
             adb install "$ANDROID_APK"
+            bash ci/settle-emulator.sh
             ID="$(bash ci/device-id.sh android)" && bash ci/replay.sh "$ID" "$RUNNER_TEMP/replay-android" $SCENARIOS
 
       - name: Upload the replay report (generic)
