@@ -6,7 +6,7 @@
 // the case-study suite on the Notesnook Android app, 5 runs x 2 engines with
 // retries off. It is dispatched by hand, rarely, and its numbers are
 // published, so a wiring change that skews them (a retry, a missing engine,
-// an unpinned mauto) would only show as a wrong table. Fail when:
+// an unpinned glight) would only show as a wrong table. Fail when:
 //
 //   a. the triggers are anything but `workflow_dispatch`: it must never run on
 //      a PR, a push or a schedule (the cost decision).
@@ -18,12 +18,11 @@
 //      directory), or a copy of either exists under `case-study/`: one copy.
 //   e. the matrix engines are not exactly the config schema's `engine` enum,
 //      or the matrix runs are not 1..5, or `fail-fast` is not false.
-//   f. MAUTO_VERSION is not an exact semver (`latest` would measure whatever
-//      npm serves that day).
-//   q. the top-level env does not point the shared scripts at the pinned
-//      release's command (`GLIGHT: mauto`), or a shared script stops reading
-//      `GLIGHT`: they call the 2.0 command by default, which this study's
-//      pinned 1.x install does not provide.
+//   f. GLIGHT_VERSION is not an exact semver (`latest` would measure whatever
+//      npm serves that day), or npm does not install the package at it.
+//   q. the install step does not check the command the package installs, a
+//      shared script's default binary is not that command, or the workflow
+//      sets GLIGHT anywhere: the shared scripts must run the pinned install.
 //   g. `ci/fetch-apk.sh x86_64 <dest>` does not run before the `adb install`
 //      of that same <dest>, or app.env lacks a 64-hex SHA-256 for an APK URL.
 //   h. an upload-artifact step lacks `if: always()`.
@@ -64,6 +63,7 @@ const {
 const { appEnv } = require('./case-study-app');
 const { REPLAY_SCRIPT, replayClasses } = require('./replay-classes');
 const { loadPolicy } = require('../../scripts/apply-ruleset');
+const { CLI_NAME, PACKAGE_NAME } = require('../../src/brand');
 
 const WORKFLOW = '.github/workflows/case-study-notesnook.yml';
 const REQUIRED_FILE = '.github/required-checks.json';
@@ -152,16 +152,17 @@ describe('case-study workflow (#374)', () => {
     expect(strategy.matrix.engine).toHaveLength(new Set(strategy.matrix.engine).size);
     expect(strategy.matrix.run).toEqual([1, 2, 3, 4, 5]);
     // The engine reaches the workspace config.
-    const sets = executedScripts(replaySteps).filter((s) => /\bmauto config set engine\b/.test(s));
+    const sets = executedScripts(replaySteps).filter((s) => new RegExp(`\\b${CLI_NAME} config set engine\\b`).test(s));
     expect(sets).toHaveLength(1);
     const setStep = replaySteps.find((s) => s && s.run === sets[0]);
     expect(String((setStep.env || {}).ENGINE)).toMatch(/^\$\{\{\s*matrix\.engine\s*\}\}$/);
-    expect(sets[0]).toMatch(/mauto config set engine "\$ENGINE"/);
+    expect(sets[0]).toMatch(new RegExp(`${CLI_NAME} config set engine "\\$ENGINE"`));
   });
 
-  test('f. MAUTO_VERSION is an exact semver and is what npm installs', () => {
-    expect(String(env.MAUTO_VERSION)).toMatch(/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/);
-    expect(executedScripts(replaySteps).some((s) => /npm i(nstall)? -g "mobile-automator@\$\{MAUTO_VERSION\}"/.test(s))).toBe(true);
+  test('f. GLIGHT_VERSION is an exact semver and is what npm installs', () => {
+    expect(String(env.GLIGHT_VERSION)).toMatch(/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/);
+    const install = new RegExp(`npm i(nstall)? -g "${PACKAGE_NAME}@\\$\\{GLIGHT_VERSION\\}"`);
+    expect(executedScripts(replaySteps).some((s) => install.test(s))).toBe(true);
   });
 
   test('q. the shared scripts run the command the pinned release installs', () => {
@@ -169,10 +170,9 @@ describe('case-study workflow (#374)', () => {
       .map((x) => /^\s*(\S+) --version$/m.exec(x))
       .filter(Boolean)
       .map((m) => m[1]);
-    expect(installed).toEqual(['mauto']);
-    expect(env.GLIGHT).toBe(installed[0]);
-    for (const file of Object.values(SHARED)) expect(read(file)).toMatch(/^\w+="\$\{GLIGHT:-\w+\}"$/m);
-    const overrides = [];
+    expect(installed).toEqual([CLI_NAME]);
+    for (const file of Object.values(SHARED)) expect(read(file)).toMatch(new RegExp(`^\\w+="\\$\\{GLIGHT:-${CLI_NAME}\\}"$`, 'm'));
+    const overrides = 'GLIGHT' in env ? ['top-level env'] : [];
     for (const [id, job] of Object.entries(jobs)) {
       if ('GLIGHT' in (job.env || {})) overrides.push(`job ${id}`);
       (job.steps || []).filter(Boolean).forEach((x, i) => {

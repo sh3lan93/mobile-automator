@@ -2,17 +2,17 @@
 
 // Build-time guard over the Notesnook case study's scenarios (#374, gate #267).
 //
-// The case study measures `mauto run` on an app we do not control, and its
+// The case study measures `glight run` on an app we do not control, and its
 // numbers are published. A scenario that quietly stops replaying unattended,
 // drives a different app, or leans on an OS element id would skew them, and
 // would only show as a wrong table. Each rule below makes one of those a build
 // failure:
 //
 //   1. at least one scenario exists, so the per-file rules are not vacuous;
-//   2. every scenario passes `mauto validate --strict`, through the same
-//      loader (`src/scenario/load.js`) the CLI and `mauto run` use;
+//   2. every scenario passes `glight validate --strict`, through the same
+//      loader (`src/scenario/load.js`) the CLI and `glight run` use;
 //   3. every scenario is schema 2.1 and platform-agnostic, and uses only
-//      mechanical assertion types, so `mauto run` never ends `incomplete`;
+//      mechanical assertion types, so `glight run` never ends `incomplete`;
 //   4. no scenario names an OS element id anywhere in its text;
 //   5. every scenario launches APP_PACKAGE, read from app.env (the one source
 //      the workflow, fetch-apk.sh and the README share);
@@ -58,7 +58,7 @@ for (const file of scenarioFiles) describe(file, () => {
   const raw = read(file);
   const scenario = JSON.parse(raw);
 
-  test('passes mauto validate --strict', () => {
+  test('passes glight validate --strict', () => {
     const { failure } = loadScenario(validators, path.join(REPO_ROOT, file), { projectRoot: REPO_ROOT, strict: true });
     expect(failure && failure.envelope).toBeUndefined();
   });
@@ -70,7 +70,7 @@ for (const file of scenarioFiles) describe(file, () => {
     });
   });
 
-  test('uses only mechanical assertion types (mauto run never ends incomplete)', () => {
+  test('uses only mechanical assertion types (glight run never ends incomplete)', () => {
     expect(nonMechanicalAssertions(scenario)).toEqual([]);
   });
 

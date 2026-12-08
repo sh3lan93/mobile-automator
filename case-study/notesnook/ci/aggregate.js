@@ -15,7 +15,7 @@
 //                     separated: name, class, exit code, attempts. Class is
 //                     one of RESULT_CLASSES below; anything else, `flaky`
 //                     included, makes the job a harness error.
-//   junit/<name>.xml  written by `mauto run --junit` (src/result/junit.js);
+//   junit/<name>.xml  written by `glight run --junit` (src/result/junit.js);
 //                     the <testsuite time="..."> attribute is the scenario's
 //                     duration in seconds. Optional: a run that produced no
 //                     JUnit has no timing.

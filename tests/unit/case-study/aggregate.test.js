@@ -6,7 +6,7 @@
 // summary.tsv as showcase-app/ci/replay.sh writes it, a meta.json per the
 // aggregator's header contract, and JUnit rendered by the real
 // src/result/junit.js, so the timing reader is checked against the shape
-// `mauto run --junit` actually writes.
+// `glight run --junit` actually writes.
 
 const fs = require('fs');
 const os = require('os');
@@ -26,10 +26,10 @@ afterEach(() => {
   fs.rmSync(root, { recursive: true, force: true });
 });
 
-const { EXIT: MAUTO_EXIT } = require('../../../src/output/envelope');
+const { EXIT: GLIGHT_EXIT } = require('../../../src/output/envelope');
 
 // The exit column replay.sh writes next to each class; the aggregator ignores it.
-const EXIT = { passed: MAUTO_EXIT.OK, flaky: MAUTO_EXIT.OK, failed: MAUTO_EXIT.TEST_FAILED, outage: MAUTO_EXIT.TEST_FAILED, needs_agent: MAUTO_EXIT.INCOMPLETE, glight_error: 2, bogus: 1 };
+const EXIT = { passed: GLIGHT_EXIT.OK, flaky: GLIGHT_EXIT.OK, failed: GLIGHT_EXIT.TEST_FAILED, outage: GLIGHT_EXIT.TEST_FAILED, needs_agent: GLIGHT_EXIT.INCOMPLETE, glight_error: 2, bogus: 1 };
 
 // job(dir, { engine, run, suite, scenarios: { name: [class, seconds?] } })
 // writes one replay job's out-dir. A scenario with no seconds writes no JUnit;
