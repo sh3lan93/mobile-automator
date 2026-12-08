@@ -172,7 +172,7 @@ glight suite .glight/scenarios --include-tags smoke \
 
 Two CI details are worth copying:
 
-- **Settle the emulator before the suite.** A freshly booted CI emulator can raise a System UI or launcher ANR dialog that covers the app. Turn error dialogs off, answer any dialog already showing, and wait for a non-dialog window to hold focus. The case study's `ci/settle-emulator.sh` does this; the [GitHub Actions recipe](ci/github-actions.md) shows the workflow.
+- **Settle the emulator before the suite.** A freshly booted CI emulator can raise a System UI or launcher ANR dialog that covers the app. Turn error dialogs off, answer any dialog already showing, and wait for a non-dialog window to hold focus. The shared [`showcase-app/ci/settle-emulator.sh`](https://github.com/sh3lan93/glight/blob/main/showcase-app/ci/settle-emulator.sh), which the case study runs, does this; the [GitHub Actions recipe](ci/github-actions.md) shows the workflow.
 - **Do not count a boot-time dialog as an app failure.** The first dispatch's 14.5% was harness noise. Classify infrastructure failures separately, or you will debug the app for a problem in the emulator.
 
 ## Limits
