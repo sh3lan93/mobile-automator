@@ -69,10 +69,10 @@ The repository's Notesnook case study is the closest thing to a public stress te
 
 | Engine | Scenario runs passed | Flaky scenarios | Suite median |
 |---|---|---|---|
-| `mobilecli` (default) | 55 / 55 (100%) | 0 | 203 s |
-| `legacy` | 20 / 55 (36.4%) | 0 | 325 s |
+| `mobilecli` (default) | 55 / 55 (100%) | 0 | 248 s |
+| `legacy` | 20 / 55 (36.4%) | 0 | 336 s |
 
-Five runs per engine, one fresh emulator per run, retries off. All 35 legacy failures were the same cause: `clear_text` is unsupported on Android in the legacy engine, so each of the seven scenarios that names a note failed at its first `clear_text`.
+Five runs per engine, measured on release 2.0.1 of `glight-cli`, one fresh emulator per run, retries off. All 35 legacy failures were the same cause: `clear_text` is unsupported on Android in the legacy engine, so each of the seven scenarios that names a note failed at its first `clear_text`.
 
 The first dispatch of the same study reported 14.5% on the default engine. Both causes were in the study's own harness: boot-time ANR dialogs covering the app, and a race where a scenario tapped a note title before the editor had saved it. After the harness was fixed, the suite reached 55/55. Six `glight` defects were filed during authoring. The first number was wrong, and the write-up says so.
 

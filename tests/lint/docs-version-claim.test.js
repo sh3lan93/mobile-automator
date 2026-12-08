@@ -51,6 +51,7 @@ const HISTORICAL_BEFORE = [
   'new in',
   'first published release',
   'reproduced',
+  'measured on release',
 ];
 
 // Text that, starting right after the version, makes it a historical bound.
@@ -129,6 +130,8 @@ describe('versionClaims', () => {
   const clean = [
     ['| Not pinned, started by glight before 0.43.0 |', '0.43.0'],
     ['## Reproduced (0.42.0, iPhone 17 Pro simulator)', '0.42.0'],
+    // A dated measurement names the release it ran on (the Notesnook case study).
+    ['Five runs per engine, measured on release **2.0.1** of `glight-cli`', '2.0.1'],
     ['`glight` older than 0.40.16 does not', '0.40.16'],
     ['Workspaces created by `glight setup` 0.40.3 or later track', '0.40.3'],
     ['keeps the workspace mode (since 0.40.10; on earlier', '0.40.10'],

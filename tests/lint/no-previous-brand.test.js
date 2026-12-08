@@ -174,17 +174,13 @@ const ALLOWLIST = [
     why: 'supported versions: the end-of-life 1.x and 0.x lines were published under the old package name',
   },
 
-  // ── 5. The Notesnook case study's 1.x-era records ────────────────────────
-  // The study's workflow, scripts, guards and README run glight-cli 2.x and
-  // use only the current names. What stays is the record of the 1.x run: the
-  // first published numbers were measured on 0.43.6, before the rename.
+  // ── 5. The Notesnook case study's authoring log ─────────────────────────
+  // The study runs glight-cli 2.x and its write-up, README and results index
+  // use only the current names. The authoring log stays a dated record: the
+  // scenarios were written on 0.43.6, before the rename.
   {
-    paths: ['case-study/notesnook/authoring-log.md', 'case-study/notesnook/results/README.md'],
-    why: 'the authoring log and the dispatch index record what was run on 0.43.6, under that release\'s command, package and workspace names',
-  },
-  {
-    paths: ['docs/case-studies/notesnook.md'],
-    why: 'the case-study write-up shows commands, variables and paths as they were run on 0.43.6, and says so at its top, until the 2.x re-measurement replaces its numbers',
+    paths: ['case-study/notesnook/authoring-log.md'],
+    why: 'the authoring log records how the scenarios were written on 0.43.6, with the commands, package and workspace that release used',
   },
 
   // ── 6. Guards that name the old strings in order to ban them ─────────────
