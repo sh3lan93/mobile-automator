@@ -11,7 +11,7 @@ Greenlight was called `mobile-automator` (command `mauto`) before 2.0. To move a
 [![Host](https://img.shields.io/badge/Host-macOS%20%7C%20Linux-lightgrey.svg)](#)
 [![Node](https://img.shields.io/badge/Node-%E2%89%A522.12-brightgreen.svg)](#)
 
-![An agent writes a test for a movie app on an iPhone simulator, then Greenlight replays it without the agent](docs/assets/demo.gif)
+![Claude Code records a watchlist test for a movie app on an iPhone simulator with /glight-generate, sped up 8 times](docs/assets/demo.gif)
 
 *Left: the app on an iPhone simulator. First, an agent (Claude Code here; any supported agent works) turns a plain-language request into a scenario. Then `glight run` replays that scenario with no agent: 16 steps and 9 assertions pass. The video is sped up.*
 
