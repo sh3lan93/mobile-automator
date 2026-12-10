@@ -91,12 +91,12 @@
   
   
   
-  <meta property="article:modified_time" content="2026-12-06" />
+  <meta property="article:modified_time" content="2026-12-10" />
   
   
 
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Intelligent mobile QA automation for any AI coding agent via the glight CLI - auto-generate test scenarios and execute them with AI-powered assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"2.0.1","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Claude Code mobile testing: install Greenlight and run a test","description":"Claude Code mobile testing with Greenlight: install the CLI, add Agent Skills and MCP, generate a scenario, and replay it on a device with no test code.","url":"https://sh3lan93.github.io/glight/claude-code-mobile-testing/","mainEntityOfPage":"https://sh3lan93.github.io/glight/claude-code-mobile-testing/","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-06"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Claude Code mobile testing: install Greenlight and run a test","description":"Claude Code mobile testing with Greenlight: install the CLI, add Agent Skills and MCP, generate a scenario, and replay it on a device with no test code.","url":"https://sh3lan93.github.io/glight/claude-code-mobile-testing/","mainEntityOfPage":"https://sh3lan93.github.io/glight/claude-code-mobile-testing/","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-10"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/glight/"},{"@type":"ListItem","position":2,"name":"Claude Code","item":"https://sh3lan93.github.io/glight/claude-code-mobile-testing/"}]}</script>
 </head>
   
@@ -2213,10 +2213,10 @@
 <p>Claude Code can drive a real Android or iOS device, but it should not improvise every tap. <code>glight</code> gives it a deterministic tool surface for mobile QA: list elements, tap, type, swipe, assert, and replay a saved scenario. Claude Code decides what the test should do. <code>glight</code> performs the steps and returns a JSON envelope the agent can branch on.</p>
 <p>This tutorial goes from an empty project to a passing replay. Run <code>glight --version</code> to confirm what you have. The same workflow works with Cursor, Gemini CLI, GitHub Copilot, and OpenAI Agents, but the file paths and slash commands below are Claude Code's.</p>
 <h2 id="what-this-looks-like">What this looks like<a class="headerlink" href="#what-this-looks-like" title="Permanent link">&para;</a></h2>
-<p>A real run, recorded end to end: Claude Code writes a scenario for a movie app on an iPhone simulator, then <code>glight run</code> replays it with no agent in the loop. 36 seconds, no test code written by hand.</p>
+<p>A real run, sped up 8 times: Claude Code gets one sentence through <code>/glight-generate</code>, then drives a movie app on an iPhone simulator, searching for Avengers: Endgame, adding it to the watchlist and checking it's there, and saves each step as a scenario. No test code written by hand.</p>
 <figure>
-  <video autoplay muted loop playsinline preload="metadata" poster="../assets/demo-poster.webp" width="1000" height="508" src="../assets/demo.mp4" aria-label="Screen recording: Claude Code writes a test scenario for a movie app on an iPhone simulator, then glight run replays it without the agent.">
-    <p>Your browser cannot play this recording. <a href="../assets/demo.gif">Open the GIF version</a> (7.9 MB).</p>
+  <video autoplay muted loop playsinline preload="metadata" poster="../assets/demo-poster.webp" width="1000" height="604" src="../assets/demo.mp4" aria-label="Screen recording, sped up 8 times: Claude Code records a watchlist test scenario for a movie app on an iPhone simulator.">
+    <p>Your browser cannot play this recording. <a href="../assets/demo.gif">Open the GIF version</a> (1.4 MB).</p>
   </video>
   <figcaption>An agent writes the test; <code>glight run</code> replays it deterministically. Same scenario, same result, no agent required at replay time.</figcaption>
 </figure>
@@ -2515,7 +2515,7 @@ glight<span class="w"> </span>init<span class="w"> </span>--agent<span class="w"
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 6, 2026 19:05:16 UTC">December 6, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 10, 2026 17:37:57 UTC">December 10, 2026</span>
   </span>
 
     
