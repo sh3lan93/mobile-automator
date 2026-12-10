@@ -11,11 +11,11 @@ This tutorial goes from an empty project to a passing replay. Run `glight --vers
 
 ## What this looks like
 
-A real run, recorded end to end: Claude Code writes a scenario for a movie app on an iPhone simulator, then `glight run` replays it with no agent in the loop. 36 seconds, no test code written by hand.
+A real run, sped up 8 times: Claude Code gets one sentence through `/glight-generate`, then drives a movie app on an iPhone simulator, searching for Avengers: Endgame, adding it to the watchlist and checking it's there, and saves each step as a scenario. No test code written by hand.
 
 <figure>
-  <video autoplay muted loop playsinline preload="metadata" poster="../assets/demo-poster.webp" width="1000" height="508" src="../assets/demo.mp4" aria-label="Screen recording: Claude Code writes a test scenario for a movie app on an iPhone simulator, then glight run replays it without the agent.">
-    <p>Your browser cannot play this recording. <a href="../assets/demo.gif">Open the GIF version</a> (7.9 MB).</p>
+  <video autoplay muted loop playsinline preload="metadata" poster="../assets/demo-poster.webp" width="1000" height="604" src="../assets/demo.mp4" aria-label="Screen recording, sped up 8 times: Claude Code records a watchlist test scenario for a movie app on an iPhone simulator.">
+    <p>Your browser cannot play this recording. <a href="../assets/demo.gif">Open the GIF version</a> (1.4 MB).</p>
   </video>
   <figcaption>An agent writes the test; <code>glight run</code> replays it deterministically. Same scenario, same result, no agent required at replay time.</figcaption>
 </figure>
