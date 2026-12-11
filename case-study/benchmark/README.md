@@ -32,9 +32,9 @@ From the repo root, with the emulator's serial from `adb devices` (here `emulato
 
 ```bash
 OUT=case-study/benchmark/results/2026-12-11
-node case-study/benchmark/bench.mjs --arm glight --flow watchlist --reps 3 --device emulator-5554 --out $OUT
-node case-study/benchmark/bench.mjs --arm raw    --flow watchlist --reps 3 --device emulator-5554 --out $OUT
-node case-study/benchmark/bench.mjs --arm glight --flow notesnook --reps 3 --device emulator-5554 --out $OUT
+node case-study/benchmark/bench.mjs --arm glight --flow watchlist --reps 3 --device emulator-5554 --glight-device Pixel_9_Pro --out $OUT
+node case-study/benchmark/bench.mjs --arm raw    --flow watchlist --reps 3 --device emulator-5554 --glight-device Pixel_9_Pro --out $OUT
+node case-study/benchmark/bench.mjs --arm glight --flow notesnook --reps 3 --device emulator-5554 --glight-device Pixel_9_Pro --out $OUT
 node case-study/benchmark/aggregate.js $OUT
 ```
 

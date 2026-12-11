@@ -8,7 +8,11 @@
 //
 // Usage:
 //   node case-study/benchmark/bench.mjs --arm glight|raw --flow watchlist|notesnook
-//     --reps N --device <adb serial> --out <dir> [--glight-version <v>]
+//     --reps N --device <adb serial> --glight-device <id> --out <dir> [--glight-version <v>]
+//
+//   --device is the adb serial (emulator-5554); --glight-device is the id
+//   `glight devices` lists for it, which on an emulator is the AVD name
+//   (see showcase-app/ci/device-id.sh). They differ, so both are asked for.
 //
 //   --glight-version   the glight-cli version the glight arm installs
 //                      (default: latest)
@@ -62,7 +66,7 @@ const MOBILE_MCP_ENTRY = path.join(MOBILE_MCP_DIR, 'lib/index.js');
 // cost, this bounds wall time.
 const AGENT_TIMEOUT_MS = 45 * 60 * 1000;
 
-const USAGE = `usage: node bench.mjs --arm glight|raw --flow ${Object.keys(lib.FLOWS).join('|')} --reps N --device <adb serial> --out <dir> [--glight-version <v>]
+const USAGE = `usage: node bench.mjs --arm glight|raw --flow ${Object.keys(lib.FLOWS).join('|')} --reps N --device <adb serial> --glight-device <id> --out <dir> [--glight-version <v>]
 
 Spends money: one paid claude call per rep, capped at $${lib.BUDGET_USD} each.
 Needs ANTHROPIC_API_KEY, adb and claude on PATH, and a booted emulator with the app installed.
@@ -90,6 +94,7 @@ function parseOptions(argv) {
         flow: { type: 'string' },
         reps: { type: 'string' },
         device: { type: 'string' },
+        'glight-device': { type: 'string' },
         out: { type: 'string' },
         'glight-version': { type: 'string', default: 'latest' },
         help: { type: 'boolean' },
@@ -102,7 +107,7 @@ function parseOptions(argv) {
     process.stdout.write(USAGE);
     process.exit(0);
   }
-  for (const k of ['arm', 'flow', 'reps', 'device', 'out']) if (!values[k]) usage(`--${k} is required`);
+  for (const k of ['arm', 'flow', 'reps', 'device', 'glight-device', 'out']) if (!values[k]) usage(`--${k} is required`);
   if (!['glight', 'raw'].includes(values.arm)) usage(`unknown arm: ${values.arm}`);
   const reps = Number(values.reps);
   if (!Number.isInteger(reps) || reps < 1) usage(`--reps must be a positive integer, got ${values.reps}`);
@@ -117,6 +122,7 @@ function parseOptions(argv) {
     flow: values.flow,
     reps,
     device: values.device,
+    glightDevice: values['glight-device'],
     out: path.resolve(values.out),
     glightVersion: values['glight-version'],
     prompt: fs.readFileSync(promptFile, 'utf8'),
@@ -157,7 +163,7 @@ function preflight(opts) {
   return {
     claudeVersion: claude.stdout.trim(),
     mobileMcpVersion,
-    device: { serial: opts.device, api_level: api === null ? null : Number(api), model: prop('ro.product.model') },
+    device: { serial: opts.device, glight_id: opts.glightDevice, api_level: api === null ? null : Number(api), model: prop('ro.product.model') },
   };
 }
 
@@ -345,7 +351,7 @@ async function runRep(opts, env0, rep, prev) {
     const steps = [
       ['init', ['init', '--agent', 'claude']],
       ['setup', ['setup', '--mode', 'agnostic']],
-      ['devices_use', ['devices', 'use', opts.device]],
+      ['devices_use', ['devices', 'use', opts.glightDevice]],
     ];
     for (const [key, args] of steps) {
       const res = sh('glight', args, { cwd: r.project, env });
@@ -387,7 +393,7 @@ async function runRep(opts, env0, rep, prev) {
       if (lib.firstGreenRun(readCalls(r)) !== null) {
         outcome.replay_exit = 0;
       } else if (scenFile) {
-        const replay = sh('glight', ['run', `.glight/scenarios/${scenFile}`, '--device', opts.device], { cwd: r.project, env });
+        const replay = sh('glight', ['run', `.glight/scenarios/${scenFile}`, '--device', opts.glightDevice], { cwd: r.project, env });
         timings.replay = round1(replay.seconds);
         outcome.replay_exit = replay.status;
       }
