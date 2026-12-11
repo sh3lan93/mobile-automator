@@ -221,3 +221,21 @@ describe('runFileName', () => {
     expect(lib.runFileName({ arm: 'raw', flow: 'watchlist', rep: 2 })).toBe('raw-watchlist-2.json');
   });
 });
+
+describe('scrubPaths', () => {
+  test('replaces each path everywhere in a nested value, longest first', () => {
+    const value = {
+      a: '/tmp/glight-bench-x/project/.glight/scenarios/s.json',
+      b: ['see /Users/me/file and /Users/me'],
+      c: 3,
+      d: null,
+    };
+    const out = lib.scrubPaths(value, { '/Users/me': '~', '/tmp/glight-bench-x': '<root>' });
+    expect(out).toEqual({ a: '<root>/project/.glight/scenarios/s.json', b: ['see ~/file and ~'], c: 3, d: null });
+    const nested = lib.scrubPaths({ p: '/Users/me/tmp/glight-bench-x/y' }, { '/Users/me': '~', '/Users/me/tmp/glight-bench-x': '<root>' });
+    expect(nested.p).toBe('<root>/y');
+  });
+  test('empty or missing paths are ignored', () => {
+    expect(lib.scrubPaths('a/b', { '': 'X' })).toBe('a/b');
+  });
+});

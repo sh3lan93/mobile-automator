@@ -23,6 +23,9 @@
 //   parseCalls(tsv)       the glight shim's log: start<TAB>end<TAB>exit<TAB>argv.
 //   firstGreenRun(calls)  earliest end of a `run` call that exited 0, or null.
 //   runFileName(...)      <arm>-<flow>-<rep>.json.
+//   scrubPaths(v, map)    deep copy of v with every string occurrence of each
+//                         map key (a local path) replaced by its value, longest
+//                         key first, so run files carry no local paths.
 
 const path = require('path');
 
@@ -167,6 +170,19 @@ function firstGreenRun(calls) {
 
 const runFileName = ({ arm, flow, rep }) => `${arm}-${flow}-${rep}.json`;
 
+function scrubPaths(value, replacements) {
+  const pairs = Object.entries(replacements)
+    .filter(([from]) => from)
+    .sort((a, b) => b[0].length - a[0].length);
+  const walk = (v) => {
+    if (typeof v === 'string') return pairs.reduce((s, [from, to]) => s.split(from).join(to), v);
+    if (Array.isArray(v)) return v.map(walk);
+    if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x)]));
+    return v;
+  };
+  return walk(value);
+}
+
 module.exports = {
   FLOWS,
   MODEL,
@@ -180,4 +196,5 @@ module.exports = {
   parseCalls,
   firstGreenRun,
   runFileName,
+  scrubPaths,
 };
