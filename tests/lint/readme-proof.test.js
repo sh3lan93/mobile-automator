@@ -40,12 +40,15 @@ function badges(text) {
   return out;
 }
 
-// Each figure with the word after it ("55/55 runs", "0 flaky"), so a figure
-// that matches the case study only by accident, in another sentence, does not
-// pass.
+// Each figure with the rest of its clause, up to the next `,` `:` `;` `(` or
+// the end ("55/55 runs passed on the default engine", "0 flaky"). The whole
+// clause must appear in the case study, so a changed qualifier fails too: the
+// legacy engine passed 20/55, and "55/55 runs passed on the legacy engine" is
+// not in the page.
 function figureClaims(line) {
-  const prose = line.replace(/\]\([^)]*\)/g, ']');
-  return [...prose.matchAll(/\b\d+(?:\/\d+)?\s+[A-Za-z]+/g)].map((m) => m[0]);
+  const prose = line.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1');
+  return [...prose.matchAll(/\b\d+(?:\/\d+)?\b[^,:;()\n]*/g)]
+    .map((m) => m[0].trim().replace(/\.$/, ''));
 }
 
 // The case study as plain text: no emphasis or code ticks, one space between
