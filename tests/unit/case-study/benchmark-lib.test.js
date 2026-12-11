@@ -34,7 +34,7 @@ describe('FLOWS and constants', () => {
 
 describe('claudeArgs', () => {
   test('glight arm', () => {
-    const args = lib.claudeArgs({ arm: 'glight', prompt: 'do it', mcpConfigPath: '/p/.mcp.json' });
+    const args = lib.claudeArgs({ arm: 'glight', prompt: 'do it', mcpConfigPath: '/p/.mcp.json', projectDir: '/p' });
     expect(args).toEqual([
       '-p', 'do it',
       '--model', 'claude-sonnet-5-5',
@@ -44,6 +44,7 @@ describe('claudeArgs', () => {
       '--no-session-persistence',
       '--strict-mcp-config',
       '--mcp-config', '/p/.mcp.json',
+      '--add-dir', '/p',
       '--max-budget-usd', '5',
       '--permission-mode', 'dontAsk',
       '--allowedTools', 'Bash(glight:*)', 'Read', 'Write', 'Edit', 'Glob', 'Grep', 'mcp__glight__*',
@@ -56,6 +57,11 @@ describe('claudeArgs', () => {
     expect(allowed).toEqual(['mcp__mobile-mcp__*', 'Read', 'Write', 'Glob', 'Grep']);
     expect(args).not.toContain('Edit');
     expect(args).not.toContain('Bash(glight:*)');
+  });
+
+  test('--bare skips project skills, so the glight arm adds the project dir back; raw adds none', () => {
+    expect(() => lib.claudeArgs({ arm: 'glight', prompt: 'x', mcpConfigPath: '/p/.mcp.json' })).toThrow(/projectDir/);
+    expect(lib.claudeArgs({ arm: 'raw', prompt: 'x', mcpConfigPath: '/r.json', projectDir: '/p' })).not.toContain('--add-dir');
   });
 
   test('unknown arm throws', () => {
@@ -88,7 +94,7 @@ describe('parseStream', () => {
     ].join('\n');
     const out = lib.parseStream(text);
     expect(out.init).toEqual({
-      model: 'claude-sonnet-5-5', claude_code_version: '3.1.0', tools: ['Read'],
+      model: 'claude-sonnet-5-5', claude_code_version: '3.1.0', apiKeySource: null, tools: ['Read'],
       mcp_servers: [{ name: 'glight', status: 'connected' }], slash_commands: ['glight-generate'], skills: null,
     });
     expect(out.result).toEqual({
@@ -114,9 +120,27 @@ describe('parseStream', () => {
   });
 });
 
+describe('isolationProblems: auth', () => {
+  const init = (apiKeySource) => ({
+    model: 'claude-sonnet-5-5', apiKeySource,
+    mcp_servers: [{ name: 'glight' }], slash_commands: ['glight-generate'], skills: [],
+  });
+
+  test('a run billed through anything but ANTHROPIC_API_KEY is a problem', () => {
+    expect(lib.isolationProblems(init('ANTHROPIC_API_KEY'), 'glight')).toEqual([]);
+    expect(lib.isolationProblems(init('none'), 'glight').join()).toMatch(/ANTHROPIC_API_KEY/);
+    expect(lib.isolationProblems(init(undefined), 'glight').join()).toMatch(/ANTHROPIC_API_KEY/);
+  });
+
+  test('the init event keeps apiKeySource', () => {
+    const { init: parsed } = lib.parseStream(JSON.stringify({ type: 'system', subtype: 'init', apiKeySource: 'ANTHROPIC_API_KEY' }));
+    expect(parsed.apiKeySource).toBe('ANTHROPIC_API_KEY');
+  });
+});
+
 describe('isolationProblems', () => {
   const ok = (over = {}) => ({
-    model: 'claude-sonnet-5-5', claude_code_version: '3', tools: [],
+    model: 'claude-sonnet-5-5', claude_code_version: '3', tools: [], apiKeySource: 'ANTHROPIC_API_KEY',
     mcp_servers: [{ name: 'glight', status: 'connected' }], slash_commands: ['/glight-generate'], skills: null, ...over,
   });
 

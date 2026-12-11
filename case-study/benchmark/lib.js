@@ -63,9 +63,14 @@ function promptPath(flow, arm) {
   return path.join(__dirname, rel);
 }
 
-function claudeArgs({ arm, prompt, mcpConfigPath }) {
+function claudeArgs({ arm, prompt, mcpConfigPath, projectDir }) {
   const allowed = ALLOWED_TOOLS[arm];
   if (!allowed) throw new Error(`unknown arm: ${arm}`);
+  // --bare skips project-level skills and commands; --add-dir loads the ones
+  // `glight init` wrote, which the quick-start path needs (verified with
+  // Claude Code 2.1.345). The raw arm's project has none to load.
+  if (arm === 'glight' && !projectDir) throw new Error('claudeArgs: projectDir is required for the glight arm');
+  const addDir = arm === 'glight' ? ['--add-dir', projectDir] : [];
   return [
     '-p', prompt,
     '--model', MODEL,
@@ -75,6 +80,7 @@ function claudeArgs({ arm, prompt, mcpConfigPath }) {
     '--no-session-persistence',
     '--strict-mcp-config',
     '--mcp-config', mcpConfigPath,
+    ...addDir,
     '--max-budget-usd', String(BUDGET_USD),
     '--permission-mode', 'dontAsk',
     '--allowedTools', ...allowed,
@@ -83,7 +89,7 @@ function claudeArgs({ arm, prompt, mcpConfigPath }) {
 
 const pick = (obj, keys) => Object.fromEntries(keys.map((k) => [k, obj[k] === undefined ? null : obj[k]]));
 
-const INIT_KEYS = ['model', 'claude_code_version', 'tools', 'mcp_servers', 'slash_commands', 'skills'];
+const INIT_KEYS = ['model', 'claude_code_version', 'apiKeySource', 'tools', 'mcp_servers', 'slash_commands', 'skills'];
 const RESULT_KEYS = ['subtype', 'is_error', 'total_cost_usd', 'duration_ms', 'duration_api_ms', 'num_turns', 'result'];
 const USAGE_KEYS = ['input_tokens', 'output_tokens', 'cache_creation_input_tokens', 'cache_read_input_tokens'];
 
@@ -120,6 +126,9 @@ function isolationProblems(init, arm) {
   if (!expected) throw new Error(`unknown arm: ${arm}`);
   if (!init) return ['no init event'];
   const problems = [];
+  if (init.apiKeySource !== 'ANTHROPIC_API_KEY') {
+    problems.push(`billed through ${init.apiKeySource ?? 'unknown'}, not ANTHROPIC_API_KEY`);
+  }
   const servers = (init.mcp_servers || []).map(serverName);
   const names = [...(init.slash_commands || []), ...(init.skills || [])].map(stripSlash);
 

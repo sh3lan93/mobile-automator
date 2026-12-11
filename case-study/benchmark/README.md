@@ -48,11 +48,11 @@ Each repetition starts from nothing:
 
 - a fresh temp directory is the agent's working directory, so no repo `CLAUDE.md` or `.glight/` is visible;
 - `CLAUDE_CONFIG_DIR` points at an empty temp directory, so no user settings, hooks, plugins, skills or memory load;
-- `--bare` and `--strict-mcp-config` load only the MCP config the harness passes: the `.mcp.json` that `glight init` wrote (glight arm) or one `mobile-mcp` server (raw arm);
+- `--bare` and `--strict-mcp-config` load only the MCP config the harness passes: the `.mcp.json` that `glight init` wrote (glight arm) or one `mobile-mcp` server (raw arm). `--bare` also skips project-level skills, so the glight arm passes `--add-dir <project>` to load the ones `glight init` wrote;
 - the app's data is cleared with `pm clear`, and any glight session and mobilecli daemon from the previous repetition is stopped;
 - the glight arm installs glight-cli into its own npm prefix with an empty npm cache.
 
-The harness reads Claude Code's init event as soon as it arrives. If it shows any MCP server other than the expected one, a missing `glight-generate` skill on the glight arm, or any `glight` skill on the raw arm, the harness kills the run and records it as aborted.
+The harness reads Claude Code's init event as soon as it arrives. If it shows billing through anything but `ANTHROPIC_API_KEY`, any MCP server other than the expected one, a missing `glight-generate` skill on the glight arm, or any `glight` skill on the raw arm, the harness kills the run and records it as aborted.
 
 ## Pass conditions
 

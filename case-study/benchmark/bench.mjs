@@ -371,7 +371,7 @@ async function runRep(opts, env0, rep, prev) {
   }
 
   const agent = await runAgent({
-    args: lib.claudeArgs({ arm: opts.arm, prompt: opts.prompt, mcpConfigPath }),
+    args: lib.claudeArgs({ arm: opts.arm, prompt: opts.prompt, mcpConfigPath, projectDir: r.project }),
     cwd: r.project,
     env,
     streamPath: r.stream,
