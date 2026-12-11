@@ -1,0 +1,223 @@
+'use strict';
+
+// case-study/benchmark/lib.js holds the pure pieces of the #524 benchmark
+// harness: the `claude` argv per arm, the stream-json reader, the isolation
+// check run on the init event, the raw arm's verdict line, the glight shim's
+// call log and the run file name. bench.mjs does the I/O around them.
+
+const path = require('path');
+
+const lib = require(path.join(__dirname, '../../../case-study/benchmark/lib.js'));
+
+const line = (o) => JSON.stringify(o);
+
+describe('FLOWS and constants', () => {
+  test('watchlist has both arms, notesnook only glight', () => {
+    expect(lib.FLOWS.watchlist.package).toBe('io.github.sh3lan93.mobileautomator.showcase');
+    expect(lib.FLOWS.watchlist.scenarioId).toBe('watchlist_add_remove');
+    expect(Object.keys(lib.FLOWS.watchlist.prompts).sort()).toEqual(['glight', 'raw']);
+    expect(lib.FLOWS.notesnook.package).toBe('com.streetwriters.notesnook');
+    expect(lib.FLOWS.notesnook.scenarioId).toBe('create_note');
+    expect(Object.keys(lib.FLOWS.notesnook.prompts)).toEqual(['glight']);
+    expect(lib.MODEL).toBe('claude-sonnet-5-5');
+    expect(lib.BUDGET_USD).toBe(5);
+  });
+
+  test('promptPath resolves an existing prompt and throws for a missing arm', () => {
+    const fs = require('fs');
+    expect(fs.existsSync(lib.promptPath('watchlist', 'raw'))).toBe(true);
+    expect(fs.existsSync(lib.promptPath('notesnook', 'glight'))).toBe(true);
+    expect(() => lib.promptPath('notesnook', 'raw')).toThrow(/notesnook.*raw|raw.*notesnook/);
+    expect(() => lib.promptPath('nope', 'glight')).toThrow(/nope/);
+  });
+});
+
+describe('claudeArgs', () => {
+  test('glight arm', () => {
+    const args = lib.claudeArgs({ arm: 'glight', prompt: 'do it', mcpConfigPath: '/p/.mcp.json' });
+    expect(args).toEqual([
+      '-p', 'do it',
+      '--model', 'claude-sonnet-5-5',
+      '--output-format', 'stream-json',
+      '--verbose',
+      '--bare',
+      '--no-session-persistence',
+      '--strict-mcp-config',
+      '--mcp-config', '/p/.mcp.json',
+      '--max-budget-usd', '5',
+      '--permission-mode', 'dontAsk',
+      '--allowedTools', 'Bash(glight:*)', 'Read', 'Write', 'Edit', 'Glob', 'Grep', 'mcp__glight__*',
+    ]);
+  });
+
+  test('raw arm allows only mobile-mcp tools plus read/write/search', () => {
+    const args = lib.claudeArgs({ arm: 'raw', prompt: 'x', mcpConfigPath: '/r.json' });
+    const allowed = args.slice(args.indexOf('--allowedTools') + 1);
+    expect(allowed).toEqual(['mcp__mobile-mcp__*', 'Read', 'Write', 'Glob', 'Grep']);
+    expect(args).not.toContain('Edit');
+    expect(args).not.toContain('Bash(glight:*)');
+  });
+
+  test('unknown arm throws', () => {
+    expect(() => lib.claudeArgs({ arm: 'other', prompt: 'x', mcpConfigPath: '/r' })).toThrow(/other/);
+  });
+});
+
+describe('parseStream', () => {
+  const init = {
+    type: 'system', subtype: 'init', model: 'claude-sonnet-5-5', claude_code_version: '3.1.0',
+    tools: ['Read'], mcp_servers: [{ name: 'glight', status: 'connected' }], slash_commands: ['glight-generate'],
+    cwd: '/tmp/secret',
+  };
+  const result = (cost, text) => ({
+    type: 'result', subtype: 'success', is_error: false, total_cost_usd: cost, duration_ms: 1000,
+    duration_api_ms: 800, num_turns: 4, result: text, session_id: 'abc',
+    usage: { input_tokens: 10, output_tokens: 20, cache_creation_input_tokens: 30, cache_read_input_tokens: 40, server_tool_use: {} },
+    modelUsage: { 'claude-sonnet-5-5': { costUSD: cost } },
+  });
+
+  test('skips junk lines, reduces init, keeps the last result', () => {
+    const text = [
+      'not json',
+      line(init),
+      '',
+      line({ type: 'assistant', message: {} }),
+      '{"broken":',
+      line(result(1, 'first')),
+      line(result(2.5, 'second')),
+    ].join('\n');
+    const out = lib.parseStream(text);
+    expect(out.init).toEqual({
+      model: 'claude-sonnet-5-5', claude_code_version: '3.1.0', tools: ['Read'],
+      mcp_servers: [{ name: 'glight', status: 'connected' }], slash_commands: ['glight-generate'], skills: null,
+    });
+    expect(out.result).toEqual({
+      subtype: 'success', is_error: false, total_cost_usd: 2.5, duration_ms: 1000, duration_api_ms: 800,
+      num_turns: 4, result: 'second',
+      usage: { input_tokens: 10, output_tokens: 20, cache_creation_input_tokens: 30, cache_read_input_tokens: 40 },
+      modelUsage: { 'claude-sonnet-5-5': { costUSD: 2.5 } },
+    });
+  });
+
+  test('nothing found gives nulls; missing result keys become null', () => {
+    expect(lib.parseStream('junk\n')).toEqual({ init: null, result: null });
+    const out = lib.parseStream(line({ type: 'result', subtype: 'error_max_budget_usd' }));
+    expect(out.result.subtype).toBe('error_max_budget_usd');
+    expect(out.result.total_cost_usd).toBeNull();
+    expect(out.result.usage).toEqual({
+      input_tokens: null, output_tokens: null, cache_creation_input_tokens: null, cache_read_input_tokens: null,
+    });
+  });
+
+  test('a system event that is not init is ignored', () => {
+    expect(lib.parseStream(line({ type: 'system', subtype: 'other', model: 'x' })).init).toBeNull();
+  });
+});
+
+describe('isolationProblems', () => {
+  const ok = (over = {}) => ({
+    model: 'claude-sonnet-5-5', claude_code_version: '3', tools: [],
+    mcp_servers: [{ name: 'glight', status: 'connected' }], slash_commands: ['/glight-generate'], skills: null, ...over,
+  });
+
+  test('a clean glight init passes, with or without leading slash or plugin prefix', () => {
+    expect(lib.isolationProblems(ok(), 'glight')).toEqual([]);
+    expect(lib.isolationProblems(ok({ slash_commands: [], skills: ['glight-generate'] }), 'glight')).toEqual([]);
+  });
+
+  test('a plugin-prefixed name does not satisfy the exact match', () => {
+    expect(lib.isolationProblems(ok({ slash_commands: ['other:glight-generate'] }), 'glight')).toHaveLength(1);
+  });
+
+  test('glight arm: missing skill', () => {
+    const p = lib.isolationProblems(ok({ slash_commands: ['compact'], skills: [] }), 'glight');
+    expect(p).toHaveLength(1);
+    expect(p[0]).toMatch(/glight-generate/);
+  });
+
+  test('glight arm: missing glight mcp server', () => {
+    const p = lib.isolationProblems(ok({ mcp_servers: [] }), 'glight');
+    expect(p).toHaveLength(1);
+    expect(p[0]).toMatch(/glight/);
+  });
+
+  test('extra mcp server is a problem on either arm', () => {
+    const extra = [{ name: 'glight' }, { name: 'github' }];
+    expect(lib.isolationProblems(ok({ mcp_servers: extra }), 'glight').join()).toMatch(/github/);
+    const rawExtra = ok({ mcp_servers: [{ name: 'mobile-mcp' }, { name: 'github' }], slash_commands: [] });
+    expect(lib.isolationProblems(rawExtra, 'raw').join()).toMatch(/github/);
+  });
+
+  test('raw arm: clean, missing mobile-mcp, glight skill present', () => {
+    const raw = ok({ mcp_servers: [{ name: 'mobile-mcp' }], slash_commands: ['compact'], skills: [] });
+    expect(lib.isolationProblems(raw, 'raw')).toEqual([]);
+    expect(lib.isolationProblems({ ...raw, mcp_servers: [] }, 'raw').join()).toMatch(/mobile-mcp/);
+    expect(lib.isolationProblems({ ...raw, skills: ['/glight-execute'] }, 'raw').join()).toMatch(/glight-execute/);
+    expect(lib.isolationProblems({ ...raw, slash_commands: ['glight-setup'] }, 'raw').join()).toMatch(/glight-setup/);
+  });
+
+  test('mcp servers given as plain names work too; no init is a problem', () => {
+    expect(lib.isolationProblems(ok({ mcp_servers: ['glight'] }), 'glight')).toEqual([]);
+    expect(lib.isolationProblems(null, 'glight')).toHaveLength(1);
+  });
+});
+
+describe('rawVerdict', () => {
+  test('last matching line wins', () => {
+    expect(lib.rawVerdict('RESULT: FAIL\nretried\nRESULT: PASS')).toBe('pass');
+    expect(lib.rawVerdict('RESULT: PASS\nRESULT: FAIL  \n')).toBe('fail');
+  });
+  test('null when none or embedded mid-line', () => {
+    expect(lib.rawVerdict('all good')).toBeNull();
+    expect(lib.rawVerdict('the RESULT: PASS line')).toBeNull();
+    expect(lib.rawVerdict(null)).toBeNull();
+  });
+});
+
+describe('budgetCapped', () => {
+  test('matches budget in the subtype, case-insensitively', () => {
+    expect(lib.budgetCapped({ subtype: 'error_max_budget_usd' })).toBe(true);
+    expect(lib.budgetCapped({ subtype: 'Error_BUDGET' })).toBe(true);
+    expect(lib.budgetCapped({ subtype: 'success' })).toBe(false);
+    expect(lib.budgetCapped(null)).toBe(false);
+    expect(lib.budgetCapped({})).toBe(false);
+  });
+});
+
+describe('parseCalls and firstGreenRun', () => {
+  const tsv = [
+    '100\t105\t0\tdevices',
+    'garbage',
+    '110\t130\t1\trun .glight/scenarios/a.json',
+    '140\t150\t0\tscreen elements',
+    '160\t190\t0\trun .glight/scenarios/a.json --device emu',
+    '200\t220\t0\trun .glight/scenarios/a.json',
+    '',
+  ].join('\n');
+
+  test('parseCalls reads the four columns and skips bad lines', () => {
+    const calls = lib.parseCalls(tsv);
+    expect(calls).toHaveLength(5);
+    expect(calls[1]).toEqual({ start: 110, end: 130, exit: 1, argv: 'run .glight/scenarios/a.json' });
+    expect(lib.parseCalls('')).toEqual([]);
+  });
+
+  test('firstGreenRun ignores red runs and other verbs', () => {
+    expect(lib.firstGreenRun(lib.parseCalls(tsv))).toBe(190);
+  });
+
+  test('null when no green run; earliest end wins regardless of order', () => {
+    expect(lib.firstGreenRun(lib.parseCalls('1\t2\t0\tdevices\n3\t4\t2\trun x'))).toBeNull();
+    expect(lib.firstGreenRun([
+      { start: 50, end: 90, exit: 0, argv: 'run b' },
+      { start: 10, end: 60, exit: 0, argv: 'run a' },
+    ])).toBe(60);
+    expect(lib.firstGreenRun([{ start: 1, end: 2, exit: 0, argv: 'runner' }])).toBeNull();
+  });
+});
+
+describe('runFileName', () => {
+  test('arm-flow-rep.json', () => {
+    expect(lib.runFileName({ arm: 'raw', flow: 'watchlist', rep: 2 })).toBe('raw-watchlist-2.json');
+  });
+});
