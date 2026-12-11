@@ -12,7 +12,7 @@ const path = require('path');
 
 const { PACKAGE_NAME } = require('../../src/brand');
 
-const REPO_ROOT = path.resolve(__dirname, '..', '..');
+const { REPO_ROOT } = require('./docs-corpus');
 const README = fs.readFileSync(path.join(REPO_ROOT, 'README.md'), 'utf8');
 const CASE_STUDY_REL = 'docs/case-studies/notesnook.md';
 const CASE_STUDY = fs.readFileSync(path.join(REPO_ROOT, CASE_STUDY_REL), 'utf8');
