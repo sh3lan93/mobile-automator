@@ -47,7 +47,7 @@ Per run:
    --bare --no-session-persistence --strict-mcp-config --max-budget-usd 5
    --permission-mode dontAsk`, with
    - glight arm: `--mcp-config <project>/.mcp.json` (written by init),
-     `--allowedTools "Bash(glight:*)" Read Write Edit Glob Grep "mcp__glight__*"`
+     `--allowedTools "Bash(glight:*)"`, `mkdir`, `ls`, `cat`, `cp`, `mv`, `Read Write Edit Glob Grep "mcp__glight__*"` (the file commands added after the pilot, whose first call was a denied `mkdir`)
    - raw arm: a per-run MCP config for the pinned mobile-mcp in `node_modules`,
      `--allowedTools "mcp__mobile-mcp__*" Read Write Glob Grep`
    - `CLAUDE_CONFIG_DIR` set to a temp dir, so user-level settings, hooks,

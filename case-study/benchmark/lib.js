@@ -46,7 +46,11 @@ const MODEL = 'claude-sonnet-5-5';
 const BUDGET_USD = 5;
 
 const ALLOWED_TOOLS = Object.freeze({
-  glight: Object.freeze(['Bash(glight:*)', 'Read', 'Write', 'Edit', 'Glob', 'Grep', 'mcp__glight__*']),
+  // Beside glight itself, a few file commands an agent reaches for while
+  // following the generate guide (the pilot's first call was a mkdir for the
+  // screenshot folder); a person in an interactive session would approve
+  // them. No adb, no other shell.
+  glight: Object.freeze(['Bash(glight:*)', 'Bash(mkdir:*)', 'Bash(ls:*)', 'Bash(cat:*)', 'Bash(cp:*)', 'Bash(mv:*)', 'Read', 'Write', 'Edit', 'Glob', 'Grep', 'mcp__glight__*']),
   raw: Object.freeze(['mcp__mobile-mcp__*', 'Read', 'Write', 'Glob', 'Grep']),
 });
 
@@ -98,6 +102,10 @@ function reduceResult(ev) {
     ...pick(ev, RESULT_KEYS),
     usage: pick(ev.usage || {}, USAGE_KEYS),
     modelUsage: ev.modelUsage === undefined ? null : ev.modelUsage,
+    permission_denials: (ev.permission_denials || []).map((d) => ({
+      tool: d.tool_name ?? null,
+      command: (d.tool_input && typeof d.tool_input.command === 'string') ? d.tool_input.command : null,
+    })),
   };
 }
 

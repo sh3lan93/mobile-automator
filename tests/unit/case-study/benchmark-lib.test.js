@@ -47,7 +47,7 @@ describe('claudeArgs', () => {
       '--add-dir', '/p',
       '--max-budget-usd', '5',
       '--permission-mode', 'dontAsk',
-      '--allowedTools', 'Bash(glight:*)', 'Read', 'Write', 'Edit', 'Glob', 'Grep', 'mcp__glight__*',
+      '--allowedTools', 'Bash(glight:*)', 'Bash(mkdir:*)', 'Bash(ls:*)', 'Bash(cat:*)', 'Bash(cp:*)', 'Bash(mv:*)', 'Read', 'Write', 'Edit', 'Glob', 'Grep', 'mcp__glight__*',
     ]);
   });
 
@@ -102,7 +102,19 @@ describe('parseStream', () => {
       num_turns: 4, result: 'second',
       usage: { input_tokens: 10, output_tokens: 20, cache_creation_input_tokens: 30, cache_read_input_tokens: 40 },
       modelUsage: { 'claude-sonnet-5-5': { costUSD: 2.5 } },
+      permission_denials: [],
     });
+  });
+
+  test('permission denials keep the tool and the command only', () => {
+    const ev = { type: 'result', subtype: 'success', permission_denials: [
+      { tool_name: 'Bash', tool_use_id: 't1', tool_input: { command: 'adb shell ls', description: 'x' } },
+      { tool_name: 'WebFetch', tool_use_id: 't2', tool_input: { url: 'u' } },
+    ] };
+    expect(lib.parseStream(line(ev)).result.permission_denials).toEqual([
+      { tool: 'Bash', command: 'adb shell ls' },
+      { tool: 'WebFetch', command: null },
+    ]);
   });
 
   test('nothing found gives nulls; missing result keys become null', () => {
