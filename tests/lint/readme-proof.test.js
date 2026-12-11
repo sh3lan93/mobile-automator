@@ -59,7 +59,7 @@ function proofLine(text) {
   const slug = CASE_STUDY_REL.replace(/^docs\//, '').replace(/\.md$/, '/');
   const url = SITE_URL.replace(/\/?$/, '/') + slug;
   const lines = text.split('\n').filter((l) => l.includes(`](${url})`));
-  return { url, lines };
+  return { lines };
 }
 
 describe('README proof (#523)', () => {
@@ -103,15 +103,10 @@ describe('README proof (#523)', () => {
   });
 
   describe('Notesnook line', () => {
-    const { url, lines } = proofLine(README);
+    const { lines } = proofLine(README);
 
     test('exactly one README line links the published case study page', () => {
       expect(lines).toHaveLength(1);
-    });
-
-    test('the page it links is built from the case study file', () => {
-      const rel = url.slice(SITE_URL.replace(/\/?$/, '/').length).replace(/\/$/, '.md');
-      expect(path.join('docs', rel)).toBe(CASE_STUDY_REL);
     });
 
     test('it states figures, so the check below cannot pass vacuously', () => {
