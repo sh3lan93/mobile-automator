@@ -57,6 +57,13 @@ function plain(text) {
   return text.replace(/[*`]/g, '').replace(/\s+/g, ' ');
 }
 
+// Whether the case study states a claim as a whole: no digit, `/` or letter
+// may run into either end, so "0 flaky" is not found inside "10 flaky".
+function states(study, claim) {
+  const escaped = claim.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(?<![\\w/])${escaped}(?![\\w/])`).test(study);
+}
+
 // The README line that links the published case study page.
 function proofLine(text) {
   const slug = CASE_STUDY_REL.replace(/^docs\//, '').replace(/\.md$/, '/');
@@ -118,7 +125,7 @@ describe('README proof (#523)', () => {
 
     test('every figure it states appears in the case study', () => {
       const study = plain(CASE_STUDY);
-      const missing = figureClaims(lines[0]).filter((claim) => !study.includes(claim));
+      const missing = figureClaims(lines[0]).filter((claim) => !states(study, claim));
       expect(missing).toEqual([]);
     });
   });
