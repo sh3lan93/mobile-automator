@@ -6,6 +6,9 @@ Greenlight is a command-line tool that lets an AI coding agent write and run UI 
 
 Greenlight was called `mobile-automator` (command `mauto`) before 2.0. To move a 1.x project over, see [Upgrade to 2.0](https://sh3lan93.github.io/glight/guides/upgrade-to-2/).
 
+[![npm version](https://img.shields.io/npm/v/glight-cli.svg)](https://www.npmjs.com/package/glight-cli)
+[![npm downloads](https://img.shields.io/npm/dm/glight-cli.svg)](https://www.npmjs.com/package/glight-cli)
+[![Test](https://github.com/sh3lan93/glight/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/sh3lan93/glight/actions/workflows/test.yml)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20iOS%20%7C%20Flutter%20%7C%20RN%20%7C%20KMP%20%7C%20CMP-green.svg)](#)
 [![Host](https://img.shields.io/badge/Host-macOS%20%7C%20Linux-lightgrey.svg)](#)
@@ -14,6 +17,8 @@ Greenlight was called `mobile-automator` (command `mauto`) before 2.0. To move a
 ![Claude Code records a watchlist test for a movie app on an iPhone simulator with /glight-generate, sped up 8 times](docs/assets/demo.gif)
 
 *Left: the app on an iPhone simulator. First, an agent (Claude Code here; any supported agent works) turns a plain-language request into a scenario. Then `glight run` replays that scenario with no agent: 16 steps and 9 assertions pass. The video is sped up.*
+
+On a React Native app we do not control, Notesnook, Greenlight replayed 11 agent-free scenarios, 5 runs each: 55/55 runs passed on the default engine, 0 flaky ([case study](https://sh3lan93.github.io/glight/case-studies/notesnook/)).
 
 ## What you get
 
