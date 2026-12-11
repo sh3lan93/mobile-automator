@@ -18,7 +18,6 @@ case-study/benchmark/
     glight-watchlist.md    showcase watchlist flow, glight arm
     raw-watchlist.md       same flow, raw mobile-mcp arm
     glight-notesnook.md    Notesnook create_note flow, glight arm
-  mcp/raw-mobile-mcp.json  MCP config for the raw arm (pinned mobile-mcp from node_modules)
   results/<date>/
     runs/<arm>-<flow>-<rep>.json   one per run: claude's result JSON + harness meta
     summary.json, summary.md       aggregate output, unedited
@@ -39,13 +38,23 @@ Per run:
 2. **Install (glight arm only).** `npm i -g --prefix <tmp>/npm glight-cli@<pinned>`,
    timed: this is the first leg of time-to-first-test. That prefix's `bin`
    goes first on PATH, behind a thin logging shim that appends
-   `{t, argv, exit}` per `glight` call to `calls.jsonl`; it changes no behaviour.
-3. **Agent.** `claude -p "<prompt>" --model claude-sonnet-5-5 --output-format json
-   --no-session-persistence --strict-mcp-config --max-budget-usd 5`, with
-   - glight arm: no MCP servers; `--allowedTools "Bash(glight:*)" Read Write Edit`
-   - raw arm: `--mcp-config mcp/raw-mobile-mcp.json`, `--allowedTools "mcp__mobile-mcp__*" Read Write`
-   - user settings, hooks, plugins and skills off (`--setting-sources` with
-     nothing from `~/.claude`) so the result does not depend on this machine.
+   `start, end, exit, argv` per `glight` call to `calls.tsv`; it changes no behaviour.
+3. **Agent.** The glight arm follows the quick-start (amended 2026-12-11):
+   `glight init --agent claude`, `glight setup --mode agnostic`,
+   `glight devices use <id>`, then `claude -p "/glight-generate <flow>"`;
+   all of it inside the time-to-first-test clock. The raw arm sends the plain
+   request. Both: `--model claude-sonnet-5-5 --output-format stream-json --verbose
+   --bare --no-session-persistence --strict-mcp-config --max-budget-usd 5
+   --permission-mode dontAsk`, with
+   - glight arm: `--mcp-config <project>/.mcp.json` (written by init),
+     `--allowedTools "Bash(glight:*)" Read Write Edit Glob Grep "mcp__glight__*"`
+   - raw arm: a per-run MCP config for the pinned mobile-mcp in `node_modules`,
+     `--allowedTools "mcp__mobile-mcp__*" Read Write Glob Grep`
+   - `CLAUDE_CONFIG_DIR` set to a temp dir, so user-level settings, hooks,
+     plugins, skills and memory are off; project-level skills from `init`
+     stay on. The run is aborted as soon as the stream's init event shows a
+     missing `glight-generate` or an unexpected MCP server. A 45-minute
+     wall-clock cap aborts a hung agent.
 4. **Record.** Claude's JSON (`total_cost_usd`, `usage`, `duration_ms`,
    `num_turns`, `is_error`) plus: arm, flow, rep, model id, claude version,
    glight-cli version, mobile-mcp version, device, wall seconds, install
@@ -110,9 +119,9 @@ costs no extra runs.
 3. **Time-to-first-test taken from the glight-watchlist runs** (install timed in a
    fresh npm prefix + shim timestamp of the first green `glight run`), not a
    separate run.
-4. **Minimal prompts:** name the flow in a user's words and say "use the `glight`
-   CLI" (raw: "use the mobile-mcp tools"); no hint about `glight guide`. Tests
-   what a new user's agent does unaided.
+4. ~~Minimal prompts~~ **Amended by the user:** the glight arm follows the
+   quick-start (`glight init --agent claude`, then `/glight-generate` with the
+   flow), project-level skills on; the raw arm keeps the plain request.
 5. **`pm clear` before every run**, so Notesnook walks onboarding every time and
    every rep starts equal.
 6. **$5 cap per run** (`--max-budget-usd`); a capped run is recorded as a
