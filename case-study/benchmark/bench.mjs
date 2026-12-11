@@ -32,6 +32,9 @@
 // install; then the agent, killed as soon as its init event shows anything
 // but the expected MCP server and skills (lib.isolationProblems). Afterwards
 // the glight arm replays the saved scenario if the agent never ran it green.
+// The glight arm's agent has every permission (bypassPermissions) and no adb
+// on its PATH; a Bash command naming adb, xcrun or uiautomator fails the run
+// (recorded as device_shell_commands).
 // The run file (<out>/runs/<arm>-<flow>-<rep>.json, shape below) is written
 // as soon as its repetition ends, so a crash keeps the earlier ones. It
 // carries no transcript and no local paths. The raw stream stays in the temp
@@ -42,7 +45,7 @@
 //     glight_version, mobile_mcp_version, device: { serial, api_level, model },
 //     timings_s: { install, init, setup, devices_use, agent, replay, first_green },
 //     agent: lib.parseStream(..).result, isolation: lib.parseStream(..).init,
-//     budget_capped, outcome: { passed, replay_exit, verdict }, aborted }
+//     budget_capped, device_shell_commands, outcome: { passed, replay_exit, verdict }, aborted }
 //
 // Exit 64 on bad usage, 1 when a precondition is missing, else 0 (a failing
 // repetition is data).
@@ -169,8 +172,21 @@ function preflight(opts) {
 
 // The env every child gets: the caller's, minus anything Claude Code set for
 // the session this script may itself run inside.
+// The child's environment: no CLAUDE* variables from this session, and no
+// PATH directory that holds an `adb`, so the agent is not handed the device
+// shell (glight's engine finds the SDK by itself). The harness's own adb
+// calls use the parent's PATH.
 function baseEnv() {
-  return Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('CLAUDE')));
+  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('CLAUDE')));
+  env.PATH = withoutAdb(process.env.PATH || '');
+  return env;
+}
+
+function withoutAdb(pathValue) {
+  return pathValue
+    .split(path.delimiter)
+    .filter((dir) => dir && !fs.existsSync(path.join(dir, 'adb')))
+    .join(path.delimiter);
 }
 
 function makeRoot() {
@@ -304,6 +320,7 @@ async function runRep(opts, env0, rep, prev) {
     budget_capped: false,
     outcome,
     aborted: null,
+    device_shell_commands: [],
   };
   let env = { ...baseEnv(), CLAUDE_CONFIG_DIR: r['claude-config'] };
   const state = { root: r, env };
@@ -345,7 +362,7 @@ async function runRep(opts, env0, rep, prev) {
       return done();
     }
     writeShim(r);
-    env = { ...env, PATH: `${r.shim}${path.delimiter}${path.join(r.npm, 'bin')}${path.delimiter}${process.env.PATH}` };
+    env = { ...env, PATH: `${r.shim}${path.delimiter}${path.join(r.npm, 'bin')}${path.delimiter}${env.PATH}` };
     state.env = env;
     rec.glight_version = sh(path.join(r.npm, 'bin', 'glight'), ['--version'], { env }).stdout.trim() || null;
     const steps = [
@@ -378,7 +395,9 @@ async function runRep(opts, env0, rep, prev) {
     arm: opts.arm,
   });
   timings.agent = round1(agent.seconds);
-  const parsed = lib.parseStream(fs.readFileSync(r.stream, 'utf8'));
+  const streamText = fs.readFileSync(r.stream, 'utf8');
+  const parsed = lib.parseStream(streamText);
+  rec.device_shell_commands = lib.deviceShellCommands(streamText);
   rec.agent = parsed.result;
   rec.isolation = parsed.init;
   rec.budget_capped = lib.budgetCapped(parsed.result);
@@ -410,7 +429,9 @@ async function runRep(opts, env0, rep, prev) {
     outcome.verdict = lib.rawVerdict(parsed.result && parsed.result.result);
     outcome.passed = outcome.verdict === 'pass';
   }
-  if (rec.budget_capped || rec.aborted) outcome.passed = false;
+  // A glight-arm run that drove the device with adb, xcrun or uiautomator
+  // fails, whatever it produced (user decision, 2026-12-11).
+  if (rec.budget_capped || rec.aborted || rec.device_shell_commands.length > 0) outcome.passed = false;
   return done();
 }
 

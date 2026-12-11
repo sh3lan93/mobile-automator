@@ -46,8 +46,7 @@ describe('claudeArgs', () => {
       '--mcp-config', '/p/.mcp.json',
       '--add-dir', '/p',
       '--max-budget-usd', '5',
-      '--permission-mode', 'dontAsk',
-      '--allowedTools', 'Bash(glight:*)', 'Bash(mkdir:*)', 'Bash(ls:*)', 'Bash(cat:*)', 'Bash(cp:*)', 'Bash(mv:*)', 'Read', 'Write', 'Edit', 'Glob', 'Grep', 'mcp__glight__*',
+      '--permission-mode', 'bypassPermissions',
     ]);
   });
 
@@ -55,6 +54,7 @@ describe('claudeArgs', () => {
     const args = lib.claudeArgs({ arm: 'raw', prompt: 'x', mcpConfigPath: '/r.json' });
     const allowed = args.slice(args.indexOf('--allowedTools') + 1);
     expect(allowed).toEqual(['mcp__mobile-mcp__*', 'Read', 'Write', 'Glob', 'Grep']);
+    expect(args[args.indexOf('--permission-mode') + 1]).toBe('dontAsk');
     expect(args).not.toContain('Edit');
     expect(args).not.toContain('Bash(glight:*)');
   });
@@ -66,6 +66,31 @@ describe('claudeArgs', () => {
 
   test('unknown arm throws', () => {
     expect(() => lib.claudeArgs({ arm: 'other', prompt: 'x', mcpConfigPath: '/r' })).toThrow(/other/);
+  });
+});
+
+describe('deviceShellCommands', () => {
+  const bash = (command) => JSON.stringify({ type: 'assistant', message: { content: [{ type: 'tool_use', name: 'Bash', input: { command } }] } });
+
+  test('finds Bash commands that drive the device outside glight', () => {
+    const text = [
+      bash('glight elements'),
+      bash('~/Library/Android/sdk/platform-tools/adb shell input tap 1 2'),
+      'junk',
+      bash('xcrun simctl io booted screenshot x.png'),
+      bash('glight tap --at 1,2; uiautomator dump'),
+      JSON.stringify({ type: 'assistant', message: { content: [{ type: 'tool_use', name: 'Read', input: { file_path: 'adb.txt' } }] } }),
+      bash('cat notes-about-adbkey.txt'),
+    ].join('\n');
+    expect(lib.deviceShellCommands(text)).toEqual([
+      '~/Library/Android/sdk/platform-tools/adb shell input tap 1 2',
+      'xcrun simctl io booted screenshot x.png',
+      'glight tap --at 1,2; uiautomator dump',
+    ]);
+  });
+
+  test('none gives an empty list', () => {
+    expect(lib.deviceShellCommands(bash('glight run .glight/scenarios/a.json'))).toEqual([]);
   });
 });
 

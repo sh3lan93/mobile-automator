@@ -45,14 +45,17 @@ const FLOWS = Object.freeze({
 const MODEL = 'claude-sonnet-5-5';
 const BUDGET_USD = 5;
 
+// The raw arm runs in don't-ask mode with only mobile-mcp's tools (no shell).
+// The glight arm runs with every permission granted (bypassPermissions): the
+// pilot showed an allow-list cannot keep up with the compound shell commands
+// the agent writes, and one denial makes a headless agent stop. That equals a
+// user approving every prompt. Driving the device around glight is caught
+// afterwards by deviceShellCommands, which fails the run (user decision,
+// 2026-12-11).
 const ALLOWED_TOOLS = Object.freeze({
-  // Beside glight itself, a few file commands an agent reaches for while
-  // following the generate guide (the pilot's first call was a mkdir for the
-  // screenshot folder); a person in an interactive session would approve
-  // them. No adb, no other shell.
-  glight: Object.freeze(['Bash(glight:*)', 'Bash(mkdir:*)', 'Bash(ls:*)', 'Bash(cat:*)', 'Bash(cp:*)', 'Bash(mv:*)', 'Read', 'Write', 'Edit', 'Glob', 'Grep', 'mcp__glight__*']),
   raw: Object.freeze(['mcp__mobile-mcp__*', 'Read', 'Write', 'Glob', 'Grep']),
 });
+const ARMS = Object.freeze(['glight', 'raw']);
 
 // The MCP server each arm must see, and nothing else.
 const EXPECTED_SERVER = Object.freeze({ glight: 'glight', raw: 'mobile-mcp' });
@@ -68,13 +71,15 @@ function promptPath(flow, arm) {
 }
 
 function claudeArgs({ arm, prompt, mcpConfigPath, projectDir }) {
-  const allowed = ALLOWED_TOOLS[arm];
-  if (!allowed) throw new Error(`unknown arm: ${arm}`);
+  if (!ARMS.includes(arm)) throw new Error(`unknown arm: ${arm}`);
   // --bare skips project-level skills and commands; --add-dir loads the ones
   // `glight init` wrote, which the quick-start path needs (verified with
   // Claude Code 2.1.345). The raw arm's project has none to load.
   if (arm === 'glight' && !projectDir) throw new Error('claudeArgs: projectDir is required for the glight arm');
   const addDir = arm === 'glight' ? ['--add-dir', projectDir] : [];
+  const permissions = arm === 'glight'
+    ? ['--permission-mode', 'bypassPermissions']
+    : ['--permission-mode', 'dontAsk', '--allowedTools', ...ALLOWED_TOOLS.raw];
   return [
     '-p', prompt,
     '--model', MODEL,
@@ -86,8 +91,7 @@ function claudeArgs({ arm, prompt, mcpConfigPath, projectDir }) {
     '--mcp-config', mcpConfigPath,
     ...addDir,
     '--max-budget-usd', String(BUDGET_USD),
-    '--permission-mode', 'dontAsk',
-    '--allowedTools', ...allowed,
+    ...permissions,
   ];
 }
 
@@ -154,6 +158,29 @@ function isolationProblems(init, arm) {
   return problems;
 }
 
+// A Bash command naming a device tool other than glight: adb, xcrun or
+// uiautomator as a word. The device was then driven outside glight, which
+// fails a glight-arm run.
+const DEVICE_SHELL = /(^|[\s/;&|(`'"])(adb|xcrun|uiautomator)(?=$|[\s;&|)`'"])/;
+
+function deviceShellCommands(streamText) {
+  const found = [];
+  for (const line of String(streamText).split('\n')) {
+    let ev;
+    try {
+      ev = JSON.parse(line);
+    } catch {
+      continue;
+    }
+    if (!ev || ev.type !== 'assistant' || !ev.message || !Array.isArray(ev.message.content)) continue;
+    for (const c of ev.message.content) {
+      if (c && c.type === 'tool_use' && c.name === 'Bash' && c.input && typeof c.input.command === 'string'
+        && DEVICE_SHELL.test(c.input.command)) found.push(c.input.command);
+    }
+  }
+  return found;
+}
+
 function rawVerdict(resultText) {
   const matches = [...String(resultText || '').matchAll(/^RESULT:\s*(PASS|FAIL)\s*$/gm)];
   if (!matches.length) return null;
@@ -208,6 +235,7 @@ module.exports = {
   claudeArgs,
   parseStream,
   isolationProblems,
+  deviceShellCommands,
   rawVerdict,
   budgetCapped,
   parseCalls,

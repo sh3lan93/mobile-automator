@@ -44,12 +44,15 @@ Per run:
    `glight devices use <id>`, then `claude -p "/glight-generate <flow>"`;
    all of it inside the time-to-first-test clock. The raw arm sends the plain
    request. Both: `--model claude-sonnet-5-5 --output-format stream-json --verbose
-   --bare --no-session-persistence --strict-mcp-config --max-budget-usd 5
-   --permission-mode dontAsk`, with
+   --bare --no-session-persistence --strict-mcp-config --max-budget-usd 5`, with
    - glight arm: `--mcp-config <project>/.mcp.json` (written by init),
-     `--allowedTools "Bash(glight:*)"`, `mkdir`, `ls`, `cat`, `cp`, `mv`, `Read Write Edit Glob Grep "mcp__glight__*"` (the file commands added after the pilot, whose first call was a denied `mkdir`)
+     `--add-dir <project>`, `--permission-mode bypassPermissions` (user
+     decision 2026-12-11, after allow-lists failed in the pilot: the agent's
+     compound shell commands were denied and it stopped). `adb` is kept off
+     the child PATH, and a run whose stream shows a Bash command naming
+     `adb`, `xcrun` or `uiautomator` counts as failed.
    - raw arm: a per-run MCP config for the pinned mobile-mcp in `node_modules`,
-     `--allowedTools "mcp__mobile-mcp__*" Read Write Glob Grep`
+     `--permission-mode dontAsk --allowedTools "mcp__mobile-mcp__*" Read Write Glob Grep`
    - `CLAUDE_CONFIG_DIR` set to a temp dir, so user-level settings, hooks,
      plugins, skills and memory are off; project-level skills from `init`
      stay on. The run is aborted as soon as the stream's init event shows a

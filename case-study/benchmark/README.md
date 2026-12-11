@@ -49,6 +49,7 @@ Each repetition starts from nothing:
 - a fresh temp directory is the agent's working directory, so no repo `CLAUDE.md` or `.glight/` is visible;
 - `CLAUDE_CONFIG_DIR` points at an empty temp directory, so no user settings, hooks, plugins, skills or memory load;
 - `--bare` and `--strict-mcp-config` load only the MCP config the harness passes: the `.mcp.json` that `glight init` wrote (glight arm) or one `mobile-mcp` server (raw arm). `--bare` also skips project-level skills, so the glight arm passes `--add-dir <project>` to load the ones `glight init` wrote;
+- permissions: the glight arm runs with `--permission-mode bypassPermissions`, an unrestricted shell, the same as a user approving every prompt. `adb` is removed from its PATH, and a run whose agent ran a Bash command naming `adb`, `xcrun` or `uiautomator` counts as failed, because the device was driven outside glight. The raw arm runs in don't-ask mode with only the mobile-mcp tools, `Read`, `Write`, `Glob` and `Grep`, and no shell;
 - the app's data is cleared with `pm clear`, and any glight session and mobilecli daemon from the previous repetition is stopped;
 - the glight arm installs glight-cli into its own npm prefix with an empty npm cache.
 
