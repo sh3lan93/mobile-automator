@@ -1,25 +1,37 @@
 #!/usr/bin/env node
 // The #524 benchmark's agent-free replay: runs `glight run` on every scenario
-// the glight arm saved for one flow, and writes one replay file per scenario.
+// the glight arm saved for one flow (or `maestro test` on every flow the
+// maestro arm saved, with --arm maestro), and writes one replay file per
+// scenario or flow.
 //
-// THIS SPENDS NO MONEY. No model is called: `glight run` replays the saved
-// steps on the device by itself. No API key is needed.
+// THIS SPENDS NO MONEY. No model is called: `glight run` (`maestro test`)
+// replays the saved steps on the device by itself. No API key is needed.
 //
 // Usage:
-//   node case-study/benchmark/replay.mjs --flow watchlist|notesnook
+//   node case-study/benchmark/replay.mjs [--arm glight|maestro] --flow watchlist|notesnook
 //     --device <adb serial> --glight-device <id> --out <results dir>
 //
-//   --device is the adb serial (emulator-5554); --glight-device is the id
-//   `glight devices` lists for it (the AVD name), as for bench.mjs.
+//   --arm defaults to glight. --device is the adb serial (emulator-5554);
+//   --glight-device is the id `glight devices` lists for it (the AVD name),
+//   as for bench.mjs, and is not needed with --arm maestro.
 //   --out is a results directory bench.mjs wrote: its runs/ holds
-//   glight-<flow>-<rep>.scenario.json beside glight-<flow>-<rep>.json.
+//   glight-<flow>-<rep>.scenario.json beside glight-<flow>-<rep>.json, or
+//   maestro-<flow>-<rep>.flow.yaml beside maestro-<flow>-<rep>.json.
 //
 // Needs:
 //   - a booted Android emulator with the flow's app installed; its data is
 //     cleared with `pm clear` before every replay, as before every measured run
-//   - `adb` on PATH, and npm to install glight-cli
+//   - `adb` on PATH, and npm to install glight-cli (glight), or curl, unzip
+//     and a Java runtime (maestro)
 //
-// Per scenario, in rep order: the glight-cli version its run file records is
+// Maestro: every run file must record lib.MAESTRO.version as its
+// maestro_version (the version this harness pins). That Maestro is installed
+// once into a temp root (harness.installMaestro, maestroEnv; not timed);
+// then per flow, in rep order: harness.resetDevice, the flow copied into a
+// fresh temp project at .maestro/<scenario id>.yaml, and `maestro test` on it
+// is the timed part. Written to <out>/replays/maestro-<flow>-<rep>.json.
+//
+// glight, per scenario, in rep order: the glight-cli version its run file records is
 // installed once into a temp npm prefix (reused by every rep that recorded
 // the same version; not timed); harness.resetDevice ends any glight session,
 // kills the mobilecli daemon and clears the app; a fresh temp project gets
@@ -29,18 +41,21 @@
 // part (wall seconds, 0.1 s). The session is ended and the temp dirs removed
 // at the end.
 //
-// Replay file, schema 1 (<out>/replays/<flow>-<rep>.json, lib.replayRecord),
+// Replay file, schema 1 (<out>/replays/<lib.replayFileName>, lib.replayRecord),
 // scrubbed of local paths; no other file is written:
-//   { schema, kind: 'replay', flow, rep, source_run, started_at,
-//     glight_version, mobile_mcp_version, device: { serial, glight_id,
-//     api_level, model }, replay_s, exit_code, envelope_ok, run_status,
-//     passed }
-//   envelope_ok and run_status are the run envelope's ok and data.status
-//   (null when stdout is not the envelope); passed is exit_code === 0.
+//   { schema, kind: 'replay', arm, flow, rep, source_run, started_at,
+//     glight_version, mobile_mcp_version, maestro_version, device: { serial,
+//     glight_id, api_level, model }, replay_s, exit_code, envelope_ok,
+//     run_status, passed }
+//   envelope_ok and run_status are the glight run envelope's ok and
+//   data.status (null when stdout is not the envelope, as for maestro test);
+//   passed is exit_code === 0. The first glight replays were written before
+//   arm and maestro_version existed; aggregate.js reads them as glight.
 //
 // Exit 64 on bad usage, 1 when a precondition is missing (no device, no saved
-// scenario, a run file without glight_version, an install or setup step that
-// fails), else 0 (a failing replay is data).
+// scenario or flow, a run file without glight_version or with another
+// maestro_version, an install or setup step that fails), else 0 (a failing
+// replay is data).
 
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
@@ -50,11 +65,17 @@ import { parseArgs } from 'node:util';
 
 const require = createRequire(import.meta.url);
 const lib = require('./lib.js');
-const { sh, baseEnv, probeDevice, stopGlight, resetDevice, prepareProject, writeScrubbed } = require('./harness.js');
+const {
+  sh, baseEnv, probeDevice, stopGlight, resetDevice, prepareProject, writeScrubbed, installMaestro, maestroEnv, maestroTest,
+} = require('./harness.js');
 
-const USAGE = `usage: node replay.mjs --flow ${Object.keys(lib.FLOWS).join('|')} --device <adb serial> --glight-device <id> --out <results dir>
+const REPLAY_ARMS = ['glight', 'maestro'];
 
-Spends no money: replays the glight arm's saved scenarios with \`glight run\`, no model.
+const USAGE = `usage: node replay.mjs [--arm ${REPLAY_ARMS.join('|')}] --flow ${Object.keys(lib.FLOWS).join('|')} --device <adb serial> --glight-device <id> --out <results dir>
+
+Spends no money: replays the glight arm's saved scenarios with \`glight run\` (or the
+maestro arm's saved flows with \`maestro test\`), no model. --glight-device is not
+needed with --arm maestro.
 Needs adb on PATH and a booted emulator with the app installed.
 `;
 
@@ -75,6 +96,7 @@ function parseOptions(argv) {
       args: argv,
       strict: true,
       options: {
+        arm: { type: 'string', default: 'glight' },
         flow: { type: 'string' },
         device: { type: 'string' },
         'glight-device': { type: 'string' },
@@ -89,9 +111,17 @@ function parseOptions(argv) {
     process.stdout.write(USAGE);
     process.exit(0);
   }
-  for (const k of ['flow', 'device', 'glight-device', 'out']) if (!values[k]) usage(`--${k} is required`);
+  if (!REPLAY_ARMS.includes(values.arm)) usage(`unknown arm: ${values.arm}`);
+  for (const k of ['flow', 'device', 'out']) if (!values[k]) usage(`--${k} is required`);
+  if (values.arm === 'glight' && !values['glight-device']) usage('--glight-device is required');
   if (!lib.FLOWS[values.flow]) usage(`unknown flow: ${values.flow}`);
-  return { flow: values.flow, device: values.device, glightDevice: values['glight-device'], out: path.resolve(values.out) };
+  return {
+    arm: values.arm,
+    flow: values.flow,
+    device: values.device,
+    glightDevice: values['glight-device'] ?? null,
+    out: path.resolve(values.out),
+  };
 }
 
 function preflight(opts) {
@@ -168,11 +198,70 @@ function replayRep(opts, device, install, version, rep, prev) {
   return ctx;
 }
 
+// The maestro arm's replays: one pinned Maestro install, then per flow a
+// device reset and a timed `maestro test` in a fresh project. Returns the
+// last replay's { cwd, env } for the final stopGlight.
+function replayMaestro(opts, device) {
+  const runsDir = path.join(opts.out, 'runs');
+  const reps = fs.existsSync(runsDir) ? lib.flowReps(fs.readdirSync(runsDir), opts.flow) : [];
+  if (!reps.length) throw new Precondition(`no ${lib.flowFileName({ arm: 'maestro', flow: opts.flow, rep: '<rep>' })} in ${runsDir}`);
+  // Read every run file first, so a bad one stops the batch before any replay.
+  for (const rep of reps) {
+    const file = path.join(runsDir, lib.runFileName({ arm: 'maestro', flow: opts.flow, rep }));
+    if (!fs.existsSync(file)) throw new Precondition(`${path.basename(file)} is missing`);
+    const v = JSON.parse(fs.readFileSync(file, 'utf8')).maestro_version;
+    if (v !== lib.MAESTRO.version) {
+      throw new Precondition(`${path.basename(file)} records maestro_version ${v ?? 'none'}; this harness pins ${lib.MAESTRO.version}`);
+    }
+  }
+  fs.mkdirSync(path.join(opts.out, 'replays'), { recursive: true });
+  const installRoot = mkTmp('glight-replay-maestro-');
+  const install = installMaestro({ root: installRoot });
+  if (install.problem) throw new Precondition(install.problem);
+  const menv = maestroEnv({ env: baseEnv(), maestroHome: install.home, root: installRoot });
+  if (menv.problem) throw new Precondition(menv.problem);
+  const target = lib.maestroFlowPath(opts.flow);
+  let prev = null;
+  for (const rep of reps) {
+    const reset = resetDevice({ device: opts.device, flow: opts.flow, ...(prev || { cwd: os.tmpdir(), env: menv.env }) });
+    if (reset) throw new Precondition(`rep ${rep}: ${reset}`);
+    const root = mkTmp('glight-replay-');
+    const project = path.join(root, 'project');
+    fs.mkdirSync(path.join(project, path.dirname(target)), { recursive: true });
+    fs.copyFileSync(path.join(runsDir, lib.flowFileName({ arm: 'maestro', flow: opts.flow, rep })), path.join(project, target));
+    const ctx = { cwd: project, env: menv.env };
+
+    const startedAt = new Date().toISOString();
+    const run = maestroTest({ ...ctx, device: opts.device, flowPath: target });
+    const rec = lib.replayRecord({
+      arm: 'maestro',
+      flow: opts.flow,
+      rep,
+      startedAt,
+      glightVersion: null,
+      mobileMcpVersion: null,
+      maestroVersion: install.version,
+      device,
+      seconds: run.seconds,
+      exitCode: run.status,
+      stdout: run.stdout,
+    });
+    writeScrubbed(path.join(opts.out, 'replays', lib.replayFileName({ arm: 'maestro', flow: opts.flow, rep })), rec, root);
+    process.stdout.write(`replay maestro ${opts.flow} rep ${rep}: ${rec.passed ? 'PASS' : 'FAIL'} ${rec.replay_s}s exit ${rec.exit_code}\n`);
+    prev = ctx;
+  }
+  return prev;
+}
+
 function main() {
   const opts = parseOptions(process.argv.slice(2));
   let last = null;
   try {
     const device = preflight(opts);
+    if (opts.arm === 'maestro') {
+      last = replayMaestro(opts, device);
+      return 0;
+    }
     const runsDir = path.join(opts.out, 'runs');
     const reps = fs.existsSync(runsDir) ? lib.scenarioReps(fs.readdirSync(runsDir), opts.flow) : [];
     if (!reps.length) throw new Precondition(`no ${lib.scenarioFileName({ arm: 'glight', flow: opts.flow, rep: '<rep>' })} in ${runsDir}`);
