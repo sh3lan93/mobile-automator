@@ -381,9 +381,12 @@ async function runRep(opts, env0, rep, prev) {
     env = menv.env;
     state.env = env;
     mcpConfigPath = path.join(r.root, 'maestro-mcp.json');
+    // The server gets the workaround and the adb-free PATH named here, not
+    // only through whatever Claude Code passes its MCP children.
+    const serverEnv = { PATH: env.PATH, JAVA_OPTS: env.JAVA_OPTS, MAESTRO_CLI_NO_ANALYTICS: env.MAESTRO_CLI_NO_ANALYTICS };
     fs.writeFileSync(
       mcpConfigPath,
-      JSON.stringify({ mcpServers: { maestro: { command: install.bin, args: ['mcp', '--working-dir', r.project] } } }, null, 2),
+      JSON.stringify({ mcpServers: { maestro: { command: install.bin, args: ['mcp', '--working-dir', r.project], env: serverEnv } } }, null, 2),
     );
   } else {
     mcpConfigPath = path.join(r.root, 'raw-mcp.json');
