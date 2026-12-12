@@ -14,7 +14,9 @@ const { REPO_ROOT } = require('./docs-corpus');
 const { requireSection } = require('./markdown');
 const yaml = require('js-yaml');
 const { aggregate, readRuns, readReplays, readRepeatReplays, totalTokens } = require('../../case-study/benchmark/aggregate.js');
-const { flowFileName, maestroFlowPath, REPEAT_REPLAYS_DIR, REPEAT_TIMEOUT_S } = require('../../case-study/benchmark/lib.js');
+const {
+  flowFileName, maestroFlowPath, REPEAT_REPLAYS_DIR, REPEAT_TIMEOUT_S, REPEAT_PLAN, REPEAT_HANG_SUFFIX, parsePlan, repeatReplayFileName,
+} = require('../../case-study/benchmark/lib.js');
 const { keepAwake } = require('../../case-study/benchmark/harness.js');
 
 const PAGE_REL = 'docs/case-studies/benchmark.md';
@@ -310,6 +312,22 @@ describe('benchmark figures match the measurement', () => {
     const readme = () => flat(fs.readFileSync(path.join(REPO_ROOT, REPEAT_REL, 'README.md'), 'utf8'));
     const sub = () => requireSection(PAGE, '### Repeat replays', PAGE_REL);
     const cell = (b) => `${b.passed}/${b.n}, median ${seconds(b.replay_s.median)} s (${seconds(b.replay_s.min)} to ${seconds(b.replay_s.max)})`;
+
+    test('the committed records are REPEAT_PLAN in order, one file per replay', () => {
+      // repeat-replay.mjs names each record by its place in the plan, so the
+      // directory listing is the order the set ran in; it must be the default
+      // plan, step for step (a hung replay's record carries the hang suffix).
+      const dir = path.join(REPO_ROOT, REPEAT_REL);
+      const listed = fs.readdirSync(dir).filter((f) => f.endsWith('.json')).sort();
+      const plan = parsePlan(REPEAT_PLAN);
+      const expected = plan.map(({ arm, rep }, i) => {
+        const base = { n: i + 1, total: plan.length, arm, flow: 'watchlist', rep };
+        const hang = repeatReplayFileName({ ...base, hang: true });
+        return listed.includes(hang) ? hang : repeatReplayFileName(base);
+      });
+      expect(listed).toEqual(expected);
+      expect(listed.filter((f) => f.endsWith(REPEAT_HANG_SUFFIX))).toHaveLength(G.hangs + M.hangs);
+    });
 
     test('it sits in the regression section and links the records', () => {
       expect(requireSection(PAGE, '## As a regression check', PAGE_REL)).toContain('### Repeat replays');
