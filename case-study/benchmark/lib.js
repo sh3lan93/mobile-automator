@@ -65,6 +65,16 @@
 //                         { problem } (glight: the run's glight_version, which
 //                         must be set; maestro: its maestro_version, which must
 //                         be MAESTRO.version).
+//   replayingOutcome({ agentGreen, aborted, saved, replay })
+//                         the outcome of a run on a replaying arm. agentGreen
+//                         is the agent's first green run of the saved test
+//                         (epoch seconds) or null; saved, whether the test was
+//                         saved; replay() runs it once and returns { status,
+//                         seconds, green } (green: when it went green). The
+//                         harness replays only when the agent never ran it
+//                         green, the run was not aborted and the test exists.
+//                         Returns { replayExit (0 when the agent ran it green,
+//                         null when nothing ran), replaySeconds, green }.
 //   replayFileName(...)   under <out>/replays/: <flow>-<rep>.json on the glight
 //                         arm (the names the first replays were committed
 //                         under), <arm>-<flow>-<rep>.json on any other.
@@ -398,6 +408,13 @@ const SAVED_TESTS = Object.freeze({
   }),
 });
 
+function replayingOutcome({ agentGreen, aborted, saved, replay }) {
+  if (agentGreen !== null) return { replayExit: 0, replaySeconds: null, green: agentGreen };
+  if (aborted || !saved) return { replayExit: null, replaySeconds: null, green: null };
+  const r = replay();
+  return { replayExit: r.status, replaySeconds: r.seconds, green: r.status === 0 ? r.green : null };
+}
+
 function runEnvelopeOutcome(stdout) {
   let env;
   try {
@@ -472,6 +489,7 @@ module.exports = {
   scenarioReps,
   flowReps,
   SAVED_TESTS,
+  replayingOutcome,
   replayFileName,
   runEnvelopeOutcome,
   replayRecord,

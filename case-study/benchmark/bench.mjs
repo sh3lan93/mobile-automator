@@ -293,10 +293,28 @@ function readCalls(r) {
   return lib.parseCalls(fs.existsSync(r.calls) ? fs.readFileSync(r.calls, 'utf8') : '');
 }
 
+// The outcome of a run on an arm that saves a test and replays it (glight,
+// maestro), with the arm's pieces: agentGreen() (the agent's first green run,
+// epoch seconds, or null), savedTest() (the saved test's absolute path, or
+// null) and replay(saved) (sh's result plus green, when it went green).
+// lib.replayingOutcome decides; this records it in rec and copies the saved
+// test beside the run file.
+function replayingArmOutcome({ opts, r, rep, rec, t0 }, arm) {
+  const saved = arm.savedTest();
+  const o = lib.replayingOutcome({ agentGreen: arm.agentGreen(), aborted: rec.aborted, saved: saved !== null, replay: () => arm.replay(saved) });
+  rec.timings_s.replay = round1(o.replaySeconds);
+  rec.outcome.replay_exit = o.replayExit;
+  rec.timings_s.first_green = o.green === null ? null : round1(o.green - t0);
+  if (saved) {
+    const name = lib.SAVED_TESTS[opts.arm].fileName({ arm: opts.arm, flow: opts.flow, rep });
+    writeScrubbed(path.join(opts.out, 'runs', name), fs.readFileSync(saved, 'utf8'), r.root);
+  }
+  rec.outcome.passed = o.green !== null;
+}
+
 async function runRep(opts, env0, rep, prev) {
   const r = makeRoot();
   const started = new Date().toISOString();
-  const flow = lib.FLOWS[opts.flow];
   const timings = { install: null, init: null, setup: null, devices_use: null, agent: null, replay: null, first_green: null };
   const outcome = { passed: false, replay_exit: null, verdict: null };
   const rec = {
@@ -424,46 +442,35 @@ async function runRep(opts, env0, rep, prev) {
   }
 
   if (opts.arm === 'glight') {
-    const scenDir = path.join(r.project, '.glight', 'scenarios');
-    const wanted = `${flow.scenarioId}.json`;
-    const scenFile = fs.existsSync(path.join(scenDir, wanted)) ? wanted : newestJson(scenDir);
-    if (!rec.aborted) {
-      if (lib.firstGreenRun(readCalls(r)) !== null) {
-        outcome.replay_exit = 0;
-      } else if (scenFile) {
-        const replay = sh('glight', ['run', `.glight/scenarios/${scenFile}`, '--device', opts.glightDevice], { cwd: r.project, env });
-        timings.replay = round1(replay.seconds);
-        outcome.replay_exit = replay.status;
-      }
-    }
-    const green = lib.firstGreenRun(readCalls(r));
-    timings.first_green = green === null ? null : round1(green - t0);
-    if (scenFile) {
-      const text = fs.readFileSync(path.join(scenDir, scenFile), 'utf8');
-      writeScrubbed(path.join(opts.out, 'runs', lib.scenarioFileName({ arm: opts.arm, flow: opts.flow, rep })), text, r.root);
-    }
-    outcome.passed = green !== null;
+    replayingArmOutcome({ opts, r, rep, rec, t0 }, {
+      // The shim logs every glight call, the agent's and the harness's replay.
+      agentGreen: () => lib.firstGreenRun(readCalls(r)),
+      // The scenario it was asked for, else the newest it saved.
+      savedTest() {
+        const wanted = path.join(r.project, lib.SAVED_TESTS.glight.projectPath(opts.flow));
+        const dir = path.dirname(wanted);
+        if (fs.existsSync(wanted)) return wanted;
+        const newest = newestJson(dir);
+        return newest ? path.join(dir, newest) : null;
+      },
+      replay(saved) {
+        const res = sh('glight', ['run', path.relative(r.project, saved), '--device', opts.glightDevice], { cwd: r.project, env });
+        return { ...res, green: lib.firstGreenRun(readCalls(r)) };
+      },
+    });
   } else if (opts.arm === 'maestro') {
-    const flowRel = lib.maestroFlowPath(opts.flow);
-    const flowAbs = path.join(r.project, flowRel);
-    const agentGreen = lib.firstGreenFlow(timedEvents, flowRel);
-    let harnessGreen = null;
-    if (agentGreen !== null) {
-      outcome.replay_exit = 0;
-    } else if (!rec.aborted && fs.existsSync(flowAbs)) {
-      const replay = maestroTest({ cwd: r.project, env, device: opts.device, flowPath: flowRel });
-      timings.replay = round1(replay.seconds);
-      outcome.replay_exit = replay.status;
-      if (replay.status === 0) harnessGreen = Date.now() / 1000;
-    }
-    const greens = [agentGreen, harnessGreen].filter((x) => x !== null);
-    const green = greens.length ? Math.min(...greens) : null;
-    timings.first_green = green === null ? null : round1(green - t0);
-    if (fs.existsSync(flowAbs)) {
-      const copy = path.join(opts.out, 'runs', lib.flowFileName({ arm: opts.arm, flow: opts.flow, rep }));
-      writeScrubbed(copy, fs.readFileSync(flowAbs, 'utf8'), r.root);
-    }
-    outcome.passed = green !== null;
+    const flowRel = lib.SAVED_TESTS.maestro.projectPath(opts.flow);
+    replayingArmOutcome({ opts, r, rep, rec, t0 }, {
+      agentGreen: () => lib.firstGreenFlow(timedEvents, flowRel),
+      savedTest: () => {
+        const abs = path.join(r.project, flowRel);
+        return fs.existsSync(abs) ? abs : null;
+      },
+      replay() {
+        const res = maestroTest({ cwd: r.project, env, device: opts.device, flowPath: flowRel });
+        return { ...res, green: Date.now() / 1000 };
+      },
+    });
   } else {
     outcome.verdict = lib.rawVerdict(parsed.result && parsed.result.result);
     outcome.passed = outcome.verdict === 'pass';

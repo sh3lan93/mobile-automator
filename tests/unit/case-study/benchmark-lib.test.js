@@ -521,6 +521,30 @@ describe('replay helpers', () => {
     expect(maestro.versionOf({})).toEqual({ problem: `records maestro_version none; this harness pins ${lib.MAESTRO.version}` });
   });
 
+  test('replayingOutcome: the agent\'s green run stands, no replay', () => {
+    const replay = jest.fn();
+    expect(lib.replayingOutcome({ agentGreen: 100, aborted: null, saved: true, replay }))
+      .toEqual({ replayExit: 0, replaySeconds: null, green: 100 });
+    expect(lib.replayingOutcome({ agentGreen: 100, aborted: 'agent exceeded 45 min', saved: true, replay }))
+      .toEqual({ replayExit: 0, replaySeconds: null, green: 100 });
+    expect(replay).not.toHaveBeenCalled();
+  });
+
+  test('replayingOutcome: no agent green run, so the harness replays the saved test once', () => {
+    const green = lib.replayingOutcome({ agentGreen: null, aborted: null, saved: true, replay: () => ({ status: 0, seconds: 12.3, green: 200 }) });
+    expect(green).toEqual({ replayExit: 0, replaySeconds: 12.3, green: 200 });
+    const red = lib.replayingOutcome({ agentGreen: null, aborted: null, saved: true, replay: () => ({ status: 1, seconds: 9, green: 200 }) });
+    expect(red).toEqual({ replayExit: 1, replaySeconds: 9, green: null });
+  });
+
+  test('replayingOutcome: an aborted run or no saved test is never replayed', () => {
+    const replay = jest.fn();
+    const none = { replayExit: null, replaySeconds: null, green: null };
+    expect(lib.replayingOutcome({ agentGreen: null, aborted: 'isolation: x', saved: true, replay })).toEqual(none);
+    expect(lib.replayingOutcome({ agentGreen: null, aborted: null, saved: false, replay })).toEqual(none);
+    expect(replay).not.toHaveBeenCalled();
+  });
+
   test('runEnvelopeOutcome reads ok and data.status, null when absent or unparsable', () => {
     const env = (o) => JSON.stringify({ schema_version: '1', error: null, hint: null, ...o });
     expect(lib.runEnvelopeOutcome(env({ ok: true, data: { status: 'passed' } }))).toEqual({ envelope_ok: true, run_status: 'passed' });
