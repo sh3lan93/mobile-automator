@@ -30,6 +30,11 @@ From `npm i -g glight-cli` to the first passing `glight run`, an agent following
 - **Replay without an agent.** `glight run` and `glight suite` replay saved scenarios, return an exit code and can write JUnit and HTML reports for CI.
 - **Works with any agent.** Setup is built in for Claude Code, Cursor, Gemini CLI, GitHub Copilot and OpenAI Agents. Any other agent that can run shell commands can use it too, with the workflows served over MCP or read from `glight guide`.
 
+## Why not just...
+
+- **...let the agent drive [mobile-mcp](https://github.com/mobile-next/mobile-mcp) directly?** Greenlight is built on it, and an agent with raw mobile-mcp can run a flow, but it saves nothing that can run again in CI or locally to check that nothing broke: every check needs an agent, a model key and model spend, and its verdict is the agent's own report. Greenlight costs more than a raw run once, and less from the second run ([comparison](https://sh3lan93.github.io/glight/vs/mobile-mcp/), [as a regression check](https://sh3lan93.github.io/glight/case-studies/benchmark/#as-a-regression-check)).
+- **...use Maestro MCP?** It also leaves a YAML flow in the repo that replays in CI; Greenlight differs in its JSON scenario contract and an explicit line between mechanical checks and checks that need an agent's judgment ([comparison](https://sh3lan93.github.io/glight/vs/maestro/#maestro-mcp)).
+
 ## How it works
 
 **1. Write a test with an agent.** The agent decides what to tap, type and check. `glight` carries it out and returns the result as JSON. The agent reads workflow instructions on demand with `glight guide`.

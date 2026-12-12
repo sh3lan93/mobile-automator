@@ -128,6 +128,7 @@ nav:
   - Comparisons:
       - Greenlight vs Maestro: vs/maestro.md
       - Greenlight vs Appium: vs/appium.md
+      - Greenlight vs raw mobile-mcp: vs/mobile-mcp.md
   - Core Concepts:
       - Core Concepts: concepts/index.md
       - Architecture: concepts/architecture.md

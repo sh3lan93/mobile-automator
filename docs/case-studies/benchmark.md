@@ -168,6 +168,38 @@ call. Counted in time the same way (96 seconds once, then 18 seconds per
 replay, against 33 seconds per raw run), Greenlight takes no longer from
 **run six**.
 
+## As a regression check
+
+The head-to-head counts what one pass costs. A test is usually run again:
+after a change, in CI on every pull request, or locally before a release, to
+check that the flow still works. That second check is where the two arms
+differ most. This section uses the same runs; nothing new was measured.
+
+| To check the flow again | Greenlight (saved scenario) | Raw mobile-mcp |
+|---|---|---|
+| An agent | No | Yes, every run |
+| A model API key | No | Yes, every run |
+| Model spend | $0 per run | the agent's cost every run, a median of $0.09 per run as measured |
+| The verdict | `glight run`'s [exit code](../reference/cli-verbs.md#error-kinds-and-exit-codes) | the agent's own `RESULT: PASS` or `RESULT: FAIL` |
+| Reports | JUnit (`--junit`) and HTML (`--html`) | none |
+| The same test each time | yes, the same saved scenario | no, a fresh agent interpretation of the request |
+| Left in the repo | the scenario JSON | nothing |
+
+The Greenlight column comes from the measured replays. The three saved
+watchlist scenarios were replayed with `glight run` and no agent: they
+replayed 3/3, in a median of 18 seconds, with no model call. Any machine with the device and
+`glight` can run the same files again, and the repository's weekly
+[showcase replay](https://github.com/sh3lan93/glight/blob/main/.github/workflows/showcase-replay.yml)
+does so in CI with no model key.
+
+Raw mobile-mcp leaves nothing that can run in CI or locally to check that
+nothing broke. To check the flow again, an agent drives it again from the
+request, with a model key and the model spend of a new run, and the verdict
+is again its own report. That pass may well be right: the three raw runs
+here all reported a pass, and nothing suggests they were wrong. The point is
+that nothing can rerun it the same way, so two raw passes are two separate
+interpretations, not the same test run twice.
+
 ## Time to first test
 
 From the start of `npm i -g glight-cli` to the end of the first `glight run`
