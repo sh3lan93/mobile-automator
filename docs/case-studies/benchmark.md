@@ -1,0 +1,184 @@
+---
+title: "Benchmark: what it costs an agent to write a mobile test"
+description: "Measured cost, tokens and time for an AI agent to author a mobile test with Greenlight, a head-to-head against raw mobile-mcp, and the measured time from npm install to the first passing test."
+---
+
+# Benchmark: what it costs an agent to write a mobile test
+
+An AI agent following the Greenlight Quick Start authored a replayable test
+for a nine-step flow on a real app for a **median of $0.14 and 96 seconds of
+agent time**, and every one of the 9 measured runs ended green. From
+`npm i -g glight-cli` to the first passing `glight run` took a **median of
+1.6 minutes** (1.4 to 1.8). The numbers were measured on release 2.0.1 of
+`glight-cli`, on 2026-12-12, with `claude-sonnet-5-5` and Claude Code 2.1.346
+on an Android emulator.
+
+The runs, the scripts and every per-run file are in
+[`case-study/benchmark/`](https://github.com/sh3lan93/glight/tree/main/case-study/benchmark).
+Tracked in [#524](https://github.com/sh3lan93/glight/issues/524).
+
+## Method
+
+A committed script,
+[`bench.mjs`](https://github.com/sh3lan93/glight/blob/main/case-study/benchmark/bench.mjs),
+runs Claude Code headless (`claude -p`) with a fixed prompt per flow, three
+times each, on one model: `claude-sonnet-5-5`. Tokens, dollars, turns and time
+come from Claude Code's own output for each run. Dollars are list prices as
+Claude Code reports them.
+
+**Flows.**
+
+- **Showcase watchlist** (Reel Tracker, the Compose Multiplatform app in
+  [`showcase-app/`](../examples/showcase.md)): search for a film, add it to
+  the watchlist, restart the app, check it is still listed, remove it. Nine
+  steps in the prompt, each with a check.
+- **Notesnook create note** (the React Native app of the
+  [Notesnook case study](notesnook.md), unmodified release APK): walk the
+  first-run screens, create a note, replace the default title, check the list
+  row, move the note to trash.
+
+**Two arms.**
+
+- **Greenlight.** The documented path from the
+  [Quick Start](../getting-started/quick-start.md): `npm i -g glight-cli`
+  (into an empty npm prefix with an empty npm cache), `glight init --agent
+  claude`, `glight setup --mode agnostic`, `glight devices use <id>`, then
+  `/glight-generate` with the flow written as numbered steps. The run passes
+  when a `glight run` of the saved scenario exits 0; if the agent never ran
+  it green, the harness replays it once itself.
+- **Raw mobile-mcp.** The same flow, as a plain request, with only the
+  mobile-mcp tools (the version Greenlight pins) and file read and write. The
+  agent drives the flow once and ends with `RESULT: PASS` or `RESULT: FAIL`.
+  It records nothing to replay.
+
+The head-to-head uses the watchlist flow on both arms.
+
+**Time to first test** is measured on the Greenlight watchlist runs: from the
+start of `npm i -g glight-cli` to the end of the first `glight run` that
+exits 0, with the emulator already booted and the app already installed. A
+logging shim in front of `glight` records every call's start, end and exit
+code; it changes nothing else.
+
+**Isolation.** Each run starts from a new temporary directory and clears the
+app's data with `pm clear`. Claude Code runs with `--bare` and an empty
+`CLAUDE_CONFIG_DIR`: no user settings, hooks, plugins, skills or memory, and
+no `CLAUDE.md`. The only MCP server is the one the arm needs, and the only
+skills are the ones `glight init` wrote. The harness reads Claude Code's
+first event and aborts the run, before any request, if it shows anything else
+or billing through anything but an API key.
+
+**Permissions.** The Greenlight agent has an unrestricted shell
+(`--permission-mode bypassPermissions`): the same as a user who approves every
+prompt. A pilot with an allow-list failed: the agent writes compound shell
+commands around `glight`, and one denied command makes a headless agent stop
+and ask. `adb` is not on the agent's PATH, and a run in which the agent ran a
+shell command naming `adb`, `xcrun` or `uiautomator` counts as failed,
+because the device was driven outside Greenlight. The raw arm has no shell
+at all, only the mobile-mcp tools.
+
+**Device.** One Android emulator, Pixel 9 Pro AVD, API 36, arm64, on an
+Apple-silicon Mac. Runs went one after another, with nothing else driving the
+emulator.
+
+## Results
+
+Every run passed. No run hit the $5 cap, no tool call was denied, and no
+agent ran `adb`, `xcrun` or `uiautomator`. Medians over 3 runs, with the
+range in brackets. Tokens are all tokens Claude Code reports (input, output,
+cache writes and cache reads).
+
+| Arm | Flow | Passed | Cost | Tokens | Output tokens | Agent time | Turns |
+|---|---|---|---|---|---|---|---|
+| Greenlight | Showcase watchlist | 3/3 | $0.14 ($0.14–$0.14) | 296,027 (288,142–338,245) | 4,522 | 96 s (91–97) | 16 |
+| Greenlight | Notesnook create note | 3/3 | $0.17 ($0.17–$0.22) | 482,071 (463,984–722,490) | 5,932 | 137 s (136–145) | 26 |
+| Raw mobile-mcp | Showcase watchlist | 3/3 | $0.09 ($0.08–$0.12) | 280,260 (268,084–308,133) | 2,706 | 33 s (32–37) | 27 |
+
+Each Greenlight run saved a scenario that `glight run` replayed green: 25
+steps and 6 to 9 assertions for the watchlist, 15 to 17 steps and 3 or 4
+assertions for Notesnook. The targets are on-screen text, not coordinates.
+The saved scenarios are committed next to the run files.
+
+Per run:
+
+| Run | Cost | Tokens | Turns | Agent time | Result |
+|---|---|---|---|---|---|
+| Greenlight watchlist 1 | $0.145 | 288,142 | 16 | 97.3 s | green |
+| Greenlight watchlist 2 | $0.137 | 296,027 | 16 | 91.2 s | green |
+| Greenlight watchlist 3 | $0.143 | 338,245 | 18 | 96.3 s | green |
+| Raw mobile-mcp watchlist 1 | $0.116 | 308,133 | 27 | 32.0 s | pass (reported) |
+| Raw mobile-mcp watchlist 2 | $0.088 | 280,260 | 29 | 33.0 s | pass (reported) |
+| Raw mobile-mcp watchlist 3 | $0.079 | 268,084 | 26 | 37.2 s | pass (reported) |
+| Greenlight Notesnook 1 | $0.173 | 482,071 | 24 | 136.2 s | green |
+| Greenlight Notesnook 2 | $0.222 | 722,490 | 34 | 145.2 s | green |
+| Greenlight Notesnook 3 | $0.169 | 463,984 | 26 | 137.0 s | green |
+
+The raw summary is
+[`summary.md`](https://github.com/sh3lan93/glight/blob/main/case-study/benchmark/results/2026-12-12/summary.md)
+and every run file is in
+[`results/2026-12-12/runs/`](https://github.com/sh3lan93/glight/tree/main/case-study/benchmark/results/2026-12-12/runs).
+
+## Head-to-head: Greenlight vs raw mobile-mcp
+
+<!-- HEAD-TO-HEAD -->
+
+## Time to first test
+
+From the start of `npm i -g glight-cli` to the end of the first `glight run`
+that exited 0, on the three Greenlight watchlist runs:
+
+| Run | Install | `init` + `setup` + `devices use` | First green `glight run` |
+|---|---|---|---|
+| 1 | 11.2 s | 2.1 s | 106.4 s |
+| 2 | 8.3 s | 2.2 s | 96.5 s |
+| 3 | 9.3 s | 2.0 s | 83.8 s |
+
+**Median 1.6 minutes** (1.4 to 1.8). The install, with an empty npm cache,
+took 8 to 11 seconds of it; the rest is the agent recording the flow. On
+Notesnook, an app with first-run screens and a pre-filled title to clear, the
+same clock read 2.4 minutes (140.1 to 148.6 seconds).
+
+The clock starts with the emulator booted and the app installed, and it does
+not include a person reading the Quick Start or typing the request.
+
+## Limits
+
+- **Three runs per flow, one model, one device.** The ranges are shown next to
+  every median; three runs show the spread, not a distribution.
+- **The agent had an unrestricted shell on the Greenlight arm.** That matches
+  a user approving every prompt, not a locked-down CI runner. The check for
+  `adb`, `xcrun` and `uiautomator` catches the device being driven around
+  Greenlight, not every other shell command.
+- **The arms do different work.** Greenlight's agent records a scenario that
+  replays with no agent; the raw arm's agent drives the flow once and keeps
+  nothing. The head-to-head compares the cost of each, not the same output.
+- **Time to first test leaves out the person.** It starts with the emulator
+  booted and the app installed, and it does not count the time someone takes
+  to read the Quick Start or type the request.
+- **Android only.** iOS was not measured.
+- **Dollars are list prices** as Claude Code reports them, with prompt caching
+  on (its default). Another model or price list changes them; the token
+  counts are in every run file.
+
+## Reproduce it
+
+You need an Android emulator with the showcase app (built with a
+[TMDB key](../examples/showcase.md)) and Notesnook
+(`case-study/notesnook/ci/fetch-apk.sh`) installed, `adb` on your PATH, and
+`ANTHROPIC_API_KEY` set. Every run spends money, capped at $5 by
+`--max-budget-usd`.
+
+```bash
+OUT=case-study/benchmark/results/$(date +%F)
+node case-study/benchmark/bench.mjs --arm glight --flow watchlist --reps 3 \
+  --device emulator-5554 --glight-device Pixel_9_Pro --out $OUT
+node case-study/benchmark/bench.mjs --arm raw --flow watchlist --reps 3 \
+  --device emulator-5554 --glight-device Pixel_9_Pro --out $OUT
+node case-study/benchmark/bench.mjs --arm glight --flow notesnook --reps 3 \
+  --device emulator-5554 --glight-device Pixel_9_Pro --out $OUT
+node case-study/benchmark/aggregate.js $OUT
+```
+
+`--device` is the adb serial; `--glight-device` is the id `glight devices`
+lists for the same emulator (on an emulator, its AVD name). The
+[benchmark README](https://github.com/sh3lan93/glight/blob/main/case-study/benchmark/README.md)
+has the full setup.
