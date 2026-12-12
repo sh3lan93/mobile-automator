@@ -53,6 +53,9 @@
 // The glight and maestro arms' agents have every permission
 // (bypassPermissions) and no adb on their PATH; a Bash command naming adb,
 // xcrun or uiautomator fails the run (recorded as device_shell_commands).
+// What differs by arm (preflight checks, setup, outcome) lives in one table,
+// ARM_ADAPTERS; the agent step is CLAUDE_AGENT, or with --dry-run
+// copyFlowAgent, which copies the given flow into place instead.
 // The run file (<out>/runs/<arm>-<flow>-<rep>.json, shape below) is written
 // as soon as its repetition ends, so a crash keeps the earlier ones, with the
 // saved scenario (<arm>-<flow>-<rep>.scenario.json) or flow
@@ -159,31 +162,18 @@ function parseOptions(argv) {
     glightDevice: values['glight-device'] ?? null,
     out: path.resolve(values.out),
     glightVersion: values['glight-version'],
-    dryRun: values['dry-run'] === undefined ? null : path.resolve(values['dry-run']),
+    agent: values['dry-run'] === undefined ? CLAUDE_AGENT : copyFlowAgent(path.resolve(values['dry-run'])),
     prompt: fs.readFileSync(promptFile, 'utf8'),
   };
 }
 
+// The checks before any repetition: the agent step's, the device, the arm's.
+// Returns { device, fields } (fields: the run-file fields they settle).
 function preflight(opts) {
-  if (!opts.dryRun && !process.env.ANTHROPIC_API_KEY) die('ANTHROPIC_API_KEY is not set (--bare reads no OAuth token or keychain)');
+  const agentFields = opts.agent.preflight();
   const { device, problem } = probeDevice(opts.device, opts.glightDevice);
   if (problem) die(problem);
-  let claudeVersion = null;
-  if (!opts.dryRun) {
-    const claude = sh('claude', ['--version']);
-    if (claude.status !== 0) die('claude is not on PATH or `claude --version` failed');
-    claudeVersion = claude.stdout.trim();
-  }
-  let mobileMcpVersion = null;
-  if (opts.arm === 'raw') {
-    if (!fs.existsSync(MOBILE_MCP_ENTRY)) die(`mobile-mcp not found at ${MOBILE_MCP_ENTRY}; run npm ci in the repo`);
-    mobileMcpVersion = JSON.parse(fs.readFileSync(path.join(MOBILE_MCP_DIR, 'package.json'), 'utf8')).version;
-  }
-  if (opts.arm === 'maestro') {
-    if (sh('curl', ['--version']).status !== 0) die('curl is not on PATH (the maestro arm downloads Maestro with it)');
-    if (sh('unzip', ['-v']).status !== 0) die('unzip is not on PATH (the maestro arm unpacks Maestro with it)');
-  }
-  return { claudeVersion, mobileMcpVersion, device };
+  return { device, fields: { ...agentFields, ...ARM_ADAPTERS[opts.arm].preflight() } };
 }
 
 function makeRoot() {
@@ -293,6 +283,157 @@ function readCalls(r) {
   return lib.parseCalls(fs.existsSync(r.calls) ? fs.readFileSync(r.calls, 'utf8') : '');
 }
 
+// The agent step. CLAUDE_AGENT runs claude on the prompt; with --dry-run,
+// copyFlowAgent stands in for it: no model call, the given flow copied to
+// where the maestro agent saves its flow. Each has preflight() -> run-file
+// fields (dies on a missing precondition) and run({ opts, r, env,
+// mcpConfigPath, rec }) -> { parsed, timedEvents }, recording what it learns
+// in rec.
+const CLAUDE_AGENT = {
+  preflight() {
+    if (!process.env.ANTHROPIC_API_KEY) die('ANTHROPIC_API_KEY is not set (--bare reads no OAuth token or keychain)');
+    const claude = sh('claude', ['--version']);
+    if (claude.status !== 0) die('claude is not on PATH or `claude --version` failed');
+    return { claude_version: claude.stdout.trim() };
+  },
+  async run({ opts, r, env, mcpConfigPath, rec }) {
+    const agent = await runAgent({
+      args: lib.claudeArgs({ arm: opts.arm, prompt: opts.prompt, mcpConfigPath, projectDir: r.project }),
+      cwd: r.project,
+      env,
+      streamPath: r.stream,
+      arm: opts.arm,
+    });
+    rec.timings_s.agent = round1(agent.seconds);
+    const streamText = fs.readFileSync(r.stream, 'utf8');
+    const parsed = lib.parseStream(streamText);
+    rec.device_shell_commands = lib.deviceShellCommands(streamText);
+    rec.agent = parsed.result;
+    rec.isolation = parsed.init;
+    rec.budget_capped = lib.budgetCapped(parsed.result);
+    rec.aborted = agent.aborted;
+    if (!parsed.result && !rec.aborted) rec.aborted = `no result event; claude stderr: ${agent.stderr.trim().slice(-500)}`;
+    const timedEvents = agent.lines.flatMap(({ t, line }) => lib.streamEvents(line).map((ev) => ({ t, ev })));
+    return { parsed, timedEvents };
+  },
+};
+
+function copyFlowAgent(file) {
+  return {
+    // Needs no API key and no claude; the run file says it is a dry run.
+    preflight: () => ({ dry_run: true }),
+    async run({ opts, r }) {
+      const target = path.join(r.project, lib.SAVED_TESTS.maestro.projectPath(opts.flow));
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.copyFileSync(file, target);
+      return { parsed: { init: null, result: null }, timedEvents: [] };
+    },
+  };
+}
+
+// Per arm: preflight() -> run-file fields (dies on a missing precondition);
+// setup({ opts, r, env }) -> { t0 (the start of the timed install, when there
+// is one), env (the agent's, once changed), mcpConfigPath, timings, versions
+// (run-file fields), problem (aborts the run; the rest is still recorded) };
+// outcome({ opts, r, rep, rec, env, t0, parsed, timedEvents }) records
+// rec.outcome and the timings it settles.
+const ARM_ADAPTERS = {
+  glight: {
+    preflight: () => ({}),
+    setup({ opts, r, env }) {
+      const t0 = Date.now() / 1000;
+      const install = sh('npm', ['i', '-g', '--prefix', r.npm, `glight-cli@${opts.glightVersion}`], {
+        env: { ...env, npm_config_cache: r['npm-cache'] },
+      });
+      const timings = { install: round1(install.seconds) };
+      if (install.status !== 0) return { t0, timings, problem: `npm install exited ${install.status}` };
+      writeShim(r);
+      const genv = { ...env, PATH: `${r.shim}${path.delimiter}${path.join(r.npm, 'bin')}${path.delimiter}${env.PATH}` };
+      const versions = { glight_version: sh(path.join(r.npm, 'bin', 'glight'), ['--version'], { env: genv }).stdout.trim() || null };
+      const prep = prepareProject({ cwd: r.project, env: genv, glightDevice: opts.glightDevice });
+      for (const [key, seconds] of Object.entries(prep.timings)) timings[key] = round1(seconds);
+      const problem = prep.failed ? `glight ${prep.failed.args.join(' ')} exited ${prep.failed.status}` : null;
+      return { t0, env: genv, timings, versions, problem, mcpConfigPath: path.join(r.project, '.mcp.json') };
+    },
+    outcome({ opts, r, env, ...ctx }) {
+      replayingArmOutcome({ opts, r, ...ctx }, {
+        // The shim logs every glight call, the agent's and the harness's replay.
+        agentGreen: () => lib.firstGreenRun(readCalls(r)),
+        // The scenario it was asked for, else the newest it saved.
+        savedTest() {
+          const wanted = path.join(r.project, lib.SAVED_TESTS.glight.projectPath(opts.flow));
+          const dir = path.dirname(wanted);
+          if (fs.existsSync(wanted)) return wanted;
+          const newest = newestJson(dir);
+          return newest ? path.join(dir, newest) : null;
+        },
+        replay(saved) {
+          const res = sh('glight', ['run', path.relative(r.project, saved), '--device', opts.glightDevice], { cwd: r.project, env });
+          return { ...res, green: lib.firstGreenRun(readCalls(r)) };
+        },
+      });
+    },
+  },
+  maestro: {
+    preflight() {
+      if (sh('curl', ['--version']).status !== 0) die('curl is not on PATH (the maestro arm downloads Maestro with it)');
+      if (sh('unzip', ['-v']).status !== 0) die('unzip is not on PATH (the maestro arm unpacks Maestro with it)');
+      return {};
+    },
+    setup({ r, env }) {
+      const t0 = Date.now() / 1000;
+      const install = installMaestro({ root: r.root });
+      if (install.problem) return { t0, problem: install.problem };
+      const timings = { install: round1(install.seconds) };
+      const versions = { maestro_version: install.version };
+      const menv = maestroEnv({ env, maestroHome: install.home, root: r.root });
+      if (menv.problem) return { t0, timings, versions, problem: menv.problem };
+      const mcpConfigPath = path.join(r.root, 'maestro-mcp.json');
+      // The server gets the workaround and the adb-free PATH named here, not
+      // only through whatever Claude Code passes its MCP children.
+      const m = menv.env;
+      const serverEnv = { PATH: m.PATH, JAVA_OPTS: m.JAVA_OPTS, MAESTRO_CLI_NO_ANALYTICS: m.MAESTRO_CLI_NO_ANALYTICS };
+      fs.writeFileSync(
+        mcpConfigPath,
+        JSON.stringify({ mcpServers: { maestro: { command: install.bin, args: ['mcp', '--working-dir', r.project], env: serverEnv } } }, null, 2),
+      );
+      return { t0, env: m, timings, versions, mcpConfigPath };
+    },
+    outcome({ opts, r, env, timedEvents, ...ctx }) {
+      const flowRel = lib.SAVED_TESTS.maestro.projectPath(opts.flow);
+      replayingArmOutcome({ opts, r, ...ctx }, {
+        agentGreen: () => lib.firstGreenFlow(timedEvents, flowRel),
+        savedTest() {
+          const abs = path.join(r.project, flowRel);
+          return fs.existsSync(abs) ? abs : null;
+        },
+        replay() {
+          const res = maestroTest({ cwd: r.project, env, device: opts.device, flowPath: flowRel });
+          return { ...res, green: Date.now() / 1000 };
+        },
+      });
+    },
+  },
+  raw: {
+    preflight() {
+      if (!fs.existsSync(MOBILE_MCP_ENTRY)) die(`mobile-mcp not found at ${MOBILE_MCP_ENTRY}; run npm ci in the repo`);
+      return { mobile_mcp_version: JSON.parse(fs.readFileSync(path.join(MOBILE_MCP_DIR, 'package.json'), 'utf8')).version };
+    },
+    setup({ r }) {
+      const mcpConfigPath = path.join(r.root, 'raw-mcp.json');
+      fs.writeFileSync(
+        mcpConfigPath,
+        JSON.stringify({ mcpServers: { 'mobile-mcp': { command: process.execPath, args: [MOBILE_MCP_ENTRY] } } }, null, 2),
+      );
+      return { mcpConfigPath };
+    },
+    outcome({ rec, parsed }) {
+      rec.outcome.verdict = lib.rawVerdict(parsed.result && parsed.result.result);
+      rec.outcome.passed = rec.outcome.verdict === 'pass';
+    },
+  },
+};
+
 // The outcome of a run on an arm that saves a test and replays it (glight,
 // maestro), with the arm's pieces: agentGreen() (the agent's first green run,
 // epoch seconds, or null), savedTest() (the saved test's absolute path, or
@@ -324,9 +465,9 @@ async function runRep(opts, env0, rep, prev) {
     rep,
     started_at: started,
     model: lib.MODEL,
-    claude_version: env0.claudeVersion,
+    claude_version: null,
     glight_version: null,
-    mobile_mcp_version: opts.arm === 'raw' ? env0.mobileMcpVersion : null,
+    mobile_mcp_version: null,
     maestro_version: null,
     device: env0.device,
     timings_s: timings,
@@ -337,7 +478,8 @@ async function runRep(opts, env0, rep, prev) {
     aborted: null,
     device_shell_commands: [],
   };
-  if (opts.dryRun) rec.dry_run = true;
+  // Fields preflight settled; a key not above (dry_run) goes last.
+  Object.assign(rec, env0.fields);
   let env = { ...baseEnv(), CLAUDE_CONFIG_DIR: r['claude-config'] };
   const state = { root: r, env };
 
@@ -359,122 +501,21 @@ async function runRep(opts, env0, rep, prev) {
     return done();
   }
 
-  let mcpConfigPath;
-  let t0 = null;
-  if (opts.arm === 'glight') {
-    t0 = Date.now() / 1000;
-    const install = sh('npm', ['i', '-g', '--prefix', r.npm, `glight-cli@${opts.glightVersion}`], {
-      env: { ...env, npm_config_cache: r['npm-cache'] },
-    });
-    timings.install = round1(install.seconds);
-    if (install.status !== 0) {
-      rec.aborted = `npm install exited ${install.status}`;
-      return done();
-    }
-    writeShim(r);
-    env = { ...env, PATH: `${r.shim}${path.delimiter}${path.join(r.npm, 'bin')}${path.delimiter}${env.PATH}` };
+  const arm = ARM_ADAPTERS[opts.arm];
+  const setup = arm.setup({ opts, r, env });
+  Object.assign(timings, setup.timings);
+  Object.assign(rec, setup.versions);
+  if (setup.env) {
+    env = setup.env;
     state.env = env;
-    rec.glight_version = sh(path.join(r.npm, 'bin', 'glight'), ['--version'], { env }).stdout.trim() || null;
-    const prep = prepareProject({ cwd: r.project, env, glightDevice: opts.glightDevice });
-    for (const [key, seconds] of Object.entries(prep.timings)) timings[key] = round1(seconds);
-    if (prep.failed) {
-      rec.aborted = `glight ${prep.failed.args.join(' ')} exited ${prep.failed.status}`;
-      return done();
-    }
-    mcpConfigPath = path.join(r.project, '.mcp.json');
-  } else if (opts.arm === 'maestro') {
-    t0 = Date.now() / 1000;
-    const install = installMaestro({ root: r.root });
-    if (install.problem) {
-      rec.aborted = install.problem;
-      return done();
-    }
-    timings.install = round1(install.seconds);
-    rec.maestro_version = install.version;
-    const menv = maestroEnv({ env, maestroHome: install.home, root: r.root });
-    if (menv.problem) {
-      rec.aborted = menv.problem;
-      return done();
-    }
-    env = menv.env;
-    state.env = env;
-    mcpConfigPath = path.join(r.root, 'maestro-mcp.json');
-    // The server gets the workaround and the adb-free PATH named here, not
-    // only through whatever Claude Code passes its MCP children.
-    const serverEnv = { PATH: env.PATH, JAVA_OPTS: env.JAVA_OPTS, MAESTRO_CLI_NO_ANALYTICS: env.MAESTRO_CLI_NO_ANALYTICS };
-    fs.writeFileSync(
-      mcpConfigPath,
-      JSON.stringify({ mcpServers: { maestro: { command: install.bin, args: ['mcp', '--working-dir', r.project], env: serverEnv } } }, null, 2),
-    );
-  } else {
-    mcpConfigPath = path.join(r.root, 'raw-mcp.json');
-    fs.writeFileSync(
-      mcpConfigPath,
-      JSON.stringify({ mcpServers: { 'mobile-mcp': { command: process.execPath, args: [MOBILE_MCP_ENTRY] } } }, null, 2),
-    );
+  }
+  if (setup.problem) {
+    rec.aborted = setup.problem;
+    return done();
   }
 
-  let parsed = { init: null, result: null };
-  let timedEvents = [];
-  if (opts.dryRun) {
-    // No model call: the given flow stands in for the one the agent saves.
-    const target = path.join(r.project, lib.maestroFlowPath(opts.flow));
-    fs.mkdirSync(path.dirname(target), { recursive: true });
-    fs.copyFileSync(opts.dryRun, target);
-  } else {
-    const agent = await runAgent({
-      args: lib.claudeArgs({ arm: opts.arm, prompt: opts.prompt, mcpConfigPath, projectDir: r.project }),
-      cwd: r.project,
-      env,
-      streamPath: r.stream,
-      arm: opts.arm,
-    });
-    timings.agent = round1(agent.seconds);
-    const streamText = fs.readFileSync(r.stream, 'utf8');
-    parsed = lib.parseStream(streamText);
-    timedEvents = agent.lines.flatMap(({ t, line }) => lib.streamEvents(line).map((ev) => ({ t, ev })));
-    rec.device_shell_commands = lib.deviceShellCommands(streamText);
-    rec.agent = parsed.result;
-    rec.isolation = parsed.init;
-    rec.budget_capped = lib.budgetCapped(parsed.result);
-    rec.aborted = agent.aborted;
-    if (!parsed.result && !rec.aborted) rec.aborted = `no result event; claude stderr: ${agent.stderr.trim().slice(-500)}`;
-  }
-
-  if (opts.arm === 'glight') {
-    replayingArmOutcome({ opts, r, rep, rec, t0 }, {
-      // The shim logs every glight call, the agent's and the harness's replay.
-      agentGreen: () => lib.firstGreenRun(readCalls(r)),
-      // The scenario it was asked for, else the newest it saved.
-      savedTest() {
-        const wanted = path.join(r.project, lib.SAVED_TESTS.glight.projectPath(opts.flow));
-        const dir = path.dirname(wanted);
-        if (fs.existsSync(wanted)) return wanted;
-        const newest = newestJson(dir);
-        return newest ? path.join(dir, newest) : null;
-      },
-      replay(saved) {
-        const res = sh('glight', ['run', path.relative(r.project, saved), '--device', opts.glightDevice], { cwd: r.project, env });
-        return { ...res, green: lib.firstGreenRun(readCalls(r)) };
-      },
-    });
-  } else if (opts.arm === 'maestro') {
-    const flowRel = lib.SAVED_TESTS.maestro.projectPath(opts.flow);
-    replayingArmOutcome({ opts, r, rep, rec, t0 }, {
-      agentGreen: () => lib.firstGreenFlow(timedEvents, flowRel),
-      savedTest: () => {
-        const abs = path.join(r.project, flowRel);
-        return fs.existsSync(abs) ? abs : null;
-      },
-      replay() {
-        const res = maestroTest({ cwd: r.project, env, device: opts.device, flowPath: flowRel });
-        return { ...res, green: Date.now() / 1000 };
-      },
-    });
-  } else {
-    outcome.verdict = lib.rawVerdict(parsed.result && parsed.result.result);
-    outcome.passed = outcome.verdict === 'pass';
-  }
+  const { parsed, timedEvents } = await opts.agent.run({ opts, r, env, mcpConfigPath: setup.mcpConfigPath, rec });
+  arm.outcome({ opts, r, rep, rec, env, t0: setup.t0 ?? null, parsed, timedEvents });
   // On every arm, a run that hit the budget cap, was aborted or ran adb, xcrun
   // or uiautomator through a shell fails, whatever it produced. Only the
   // glight and maestro arms have a shell, so in practice the last applies to
