@@ -170,7 +170,7 @@ Android Debug Bridge (ADB) is not installed.
 
 Once installation is verified:
 
-1. **[Quick Start](quick-start.md)** — Run your first test in 5 minutes
+1. **[Quick Start](quick-start.md)** — Run your first test (measured: a median of 1.6 minutes from install to the first passing `glight run`, see the [benchmark](../case-studies/benchmark.md))
 2. **[Setup Guide](../guides/setup.md)** — Understand the setup workflow
 3. **[Architecture](../concepts/architecture.md)** — Learn how Greenlight works
 

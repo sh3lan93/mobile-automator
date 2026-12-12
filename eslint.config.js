@@ -50,7 +50,7 @@ module.exports = [
     languageOptions: { globals: { ...globals.node, ...globals.jest } },
   },
   {
-    files: ['sample-app/scripts/**/*.mjs'],
+    files: ['sample-app/scripts/**/*.mjs', 'case-study/**/*.mjs'],
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: 'module',

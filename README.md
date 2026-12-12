@@ -20,6 +20,8 @@ Greenlight was called `mobile-automator` (command `mauto`) before 2.0. To move a
 
 On a React Native app we do not control, Notesnook, Greenlight replayed 11 agent-free scenarios, 5 runs each: 55/55 runs passed on the default engine, 0 flaky ([case study](https://sh3lan93.github.io/glight/case-studies/notesnook/)).
 
+From `npm i -g glight-cli` to the first passing `glight run`, an agent following the Quick Start took a median of 1.6 minutes, with the device booted and the app installed ([benchmark](https://sh3lan93.github.io/glight/case-studies/benchmark/)).
+
 ## What you get
 
 - **Tests from a description.** Describe a flow in plain language. The agent runs it on the app and saves it as a JSON scenario.

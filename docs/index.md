@@ -136,7 +136,7 @@ Every one of the 35 legacy failures had a single cause, and we filed it. [Read t
 
 ## Next Steps
 
-- [Quick Start Guide](getting-started/quick-start.md) — Get up and running in 5 minutes
+- [Quick Start Guide](getting-started/quick-start.md) — Get up and running (measured: a median of 1.6 minutes from install to the first passing test, see the [benchmark](case-studies/benchmark.md))
 - [Claude Code mobile testing](claude-code-mobile-testing.md) — The full walkthrough for Claude Code
 - [Core Concepts](concepts/architecture.md) — Understand the architecture
 - [Examples](examples/index.md) — Real-world scenarios for Android and iOS

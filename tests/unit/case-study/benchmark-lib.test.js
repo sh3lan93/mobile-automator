@@ -1,0 +1,399 @@
+'use strict';
+
+// case-study/benchmark/lib.js holds the pure pieces of the #524 benchmark
+// harness: the `claude` argv per arm, the stream-json reader, the isolation
+// check run on the init event, the raw arm's verdict line, the glight shim's
+// call log and the run file name. bench.mjs does the I/O around them.
+
+const path = require('path');
+
+const lib = require(path.join(__dirname, '../../../case-study/benchmark/lib.js'));
+
+const line = (o) => JSON.stringify(o);
+
+describe('FLOWS and constants', () => {
+  test('watchlist has both arms, notesnook only glight', () => {
+    expect(lib.FLOWS.watchlist.package).toBe('io.github.sh3lan93.mobileautomator.showcase');
+    expect(lib.FLOWS.watchlist.scenarioId).toBe('watchlist_add_remove');
+    expect(Object.keys(lib.FLOWS.watchlist.prompts).sort()).toEqual(['glight', 'raw']);
+    expect(lib.FLOWS.notesnook.package).toBe('com.streetwriters.notesnook');
+    expect(lib.FLOWS.notesnook.scenarioId).toBe('create_note');
+    expect(Object.keys(lib.FLOWS.notesnook.prompts)).toEqual(['glight']);
+    expect(lib.MODEL).toBe('claude-sonnet-5-5');
+    expect(lib.BUDGET_USD).toBe(5);
+    expect(lib.ARMS).toEqual(['glight', 'raw']);
+  });
+
+  test('round1 rounds to 0.1 and keeps a missing value null', () => {
+    expect(lib.round1(91.24)).toBe(91.2);
+    expect(lib.round1(0.05)).toBe(0.1);
+    expect(lib.round1(null)).toBeNull();
+    expect(lib.round1(undefined)).toBeNull();
+  });
+
+  test('promptPath resolves an existing prompt and throws for a missing arm', () => {
+    const fs = require('fs');
+    expect(fs.existsSync(lib.promptPath('watchlist', 'raw'))).toBe(true);
+    expect(fs.existsSync(lib.promptPath('notesnook', 'glight'))).toBe(true);
+    expect(() => lib.promptPath('notesnook', 'raw')).toThrow(/notesnook.*raw|raw.*notesnook/);
+    expect(() => lib.promptPath('nope', 'glight')).toThrow(/nope/);
+  });
+});
+
+describe('claudeArgs', () => {
+  test('glight arm', () => {
+    const args = lib.claudeArgs({ arm: 'glight', prompt: 'do it', mcpConfigPath: '/p/.mcp.json', projectDir: '/p' });
+    expect(args).toEqual([
+      '-p', 'do it',
+      '--model', 'claude-sonnet-5-5',
+      '--output-format', 'stream-json',
+      '--verbose',
+      '--bare',
+      '--no-session-persistence',
+      '--strict-mcp-config',
+      '--mcp-config', '/p/.mcp.json',
+      '--add-dir', '/p',
+      '--max-budget-usd', '5',
+      '--permission-mode', 'bypassPermissions',
+    ]);
+  });
+
+  test('raw arm allows only mobile-mcp tools plus read/write/search', () => {
+    const args = lib.claudeArgs({ arm: 'raw', prompt: 'x', mcpConfigPath: '/r.json' });
+    const allowed = args.slice(args.indexOf('--allowedTools') + 1);
+    expect(allowed).toEqual(['mcp__mobile-mcp__*', 'Read', 'Write', 'Glob', 'Grep']);
+    expect(args[args.indexOf('--permission-mode') + 1]).toBe('dontAsk');
+    expect(args).not.toContain('Edit');
+    expect(args).not.toContain('Bash(glight:*)');
+  });
+
+  test('--bare skips project skills, so the glight arm adds the project dir back; raw adds none', () => {
+    expect(() => lib.claudeArgs({ arm: 'glight', prompt: 'x', mcpConfigPath: '/p/.mcp.json' })).toThrow(/projectDir/);
+    expect(lib.claudeArgs({ arm: 'raw', prompt: 'x', mcpConfigPath: '/r.json', projectDir: '/p' })).not.toContain('--add-dir');
+  });
+
+  test('unknown arm throws', () => {
+    expect(() => lib.claudeArgs({ arm: 'other', prompt: 'x', mcpConfigPath: '/r' })).toThrow(/other/);
+  });
+});
+
+describe('streamEvents', () => {
+  test('keeps object events in order and skips blank, unparsable and non-object lines', () => {
+    const text = [
+      line({ type: 'system', subtype: 'init' }),
+      '',
+      '   ',
+      'junk',
+      '{"type": "res',
+      '1',
+      '"x"',
+      'null',
+      'true',
+      '[{"type":"result"}]',
+      line({ type: 'result' }),
+      '',
+    ].join('\n');
+    expect(lib.streamEvents(text)).toEqual([{ type: 'system', subtype: 'init' }, { type: 'result' }]);
+  });
+
+  test('no text is no events', () => {
+    expect(lib.streamEvents('')).toEqual([]);
+    expect(lib.streamEvents(null)).toEqual([]);
+    expect(lib.streamEvents(undefined)).toEqual([]);
+  });
+});
+
+describe('deviceShellCommands', () => {
+  const bash = (command) => JSON.stringify({ type: 'assistant', message: { content: [{ type: 'tool_use', name: 'Bash', input: { command } }] } });
+
+  test('finds Bash commands that drive the device outside glight', () => {
+    const text = [
+      bash('glight elements'),
+      bash('~/Library/Android/sdk/platform-tools/adb shell input tap 1 2'),
+      'junk',
+      bash('xcrun simctl io booted screenshot x.png'),
+      bash('glight tap --at 1,2; uiautomator dump'),
+      JSON.stringify({ type: 'assistant', message: { content: [{ type: 'tool_use', name: 'Read', input: { file_path: 'adb.txt' } }] } }),
+      bash('cat notes-about-adbkey.txt'),
+    ].join('\n');
+    expect(lib.deviceShellCommands(text)).toEqual([
+      '~/Library/Android/sdk/platform-tools/adb shell input tap 1 2',
+      'xcrun simctl io booted screenshot x.png',
+      'glight tap --at 1,2; uiautomator dump',
+    ]);
+  });
+
+  test('none gives an empty list', () => {
+    expect(lib.deviceShellCommands(bash('glight run .glight/scenarios/a.json'))).toEqual([]);
+  });
+});
+
+describe('parseStream', () => {
+  const init = {
+    type: 'system', subtype: 'init', model: 'claude-sonnet-5-5', claude_code_version: '3.1.0',
+    tools: ['Read'], mcp_servers: [{ name: 'glight', status: 'connected' }], slash_commands: ['glight-generate'],
+    cwd: '/tmp/secret',
+  };
+  const result = (cost, text) => ({
+    type: 'result', subtype: 'success', is_error: false, total_cost_usd: cost, duration_ms: 1000,
+    duration_api_ms: 800, num_turns: 4, result: text, session_id: 'abc',
+    usage: { input_tokens: 10, output_tokens: 20, cache_creation_input_tokens: 30, cache_read_input_tokens: 40, server_tool_use: {} },
+    modelUsage: { 'claude-sonnet-5-5': { costUSD: cost } },
+  });
+
+  test('skips junk lines, reduces init, keeps the last result', () => {
+    const text = [
+      'not json',
+      line(init),
+      '',
+      line({ type: 'assistant', message: {} }),
+      '{"broken":',
+      line(result(1, 'first')),
+      line(result(2.5, 'second')),
+    ].join('\n');
+    const out = lib.parseStream(text);
+    expect(out.init).toEqual({
+      model: 'claude-sonnet-5-5', claude_code_version: '3.1.0', apiKeySource: null, tools: ['Read'],
+      mcp_servers: [{ name: 'glight', status: 'connected' }], slash_commands: ['glight-generate'], skills: null,
+    });
+    expect(out.result).toEqual({
+      subtype: 'success', is_error: false, total_cost_usd: 2.5, duration_ms: 1000, duration_api_ms: 800,
+      num_turns: 4, result: 'second',
+      usage: { input_tokens: 10, output_tokens: 20, cache_creation_input_tokens: 30, cache_read_input_tokens: 40 },
+      modelUsage: { 'claude-sonnet-5-5': { costUSD: 2.5 } },
+      permission_denials: [],
+    });
+  });
+
+  test('permission denials keep the tool and the command only', () => {
+    const ev = { type: 'result', subtype: 'success', permission_denials: [
+      { tool_name: 'Bash', tool_use_id: 't1', tool_input: { command: 'adb shell ls', description: 'x' } },
+      { tool_name: 'WebFetch', tool_use_id: 't2', tool_input: { url: 'u' } },
+    ] };
+    expect(lib.parseStream(line(ev)).result.permission_denials).toEqual([
+      { tool: 'Bash', command: 'adb shell ls' },
+      { tool: 'WebFetch', command: null },
+    ]);
+  });
+
+  test('nothing found gives nulls; missing result keys become null', () => {
+    expect(lib.parseStream('junk\n')).toEqual({ init: null, result: null });
+    const out = lib.parseStream(line({ type: 'result', subtype: 'error_max_budget_usd' }));
+    expect(out.result.subtype).toBe('error_max_budget_usd');
+    expect(out.result.total_cost_usd).toBeNull();
+    expect(out.result.usage).toEqual({
+      input_tokens: null, output_tokens: null, cache_creation_input_tokens: null, cache_read_input_tokens: null,
+    });
+  });
+
+  test('a system event that is not init is ignored', () => {
+    expect(lib.parseStream(line({ type: 'system', subtype: 'other', model: 'x' })).init).toBeNull();
+  });
+});
+
+describe('isolationProblems: auth', () => {
+  const init = (apiKeySource) => ({
+    model: 'claude-sonnet-5-5', apiKeySource,
+    mcp_servers: [{ name: 'glight' }], slash_commands: ['glight-generate'], skills: [],
+  });
+
+  test('a run billed through anything but ANTHROPIC_API_KEY is a problem', () => {
+    expect(lib.isolationProblems(init('ANTHROPIC_API_KEY'), 'glight')).toEqual([]);
+    expect(lib.isolationProblems(init('none'), 'glight').join()).toMatch(/ANTHROPIC_API_KEY/);
+    expect(lib.isolationProblems(init(undefined), 'glight').join()).toMatch(/ANTHROPIC_API_KEY/);
+  });
+
+  test('the init event keeps apiKeySource', () => {
+    const { init: parsed } = lib.parseStream(JSON.stringify({ type: 'system', subtype: 'init', apiKeySource: 'ANTHROPIC_API_KEY' }));
+    expect(parsed.apiKeySource).toBe('ANTHROPIC_API_KEY');
+  });
+});
+
+describe('isolationProblems', () => {
+  const ok = (over = {}) => ({
+    model: 'claude-sonnet-5-5', claude_code_version: '3', tools: [], apiKeySource: 'ANTHROPIC_API_KEY',
+    mcp_servers: [{ name: 'glight', status: 'connected' }], slash_commands: ['/glight-generate'], skills: null, ...over,
+  });
+
+  test('a clean glight init passes, with or without leading slash or plugin prefix', () => {
+    expect(lib.isolationProblems(ok(), 'glight')).toEqual([]);
+    expect(lib.isolationProblems(ok({ slash_commands: [], skills: ['glight-generate'] }), 'glight')).toEqual([]);
+  });
+
+  test('a plugin-prefixed name does not satisfy the exact match', () => {
+    expect(lib.isolationProblems(ok({ slash_commands: ['other:glight-generate'] }), 'glight')).toHaveLength(1);
+  });
+
+  test('glight arm: missing skill', () => {
+    const p = lib.isolationProblems(ok({ slash_commands: ['compact'], skills: [] }), 'glight');
+    expect(p).toHaveLength(1);
+    expect(p[0]).toMatch(/glight-generate/);
+  });
+
+  test('glight arm: missing glight mcp server', () => {
+    const p = lib.isolationProblems(ok({ mcp_servers: [] }), 'glight');
+    expect(p).toHaveLength(1);
+    expect(p[0]).toMatch(/glight/);
+  });
+
+  test('extra mcp server is a problem on either arm', () => {
+    const extra = [{ name: 'glight' }, { name: 'github' }];
+    expect(lib.isolationProblems(ok({ mcp_servers: extra }), 'glight').join()).toMatch(/github/);
+    const rawExtra = ok({ mcp_servers: [{ name: 'mobile-mcp' }, { name: 'github' }], slash_commands: [] });
+    expect(lib.isolationProblems(rawExtra, 'raw').join()).toMatch(/github/);
+  });
+
+  test('raw arm: clean, missing mobile-mcp, glight skill present', () => {
+    const raw = ok({ mcp_servers: [{ name: 'mobile-mcp' }], slash_commands: ['compact'], skills: [] });
+    expect(lib.isolationProblems(raw, 'raw')).toEqual([]);
+    expect(lib.isolationProblems({ ...raw, mcp_servers: [] }, 'raw').join()).toMatch(/mobile-mcp/);
+    expect(lib.isolationProblems({ ...raw, skills: ['/glight-execute'] }, 'raw').join()).toMatch(/glight-execute/);
+    expect(lib.isolationProblems({ ...raw, slash_commands: ['glight-setup'] }, 'raw').join()).toMatch(/glight-setup/);
+  });
+
+  test('mcp servers given as plain names work too; no init is a problem', () => {
+    expect(lib.isolationProblems(ok({ mcp_servers: ['glight'] }), 'glight')).toEqual([]);
+    expect(lib.isolationProblems(null, 'glight')).toHaveLength(1);
+  });
+});
+
+describe('rawVerdict', () => {
+  test('last matching line wins', () => {
+    expect(lib.rawVerdict('RESULT: FAIL\nretried\nRESULT: PASS')).toBe('pass');
+    expect(lib.rawVerdict('RESULT: PASS\nRESULT: FAIL  \n')).toBe('fail');
+  });
+  test('null when none or embedded mid-line', () => {
+    expect(lib.rawVerdict('all good')).toBeNull();
+    expect(lib.rawVerdict('the RESULT: PASS line')).toBeNull();
+    expect(lib.rawVerdict(null)).toBeNull();
+  });
+});
+
+describe('budgetCapped', () => {
+  test('matches budget in the subtype, case-insensitively', () => {
+    expect(lib.budgetCapped({ subtype: 'error_max_budget_usd' })).toBe(true);
+    expect(lib.budgetCapped({ subtype: 'Error_BUDGET' })).toBe(true);
+    expect(lib.budgetCapped({ subtype: 'success' })).toBe(false);
+    expect(lib.budgetCapped(null)).toBe(false);
+    expect(lib.budgetCapped({})).toBe(false);
+  });
+});
+
+describe('parseCalls and firstGreenRun', () => {
+  const tsv = [
+    '100\t105\t0\tdevices',
+    'garbage',
+    '110\t130\t1\trun .glight/scenarios/a.json',
+    '140\t150\t0\tscreen elements',
+    '160\t190\t0\trun .glight/scenarios/a.json --device emu',
+    '200\t220\t0\trun .glight/scenarios/a.json',
+    '',
+  ].join('\n');
+
+  test('parseCalls reads the four columns and skips bad lines', () => {
+    const calls = lib.parseCalls(tsv);
+    expect(calls).toHaveLength(5);
+    expect(calls[1]).toEqual({ start: 110, end: 130, exit: 1, argv: 'run .glight/scenarios/a.json' });
+    expect(lib.parseCalls('')).toEqual([]);
+  });
+
+  test('firstGreenRun ignores red runs and other verbs', () => {
+    expect(lib.firstGreenRun(lib.parseCalls(tsv))).toBe(190);
+  });
+
+  test('null when no green run; earliest end wins regardless of order', () => {
+    expect(lib.firstGreenRun(lib.parseCalls('1\t2\t0\tdevices\n3\t4\t2\trun x'))).toBeNull();
+    expect(lib.firstGreenRun([
+      { start: 50, end: 90, exit: 0, argv: 'run b' },
+      { start: 10, end: 60, exit: 0, argv: 'run a' },
+    ])).toBe(60);
+    expect(lib.firstGreenRun([{ start: 1, end: 2, exit: 0, argv: 'runner' }])).toBeNull();
+  });
+});
+
+describe('runFileName', () => {
+  test('arm-flow-rep.json', () => {
+    expect(lib.runFileName({ arm: 'raw', flow: 'watchlist', rep: 2 })).toBe('raw-watchlist-2.json');
+  });
+});
+
+describe('scrubPaths', () => {
+  test('replaces each path everywhere in a nested value, longest first', () => {
+    const value = {
+      a: '/tmp/glight-bench-x/project/.glight/scenarios/s.json',
+      b: ['see /Users/me/file and /Users/me'],
+      c: 3,
+      d: null,
+    };
+    const out = lib.scrubPaths(value, { '/Users/me': '~', '/tmp/glight-bench-x': '<root>' });
+    expect(out).toEqual({ a: '<root>/project/.glight/scenarios/s.json', b: ['see ~/file and ~'], c: 3, d: null });
+    const nested = lib.scrubPaths({ p: '/Users/me/tmp/glight-bench-x/y' }, { '/Users/me': '~', '/Users/me/tmp/glight-bench-x': '<root>' });
+    expect(nested.p).toBe('<root>/y');
+  });
+  test('empty or missing paths are ignored', () => {
+    expect(lib.scrubPaths('a/b', { '': 'X' })).toBe('a/b');
+  });
+});
+
+describe('replay helpers', () => {
+  test('scenarioReps: the reps of a flow\'s saved glight scenarios, sorted numerically', () => {
+    const files = [
+      'glight-watchlist-10.scenario.json',
+      'glight-watchlist-2.scenario.json',
+      'glight-watchlist-2.json',
+      'glight-notesnook-1.scenario.json',
+      'raw-watchlist-1.json',
+      'glight-watchlist-x.scenario.json',
+    ];
+    expect(lib.scenarioReps(files, 'watchlist')).toEqual([2, 10]);
+    expect(lib.scenarioReps([], 'watchlist')).toEqual([]);
+  });
+
+  test('scenarioFileName is <arm>-<flow>-<rep>.scenario.json', () => {
+    expect(lib.scenarioFileName({ arm: 'glight', flow: 'watchlist', rep: 3 })).toBe('glight-watchlist-3.scenario.json');
+    expect(lib.scenarioFileName({ arm: 'glight', flow: 'watchlist', rep: 3 }).endsWith(lib.SCENARIO_SUFFIX)).toBe(true);
+  });
+
+  test('scenarioReps finds exactly the reps scenarioFileName names, for the glight arm only', () => {
+    const name = (arm, flow, rep) => lib.scenarioFileName({ arm, flow, rep });
+    const files = [
+      name('glight', 'watchlist', 7),
+      name('glight', 'watchlist', 1),
+      name('raw', 'watchlist', 4),
+      name('glight', 'notesnook', 5),
+      lib.runFileName({ arm: 'glight', flow: 'watchlist', rep: 9 }),
+    ];
+    expect(lib.scenarioReps(files, 'watchlist')).toEqual([1, 7]);
+    expect(lib.scenarioReps(files, 'notesnook')).toEqual([5]);
+  });
+
+  test('replayFileName is <flow>-<rep>.json', () => {
+    expect(lib.replayFileName({ flow: 'watchlist', rep: 3 })).toBe('watchlist-3.json');
+  });
+
+  test('runEnvelopeOutcome reads ok and data.status, null when absent or unparsable', () => {
+    const env = (o) => JSON.stringify({ schema_version: '1', error: null, hint: null, ...o });
+    expect(lib.runEnvelopeOutcome(env({ ok: true, data: { status: 'passed' } }))).toEqual({ envelope_ok: true, run_status: 'passed' });
+    expect(lib.runEnvelopeOutcome(env({ ok: false, data: { status: 'failed' } }))).toEqual({ envelope_ok: false, run_status: 'failed' });
+    expect(lib.runEnvelopeOutcome(env({ ok: false, data: null }))).toEqual({ envelope_ok: false, run_status: null });
+    expect(lib.runEnvelopeOutcome('not json')).toEqual({ envelope_ok: null, run_status: null });
+    expect(lib.runEnvelopeOutcome('')).toEqual({ envelope_ok: null, run_status: null });
+  });
+
+  test('replayRecord: schema 1, kind replay, passed only on exit 0', () => {
+    const base = {
+      flow: 'watchlist', rep: 2, startedAt: '2026-12-12T10:00:00.000Z', glightVersion: '2.0.1',
+      mobileMcpVersion: '1.0.21', device: { serial: 'emulator-5554', glight_id: 'Pixel_9_Pro', api_level: 36, model: 'm' },
+      seconds: 21.26, exitCode: 0, stdout: JSON.stringify({ ok: true, data: { status: 'passed' } }),
+    };
+    expect(lib.replayRecord(base)).toEqual({
+      schema: 1, kind: 'replay', flow: 'watchlist', rep: 2, source_run: 'glight-watchlist-2.json',
+      started_at: '2026-12-12T10:00:00.000Z', glight_version: '2.0.1', mobile_mcp_version: '1.0.21',
+      device: base.device, replay_s: 21.3, exit_code: 0, envelope_ok: true, run_status: 'passed', passed: true,
+    });
+    const red = lib.replayRecord({ ...base, exitCode: 6, stdout: JSON.stringify({ ok: false, data: { status: 'failed' } }) });
+    expect(red).toMatchObject({ exit_code: 6, envelope_ok: false, run_status: 'failed', passed: false });
+    expect(lib.replayRecord({ ...base, exitCode: null, seconds: null, stdout: '' }))
+      .toMatchObject({ exit_code: null, replay_s: null, passed: false });
+  });
+});

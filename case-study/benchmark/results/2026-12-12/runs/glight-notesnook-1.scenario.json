@@ -1,0 +1,161 @@
+{
+  "$schema_version": "2.1",
+  "scenario_id": "create_note",
+  "name": "Create a note and move it to trash",
+  "description": "Creates a titled note from the notes home, checks it in the list, then trashes it to clean up",
+  "platform": "cross-platform",
+  "app_package": "com.streetwriters.notesnook",
+  "mode": "platform-agnostic",
+  "metadata": {
+    "app_version": "debug",
+    "environment": "development"
+  },
+  "tags": [
+    "notes"
+  ],
+  "preconditions": {
+    "app_state": "any"
+  },
+  "steps": [
+    {
+      "id": "launch",
+      "action": "launch_app",
+      "cold": true,
+      "description": "Launch Notesnook"
+    },
+    {
+      "id": "wait_first_screen",
+      "action": "wait_for_element",
+      "target_pattern": "^(Get started|Search in Notes)$",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 15000
+      },
+      "description": "Wait for the first-run or notes home screen"
+    },
+    {
+      "id": "tap_get_started",
+      "action": "tap",
+      "target_pattern": "^Get started$",
+      "condition": {
+        "type": "element_visible",
+        "element_description": "Get started"
+      },
+      "description": "Tap Get started on the first-run screen",
+      "sub_steps": [
+        {
+          "id": "tap_use_offline",
+          "action": "tap",
+          "target_pattern": "^Use offline$",
+          "description": "Continue without an account"
+        },
+        {
+          "id": "confirm_offline",
+          "action": "tap",
+          "target_pattern": "^I understand$",
+          "description": "Confirm offline mode"
+        }
+      ]
+    },
+    {
+      "id": "wait_notes_home",
+      "action": "wait_for_element",
+      "target": "Search in Notes",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 15000
+      },
+      "description": "Wait for the notes home"
+    },
+    {
+      "id": "new_note",
+      "action": "tap",
+      "target": "Create a new note",
+      "description": "Create a new note"
+    },
+    {
+      "id": "wait_editor",
+      "action": "wait_for_element",
+      "target": "Start writing your note",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 10000
+      },
+      "description": "Wait for the editor"
+    },
+    {
+      "id": "tap_body",
+      "action": "tap",
+      "target": "Start writing your note",
+      "description": "Focus the note body"
+    },
+    {
+      "id": "type_body",
+      "action": "type",
+      "value": "Created by the case study",
+      "description": "Type the note body"
+    },
+    {
+      "id": "tap_title",
+      "action": "tap",
+      "target_pattern": "^Note \\d",
+      "description": "Focus the default title"
+    },
+    {
+      "id": "clear_title",
+      "action": "clear_text",
+      "description": "Clear the default title"
+    },
+    {
+      "id": "type_title",
+      "action": "type",
+      "value": "CS Create Note",
+      "description": "Type the title"
+    },
+    {
+      "id": "hide_keyboard",
+      "action": "dismiss_keyboard",
+      "description": "Hide the keyboard"
+    },
+    {
+      "id": "back_to_list",
+      "action": "press_back",
+      "description": "Go back to the notes list"
+    },
+    {
+      "id": "open_note_menu",
+      "action": "tap",
+      "target_pattern": "^\udb80\uddd8$",
+      "description": "Open the note's menu"
+    },
+    {
+      "id": "move_to_trash",
+      "action": "tap",
+      "description": "Move the note to trash",
+      "target_pattern": "^\udb82\udde7$"
+    }
+  ],
+  "assertions": [
+    {
+      "id": "list_shows_title",
+      "after_step": "back_to_list",
+      "type": "element_exists",
+      "element_description": "CS Create Note",
+      "description": "The list shows the note titled CS Create Note"
+    },
+    {
+      "id": "list_shows_body",
+      "after_step": "back_to_list",
+      "type": "element_exists",
+      "element_description": "Created by the case study",
+      "description": "The list shows the note body under the title"
+    },
+    {
+      "id": "trash_toast",
+      "after_step": "move_to_trash",
+      "type": "element_exists",
+      "element_description": "Note moved to trash",
+      "description": "Note moved to trash appears"
+    }
+  ]
+}

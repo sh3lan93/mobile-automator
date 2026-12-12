@@ -5,7 +5,7 @@ description: "The canonical end-to-end walkthrough: install Greenlight, init and
 
 # Quick Start
 
-Get Greenlight working in 5 minutes with a real test scenario. This is the canonical end-to-end walkthrough — the other getting-started, guides, and setup pages link here instead of repeating it.
+Get Greenlight working with a real test scenario. In the [benchmark](../case-studies/benchmark.md), an agent following these steps went from `npm i -g glight-cli` to its first passing `glight run` in a median of 1.6 minutes, with the device booted and the app installed. This is the canonical end-to-end walkthrough — the other getting-started, guides, and setup pages link here instead of repeating it.
 
 This quick start uses **Claude Code** as the example agent. For Cursor, swap `--agent claude` → `--agent cursor`. For any other agent, see [Using another agent](installation.md#using-another-agent).
 
