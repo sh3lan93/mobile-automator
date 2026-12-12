@@ -150,6 +150,7 @@ function replayRep(opts, device, install, version, rep, prev) {
   const startedAt = new Date().toISOString();
   const run = sh('glight', ['run', target, '--device', opts.glightDevice], ctx);
   const rec = lib.replayRecord({
+    arm: 'glight',
     flow: opts.flow,
     rep,
     startedAt,
@@ -160,7 +161,7 @@ function replayRep(opts, device, install, version, rep, prev) {
     exitCode: run.status,
     stdout: run.stdout,
   });
-  writeScrubbed(path.join(opts.out, 'replays', lib.replayFileName({ flow: opts.flow, rep })), rec, root);
+  writeScrubbed(path.join(opts.out, 'replays', lib.replayFileName({ arm: 'glight', flow: opts.flow, rep })), rec, root);
   process.stdout.write(
     `replay ${opts.flow} rep ${rep}: ${rec.passed ? 'PASS' : 'FAIL'} ${rec.replay_s}s exit ${rec.exit_code} status ${rec.run_status ?? '-'}\n`,
   );
