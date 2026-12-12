@@ -270,6 +270,30 @@ here all reported a pass, and nothing suggests they were wrong. The point is
 that nothing can rerun it the same way, so two raw passes are two separate
 interpretations, not the same test run twice.
 
+### Repeat replays
+
+After the measured runs, the saved watchlist tests were replayed 40 more
+times, with no agent and no model call, to see whether a replay ever hangs
+or fails. Maestro and Greenlight replays alternated: 10 rounds on the second
+saved test of each, then 5 rounds on the first and third. The host was kept
+awake, and a replay still running after 3 minutes would have been killed and
+counted as a hang.
+
+| Saved test | Greenlight (`glight run`) | Maestro (`maestro test`) |
+|---|---|---|
+| 1 | 5/5, median 21 s (19 to 24) | 5/5, median 32 s (31 to 38) |
+| 2 | 10/10, median 18 s (16 to 21) | 10/10, median 37 s (34 to 48) |
+| 3 | 5/5, median 18 s (15 to 21) | 4/5, median 31 s (20 to 32) |
+| All | 20/20 | 19/20 |
+
+Greenlight replayed 20 of 20 and the Maestro flows 19 of 20. No replay hung.
+The Maestro failure, the 20 s in flow 3's range, ran no command of the flow:
+Maestro's on-device driver failed to start, and `maestro test` gave up. The
+emulator's storage was 93% full at the time; whether that caused the failure
+is unproven. One failure in twenty supports no reliability claim either way.
+The records and the details of the failure are in
+[`repeat-replays/`](https://github.com/sh3lan93/glight/tree/main/case-study/benchmark/results/2026-12-12/repeat-replays).
+
 ## Time to first test
 
 From the start of `npm i -g glight-cli` to the end of the first `glight run`
@@ -329,6 +353,12 @@ not include a person reading the Quick Start or typing the request.
 - **Time to first test leaves out the person.** It starts with the emulator
   booted and the app installed, and it does not count the time someone takes
   to read the Quick Start or type the request.
+- **The host is kept awake.** A sleeping host freezes the emulator, and a
+  run or replay that spans the sleep stalls and is corrupted: a replay that
+  stalled during development was traced to host sleep. The harness now keeps
+  the host awake for every run and replay (`caffeinate` on macOS,
+  `systemd-inhibit` on Linux). The repeat replays ran with it; the measured
+  runs and their first replays ran before it existed.
 - **Android only.** iOS was not measured.
 - **Dollars are list prices** as Claude Code reports them, with prompt caching
   on (its default). Another model or price list changes them; the token
