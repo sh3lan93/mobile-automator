@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "kind": "replay",
+  "arm": "glight",
+  "flow": "watchlist",
+  "rep": 2,
+  "source_run": "glight-watchlist-2.json",
+  "started_at": "2026-12-12T15:31:12.614Z",
+  "glight_version": "2.0.1",
+  "mobile_mcp_version": "1.0.21",
+  "maestro_version": null,
+  "device": {
+    "serial": "emulator-5554",
+    "glight_id": "Pixel_9_Pro",
+    "api_level": 36,
+    "model": "sdk_gphone64_arm64"
+  },
+  "replay_s": 20.6,
+  "exit_code": 0,
+  "envelope_ok": true,
+  "run_status": "passed",
+  "passed": true
+}

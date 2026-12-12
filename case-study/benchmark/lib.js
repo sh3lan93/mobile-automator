@@ -88,6 +88,21 @@
 //   replayRecord(...)     the replay file, schema 1 (see replay.mjs); arm is
 //                         'glight' or 'maestro', and source_run names that
 //                         arm's run file.
+//   REPEAT_REPLAYS_DIR, REPEAT_PLAN, parsePlan(text), repeatReplayFileName(...),
+//   REPEAT_HANG_SUFFIX, hangRecord(...)
+//                         the repeat replays (repeat-replay.mjs, #528), under
+//                         <results>/REPEAT_REPLAYS_DIR/. A plan is blocks
+//                         `[<count>x](<arm>:<rep>,...)` joined by commas;
+//                         parsePlan expands it to [{ arm, rep }] in run order
+//                         (arm: a SAVED_TESTS key, rep >= 1) and throws on
+//                         anything else. REPEAT_PLAN is the order the
+//                         committed set ran in. A record is named
+//                         <NN>-<arm>-<flow>-<rep>.json (NN: its 1-based place
+//                         in the plan, zero-padded to at least 2 digits and
+//                         to the plan's length); a replay killed at the
+//                         timeout writes <NN>-<arm>-<flow>-<rep>.hang.json,
+//                         hangRecord: { schema: 1, kind: 'replay-hang', arm,
+//                         flow, rep, timeout_s, started_at }.
 //   round1(x)             x rounded to 0.1 (seconds in run and replay files);
 //                         null and undefined stay null.
 
@@ -454,6 +469,39 @@ function replayRecord({ arm, flow, rep, startedAt, glightVersion, mobileMcpVersi
   };
 }
 
+const REPEAT_REPLAYS_DIR = 'repeat-replays';
+const REPEAT_HANG_SUFFIX = '.hang.json';
+const REPEAT_PLAN = '10x(maestro:2,glight:2),5x(maestro:1,glight:1,maestro:3,glight:3)';
+
+function parsePlan(text) {
+  const plan = [];
+  const blocks = String(text).replace(/\s+/g, '').match(/(\d+x)?\([^)]*\)|[^,]+/g) || [];
+  if (!blocks.length) throw new Error('the plan is empty');
+  for (const block of blocks) {
+    const m = /^(?:(\d+)x)?\(([^)]+)\)$/.exec(block);
+    if (!m) throw new Error(`bad plan block: ${block} (expected [<count>x](<arm>:<rep>,...))`);
+    const count = m[1] === undefined ? 1 : Number(m[1]);
+    const items = m[2].split(',').map((item) => {
+      const [arm, rep, extra] = item.split(':');
+      if (extra !== undefined || !Object.hasOwn(SAVED_TESTS, arm) || !/^[1-9]\d*$/.test(rep || '')) {
+        throw new Error(`bad plan item: ${item} (arm one of ${Object.keys(SAVED_TESTS).join(', ')}, rep >= 1)`);
+      }
+      return { arm, rep: Number(rep) };
+    });
+    for (let i = 0; i < count; i++) plan.push(...items.map((x) => ({ ...x })));
+  }
+  return plan;
+}
+
+function repeatReplayFileName({ n, total, arm, flow, rep, hang = false }) {
+  const nn = String(n).padStart(Math.max(2, String(total).length), '0');
+  return `${nn}-${arm}-${flow}-${rep}${hang ? REPEAT_HANG_SUFFIX : '.json'}`;
+}
+
+const hangRecord = ({ arm, flow, rep, timeoutS, startedAt }) => ({
+  schema: 1, kind: 'replay-hang', arm, flow, rep, timeout_s: timeoutS, started_at: startedAt,
+});
+
 function scrubPaths(value, replacements) {
   const pairs = Object.entries(replacements)
     .filter(([from]) => from)
@@ -499,4 +547,10 @@ module.exports = {
   runEnvelopeOutcome,
   replayRecord,
   round1,
+  REPEAT_REPLAYS_DIR,
+  REPEAT_HANG_SUFFIX,
+  REPEAT_PLAN,
+  parsePlan,
+  repeatReplayFileName,
+  hangRecord,
 };

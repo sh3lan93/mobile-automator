@@ -9,6 +9,7 @@ Measures what it costs an agent to author a test with Greenlight: tokens, dollar
 | `bench.mjs` | The harness. Runs headless Claude Code on one arm and flow, N times, and writes one run file per repetition. |
 | `lib.js` | Pure helpers the harness uses: flows, `claude` arguments, the stream-json reader, the isolation check, the raw arm's verdict, the glight call log, the Maestro pin and the maestro arm's first green flow run. |
 | `replay.mjs` | Replays the glight arm's saved scenarios with `glight run`, or the maestro arm's saved flows with `maestro test`, no agent, and writes one replay file per scenario or flow. Spends no money. |
+| `repeat-replay.mjs` | Calls `replay.mjs` many times in an interleaved order, killing any replay that runs past a hard timeout, and files one record per replay under `<results>/repeat-replays/`. Spends no money. |
 | `harness.js` | The I/O both scripts share: the child runner, the environment without `adb`, the device probe, the device reset between repetitions, the project setup (`glight init`, `setup`, `devices use`), the scrubbed file write, the Maestro install, environment and `maestro test`, and the keep-awake guard. |
 | `aggregate.js` | Folds `<out>/runs/*.json` and `<out>/replays/*.json` into `<out>/summary.json` and `<out>/summary.md`. |
 | `prompts/` | The fixed prompts, one per arm and flow. |
@@ -104,11 +105,23 @@ With `--arm maestro`, `replay.mjs` replays each `runs/maestro-<flow>-<rep>.flow.
 
 Exit 64 on bad usage, 1 when a precondition is missing, else 0.
 
+## Repeat replays
+
+`repeat-replay.mjs` checks whether a saved test replays reliably: it calls `replay.mjs` once per replay, in the order its plan gives, on a scratch copy of one rep's run file and saved test, in its own process group, and kills the group at a hard timeout (default 180 s).
+
+```bash
+node case-study/benchmark/repeat-replay.mjs --results case-study/benchmark/results/2026-12-12 \
+  --device emulator-5554 --glight-device Pixel_9_Pro
+```
+
+The default plan (`lib.REPEAT_PLAN`) is the one the committed set used: 10 times (Maestro 2, Greenlight 2), then 5 times (Maestro 1, Greenlight 1, Maestro 3, Greenlight 3). `--plan '3x(glight:1,maestro:1)'` sets another. Each replay's file is copied unedited to `<results>/repeat-replays/<NN>-<arm>-<flow>-<rep>.json` (NN: its place in the run order); a replay killed at the timeout writes `<NN>-<arm>-<flow>-<rep>.hang.json` (`kind: "replay-hang"`) instead. Numbering starts at 01 on every call, so give each batch its own results directory. The 2026-12-12 set and what happened in it are in `results/2026-12-12/repeat-replays/README.md`.
+
 ## Summary fields
 
 Besides the per-group stats and `time_to_first_test` (the glight/watchlist figure; the maestro arm's is `groups["maestro/watchlist"].first_green_s`), `summary.json` carries:
 
 - `replays`, keyed `<arm>/<flow>`: `n`, `passed` and `replay_s` (median, min, max). Empty when no replay was measured.
+- `repeat_replays`, keyed `<arm>/<flow>`, from `<out>/repeat-replays/`: `n` and `passed` (replays that wrote a record), `hangs` (replays killed at the timeout), `replay_s` (median, min, max), and `by_rep`, the same `n`, `passed` and `replay_s` per saved test. Empty when there is no such directory.
 - `break_even`, keyed `<arm>/<flow>`, for each arm that replays (glight, maestro) measured on a flow the raw arm also ran. The model: that arm pays the agent once to author the test and replays it for free after that; the raw arm pays the agent on every run. It uses medians and counts model spend only, not device time.
   - `authoring_cost_usd`, `raw_cost_usd_per_run`, `replay_cost_usd` (always 0);
   - `cost_runs`: the first run count at which the authoring arm's total spend is no higher than raw's, `ceil(authoring / raw)`, at least 1;

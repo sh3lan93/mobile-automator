@@ -589,3 +589,37 @@ describe('replay helpers', () => {
     });
   });
 });
+
+describe('repeat replays (#528)', () => {
+  test('the default plan is the order the committed set ran in: 10x (maestro 2, glight 2), then 5x (maestro 1, glight 1, maestro 3, glight 3)', () => {
+    const plan = lib.parsePlan(lib.REPEAT_PLAN);
+    expect(plan).toHaveLength(40);
+    expect(plan.slice(0, 2)).toEqual([{ arm: 'maestro', rep: 2 }, { arm: 'glight', rep: 2 }]);
+    expect(plan.slice(20, 24)).toEqual([
+      { arm: 'maestro', rep: 1 }, { arm: 'glight', rep: 1 }, { arm: 'maestro', rep: 3 }, { arm: 'glight', rep: 3 },
+    ]);
+    expect(plan[39]).toEqual({ arm: 'glight', rep: 3 });
+  });
+
+  test('parsePlan: a block without a count runs once; bad input throws naming it', () => {
+    expect(lib.parsePlan('(glight:1),2x(maestro:3)')).toEqual([{ arm: 'glight', rep: 1 }, { arm: 'maestro', rep: 3 }, { arm: 'maestro', rep: 3 }]);
+    expect(() => lib.parsePlan('2x(raw:1)')).toThrow(/raw/);
+    expect(() => lib.parsePlan('2x(glight:0)')).toThrow(/glight:0/);
+    expect(() => lib.parsePlan('glight:1')).toThrow(/glight:1/);
+    expect(() => lib.parsePlan('')).toThrow(/empty/);
+  });
+
+  test('file names keep the run order, the arm and the rep; a hang has its own suffix', () => {
+    expect(lib.repeatReplayFileName({ n: 1, total: 40, arm: 'maestro', flow: 'watchlist', rep: 2 })).toBe('01-maestro-watchlist-2.json');
+    expect(lib.repeatReplayFileName({ n: 40, total: 40, arm: 'glight', flow: 'watchlist', rep: 3 })).toBe('40-glight-watchlist-3.json');
+    expect(lib.repeatReplayFileName({ n: 7, total: 120, arm: 'glight', flow: 'watchlist', rep: 1, hang: true })).toBe('007-glight-watchlist-1.hang.json');
+    expect(lib.REPEAT_REPLAYS_DIR).toBe('repeat-replays');
+    expect(lib.repeatReplayFileName({ n: 3, total: 9, arm: 'glight', flow: 'w', rep: 1, hang: true }).endsWith(lib.REPEAT_HANG_SUFFIX)).toBe(true);
+  });
+
+  test('hangRecord: schema 1, kind replay-hang', () => {
+    expect(lib.hangRecord({ arm: 'maestro', flow: 'watchlist', rep: 3, timeoutS: 180, startedAt: 't' })).toEqual({
+      schema: 1, kind: 'replay-hang', arm: 'maestro', flow: 'watchlist', rep: 3, timeout_s: 180, started_at: 't',
+    });
+  });
+});
