@@ -50,19 +50,17 @@
 // Exit 64 on bad usage, 1 when a precondition is missing, else 0 (a failing
 // repetition is data).
 
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 const require = createRequire(import.meta.url);
 const lib = require('./lib.js');
+const { REPO, sh, baseEnv, stopGlight, resetDevice, writeScrubbed } = require('./harness.js');
 
-const HERE = path.dirname(fileURLToPath(import.meta.url));
-const REPO = path.resolve(HERE, '../..');
 const MOBILE_MCP_DIR = path.join(REPO, 'node_modules/@mobilenext/mobile-mcp');
 const MOBILE_MCP_ENTRY = path.join(MOBILE_MCP_DIR, 'lib/index.js');
 // A hung agent would otherwise stall the whole batch; the budget cap bounds
@@ -132,18 +130,6 @@ function parseOptions(argv) {
   };
 }
 
-// spawnSync with wall time; never throws.
-function sh(cmd, args, opts = {}) {
-  const t = Date.now();
-  const r = spawnSync(cmd, args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, ...opts });
-  return {
-    status: r.error ? null : r.status,
-    stdout: r.stdout || '',
-    stderr: r.stderr || (r.error ? r.error.message : ''),
-    seconds: (Date.now() - t) / 1000,
-  };
-}
-
 function preflight(opts) {
   if (!process.env.ANTHROPIC_API_KEY) die('ANTHROPIC_API_KEY is not set (--bare reads no OAuth token or keychain)');
   const adb = sh('adb', ['devices']);
@@ -168,25 +154,6 @@ function preflight(opts) {
     mobileMcpVersion,
     device: { serial: opts.device, glight_id: opts.glightDevice, api_level: api === null ? null : Number(api), model: prop('ro.product.model') },
   };
-}
-
-// The env every child gets: the caller's, minus anything Claude Code set for
-// the session this script may itself run inside.
-// The child's environment: no CLAUDE* variables from this session, and no
-// PATH directory that holds an `adb`, so the agent is not handed the device
-// shell (glight's engine finds the SDK by itself). The harness's own adb
-// calls use the parent's PATH.
-function baseEnv() {
-  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('CLAUDE')));
-  env.PATH = withoutAdb(process.env.PATH || '');
-  return env;
-}
-
-function withoutAdb(pathValue) {
-  return pathValue
-    .split(path.delimiter)
-    .filter((dir) => dir && !fs.existsSync(path.join(dir, 'adb')))
-    .join(path.delimiter);
 }
 
 function makeRoot() {
@@ -219,16 +186,13 @@ function writeShim(r) {
   fs.chmodSync(shim, 0o755);
 }
 
-function resetDevice(opts, prev) {
-  if (prev) {
-    sh('glight', ['session', 'end'], { cwd: prev.root.project, env: prev.env });
-  } else {
-    sh('glight', ['session', 'end'], { cwd: os.tmpdir(), env: baseEnv() });
-  }
-  sh('pkill', ['-f', 'mobilecli.* daemon']);
+// Ends the previous repetition's glight session (or any left over before the
+// first) and the mobilecli daemon, removes its temp root, clears the app.
+function resetBetweenReps(opts, prev) {
+  const ctx = prev ? { cwd: prev.root.project, env: prev.env } : { cwd: os.tmpdir(), env: baseEnv() };
+  const problem = resetDevice({ device: opts.device, flow: opts.flow, ...ctx });
   if (prev) fs.rmSync(prev.root.root, { recursive: true, force: true });
-  const clear = sh('adb', ['-s', opts.device, 'shell', 'pm', 'clear', lib.FLOWS[opts.flow].package]);
-  return clear.status === 0 && /Success/.test(clear.stdout) ? null : `pm clear failed: ${(clear.stdout + clear.stderr).trim()}`;
+  return problem;
 }
 
 // Spawns claude and kills it the moment its init event fails the isolation
@@ -326,14 +290,8 @@ async function runRep(opts, env0, rep, prev) {
   const state = { root: r, env };
 
   const done = () => {
-    const replacements = {
-      [r.root]: '<tmp>',
-      [fs.realpathSync(r.root)]: '<tmp>',
-      [REPO]: '<repo>',
-      [os.homedir()]: '~',
-    };
     const name = lib.runFileName({ arm: opts.arm, flow: opts.flow, rep });
-    fs.writeFileSync(path.join(opts.out, 'runs', name), JSON.stringify(lib.scrubPaths(rec, replacements), null, 2) + '\n');
+    writeScrubbed(path.join(opts.out, 'runs', name), rec, r.root);
     const cost = rec.agent && rec.agent.total_cost_usd != null ? `$${rec.agent.total_cost_usd.toFixed(2)}` : '-';
     process.stdout.write(
       `${opts.arm} ${opts.flow} rep ${rep}: ${outcome.passed ? 'PASS' : 'FAIL'}` +
@@ -343,7 +301,7 @@ async function runRep(opts, env0, rep, prev) {
     return state;
   };
 
-  const resetProblem = resetDevice(opts, prev);
+  const resetProblem = resetBetweenReps(opts, prev);
   if (resetProblem) {
     rec.aborted = resetProblem;
     return done();
@@ -421,8 +379,7 @@ async function runRep(opts, env0, rep, prev) {
     timings.first_green = green === null ? null : round1(green - t0);
     if (scenFile) {
       const text = fs.readFileSync(path.join(scenDir, scenFile), 'utf8');
-      const copy = lib.scrubPaths(text, { [r.root]: '<tmp>', [fs.realpathSync(r.root)]: '<tmp>', [os.homedir()]: '~' });
-      fs.writeFileSync(path.join(opts.out, 'runs', `${opts.arm}-${opts.flow}-${rep}.scenario.json`), copy);
+      writeScrubbed(path.join(opts.out, 'runs', `${opts.arm}-${opts.flow}-${rep}.scenario.json`), text, r.root);
     }
     outcome.passed = green !== null;
   } else {
@@ -444,8 +401,7 @@ async function main() {
     prev = await runRep(opts, env0, rep, prev);
   }
   if (prev) {
-    sh('glight', ['session', 'end'], { cwd: prev.root.project, env: prev.env });
-    sh('pkill', ['-f', 'mobilecli.* daemon']);
+    stopGlight({ cwd: prev.root.project, env: prev.env });
     fs.rmSync(prev.root.root, { recursive: true, force: true });
   }
 }

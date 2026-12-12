@@ -8,10 +8,11 @@ Measures what it costs an agent to author a test with Greenlight: tokens, dollar
 |---|---|
 | `bench.mjs` | The harness. Runs headless Claude Code on one arm and flow, N times, and writes one run file per repetition. |
 | `lib.js` | Pure helpers the harness uses: flows, `claude` arguments, the stream-json reader, the isolation check, the raw arm's verdict, the glight call log. |
+| `harness.js` | The I/O both scripts share: the child runner, the environment without `adb`, the device reset between repetitions, the scrubbed file write. |
 | `aggregate.js` | Folds `<out>/runs/*.json` into `<out>/summary.json` and `<out>/summary.md`. |
 | `prompts/` | The fixed prompts, one per arm and flow. |
 
-Tests: `tests/unit/case-study/benchmark-lib.test.js` and `benchmark-aggregate.test.js`.
+Tests: `tests/unit/case-study/benchmark-lib.test.js`, `benchmark-harness.test.js` and `benchmark-aggregate.test.js`.
 
 ## Prerequisites
 
