@@ -7,3 +7,5 @@
 | raw | watchlist | 3/3 | $0.09 ($0.08–$0.12) | 280260 | 33 s | 27 |
 
 Time to first test: median 1.6 min (1.4–1.8 min), from `npm i -g glight-cli` to the first green `glight run`.
+
+Break-even (watchlist): authoring $0.14 once, then $0 per replay, vs $0.09 per raw run: glight costs no more from run 2; time: no replay measured.

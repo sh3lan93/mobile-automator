@@ -128,5 +128,40 @@
         "max": 29
       }
     }
+  },
+  "replays": {},
+  "break_even": {
+    "watchlist": {
+      "authoring_cost_usd": 0.14295290000000002,
+      "raw_cost_usd_per_run": 0.08838600000000003,
+      "replay_cost_usd": 0,
+      "cost_runs": 2,
+      "cumulative_cost_usd": [
+        {
+          "runs": 1,
+          "glight": 0.14295290000000002,
+          "raw": 0.08838600000000003
+        },
+        {
+          "runs": 2,
+          "glight": 0.14295290000000002,
+          "raw": 0.17677200000000007
+        },
+        {
+          "runs": 3,
+          "glight": 0.14295290000000002,
+          "raw": 0.2651580000000001
+        },
+        {
+          "runs": 10,
+          "glight": 0.14295290000000002,
+          "raw": 0.8838600000000003
+        }
+      ],
+      "glight_agent_s": 96.3,
+      "raw_agent_s": 33,
+      "replay_s": null,
+      "time_runs": null
+    }
   }
 }

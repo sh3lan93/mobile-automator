@@ -5,7 +5,7 @@
 // home, and the benchmark page tabulates every run. Each is typed by hand, so
 // each can drift from the measurement. This guard reads the measurement
 // itself: the results directory the benchmark page links to, its
-// summary.json (aggregate.js's output) and its run files.
+// summary.json (aggregate.js's output), its run files and its replay files.
 
 const fs = require('fs');
 const path = require('path');
@@ -48,8 +48,9 @@ const QUOTERS = [
 
 describe('benchmark figures match the measurement', () => {
   test('summary.json is the aggregate of the run files beside it', () => {
-    const { aggregate } = require('../../case-study/benchmark/aggregate.js');
-    const fresh = JSON.parse(JSON.stringify(aggregate(RUNS.map(({ file: _file, ...run }) => run))));
+    const { aggregate, readReplays } = require('../../case-study/benchmark/aggregate.js');
+    const replays = readReplays(path.join(REPO_ROOT, RESULTS_REL));
+    const fresh = JSON.parse(JSON.stringify(aggregate(RUNS.map(({ file: _file, ...run }) => run), replays)));
     expect(fresh).toEqual(SUMMARY);
   });
 
