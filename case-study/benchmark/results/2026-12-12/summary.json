@@ -129,7 +129,17 @@
       }
     }
   },
-  "replays": {},
+  "replays": {
+    "watchlist": {
+      "n": 3,
+      "passed": 3,
+      "replay_s": {
+        "median": 17.7,
+        "min": 16.9,
+        "max": 19.8
+      }
+    }
+  },
   "break_even": {
     "watchlist": {
       "authoring_cost_usd": 0.14295290000000002,
@@ -160,8 +170,8 @@
       ],
       "glight_agent_s": 96.3,
       "raw_agent_s": 33,
-      "replay_s": null,
-      "time_runs": null
+      "replay_s": 17.7,
+      "time_runs": 6
     }
   }
 }
