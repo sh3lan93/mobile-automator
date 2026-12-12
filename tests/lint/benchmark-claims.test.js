@@ -360,6 +360,9 @@ describe('benchmark figures match the measurement', () => {
       expect(Number.isInteger(minutesWord)).toBe(true);
       expect(s).toContain(`still running after ${minutesWord} minutes`);
       expect(readme()).toContain(`hard timeout of ${minutesWord} minutes`);
+      // The harness README states the same default in seconds.
+      const harnessReadme = fs.readFileSync(path.join(REPO_ROOT, 'case-study/benchmark/README.md'), 'utf8');
+      expect(harnessReadme).toContain(`hard timeout (default ${REPEAT_TIMEOUT_S} s)`);
       for (const r of records().filter((x) => x.kind === 'replay')) expect(r.replay_s).toBeLessThan(REPEAT_TIMEOUT_S);
     });
 
