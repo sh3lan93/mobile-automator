@@ -9,7 +9,7 @@ Measures what it costs an agent to author a test with Greenlight: tokens, dollar
 | `bench.mjs` | The harness. Runs headless Claude Code on one arm and flow, N times, and writes one run file per repetition. |
 | `lib.js` | Pure helpers the harness uses: flows, `claude` arguments, the stream-json reader, the isolation check, the raw arm's verdict, the glight call log, the Maestro pin and the maestro arm's first green flow run. |
 | `replay.mjs` | Replays the glight arm's saved scenarios with `glight run`, or the maestro arm's saved flows with `maestro test`, no agent, and writes one replay file per scenario or flow. Spends no money. |
-| `harness.js` | The I/O both scripts share: the child runner, the environment without `adb`, the device probe, the device reset between repetitions, the project setup (`glight init`, `setup`, `devices use`), the scrubbed file write, and the Maestro install, environment and `maestro test`. |
+| `harness.js` | The I/O both scripts share: the child runner, the environment without `adb`, the device probe, the device reset between repetitions, the project setup (`glight init`, `setup`, `devices use`), the scrubbed file write, the Maestro install, environment and `maestro test`, and the keep-awake guard. |
 | `aggregate.js` | Folds `<out>/runs/*.json` and `<out>/replays/*.json` into `<out>/summary.json` and `<out>/summary.md`. |
 | `prompts/` | The fixed prompts, one per arm and flow. |
 
@@ -45,6 +45,10 @@ node case-study/benchmark/aggregate.js $OUT
 `--glight-version <v>` pins the glight-cli version the glight arm installs; the default is `latest`, and the run file records the version that was installed.
 
 Each repetition writes `$OUT/runs/<arm>-<flow>-<rep>.json` as soon as it ends, plus `<arm>-<flow>-<rep>.scenario.json` (the scenario the agent saved) on the glight arm or `<arm>-<flow>-<rep>.flow.yaml` (the Maestro flow the agent saved) on the maestro arm. Run files hold no transcript and no local paths.
+
+## Keeping the host awake
+
+A host sleep freezes the emulator, and a run or replay that spans it stalls and is corrupted: during #528 one replay stalled for 19 minutes across a 10-minute macOS maintenance sleep. `bench.mjs` and `replay.mjs` therefore hold `harness.keepAwake` for their whole batch, from the first repetition or replay to the last. On macOS it runs `caffeinate -i -s -w <pid>`, which also exits with the script. On Linux it holds a `systemd-inhibit` idle and sleep lock when `systemd-inhibit` is installed; without it the scripts print one warning and run unguarded, so keep the host awake yourself. On any other platform it does nothing.
 
 ## Isolation
 

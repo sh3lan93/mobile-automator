@@ -319,3 +319,77 @@ describe('maestroTest', () => {
     expect(calls).toEqual([{ cmd: 'maestro', args: ['--device', 'emulator-5554', 'test', '.maestro/f.yaml'], opts: { cwd: '/p', env } }]);
   });
 });
+
+describe('keepAwake', () => {
+  const fakeSpawn = () => {
+    const calls = [];
+    const children = [];
+    const spawn = (cmd, args, opts) => {
+      const child = { killed: 0, handlers: {}, unrefd: false };
+      child.on = (ev, fn) => { child.handlers[ev] = fn; return child; };
+      child.kill = () => { child.killed += 1; return true; };
+      child.unref = () => { child.unrefd = true; };
+      calls.push({ cmd, args, opts });
+      children.push(child);
+      return child;
+    };
+    return { calls, children, spawn };
+  };
+  const runWith = (status) => (cmd, args) => ({ status, stdout: '', stderr: '', cmd, args });
+
+  test('darwin: caffeinate -i -s -w <pid>, detached from the event loop; stop() kills it once', () => {
+    const f = fakeSpawn();
+    const warn = jest.fn();
+    const stop = harness.keepAwake({ platform: 'darwin', pid: 4242, spawn: f.spawn, run: runWith(1), warn });
+    expect(f.calls.map((c) => [c.cmd, ...c.args])).toEqual([['caffeinate', '-i', '-s', '-w', '4242']]);
+    expect(f.calls[0].opts).toEqual({ stdio: 'ignore' });
+    expect(f.children[0].unrefd).toBe(true);
+    expect(f.children[0].killed).toBe(0);
+    stop();
+    stop();
+    expect(f.children[0].killed).toBe(1);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  test('linux with systemd-inhibit: an idle and sleep inhibitor held until pid exits', () => {
+    const f = fakeSpawn();
+    const checked = [];
+    const run = (cmd, args) => { checked.push([cmd, ...args]); return { status: 0, stdout: '', stderr: '' }; };
+    const stop = harness.keepAwake({ platform: 'linux', pid: 7, spawn: f.spawn, run, warn: jest.fn() });
+    expect(checked).toEqual([['systemd-inhibit', '--version']]);
+    expect(f.calls).toHaveLength(1);
+    const [cmd, ...args] = [f.calls[0].cmd, ...f.calls[0].args];
+    expect(cmd).toBe('systemd-inhibit');
+    expect(args).toContain('--what=idle:sleep');
+    expect(args.slice(-4)).toEqual(['tail', '--pid=7', '-f', '/dev/null']);
+    stop();
+    expect(f.children[0].killed).toBe(1);
+  });
+
+  test('linux without systemd-inhibit: no-op and one warning', () => {
+    const f = fakeSpawn();
+    const warn = jest.fn();
+    const stop = harness.keepAwake({ platform: 'linux', pid: 7, spawn: f.spawn, run: runWith(null), warn });
+    expect(f.calls).toEqual([]);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0][0]).toMatch(/systemd-inhibit/);
+    expect(() => stop()).not.toThrow();
+  });
+
+  test('another platform: no-op, no warning, nothing spawned', () => {
+    const f = fakeSpawn();
+    const warn = jest.fn();
+    const stop = harness.keepAwake({ platform: 'win32', pid: 7, spawn: f.spawn, run: runWith(0), warn });
+    expect(f.calls).toEqual([]);
+    expect(warn).not.toHaveBeenCalled();
+    expect(() => stop()).not.toThrow();
+  });
+
+  test('a holder that fails to start warns instead of throwing', () => {
+    const f = fakeSpawn();
+    const warn = jest.fn();
+    harness.keepAwake({ platform: 'darwin', pid: 1, spawn: f.spawn, run: runWith(0), warn });
+    f.children[0].handlers.error(new Error('spawn caffeinate ENOENT'));
+    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/caffeinate failed: spawn caffeinate ENOENT/));
+  });
+});

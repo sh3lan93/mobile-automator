@@ -37,7 +37,8 @@
 // its project path (.glight/scenarios/<scenario id>.json,
 // .maestro/<scenario id>.yaml); then `glight run` (`maestro test`) on it is
 // the timed part (wall seconds, 0.1 s). The session is ended and the temp
-// dirs removed at the end.
+// dirs removed at the end. The whole batch holds harness.keepAwake, so the
+// host cannot sleep and freeze the emulator mid-replay.
 //
 // Replay file, schema 1 (<out>/replays/<lib.replayFileName>, lib.replayRecord),
 // scrubbed of local paths; no other file is written:
@@ -64,7 +65,7 @@ import { parseArgs } from 'node:util';
 const require = createRequire(import.meta.url);
 const lib = require('./lib.js');
 const {
-  sh, baseEnv, probeDevice, stopGlight, resetDevice, prepareProject, writeScrubbed, installMaestro, maestroEnv, maestroTest,
+  sh, baseEnv, probeDevice, stopGlight, resetDevice, prepareProject, writeScrubbed, installMaestro, maestroEnv, maestroTest, keepAwake,
 } = require('./harness.js');
 
 // The arms that save a test: lib.SAVED_TESTS says where it lives and which
@@ -242,6 +243,8 @@ function replayRep(opts, device, arm, install, { rep, savedFile }, prev) {
 
 function main() {
   const opts = parseOptions(process.argv.slice(2));
+  // The host stays awake for the whole batch: a sleep freezes the emulator.
+  const stopKeepAwake = keepAwake();
   let last = null;
   try {
     const device = preflight(opts);
@@ -260,6 +263,7 @@ function main() {
   } finally {
     if (last) stopGlight(last);
     for (const dir of tmpRoots) fs.rmSync(dir, { recursive: true, force: true });
+    stopKeepAwake();
   }
 }
 

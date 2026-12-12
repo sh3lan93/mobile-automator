@@ -63,8 +63,23 @@
 //   maestroTest({cwd, env, device, flowPath})
 //                           `maestro --device <serial> test <flowPath>` in cwd;
 //                           sh's result.
+//   keepAwake({platform, pid, spawn, run, warn})
+//                           keeps the host from sleeping until stop() or until
+//                           process pid (default this one) exits; returns
+//                           stop(), which kills the holder and may be called
+//                           more than once. darwin: `caffeinate -i -s -w <pid>`;
+//                           linux: `systemd-inhibit --what=idle:sleep ... tail
+//                           --pid=<pid> -f /dev/null` when `systemd-inhibit
+//                           --version` runs, else a no-op and one warning;
+//                           elsewhere a no-op. Why: a host sleep freezes the
+//                           emulator, and a run or replay spanning it stalls
+//                           and is corrupted (a replay during #528 stalled 19
+//                           minutes across a 10-minute maintenance sleep).
+//                           bench.mjs and replay.mjs hold it for their whole
+//                           batch. All arguments default to the real ones;
+//                           tests inject spawn, run and warn.
 
-const { spawnSync } = require('child_process');
+const { spawn: spawnChild, spawnSync } = require('child_process');
 const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
@@ -216,6 +231,43 @@ function maestroTest({ cwd, env, device, flowPath }, run = sh) {
   return run('maestro', ['--device', device, 'test', flowPath], { cwd, env });
 }
 
+// The holder command per platform; linux needs systemd-inhibit.
+function keepAwakeCommand(platform, pid) {
+  if (platform === 'darwin') return ['caffeinate', ['-i', '-s', '-w', String(pid)]];
+  if (platform === 'linux') {
+    return ['systemd-inhibit', [
+      '--what=idle:sleep', '--who=glight-benchmark', '--why=benchmark run on an emulator', '--mode=block',
+      'tail', `--pid=${pid}`, '-f', '/dev/null',
+    ]];
+  }
+  return null;
+}
+
+function keepAwake({
+  platform = process.platform,
+  pid = process.pid,
+  spawn = spawnChild,
+  run = sh,
+  warn = (msg) => process.stderr.write(`${msg}\n`),
+} = {}) {
+  const noop = () => {};
+  const command = keepAwakeCommand(platform, pid);
+  if (!command) return noop;
+  if (platform === 'linux' && run('systemd-inhibit', ['--version']).status !== 0) {
+    warn('keepAwake: systemd-inhibit not found; the host may sleep during the batch and freeze the emulator');
+    return noop;
+  }
+  const child = spawn(command[0], command[1], { stdio: 'ignore' });
+  child.on('error', (err) => warn(`keepAwake: ${command[0]} failed: ${err.message}; the host may sleep during the batch`));
+  if (typeof child.unref === 'function') child.unref();
+  let stopped = false;
+  return () => {
+    if (stopped) return;
+    stopped = true;
+    child.kill();
+  };
+}
+
 module.exports = {
   REPO,
   sh,
@@ -230,4 +282,5 @@ module.exports = {
   installMaestro,
   maestroEnv,
   maestroTest,
+  keepAwake,
 };

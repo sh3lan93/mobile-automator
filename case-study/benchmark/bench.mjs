@@ -56,6 +56,8 @@
 // What differs by arm (preflight checks, setup, outcome) lives in one table,
 // ARM_ADAPTERS; the agent step is CLAUDE_AGENT, or with --dry-run
 // copyFlowAgent, which copies the given flow into place instead.
+// The batch holds harness.keepAwake from the first repetition to the last,
+// so the host cannot sleep and freeze the emulator mid-run.
 // The run file (<out>/runs/<arm>-<flow>-<rep>.json, shape below) is written
 // as soon as its repetition ends, so a crash keeps the earlier ones, with the
 // saved scenario (<arm>-<flow>-<rep>.scenario.json) or flow
@@ -86,7 +88,7 @@ const require = createRequire(import.meta.url);
 const lib = require('./lib.js');
 const { round1 } = lib;
 const {
-  REPO, sh, baseEnv, probeDevice, stopGlight, resetDevice, prepareProject, writeScrubbed, installMaestro, maestroEnv, maestroTest,
+  REPO, sh, baseEnv, probeDevice, stopGlight, resetDevice, prepareProject, writeScrubbed, installMaestro, maestroEnv, maestroTest, keepAwake,
 } = require('./harness.js');
 
 const MOBILE_MCP_DIR = path.join(REPO, 'node_modules/@mobilenext/mobile-mcp');
@@ -528,13 +530,19 @@ async function main() {
   const opts = parseOptions(process.argv.slice(2));
   const env0 = preflight(opts);
   fs.mkdirSync(path.join(opts.out, 'runs'), { recursive: true });
+  // The host stays awake for the whole batch: a sleep freezes the emulator.
+  const stopKeepAwake = keepAwake();
   let prev = null;
-  for (let rep = 1; rep <= opts.reps; rep++) {
-    prev = await runRep(opts, env0, rep, prev);
-  }
-  if (prev) {
-    stopGlight({ cwd: prev.root.project, env: prev.env });
-    fs.rmSync(prev.root.root, { recursive: true, force: true });
+  try {
+    for (let rep = 1; rep <= opts.reps; rep++) {
+      prev = await runRep(opts, env0, rep, prev);
+    }
+    if (prev) {
+      stopGlight({ cwd: prev.root.project, env: prev.env });
+      fs.rmSync(prev.root.root, { recursive: true, force: true });
+    }
+  } finally {
+    stopKeepAwake();
   }
 }
 
