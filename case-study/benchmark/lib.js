@@ -56,6 +56,15 @@
 //                         the reps of the glight arm's scenarioFileName (the
 //                         maestro arm's flowFileName) among file names,
 //                         ascending: what replay.mjs replays.
+//   SAVED_TESTS[arm]      per replaying arm (glight, maestro), the test it
+//                         saves: projectPath(flow) (where in the project:
+//                         .glight/scenarios/<scenario id>.json, maestroFlowPath), fileName(...) (the copy beside the
+//                         run file: scenarioFileName, flowFileName), reps(files,
+//                         flow) (scenarioReps, flowReps) and versionOf(run file)
+//                         -> { version } of the tool a replay installs, or
+//                         { problem } (glight: the run's glight_version, which
+//                         must be set; maestro: its maestro_version, which must
+//                         be MAESTRO.version).
 //   replayFileName(...)   under <out>/replays/: <flow>-<rep>.json on the glight
 //                         arm (the names the first replays were committed
 //                         under), <arm>-<flow>-<rep>.json on any other.
@@ -114,11 +123,13 @@ const MAESTRO = Object.freeze({
   sha256: 'ccc536679ed35e3a84b7e9e5c364f2371204c291fb331fec8c00e3e496dda5ff',
 });
 
-function maestroFlowPath(flow) {
+function scenarioIdOf(flow) {
   const f = FLOWS[flow];
   if (!f) throw new Error(`unknown flow: ${flow}`);
-  return `.maestro/${f.scenarioId}.yaml`;
+  return f.scenarioId;
 }
+
+const maestroFlowPath = (flow) => `.maestro/${scenarioIdOf(flow)}.yaml`;
 
 const GLIGHT_SKILL = 'glight-generate';
 
@@ -370,6 +381,23 @@ const flowReps = (files, flow) => repsNamed(files, (rep) => flowFileName({ arm: 
 // The glight arm keeps the names its first replays were committed under.
 const replayFileName = ({ arm, flow, rep }) => (arm === 'glight' ? `${flow}-${rep}.json` : `${arm}-${flow}-${rep}.json`);
 
+const SAVED_TESTS = Object.freeze({
+  glight: Object.freeze({
+    projectPath: (flow) => `.glight/scenarios/${scenarioIdOf(flow)}.json`,
+    fileName: scenarioFileName,
+    reps: scenarioReps,
+    versionOf: (run) => (run.glight_version ? { version: run.glight_version } : { problem: 'records no glight_version' }),
+  }),
+  maestro: Object.freeze({
+    projectPath: maestroFlowPath,
+    fileName: flowFileName,
+    reps: flowReps,
+    versionOf: (run) => (run.maestro_version === MAESTRO.version
+      ? { version: run.maestro_version }
+      : { problem: `records maestro_version ${run.maestro_version ?? 'none'}; this harness pins ${MAESTRO.version}` }),
+  }),
+});
+
 function runEnvelopeOutcome(stdout) {
   let env;
   try {
@@ -443,6 +471,7 @@ module.exports = {
   scrubPaths,
   scenarioReps,
   flowReps,
+  SAVED_TESTS,
   replayFileName,
   runEnvelopeOutcome,
   replayRecord,

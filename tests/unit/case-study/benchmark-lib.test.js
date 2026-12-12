@@ -493,6 +493,34 @@ describe('replay helpers', () => {
     expect(lib.scenarioReps(files, 'watchlist')).toEqual([5]);
   });
 
+  test('SAVED_TESTS: where each replaying arm saves its test and the copy beside the run file', () => {
+    expect(Object.keys(lib.SAVED_TESTS)).toEqual(['glight', 'maestro']);
+    const { glight, maestro } = lib.SAVED_TESTS;
+    expect(glight.projectPath('watchlist')).toBe('.glight/scenarios/watchlist_add_remove.json');
+    expect(glight.projectPath('notesnook')).toBe('.glight/scenarios/create_note.json');
+    expect(maestro.projectPath('watchlist')).toBe(lib.maestroFlowPath('watchlist'));
+    expect(() => glight.projectPath('nope')).toThrow(/nope/);
+    expect(glight.fileName).toBe(lib.scenarioFileName);
+    expect(maestro.fileName).toBe(lib.flowFileName);
+    const files = [
+      lib.scenarioFileName({ arm: 'glight', flow: 'watchlist', rep: 2 }),
+      lib.flowFileName({ arm: 'maestro', flow: 'watchlist', rep: 4 }),
+    ];
+    expect(glight.reps(files, 'watchlist')).toEqual([2]);
+    expect(maestro.reps(files, 'watchlist')).toEqual([4]);
+  });
+
+  test('SAVED_TESTS versionOf: glight needs a glight_version, maestro the pinned maestro_version', () => {
+    const { glight, maestro } = lib.SAVED_TESTS;
+    expect(glight.versionOf({ glight_version: '2.0.1' })).toEqual({ version: '2.0.1' });
+    expect(glight.versionOf({ glight_version: null })).toEqual({ problem: 'records no glight_version' });
+    expect(glight.versionOf({})).toEqual({ problem: 'records no glight_version' });
+    expect(maestro.versionOf({ maestro_version: lib.MAESTRO.version })).toEqual({ version: lib.MAESTRO.version });
+    expect(maestro.versionOf({ maestro_version: '2.12.0' }))
+      .toEqual({ problem: `records maestro_version 2.12.0; this harness pins ${lib.MAESTRO.version}` });
+    expect(maestro.versionOf({})).toEqual({ problem: `records maestro_version none; this harness pins ${lib.MAESTRO.version}` });
+  });
+
   test('runEnvelopeOutcome reads ok and data.status, null when absent or unparsable', () => {
     const env = (o) => JSON.stringify({ schema_version: '1', error: null, hint: null, ...o });
     expect(lib.runEnvelopeOutcome(env({ ok: true, data: { status: 'passed' } }))).toEqual({ envelope_ok: true, run_status: 'passed' });

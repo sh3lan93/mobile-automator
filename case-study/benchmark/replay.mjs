@@ -24,22 +24,20 @@
 //   - `adb` on PATH, and npm to install glight-cli (glight), or curl, unzip
 //     and a Java runtime (maestro)
 //
-// Maestro: every run file must record lib.MAESTRO.version as its
-// maestro_version (the version this harness pins). That Maestro is installed
-// once into a temp root (harness.installMaestro, maestroEnv; not timed);
-// then per flow, in rep order: harness.resetDevice, the flow copied into a
-// fresh temp project at .maestro/<scenario id>.yaml, and `maestro test` on it
-// is the timed part. Written to <out>/replays/maestro-<flow>-<rep>.json.
-//
-// glight, per scenario, in rep order: the glight-cli version its run file records is
-// installed once into a temp npm prefix (reused by every rep that recorded
-// the same version; not timed); harness.resetDevice ends any glight session,
-// kills the mobilecli daemon and clears the app; a fresh temp project gets
-// `glight init --agent claude`, `glight setup --mode agnostic` and
-// `glight devices use` (not timed); the scenario is copied to
-// .glight/scenarios/<scenario id>.json; then `glight run` on it is the timed
-// part (wall seconds, 0.1 s). The session is ended and the temp dirs removed
-// at the end.
+// One loop for both arms, driven by lib.SAVED_TESTS and REPLAY_ARMS. Every
+// run file is read first: it must record the version to install (glight: a
+// glight_version; maestro: lib.MAESTRO.version, the version this harness
+// pins). Then per saved test, in rep order: that version is installed once
+// (not timed; glight-cli into a temp npm prefix, reused by every rep that
+// recorded the same version; Maestro with harness.installMaestro and
+// maestroEnv); harness.resetDevice ends any glight session, kills the
+// mobilecli daemon and clears the app; a fresh temp project is prepared (not
+// timed; glight: `glight init --agent claude`, `glight setup --mode agnostic`
+// and `glight devices use`; maestro: nothing); the saved test is copied to
+// its project path (.glight/scenarios/<scenario id>.json,
+// .maestro/<scenario id>.yaml); then `glight run` (`maestro test`) on it is
+// the timed part (wall seconds, 0.1 s). The session is ended and the temp
+// dirs removed at the end.
 //
 // Replay file, schema 1 (<out>/replays/<lib.replayFileName>, lib.replayRecord),
 // scrubbed of local paths; no other file is written:
@@ -69,9 +67,11 @@ const {
   sh, baseEnv, probeDevice, stopGlight, resetDevice, prepareProject, writeScrubbed, installMaestro, maestroEnv, maestroTest,
 } = require('./harness.js');
 
-const REPLAY_ARMS = ['glight', 'maestro'];
+// The arms that save a test: lib.SAVED_TESTS says where it lives and which
+// version each run file asks for; REPLAY_ARMS below adds the I/O.
+const REPLAY_ARM_NAMES = Object.keys(lib.SAVED_TESTS);
 
-const USAGE = `usage: node replay.mjs [--arm ${REPLAY_ARMS.join('|')}] --flow ${Object.keys(lib.FLOWS).join('|')} --device <adb serial> --glight-device <id> --out <results dir>
+const USAGE = `usage: node replay.mjs [--arm ${REPLAY_ARM_NAMES.join('|')}] --flow ${Object.keys(lib.FLOWS).join('|')} --device <adb serial> --glight-device <id> --out <results dir>
 
 Spends no money: replays the glight arm's saved scenarios with \`glight run\` (or the
 maestro arm's saved flows with \`maestro test\`), no model. --glight-device is not
@@ -111,7 +111,7 @@ function parseOptions(argv) {
     process.stdout.write(USAGE);
     process.exit(0);
   }
-  if (!REPLAY_ARMS.includes(values.arm)) usage(`unknown arm: ${values.arm}`);
+  if (!REPLAY_ARM_NAMES.includes(values.arm)) usage(`unknown arm: ${values.arm}`);
   for (const k of ['flow', 'device', 'out']) if (!values[k]) usage(`--${k} is required`);
   if (values.arm === 'glight' && !values['glight-device']) usage('--glight-device is required');
   if (!lib.FLOWS[values.flow]) usage(`unknown flow: ${values.flow}`);
@@ -146,111 +146,98 @@ function installedMobileMcpVersion(prefix) {
   return null;
 }
 
-// One npm prefix per glight-cli version, installed on first use.
-function installer() {
-  const installs = new Map();
-  return (version) => {
-    if (installs.has(version)) return installs.get(version);
-    const prefix = mkTmp('glight-replay-npm-');
-    const base = baseEnv();
-    const res = sh('npm', ['i', '-g', '--prefix', prefix, `glight-cli@${version}`], { env: base });
-    if (res.status !== 0) throw new Precondition(`npm install glight-cli@${version} exited ${res.status}: ${res.stderr.trim().slice(-500)}`);
-    const env = { ...base, PATH: `${path.join(prefix, 'bin')}${path.delimiter}${base.PATH}` };
-    const install = { prefix, env, mobileMcpVersion: installedMobileMcpVersion(prefix) };
-    installs.set(version, install);
-    return install;
-  };
+// glight-cli <version> into a temp npm prefix.
+function installGlight(version) {
+  const prefix = mkTmp('glight-replay-npm-');
+  const base = baseEnv();
+  const res = sh('npm', ['i', '-g', '--prefix', prefix, `glight-cli@${version}`], { env: base });
+  if (res.status !== 0) throw new Precondition(`npm install glight-cli@${version} exited ${res.status}: ${res.stderr.trim().slice(-500)}`);
+  const env = { ...base, PATH: `${path.join(prefix, 'bin')}${path.delimiter}${base.PATH}` };
+  return { env, glightVersion: version, mobileMcpVersion: installedMobileMcpVersion(prefix), maestroVersion: null };
 }
 
-function replayRep(opts, device, install, version, rep, prev) {
-  const flow = lib.FLOWS[opts.flow];
+// The pinned Maestro (versionOf has checked every run file asks for it) into
+// a temp root, with maestroEnv's workaround.
+function installPinnedMaestro() {
+  const root = mkTmp('glight-replay-maestro-');
+  const install = installMaestro({ root });
+  if (install.problem) throw new Precondition(install.problem);
+  const menv = maestroEnv({ env: baseEnv(), maestroHome: install.home, root });
+  if (menv.problem) throw new Precondition(menv.problem);
+  return { env: menv.env, glightVersion: null, mobileMcpVersion: null, maestroVersion: install.version };
+}
+
+// Per replaying arm: install(version) -> { env, glightVersion,
+// mobileMcpVersion, maestroVersion } (not timed, once per version); prepare
+// the fresh project (not timed); command, the timed replay of target.
+const REPLAY_ARMS = {
+  glight: {
+    install: installGlight,
+    prepare(ctx, opts, rep) {
+      const { failed } = prepareProject({ ...ctx, glightDevice: opts.glightDevice });
+      if (failed) throw new Precondition(`rep ${rep}: glight ${failed.args.join(' ')} exited ${failed.status}: ${failed.output.trim().slice(-500)}`);
+    },
+    command: (ctx, opts, target) => sh('glight', ['run', target, '--device', opts.glightDevice], ctx),
+  },
+  maestro: {
+    install: installPinnedMaestro,
+    prepare() {},
+    command: (ctx, opts, target) => maestroTest({ ...ctx, device: opts.device, flowPath: target }),
+  },
+};
+
+// The arm's saved tests in rep order, each with the version its run file
+// records. Reads every run file first, so a bad one stops the batch before
+// any replay.
+function savedReps(opts) {
+  const saved = lib.SAVED_TESTS[opts.arm];
   const runsDir = path.join(opts.out, 'runs');
+  const reps = fs.existsSync(runsDir) ? saved.reps(fs.readdirSync(runsDir), opts.flow) : [];
+  if (!reps.length) throw new Precondition(`no ${saved.fileName({ arm: opts.arm, flow: opts.flow, rep: '<rep>' })} in ${runsDir}`);
+  return reps.map((rep) => {
+    const file = path.join(runsDir, lib.runFileName({ arm: opts.arm, flow: opts.flow, rep }));
+    if (!fs.existsSync(file)) throw new Precondition(`${path.basename(file)} is missing`);
+    const { version, problem } = saved.versionOf(JSON.parse(fs.readFileSync(file, 'utf8')));
+    if (problem) throw new Precondition(`${path.basename(file)} ${problem}`);
+    return { rep, version, savedFile: path.join(runsDir, saved.fileName({ arm: opts.arm, flow: opts.flow, rep })) };
+  });
+}
+
+// One replay: device reset, a fresh prepared project with the saved test at
+// its project path, the timed command, the replay file. Returns { cwd, env }
+// for the next reset.
+function replayRep(opts, device, arm, install, { rep, savedFile }, prev) {
   const reset = resetDevice({ device: opts.device, flow: opts.flow, ...(prev || { cwd: os.tmpdir(), env: install.env }) });
   if (reset) throw new Precondition(`rep ${rep}: ${reset}`);
   const root = mkTmp('glight-replay-');
   const project = path.join(root, 'project');
   fs.mkdirSync(project);
   const ctx = { cwd: project, env: install.env };
-  const { failed } = prepareProject({ ...ctx, glightDevice: opts.glightDevice });
-  if (failed) throw new Precondition(`rep ${rep}: glight ${failed.args.join(' ')} exited ${failed.status}: ${failed.output.trim().slice(-500)}`);
-  const target = `.glight/scenarios/${flow.scenarioId}.json`;
-  fs.mkdirSync(path.join(project, '.glight', 'scenarios'), { recursive: true });
-  fs.copyFileSync(path.join(runsDir, lib.scenarioFileName({ arm: 'glight', flow: opts.flow, rep })), path.join(project, target));
+  arm.prepare(ctx, opts, rep);
+  const target = lib.SAVED_TESTS[opts.arm].projectPath(opts.flow);
+  fs.mkdirSync(path.join(project, path.dirname(target)), { recursive: true });
+  fs.copyFileSync(savedFile, path.join(project, target));
 
   const startedAt = new Date().toISOString();
-  const run = sh('glight', ['run', target, '--device', opts.glightDevice], ctx);
+  const run = arm.command(ctx, opts, target);
   const rec = lib.replayRecord({
-    arm: 'glight',
+    arm: opts.arm,
     flow: opts.flow,
     rep,
     startedAt,
-    glightVersion: version,
+    glightVersion: install.glightVersion,
     mobileMcpVersion: install.mobileMcpVersion,
+    maestroVersion: install.maestroVersion,
     device,
     seconds: run.seconds,
     exitCode: run.status,
     stdout: run.stdout,
   });
-  writeScrubbed(path.join(opts.out, 'replays', lib.replayFileName({ arm: 'glight', flow: opts.flow, rep })), rec, root);
+  writeScrubbed(path.join(opts.out, 'replays', lib.replayFileName({ arm: opts.arm, flow: opts.flow, rep })), rec, root);
   process.stdout.write(
-    `replay ${opts.flow} rep ${rep}: ${rec.passed ? 'PASS' : 'FAIL'} ${rec.replay_s}s exit ${rec.exit_code} status ${rec.run_status ?? '-'}\n`,
+    `replay ${opts.arm} ${opts.flow} rep ${rep}: ${rec.passed ? 'PASS' : 'FAIL'} ${rec.replay_s}s exit ${rec.exit_code} status ${rec.run_status ?? '-'}\n`,
   );
   return ctx;
-}
-
-// The maestro arm's replays: one pinned Maestro install, then per flow a
-// device reset and a timed `maestro test` in a fresh project. Returns the
-// last replay's { cwd, env } for the final stopGlight.
-function replayMaestro(opts, device) {
-  const runsDir = path.join(opts.out, 'runs');
-  const reps = fs.existsSync(runsDir) ? lib.flowReps(fs.readdirSync(runsDir), opts.flow) : [];
-  if (!reps.length) throw new Precondition(`no ${lib.flowFileName({ arm: 'maestro', flow: opts.flow, rep: '<rep>' })} in ${runsDir}`);
-  // Read every run file first, so a bad one stops the batch before any replay.
-  for (const rep of reps) {
-    const file = path.join(runsDir, lib.runFileName({ arm: 'maestro', flow: opts.flow, rep }));
-    if (!fs.existsSync(file)) throw new Precondition(`${path.basename(file)} is missing`);
-    const v = JSON.parse(fs.readFileSync(file, 'utf8')).maestro_version;
-    if (v !== lib.MAESTRO.version) {
-      throw new Precondition(`${path.basename(file)} records maestro_version ${v ?? 'none'}; this harness pins ${lib.MAESTRO.version}`);
-    }
-  }
-  fs.mkdirSync(path.join(opts.out, 'replays'), { recursive: true });
-  const installRoot = mkTmp('glight-replay-maestro-');
-  const install = installMaestro({ root: installRoot });
-  if (install.problem) throw new Precondition(install.problem);
-  const menv = maestroEnv({ env: baseEnv(), maestroHome: install.home, root: installRoot });
-  if (menv.problem) throw new Precondition(menv.problem);
-  const target = lib.maestroFlowPath(opts.flow);
-  let prev = null;
-  for (const rep of reps) {
-    const reset = resetDevice({ device: opts.device, flow: opts.flow, ...(prev || { cwd: os.tmpdir(), env: menv.env }) });
-    if (reset) throw new Precondition(`rep ${rep}: ${reset}`);
-    const root = mkTmp('glight-replay-');
-    const project = path.join(root, 'project');
-    fs.mkdirSync(path.join(project, path.dirname(target)), { recursive: true });
-    fs.copyFileSync(path.join(runsDir, lib.flowFileName({ arm: 'maestro', flow: opts.flow, rep })), path.join(project, target));
-    const ctx = { cwd: project, env: menv.env };
-
-    const startedAt = new Date().toISOString();
-    const run = maestroTest({ ...ctx, device: opts.device, flowPath: target });
-    const rec = lib.replayRecord({
-      arm: 'maestro',
-      flow: opts.flow,
-      rep,
-      startedAt,
-      glightVersion: null,
-      mobileMcpVersion: null,
-      maestroVersion: install.version,
-      device,
-      seconds: run.seconds,
-      exitCode: run.status,
-      stdout: run.stdout,
-    });
-    writeScrubbed(path.join(opts.out, 'replays', lib.replayFileName({ arm: 'maestro', flow: opts.flow, rep })), rec, root);
-    process.stdout.write(`replay maestro ${opts.flow} rep ${rep}: ${rec.passed ? 'PASS' : 'FAIL'} ${rec.replay_s}s exit ${rec.exit_code}\n`);
-    prev = ctx;
-  }
-  return prev;
 }
 
 function main() {
@@ -258,27 +245,14 @@ function main() {
   let last = null;
   try {
     const device = preflight(opts);
-    if (opts.arm === 'maestro') {
-      last = replayMaestro(opts, device);
-      return 0;
-    }
-    const runsDir = path.join(opts.out, 'runs');
-    const reps = fs.existsSync(runsDir) ? lib.scenarioReps(fs.readdirSync(runsDir), opts.flow) : [];
-    if (!reps.length) throw new Precondition(`no ${lib.scenarioFileName({ arm: 'glight', flow: opts.flow, rep: '<rep>' })} in ${runsDir}`);
-    // Read every run file first, so a bad one stops the batch before any replay.
-    const versions = reps.map((rep) => {
-      const file = path.join(runsDir, lib.runFileName({ arm: 'glight', flow: opts.flow, rep }));
-      if (!fs.existsSync(file)) throw new Precondition(`${path.basename(file)} is missing`);
-      const v = JSON.parse(fs.readFileSync(file, 'utf8')).glight_version;
-      if (!v) throw new Precondition(`${path.basename(file)} records no glight_version`);
-      return v;
-    });
+    const reps = savedReps(opts);
     fs.mkdirSync(path.join(opts.out, 'replays'), { recursive: true });
-    const install = installer();
-    reps.forEach((rep, i) => {
-      const inst = install(versions[i]);
-      last = replayRep(opts, device, inst, versions[i], rep, last);
-    });
+    const arm = REPLAY_ARMS[opts.arm];
+    const installs = new Map();
+    for (const saved of reps) {
+      if (!installs.has(saved.version)) installs.set(saved.version, arm.install(saved.version));
+      last = replayRep(opts, device, arm, installs.get(saved.version), saved, last);
+    }
     return 0;
   } catch (err) {
     process.stderr.write(`replay: ${err instanceof Precondition ? err.message : err.stack || String(err)}\n`);
