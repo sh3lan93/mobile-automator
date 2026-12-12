@@ -9,6 +9,7 @@
 //                         arm is asked to save, and the prompt file per arm. A
 //                         flow without a prompt for an arm cannot run that arm.
 //   MODEL, BUDGET_USD     the pinned model id and the per-run cost cap.
+//   ARMS                  the arms bench.mjs runs: 'glight', 'raw'.
 //   claudeArgs(...)       argv for `claude` (headless, stream-json, bare,
 //                         strict MCP config, capped, allow-list per arm).
 //   parseStream(text)     { init, result } from Claude Code's stream-json
@@ -35,6 +36,8 @@
 //                         envelope (ok, data.status); null for what is absent
 //                         or when stdout is not JSON.
 //   replayRecord(...)     the replay file, schema 1 (see replay.mjs).
+//   round1(x)             x rounded to 0.1 (seconds in run and replay files);
+//                         null and undefined stay null.
 
 const path = require('path');
 
@@ -283,6 +286,7 @@ module.exports = {
   FLOWS,
   MODEL,
   BUDGET_USD,
+  ARMS,
   promptPath,
   claudeArgs,
   parseStream,
@@ -298,4 +302,5 @@ module.exports = {
   replayFileName,
   runEnvelopeOutcome,
   replayRecord,
+  round1,
 };

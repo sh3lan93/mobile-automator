@@ -21,6 +21,14 @@ describe('FLOWS and constants', () => {
     expect(Object.keys(lib.FLOWS.notesnook.prompts)).toEqual(['glight']);
     expect(lib.MODEL).toBe('claude-sonnet-5-5');
     expect(lib.BUDGET_USD).toBe(5);
+    expect(lib.ARMS).toEqual(['glight', 'raw']);
+  });
+
+  test('round1 rounds to 0.1 and keeps a missing value null', () => {
+    expect(lib.round1(91.24)).toBe(91.2);
+    expect(lib.round1(0.05)).toBe(0.1);
+    expect(lib.round1(null)).toBeNull();
+    expect(lib.round1(undefined)).toBeNull();
   });
 
   test('promptPath resolves an existing prompt and throws for a missing arm', () => {

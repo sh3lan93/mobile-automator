@@ -59,6 +59,7 @@ import { parseArgs } from 'node:util';
 
 const require = createRequire(import.meta.url);
 const lib = require('./lib.js');
+const { round1 } = lib;
 const { REPO, sh, baseEnv, probeDevice, stopGlight, resetDevice, prepareProject, writeScrubbed } = require('./harness.js');
 
 const MOBILE_MCP_DIR = path.join(REPO, 'node_modules/@mobilenext/mobile-mcp');
@@ -67,7 +68,7 @@ const MOBILE_MCP_ENTRY = path.join(MOBILE_MCP_DIR, 'lib/index.js');
 // cost, this bounds wall time.
 const AGENT_TIMEOUT_MS = 45 * 60 * 1000;
 
-const USAGE = `usage: node bench.mjs --arm glight|raw --flow ${Object.keys(lib.FLOWS).join('|')} --reps N --device <adb serial> --glight-device <id> --out <dir> [--glight-version <v>]
+const USAGE = `usage: node bench.mjs --arm ${lib.ARMS.join('|')} --flow ${Object.keys(lib.FLOWS).join('|')} --reps N --device <adb serial> --glight-device <id> --out <dir> [--glight-version <v>]
 
 Spends money: one paid claude call per rep, capped at $${lib.BUDGET_USD} each.
 Needs ANTHROPIC_API_KEY, adb and claude on PATH, and a booted emulator with the app installed.
@@ -109,7 +110,7 @@ function parseOptions(argv) {
     process.exit(0);
   }
   for (const k of ['arm', 'flow', 'reps', 'device', 'glight-device', 'out']) if (!values[k]) usage(`--${k} is required`);
-  if (!['glight', 'raw'].includes(values.arm)) usage(`unknown arm: ${values.arm}`);
+  if (!lib.ARMS.includes(values.arm)) usage(`unknown arm: ${values.arm}`);
   const reps = Number(values.reps);
   if (!Number.isInteger(reps) || reps < 1) usage(`--reps must be a positive integer, got ${values.reps}`);
   let promptFile;
@@ -247,8 +248,6 @@ function readCalls(r) {
   return lib.parseCalls(fs.existsSync(r.calls) ? fs.readFileSync(r.calls, 'utf8') : '');
 }
 
-const round1 = (x) => (x == null ? null : Math.round(x * 10) / 10);
-
 async function runRep(opts, env0, rep, prev) {
   const r = makeRoot();
   const started = new Date().toISOString();
@@ -367,8 +366,10 @@ async function runRep(opts, env0, rep, prev) {
     outcome.verdict = lib.rawVerdict(parsed.result && parsed.result.result);
     outcome.passed = outcome.verdict === 'pass';
   }
-  // A glight-arm run that drove the device with adb, xcrun or uiautomator
-  // fails, whatever it produced (user decision, 2026-12-11).
+  // On either arm, a run that hit the budget cap, was aborted or ran adb, xcrun
+  // or uiautomator through a shell fails, whatever it produced. Only the
+  // glight arm has a shell, so in practice the last applies to it (user
+  // decision, 2026-12-11).
   if (rec.budget_capped || rec.aborted || rec.device_shell_commands.length > 0) outcome.passed = false;
   return done();
 }
