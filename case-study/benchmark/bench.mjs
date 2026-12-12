@@ -5,17 +5,27 @@
 // THIS SPENDS MONEY. Each repetition is one paid `claude -p` call on the
 // pinned model (lib.js MODEL), capped at lib.js BUDGET_USD dollars by
 // `--max-budget-usd`. A capped run is recorded as a failure, not retried.
+// A --dry-run spends nothing (see below).
 //
 // Usage:
-//   node case-study/benchmark/bench.mjs --arm glight|raw --flow watchlist|notesnook
+//   node case-study/benchmark/bench.mjs --arm glight|raw|maestro --flow watchlist|notesnook
 //     --reps N --device <adb serial> --glight-device <id> --out <dir> [--glight-version <v>]
+//     [--dry-run <flow.yaml>]
 //
 //   --device is the adb serial (emulator-5554); --glight-device is the id
 //   `glight devices` lists for it, which on an emulator is the AVD name
-//   (see showcase-app/ci/device-id.sh). They differ, so both are asked for.
+//   (see showcase-app/ci/device-id.sh). They differ, so both are asked for;
+//   the maestro arm needs only --device.
 //
 //   --glight-version   the glight-cli version the glight arm installs
 //                      (default: latest)
+//   --dry-run <file>   maestro arm only: run each repetition with no model
+//                      call. Everything else runs as for a real repetition
+//                      (install, checksum, maestroEnv, MCP config); the given
+//                      flow file stands in for the agent's, the harness
+//                      replays it with `maestro test`, and the run file
+//                      carries dry_run: true, which aggregate.js refuses.
+//                      Needs no API key and no claude.
 //
 // Needs:
 //   - a booted Android emulator with the flow's app installed (the showcase
@@ -24,28 +34,40 @@
 //   - `adb` and `claude` on PATH
 //   - ANTHROPIC_API_KEY set: `--bare` reads no OAuth token or keychain
 //   - raw arm: this repo's node_modules (the pinned @mobilenext/mobile-mcp)
+//   - maestro arm: `curl`, `unzip` and a Java runtime (Maestro needs one)
 //
 // Per repetition: a fresh temp root (agent cwd, npm prefix, cold npm cache,
 // the glight logging shim, an empty CLAUDE_CONFIG_DIR); device reset; on the
 // glight arm `npm i -g glight-cli` into that prefix then `glight init`,
 // `glight setup`, `glight devices use`, all timed from the start of the
-// install; then the agent, killed as soon as its init event shows anything
-// but the expected MCP server and skills (lib.isolationProblems). Afterwards
-// the glight arm replays the saved scenario if the agent never ran it green.
-// The glight arm's agent has every permission (bypassPermissions) and no adb
-// on its PATH; a Bash command naming adb, xcrun or uiautomator fails the run
-// (recorded as device_shell_commands).
+// install; on the maestro arm the pinned Maestro zip (lib.MAESTRO) is
+// downloaded, checked and unzipped into the temp root (harness.installMaestro,
+// timed as install: time to first test starts at the install on both arms),
+// harness.maestroEnv sets the JLine workaround, and one `maestro` MCP server
+// (`maestro mcp --working-dir <project>`) is configured; then the agent,
+// killed as soon as its init event shows anything but the expected MCP server
+// (connected) and skills (lib.isolationProblems). Afterwards the glight arm
+// replays the saved scenario if the agent never ran it green, and the maestro
+// arm runs `maestro test` on .maestro/<scenario id>.yaml if the agent never
+// ran it green (lib.firstGreenFlow, from each stdout line's arrival time).
+// The glight and maestro arms' agents have every permission
+// (bypassPermissions) and no adb on their PATH; a Bash command naming adb,
+// xcrun or uiautomator fails the run (recorded as device_shell_commands).
 // The run file (<out>/runs/<arm>-<flow>-<rep>.json, shape below) is written
-// as soon as its repetition ends, so a crash keeps the earlier ones. It
-// carries no transcript and no local paths. The raw stream stays in the temp
+// as soon as its repetition ends, so a crash keeps the earlier ones, with the
+// saved scenario (<arm>-<flow>-<rep>.scenario.json) or flow
+// (<arm>-<flow>-<rep>.flow.yaml) beside it. It carries no transcript and no
+// local paths. The raw stream stays in the temp
 // root, which is removed once the next repetition has reset the device.
 //
 // Run file, schema 1:
 //   { schema, arm, flow, rep, started_at, model, claude_version,
-//     glight_version, mobile_mcp_version, device: { serial, glight_id, api_level, model },
+//     glight_version, mobile_mcp_version, maestro_version,
+//     device: { serial, glight_id, api_level, model },
 //     timings_s: { install, init, setup, devices_use, agent, replay, first_green },
 //     agent: lib.parseStream(..).result, isolation: lib.parseStream(..).init,
 //     budget_capped, device_shell_commands, outcome: { passed, replay_exit, verdict }, aborted }
+//   plus dry_run: true on a --dry-run repetition.
 //
 // Exit 64 on bad usage, 1 when a precondition is missing, else 0 (a failing
 // repetition is data).
@@ -60,7 +82,9 @@ import { parseArgs } from 'node:util';
 const require = createRequire(import.meta.url);
 const lib = require('./lib.js');
 const { round1 } = lib;
-const { REPO, sh, baseEnv, probeDevice, stopGlight, resetDevice, prepareProject, writeScrubbed } = require('./harness.js');
+const {
+  REPO, sh, baseEnv, probeDevice, stopGlight, resetDevice, prepareProject, writeScrubbed, installMaestro, maestroEnv, maestroTest,
+} = require('./harness.js');
 
 const MOBILE_MCP_DIR = path.join(REPO, 'node_modules/@mobilenext/mobile-mcp');
 const MOBILE_MCP_ENTRY = path.join(MOBILE_MCP_DIR, 'lib/index.js');
@@ -68,10 +92,12 @@ const MOBILE_MCP_ENTRY = path.join(MOBILE_MCP_DIR, 'lib/index.js');
 // cost, this bounds wall time.
 const AGENT_TIMEOUT_MS = 45 * 60 * 1000;
 
-const USAGE = `usage: node bench.mjs --arm ${lib.ARMS.join('|')} --flow ${Object.keys(lib.FLOWS).join('|')} --reps N --device <adb serial> --glight-device <id> --out <dir> [--glight-version <v>]
+const USAGE = `usage: node bench.mjs --arm ${lib.ARMS.join('|')} --flow ${Object.keys(lib.FLOWS).join('|')} --reps N --device <adb serial> --glight-device <id> --out <dir> [--glight-version <v>] [--dry-run <flow.yaml>]
 
 Spends money: one paid claude call per rep, capped at $${lib.BUDGET_USD} each.
 Needs ANTHROPIC_API_KEY, adb and claude on PATH, and a booted emulator with the app installed.
+--glight-device is not needed on the maestro arm. --dry-run <flow.yaml> (maestro arm
+only) calls no model: the file stands in for the agent's flow and is replayed.
 `;
 
 function die(msg, code = 1) {
@@ -99,6 +125,7 @@ function parseOptions(argv) {
         'glight-device': { type: 'string' },
         out: { type: 'string' },
         'glight-version': { type: 'string', default: 'latest' },
+        'dry-run': { type: 'string' },
         help: { type: 'boolean' },
       },
     }));
@@ -109,8 +136,13 @@ function parseOptions(argv) {
     process.stdout.write(USAGE);
     process.exit(0);
   }
-  for (const k of ['arm', 'flow', 'reps', 'device', 'glight-device', 'out']) if (!values[k]) usage(`--${k} is required`);
+  for (const k of ['arm', 'flow', 'reps', 'device', 'out']) if (!values[k]) usage(`--${k} is required`);
   if (!lib.ARMS.includes(values.arm)) usage(`unknown arm: ${values.arm}`);
+  if (values.arm !== 'maestro' && !values['glight-device']) usage('--glight-device is required');
+  if (values['dry-run'] !== undefined) {
+    if (values.arm !== 'maestro') usage('--dry-run is for the maestro arm only');
+    if (!fs.existsSync(values['dry-run'])) usage(`--dry-run file not found: ${values['dry-run']}`);
+  }
   const reps = Number(values.reps);
   if (!Number.isInteger(reps) || reps < 1) usage(`--reps must be a positive integer, got ${values.reps}`);
   let promptFile;
@@ -124,25 +156,34 @@ function parseOptions(argv) {
     flow: values.flow,
     reps,
     device: values.device,
-    glightDevice: values['glight-device'],
+    glightDevice: values['glight-device'] ?? null,
     out: path.resolve(values.out),
     glightVersion: values['glight-version'],
+    dryRun: values['dry-run'] === undefined ? null : path.resolve(values['dry-run']),
     prompt: fs.readFileSync(promptFile, 'utf8'),
   };
 }
 
 function preflight(opts) {
-  if (!process.env.ANTHROPIC_API_KEY) die('ANTHROPIC_API_KEY is not set (--bare reads no OAuth token or keychain)');
+  if (!opts.dryRun && !process.env.ANTHROPIC_API_KEY) die('ANTHROPIC_API_KEY is not set (--bare reads no OAuth token or keychain)');
   const { device, problem } = probeDevice(opts.device, opts.glightDevice);
   if (problem) die(problem);
-  const claude = sh('claude', ['--version']);
-  if (claude.status !== 0) die('claude is not on PATH or `claude --version` failed');
+  let claudeVersion = null;
+  if (!opts.dryRun) {
+    const claude = sh('claude', ['--version']);
+    if (claude.status !== 0) die('claude is not on PATH or `claude --version` failed');
+    claudeVersion = claude.stdout.trim();
+  }
   let mobileMcpVersion = null;
   if (opts.arm === 'raw') {
     if (!fs.existsSync(MOBILE_MCP_ENTRY)) die(`mobile-mcp not found at ${MOBILE_MCP_ENTRY}; run npm ci in the repo`);
     mobileMcpVersion = JSON.parse(fs.readFileSync(path.join(MOBILE_MCP_DIR, 'package.json'), 'utf8')).version;
   }
-  return { claudeVersion: claude.stdout.trim(), mobileMcpVersion, device };
+  if (opts.arm === 'maestro') {
+    if (sh('curl', ['--version']).status !== 0) die('curl is not on PATH (the maestro arm downloads Maestro with it)');
+    if (sh('unzip', ['-v']).status !== 0) die('unzip is not on PATH (the maestro arm unpacks Maestro with it)');
+  }
+  return { claudeVersion, mobileMcpVersion, device };
 }
 
 function makeRoot() {
@@ -185,7 +226,8 @@ function resetBetweenReps(opts, prev) {
 }
 
 // Spawns claude and kills it the moment its init event fails the isolation
-// check. Resolves with the wall time and an abort reason (or null).
+// check. Resolves with the wall time, an abort reason (or null), and every
+// complete stdout line with its arrival time (epoch seconds): [{ t, line }].
 function runAgent({ args, cwd, env, streamPath, arm }) {
   return new Promise((resolve) => {
     const t = Date.now();
@@ -194,6 +236,7 @@ function runAgent({ args, cwd, env, streamPath, arm }) {
     let checked = false;
     let pending = '';
     let stderr = '';
+    const lines = [];
     const child = spawn('claude', args, { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] });
     const timer = setTimeout(() => {
       aborted = aborted || `agent exceeded ${AGENT_TIMEOUT_MS / 60000} min`;
@@ -201,21 +244,21 @@ function runAgent({ args, cwd, env, streamPath, arm }) {
     }, AGENT_TIMEOUT_MS);
     child.stdout.on('data', (chunk) => {
       out.write(chunk);
-      if (checked) return;
+      const now = Date.now() / 1000;
       pending += chunk.toString('utf8');
-      const lines = pending.split('\n');
-      pending = lines.pop();
-      for (const l of lines) {
+      const complete = pending.split('\n');
+      pending = complete.pop();
+      for (const l of complete) {
+        lines.push({ t: now, line: l });
+        if (checked) continue;
         const { init } = lib.parseStream(l);
         if (!init) continue;
         checked = true;
-        pending = '';
         const problems = lib.isolationProblems(init, arm);
         if (problems.length) {
           aborted = `isolation: ${problems.join('; ')}`;
           child.kill('SIGTERM');
         }
-        break;
       }
     });
     child.stderr.on('data', (chunk) => {
@@ -223,10 +266,12 @@ function runAgent({ args, cwd, env, streamPath, arm }) {
     });
     const finish = (reason) => {
       clearTimeout(timer);
+      if (pending) lines.push({ t: Date.now() / 1000, line: pending });
+      pending = '';
       out.end(() => {
         if (!aborted && reason) aborted = reason;
         if (!aborted && !checked) aborted = 'isolation: no init event';
-        resolve({ seconds: (Date.now() - t) / 1000, aborted, stderr });
+        resolve({ seconds: (Date.now() - t) / 1000, aborted, stderr, lines });
       });
     };
     child.on('error', (err) => finish(`claude failed to start: ${err.message}`));
@@ -264,6 +309,7 @@ async function runRep(opts, env0, rep, prev) {
     claude_version: env0.claudeVersion,
     glight_version: null,
     mobile_mcp_version: opts.arm === 'raw' ? env0.mobileMcpVersion : null,
+    maestro_version: null,
     device: env0.device,
     timings_s: timings,
     agent: null,
@@ -273,6 +319,7 @@ async function runRep(opts, env0, rep, prev) {
     aborted: null,
     device_shell_commands: [],
   };
+  if (opts.dryRun) rec.dry_run = true;
   let env = { ...baseEnv(), CLAUDE_CONFIG_DIR: r['claude-config'] };
   const state = { root: r, env };
 
@@ -317,6 +364,27 @@ async function runRep(opts, env0, rep, prev) {
       return done();
     }
     mcpConfigPath = path.join(r.project, '.mcp.json');
+  } else if (opts.arm === 'maestro') {
+    t0 = Date.now() / 1000;
+    const install = installMaestro({ root: r.root });
+    if (install.problem) {
+      rec.aborted = install.problem;
+      return done();
+    }
+    timings.install = round1(install.seconds);
+    rec.maestro_version = install.version;
+    const menv = maestroEnv({ env, maestroHome: install.home, root: r.root });
+    if (menv.problem) {
+      rec.aborted = menv.problem;
+      return done();
+    }
+    env = menv.env;
+    state.env = env;
+    mcpConfigPath = path.join(r.root, 'maestro-mcp.json');
+    fs.writeFileSync(
+      mcpConfigPath,
+      JSON.stringify({ mcpServers: { maestro: { command: install.bin, args: ['mcp', '--working-dir', r.project] } } }, null, 2),
+    );
   } else {
     mcpConfigPath = path.join(r.root, 'raw-mcp.json');
     fs.writeFileSync(
@@ -325,22 +393,32 @@ async function runRep(opts, env0, rep, prev) {
     );
   }
 
-  const agent = await runAgent({
-    args: lib.claudeArgs({ arm: opts.arm, prompt: opts.prompt, mcpConfigPath, projectDir: r.project }),
-    cwd: r.project,
-    env,
-    streamPath: r.stream,
-    arm: opts.arm,
-  });
-  timings.agent = round1(agent.seconds);
-  const streamText = fs.readFileSync(r.stream, 'utf8');
-  const parsed = lib.parseStream(streamText);
-  rec.device_shell_commands = lib.deviceShellCommands(streamText);
-  rec.agent = parsed.result;
-  rec.isolation = parsed.init;
-  rec.budget_capped = lib.budgetCapped(parsed.result);
-  rec.aborted = agent.aborted;
-  if (!parsed.result && !rec.aborted) rec.aborted = `no result event; claude stderr: ${agent.stderr.trim().slice(-500)}`;
+  let parsed = { init: null, result: null };
+  let timedEvents = [];
+  if (opts.dryRun) {
+    // No model call: the given flow stands in for the one the agent saves.
+    const target = path.join(r.project, lib.maestroFlowPath(opts.flow));
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.copyFileSync(opts.dryRun, target);
+  } else {
+    const agent = await runAgent({
+      args: lib.claudeArgs({ arm: opts.arm, prompt: opts.prompt, mcpConfigPath, projectDir: r.project }),
+      cwd: r.project,
+      env,
+      streamPath: r.stream,
+      arm: opts.arm,
+    });
+    timings.agent = round1(agent.seconds);
+    const streamText = fs.readFileSync(r.stream, 'utf8');
+    parsed = lib.parseStream(streamText);
+    timedEvents = agent.lines.flatMap(({ t, line }) => lib.streamEvents(line).map((ev) => ({ t, ev })));
+    rec.device_shell_commands = lib.deviceShellCommands(streamText);
+    rec.agent = parsed.result;
+    rec.isolation = parsed.init;
+    rec.budget_capped = lib.budgetCapped(parsed.result);
+    rec.aborted = agent.aborted;
+    if (!parsed.result && !rec.aborted) rec.aborted = `no result event; claude stderr: ${agent.stderr.trim().slice(-500)}`;
+  }
 
   if (opts.arm === 'glight') {
     const scenDir = path.join(r.project, '.glight', 'scenarios');
@@ -362,14 +440,35 @@ async function runRep(opts, env0, rep, prev) {
       writeScrubbed(path.join(opts.out, 'runs', lib.scenarioFileName({ arm: opts.arm, flow: opts.flow, rep })), text, r.root);
     }
     outcome.passed = green !== null;
+  } else if (opts.arm === 'maestro') {
+    const flowRel = lib.maestroFlowPath(opts.flow);
+    const flowAbs = path.join(r.project, flowRel);
+    const agentGreen = lib.firstGreenFlow(timedEvents, flowRel);
+    let harnessGreen = null;
+    if (agentGreen !== null) {
+      outcome.replay_exit = 0;
+    } else if (!rec.aborted && fs.existsSync(flowAbs)) {
+      const replay = maestroTest({ cwd: r.project, env, device: opts.device, flowPath: flowRel });
+      timings.replay = round1(replay.seconds);
+      outcome.replay_exit = replay.status;
+      if (replay.status === 0) harnessGreen = Date.now() / 1000;
+    }
+    const greens = [agentGreen, harnessGreen].filter((x) => x !== null);
+    const green = greens.length ? Math.min(...greens) : null;
+    timings.first_green = green === null ? null : round1(green - t0);
+    if (fs.existsSync(flowAbs)) {
+      const copy = path.join(opts.out, 'runs', lib.flowFileName({ arm: opts.arm, flow: opts.flow, rep }));
+      writeScrubbed(copy, fs.readFileSync(flowAbs, 'utf8'), r.root);
+    }
+    outcome.passed = green !== null;
   } else {
     outcome.verdict = lib.rawVerdict(parsed.result && parsed.result.result);
     outcome.passed = outcome.verdict === 'pass';
   }
-  // On either arm, a run that hit the budget cap, was aborted or ran adb, xcrun
+  // On every arm, a run that hit the budget cap, was aborted or ran adb, xcrun
   // or uiautomator through a shell fails, whatever it produced. Only the
-  // glight arm has a shell, so in practice the last applies to it (user
-  // decision, 2026-12-11).
+  // glight and maestro arms have a shell, so in practice the last applies to
+  // them (user decision, 2026-12-11).
   if (rec.budget_capped || rec.aborted || rec.device_shell_commands.length > 0) outcome.passed = false;
   return done();
 }
