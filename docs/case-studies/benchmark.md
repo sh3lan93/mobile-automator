@@ -246,7 +246,7 @@ runs; nothing new was measured.
 | A model API key | No | No | Yes, every run |
 | Model spend | $0 per run | $0 per run | the agent's cost every run, a median of $0.09 per run as measured |
 | The verdict | `glight run`'s [exit code](../reference/cli-verbs.md#error-kinds-and-exit-codes) | `maestro test`'s exit code | the agent's own `RESULT: PASS` or `RESULT: FAIL` |
-| Reports | JUnit (`--junit`) and HTML (`--html`) | Maestro's own (not used here) | none |
+| Reports | JUnit (`--junit`) and HTML (`--html`) | JUnit and HTML (`--format junit`, `html`, `html-detailed`) | none |
 | The same test each time | yes, the same saved scenario | yes, the same saved flow | no, a fresh agent interpretation of the request |
 | Left in the repo | the scenario JSON | the YAML flow | nothing |
 
