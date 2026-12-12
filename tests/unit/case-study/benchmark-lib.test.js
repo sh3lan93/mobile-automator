@@ -510,6 +510,13 @@ describe('replay helpers', () => {
     expect(maestro.reps(files, 'watchlist')).toEqual([4]);
   });
 
+  test('SAVED_TESTS: every replaying arm names where its time to first test starts and ends', () => {
+    for (const [arm, t] of Object.entries(lib.SAVED_TESTS)) {
+      expect([arm, typeof t.ttftLabels.install, typeof t.ttftLabels.test]).toEqual([arm, 'string', 'string']);
+      expect(t.ttftLabels.install.length * t.ttftLabels.test.length).toBeGreaterThan(0);
+    }
+  });
+
   test('SAVED_TESTS versionOf: glight needs a glight_version, maestro the pinned maestro_version', () => {
     const { glight, maestro } = lib.SAVED_TESTS;
     expect(glight.versionOf({ glight_version: '2.0.1' })).toEqual({ version: '2.0.1' });

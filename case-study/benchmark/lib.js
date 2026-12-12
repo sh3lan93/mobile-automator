@@ -64,7 +64,10 @@
 //                         -> { version } of the tool a replay installs, or
 //                         { problem } (glight: the run's glight_version, which
 //                         must be set; maestro: its maestro_version, which must
-//                         be MAESTRO.version).
+//                         be MAESTRO.version), and ttftLabels { install, test }:
+//                         where aggregate.js says its time to first test starts
+//                         and what run ends it. Its keys are the replaying arms
+//                         in bench.mjs, replay.mjs and aggregate.js.
 //   replayingOutcome({ agentGreen, aborted, saved, replay })
 //                         the outcome of a run on a replaying arm. agentGreen
 //                         is the agent's first green run of the saved test
@@ -397,6 +400,7 @@ const SAVED_TESTS = Object.freeze({
     fileName: scenarioFileName,
     reps: scenarioReps,
     versionOf: (run) => (run.glight_version ? { version: run.glight_version } : { problem: 'records no glight_version' }),
+    ttftLabels: Object.freeze({ install: '`npm i -g glight-cli`', test: '`glight run`' }),
   }),
   maestro: Object.freeze({
     projectPath: maestroFlowPath,
@@ -405,6 +409,7 @@ const SAVED_TESTS = Object.freeze({
     versionOf: (run) => (run.maestro_version === MAESTRO.version
       ? { version: run.maestro_version }
       : { problem: `records maestro_version ${run.maestro_version ?? 'none'}; this harness pins ${MAESTRO.version}` }),
+    ttftLabels: Object.freeze({ install: 'the Maestro install', test: 'flow run' }),
   }),
 });
 
