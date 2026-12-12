@@ -11,6 +11,7 @@ const fs = require('fs');
 const path = require('path');
 
 const { REPO_ROOT } = require('./docs-corpus');
+const { requireSection } = require('./markdown');
 const { aggregate, readRuns, readReplays, totalTokens } = require('../../case-study/benchmark/aggregate.js');
 
 const PAGE_REL = 'docs/case-studies/benchmark.md';
@@ -34,6 +35,16 @@ const RUNS = readRuns(path.join(REPO_ROOT, RESULTS_REL));
 const TTFT_MIN = SUMMARY.time_to_first_test.minutes;
 const minutes = (v) => `${v.toFixed(1)} minutes`;
 const thousands = (n) => n.toLocaleString('en-US');
+const dollars = (v) => `$${v.toFixed(2)}`;
+const WORD = { 1: 'one', 2: 'two', 3: 'three', 4: 'four', 5: 'five', 6: 'six', 7: 'seven', 8: 'eight', 9: 'nine', 10: 'ten' };
+// Prose as one line: a phrase that wraps at a line break still matches.
+const flat = (text) => text.replace(/\s+/g, ' ');
+
+// The head-to-head's groups, shared by every block that quotes them.
+const GLIGHT = SUMMARY.groups['glight/watchlist'];
+const RAW = SUMMARY.groups['raw/watchlist'];
+const REPLAY = SUMMARY.replays.watchlist;
+const BREAK_EVEN = SUMMARY.break_even.watchlist;
 
 // Pages that quote the time-to-first-test figure, and the link each must
 // carry to the page that explains it.
@@ -75,7 +86,6 @@ describe('benchmark figures match the measurement', () => {
   });
 
   test.each(Object.values(SUMMARY.groups).map((g) => [`${g.arm}/${g.flow}`, g]))('the results table carries the %s medians', (_k, g) => {
-    const dollars = (v) => `$${v.toFixed(2)}`;
     const row = PAGE.split('\n').find((line) =>
       line.startsWith('| ')
       && line.includes(`${g.passed}/${g.n}`)
@@ -88,13 +98,11 @@ describe('benchmark figures match the measurement', () => {
   });
 
   describe('the head-to-head quotes the summary', () => {
-    const dollars = (v) => `$${v.toFixed(2)}`;
-    const glight = SUMMARY.groups['glight/watchlist'];
-    const raw = SUMMARY.groups['raw/watchlist'];
-    const replay = SUMMARY.replays.watchlist;
-    const be = SUMMARY.break_even.watchlist;
-    const WORD = { 1: 'one', 2: 'two', 3: 'three', 4: 'four', 5: 'five', 6: 'six', 7: 'seven', 8: 'eight', 9: 'nine', 10: 'ten' };
-    const section = PAGE.slice(PAGE.indexOf('## Head-to-head'), PAGE.indexOf('## Time to first test'));
+    const glight = GLIGHT;
+    const raw = RAW;
+    const replay = REPLAY;
+    const be = BREAK_EVEN;
+    const section = requireSection(PAGE, '## Head-to-head: Greenlight vs raw mobile-mcp', PAGE_REL);
     const intro = PAGE.slice(0, PAGE.indexOf('## Method'));
 
     test('the single-run medians, plainly', () => {
@@ -127,6 +135,74 @@ describe('benchmark figures match the measurement', () => {
       expect(intro).toContain(`replays green in ${Math.round(replay.replay_s.median)} seconds`);
       expect(intro).toContain('from the second run of the\nflow on');
       expect(be.cost_runs).toBe(2);
+    });
+  });
+  // #525: the benchmark page's regression section, from the same summary.
+  describe('the regression section quotes the replays', () => {
+    // Read in each test, so a missing section fails these tests by name.
+    const section = () => flat(requireSection(PAGE, '## As a regression check', PAGE_REL));
+
+    test('it states the agent-free replays and the raw arm\'s spend per run', () => {
+      const s = section();
+      expect(s).toContain(`replayed ${REPLAY.passed}/${REPLAY.n}`);
+      expect(s).toContain(`median of ${Math.round(REPLAY.replay_s.median)} seconds`);
+      expect(s).toContain(`${dollars(RAW.cost_usd.median)} per run`);
+    });
+
+    test('it names the reports and says plainly what raw mobile-mcp leaves', () => {
+      const s = section();
+      expect(s).toContain('JUnit');
+      expect(s).toContain('HTML');
+      expect(s).toContain('Raw mobile-mcp leaves nothing that can run in CI or locally');
+    });
+  });
+
+  // #525: the raw mobile-mcp comparison page leads with regression checking
+  // and quotes the head-to-head from the same summary.
+  describe('docs/vs/mobile-mcp.md quotes the summary', () => {
+    const VS_REL = 'docs/vs/mobile-mcp.md';
+    const vs = () => fs.readFileSync(path.join(REPO_ROOT, VS_REL), 'utf8');
+    const REGRESSION = '## A regression check needs something to rerun';
+    const MEASURED = '## As measured';
+
+    test('it links the benchmark page', () => {
+      expect(vs()).toContain('(../case-studies/benchmark.md');
+    });
+
+    test('the regression argument comes before the cost', () => {
+      const text = vs();
+      requireSection(text, REGRESSION, VS_REL);
+      requireSection(text, MEASURED, VS_REL);
+      expect(text.indexOf(REGRESSION)).toBeLessThan(text.indexOf(MEASURED));
+    });
+
+    test('the single-run medians, the break-even runs and the replay median', () => {
+      const measured = flat(requireSection(vs(), MEASURED, VS_REL));
+      expect(measured).toContain(`${dollars(RAW.cost_usd.median)} and ${Math.round(RAW.agent_s.median)} s`);
+      expect(measured).toContain(`${dollars(GLIGHT.cost_usd.median)} and ${Math.round(GLIGHT.agent_s.median)} s`);
+      expect(measured).toContain(`cheaper from run ${WORD[BREAK_EVEN.cost_runs]}`);
+      expect(measured).toContain(`no longer in total from run ${WORD[BREAK_EVEN.time_runs]}`);
+      expect(measured).toContain(`median of ${Math.round(REPLAY.replay_s.median)} seconds`);
+    });
+  });
+
+  // #525: the README's "Why not just..." block links both comparison pages
+  // and cites no figure of its own; the figures live on the pages above.
+  describe('the README "Why not just..." block', () => {
+    const README = fs.readFileSync(path.join(REPO_ROOT, 'README.md'), 'utf8');
+    const block = () => requireSection(README, '## Why not just...', 'README.md');
+
+    test('it links the raw mobile-mcp page, the regression section and the Maestro MCP section', () => {
+      const b = block();
+      expect(b).toContain('(https://sh3lan93.github.io/glight/vs/mobile-mcp/)');
+      expect(b).toContain('(https://sh3lan93.github.io/glight/case-studies/benchmark/#as-a-regression-check)');
+      expect(b).toContain('(https://sh3lan93.github.io/glight/vs/maestro/#maestro-mcp)');
+    });
+
+    test('it states no figure outside its links', () => {
+      const prose = block().replace(/\]\([^)]*\)/g, ']');
+      expect(prose).not.toMatch(/\$/);
+      expect(prose).not.toMatch(/\d/);
     });
   });
 });
