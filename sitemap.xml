@@ -2,166 +2,170 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
     <url>
          <loc>https://sh3lan93.github.io/glight/</loc>
-         <lastmod>2026-12-10</lastmod>
+         <lastmod>2026-12-12</lastmod>
     </url>
     <url>
          <loc>https://sh3lan93.github.io/glight/changelog/</loc>
-         <lastmod>2026-12-10</lastmod>
+         <lastmod>2026-12-12</lastmod>
     </url>
     <url>
          <loc>https://sh3lan93.github.io/glight/claude-code-mobile-testing/</loc>
-         <lastmod>2026-12-10</lastmod>
+         <lastmod>2026-12-12</lastmod>
     </url>
     <url>
          <loc>https://sh3lan93.github.io/glight/contributing/</loc>
-         <lastmod>2026-12-10</lastmod>
+         <lastmod>2026-12-12</lastmod>
     </url>
     <url>
          <loc>https://sh3lan93.github.io/glight/faq/</loc>
-         <lastmod>2026-12-10</lastmod>
+         <lastmod>2026-12-12</lastmod>
     </url>
     <url>
          <loc>https://sh3lan93.github.io/glight/flutter-test-automation/</loc>
-         <lastmod>2026-12-10</lastmod>
+         <lastmod>2026-12-12</lastmod>
     </url>
     <url>
          <loc>https://sh3lan93.github.io/glight/how-ai-agents-test-mobile-apps/</loc>
-         <lastmod>2026-12-10</lastmod>
+         <lastmod>2026-12-12</lastmod>
     </url>
     <url>
          <loc>https://sh3lan93.github.io/glight/mobile-mcp/</loc>
-         <lastmod>2026-12-10</lastmod>
+         <lastmod>2026-12-12</lastmod>
     </url>
     <url>
          <loc>https://sh3lan93.github.io/glight/react-native-test-automation/</loc>
-         <lastmod>2026-12-10</lastmod>
+         <lastmod>2026-12-12</lastmod>
+    </url>
+    <url>
+         <loc>https://sh3lan93.github.io/glight/case-studies/benchmark/</loc>
+         <lastmod>2026-12-12</lastmod>
     </url>
     <url>
          <loc>https://sh3lan93.github.io/glight/case-studies/notesnook/</loc>
-         <lastmod>2026-12-10</lastmod>
+         <lastmod>2026-12-12</lastmod>
     </url>
     <url>
          <loc>https://sh3lan93.github.io/glight/ci/github-actions/</loc>
-         <lastmod>2026-12-10</lastmod>
+         <lastmod>2026-12-12</lastmod>
     </url>
     <url>
          <loc>https://sh3lan93.github.io/glight/concepts/</loc>
-         <lastmod>2026-12-10</lastmod>
+         <lastmod>2026-12-12</lastmod>
     </url>
     <url>
          <loc>https://sh3lan93.github.io/glight/concepts/architecture/</loc>
-         <lastmod>2026-12-10</lastmod>
+         <lastmod>2026-12-12</lastmod>
     </url>
     <url>
          <loc>https://sh3lan93.github.io/glight/concepts/memory/</loc>
-         <lastmod>2026-12-10</lastmod>
+         <lastmod>2026-12-12</lastmod>
     </url>
     <url>
          <loc>https://sh3lan93.github.io/glight/concepts/skills/</loc>
-         <lastmod>2026-12-10</lastmod>
+         <lastmod>2026-12-12</lastmod>
     </url>
     <url>
          <loc>https://sh3lan93.github.io/glight/examples/</loc>
-         <lastmod>2026-12-10</lastmod>
+         <lastmod>2026-12-12</lastmod>
     </url>
     <url>
          <loc>https://sh3lan93.github.io/glight/examples/android/</loc>
-         <lastmod>2026-12-10</lastmod>
+         <lastmod>2026-12-12</lastmod>
     </url>
     <url>
          <loc>https://sh3lan93.github.io/glight/examples/ios/</loc>
-         <lastmod>2026-12-10</lastmod>
+         <lastmod>2026-12-12</lastmod>
     </url>
     <url>
          <loc>https://sh3lan93.github.io/glight/examples/sample-app-walkthrough/</loc>
-         <lastmod>2026-12-10</lastmod>
+         <lastmod>2026-12-12</lastmod>
     </url>
     <url>
          <loc>https://sh3lan93.github.io/glight/examples/showcase/</loc>
-         <lastmod>2026-12-10</lastmod>
+         <lastmod>2026-12-12</lastmod>
     </url>
     <url>
          <loc>https://sh3lan93.github.io/glight/examples/subscenarios/</loc>
-         <lastmod>2026-12-10</lastmod>
+         <lastmod>2026-12-12</lastmod>
     </url>
     <url>
          <loc>https://sh3lan93.github.io/glight/getting-started/</loc>
-         <lastmod>2026-12-10</lastmod>
+         <lastmod>2026-12-12</lastmod>
     </url>
     <url>
          <loc>https://sh3lan93.github.io/glight/getting-started/installation/</loc>
-         <lastmod>2026-12-10</lastmod>
+         <lastmod>2026-12-12</lastmod>
     </url>
     <url>
          <loc>https://sh3lan93.github.io/glight/getting-started/quick-start/</loc>
-         <lastmod>2026-12-10</lastmod>
+         <lastmod>2026-12-12</lastmod>
     </url>
     <url>
          <loc>https://sh3lan93.github.io/glight/guides/</loc>
-         <lastmod>2026-12-10</lastmod>
+         <lastmod>2026-12-12</lastmod>
     </url>
     <url>
          <loc>https://sh3lan93.github.io/glight/guides/execute/</loc>
-         <lastmod>2026-12-10</lastmod>
+         <lastmod>2026-12-12</lastmod>
     </url>
     <url>
          <loc>https://sh3lan93.github.io/glight/guides/generate/</loc>
-         <lastmod>2026-12-10</lastmod>
+         <lastmod>2026-12-12</lastmod>
     </url>
     <url>
          <loc>https://sh3lan93.github.io/glight/guides/setup/</loc>
-         <lastmod>2026-12-10</lastmod>
+         <lastmod>2026-12-12</lastmod>
     </url>
     <url>
          <loc>https://sh3lan93.github.io/glight/guides/upgrade-to-2/</loc>
-         <lastmod>2026-12-10</lastmod>
+         <lastmod>2026-12-12</lastmod>
     </url>
     <url>
          <loc>https://sh3lan93.github.io/glight/reference/</loc>
-         <lastmod>2026-12-10</lastmod>
+         <lastmod>2026-12-12</lastmod>
     </url>
     <url>
          <loc>https://sh3lan93.github.io/glight/reference/assertions/</loc>
-         <lastmod>2026-12-10</lastmod>
+         <lastmod>2026-12-12</lastmod>
     </url>
     <url>
          <loc>https://sh3lan93.github.io/glight/reference/cli-verbs/</loc>
-         <lastmod>2026-12-10</lastmod>
+         <lastmod>2026-12-12</lastmod>
     </url>
     <url>
          <loc>https://sh3lan93.github.io/glight/reference/ios-verification/</loc>
-         <lastmod>2026-12-10</lastmod>
+         <lastmod>2026-12-12</lastmod>
     </url>
     <url>
          <loc>https://sh3lan93.github.io/glight/reference/mcp-tools/</loc>
-         <lastmod>2026-12-10</lastmod>
+         <lastmod>2026-12-12</lastmod>
     </url>
     <url>
          <loc>https://sh3lan93.github.io/glight/reference/result-schema/</loc>
-         <lastmod>2026-12-10</lastmod>
+         <lastmod>2026-12-12</lastmod>
     </url>
     <url>
          <loc>https://sh3lan93.github.io/glight/reference/schema/</loc>
-         <lastmod>2026-12-10</lastmod>
+         <lastmod>2026-12-12</lastmod>
     </url>
     <url>
          <loc>https://sh3lan93.github.io/glight/reference/stability/</loc>
-         <lastmod>2026-12-10</lastmod>
+         <lastmod>2026-12-12</lastmod>
     </url>
     <url>
          <loc>https://sh3lan93.github.io/glight/reference/subscenarios/</loc>
-         <lastmod>2026-12-10</lastmod>
+         <lastmod>2026-12-12</lastmod>
     </url>
     <url>
          <loc>https://sh3lan93.github.io/glight/reference/telemetry/</loc>
-         <lastmod>2026-12-10</lastmod>
+         <lastmod>2026-12-12</lastmod>
     </url>
     <url>
          <loc>https://sh3lan93.github.io/glight/vs/appium/</loc>
-         <lastmod>2026-12-10</lastmod>
+         <lastmod>2026-12-12</lastmod>
     </url>
     <url>
          <loc>https://sh3lan93.github.io/glight/vs/maestro/</loc>
-         <lastmod>2026-12-10</lastmod>
+         <lastmod>2026-12-12</lastmod>
     </url>
 </urlset>
