@@ -252,5 +252,85 @@
       "replay_s": 34.6,
       "time_runs": null
     }
+  },
+  "repeat_replays": {
+    "glight/watchlist": {
+      "n": 20,
+      "passed": 20,
+      "hangs": 0,
+      "replay_s": {
+        "median": 18.6,
+        "min": 14.5,
+        "max": 24
+      },
+      "by_rep": {
+        "1": {
+          "n": 5,
+          "passed": 5,
+          "replay_s": {
+            "median": 21.1,
+            "min": 19.1,
+            "max": 24
+          }
+        },
+        "2": {
+          "n": 10,
+          "passed": 10,
+          "replay_s": {
+            "median": 18.049999999999997,
+            "min": 15.5,
+            "max": 20.8
+          }
+        },
+        "3": {
+          "n": 5,
+          "passed": 5,
+          "replay_s": {
+            "median": 18.3,
+            "min": 14.5,
+            "max": 20.8
+          }
+        }
+      }
+    },
+    "maestro/watchlist": {
+      "n": 20,
+      "passed": 19,
+      "hangs": 0,
+      "replay_s": {
+        "median": 34.45,
+        "min": 20,
+        "max": 47.8
+      },
+      "by_rep": {
+        "1": {
+          "n": 5,
+          "passed": 5,
+          "replay_s": {
+            "median": 32,
+            "min": 30.8,
+            "max": 38.1
+          }
+        },
+        "2": {
+          "n": 10,
+          "passed": 10,
+          "replay_s": {
+            "median": 37.3,
+            "min": 34.3,
+            "max": 47.8
+          }
+        },
+        "3": {
+          "n": 5,
+          "passed": 4,
+          "replay_s": {
+            "median": 30.9,
+            "min": 20,
+            "max": 32.2
+          }
+        }
+      }
+    }
   }
 }

@@ -11,7 +11,7 @@ Measures what it costs an agent to author a test with Greenlight: tokens, dollar
 | `replay.mjs` | Replays the glight arm's saved scenarios with `glight run`, or the maestro arm's saved flows with `maestro test`, no agent, and writes one replay file per scenario or flow. Spends no money. |
 | `repeat-replay.mjs` | Calls `replay.mjs` many times in an interleaved order, killing any replay that runs past a hard timeout, and files one record per replay under `<results>/repeat-replays/`. Spends no money. |
 | `harness.js` | The I/O both scripts share: the child runner, the environment without `adb`, the device probe, the device reset between repetitions, the project setup (`glight init`, `setup`, `devices use`), the scrubbed file write, the Maestro install, environment and `maestro test`, and the keep-awake guard. |
-| `aggregate.js` | Folds `<out>/runs/*.json` and `<out>/replays/*.json` into `<out>/summary.json` and `<out>/summary.md`. |
+| `aggregate.js` | Folds `<out>/runs/*.json`, `<out>/replays/*.json` and `<out>/repeat-replays/*.json` into `<out>/summary.json` and `<out>/summary.md`. |
 | `prompts/` | The fixed prompts, one per arm and flow. |
 
 Tests: `tests/unit/case-study/benchmark-lib.test.js`, `benchmark-harness.test.js` and `benchmark-aggregate.test.js`.

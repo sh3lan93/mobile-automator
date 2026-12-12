@@ -20,3 +20,7 @@ Replay (maestro/watchlist): 3/3 passed, median 35 s (31–38 s), no model call.
 Break-even (glight/watchlist): authoring $0.14 once, then $0 per replay, vs $0.09 per raw run: glight costs no more from run 2; time: glight takes no longer from run 6.
 
 Break-even (maestro/watchlist): authoring $0.11 once, then $0 per replay, vs $0.09 per raw run: maestro costs no more from run 2; time: never, a replay is no faster than a raw run.
+
+Repeat replays (glight/watchlist): 20/20 passed, 0 hangs, median 19 s (15–24 s), no model call; by saved test: rep 1 5/5, median 21 s (19–24 s); rep 2 10/10, median 18 s (16–21 s); rep 3 5/5, median 18 s (15–21 s).
+
+Repeat replays (maestro/watchlist): 19/20 passed, 0 hangs, median 34 s (20–48 s), no model call; by saved test: rep 1 5/5, median 32 s (31–38 s); rep 2 10/10, median 37 s (34–48 s); rep 3 4/5, median 31 s (20–32 s).

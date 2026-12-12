@@ -13,7 +13,7 @@ const path = require('path');
 const { REPO_ROOT } = require('./docs-corpus');
 const { requireSection } = require('./markdown');
 const yaml = require('js-yaml');
-const { aggregate, readRuns, readReplays, totalTokens } = require('../../case-study/benchmark/aggregate.js');
+const { aggregate, readRuns, readReplays, readRepeatReplays, totalTokens } = require('../../case-study/benchmark/aggregate.js');
 const { flowFileName, maestroFlowPath } = require('../../case-study/benchmark/lib.js');
 
 const PAGE_REL = 'docs/case-studies/benchmark.md';
@@ -99,7 +99,8 @@ const QUOTERS = [
 describe('benchmark figures match the measurement', () => {
   test('summary.json is the aggregate of the run files beside it', () => {
     const replays = readReplays(path.join(REPO_ROOT, RESULTS_REL));
-    const fresh = JSON.parse(JSON.stringify(aggregate(RUNS.map(({ file: _file, ...run }) => run), replays)));
+    const repeats = readRepeatReplays(path.join(REPO_ROOT, RESULTS_REL));
+    const fresh = JSON.parse(JSON.stringify(aggregate(RUNS.map(({ file: _file, ...run }) => run), replays, repeats)));
     expect(fresh).toEqual(SUMMARY);
   });
 

@@ -36,6 +36,18 @@
 //                                maestro test) exited 0
 //   replay_s                     { median, min, max } wall seconds of the replay
 //
+// repeat_replays (#528), keyed by `<arm>/<flow>` ({} when there are none),
+// from <out-dir>/repeat-replays/*.json (repeat-replay.mjs; no directory
+// means none; its README is not JSON and is skipped). Each record must carry
+// schema 1 and kind 'replay' (a replay file, as above) or 'replay-hang' (a
+// replay killed at the timeout), else it throws naming the file.
+//   n, passed                    counts over the replay files (a hang is not
+//                                in n)
+//   hangs                        hang records
+//   replay_s                     { median, min, max } over the replay files
+//   by_rep                       keyed by the saved test's rep: { n, passed,
+//                                replay_s } over its replay files
+//
 // break_even, keyed by `<arm>/<flow>`, for every replaying arm (glight,
 // maestro) and flow with both an <arm>/<flow> and a raw/<flow> group. The
 // model: the replaying arm pays the agent once to author the test, then every
@@ -63,15 +75,15 @@
 // The markdown has one table row per group (arm, flow, passed/n, median cost
 // with range, median tokens, median agent time, median turns), one
 // time-to-first-test line per group of a replaying arm (worded from
-// lib.SAVED_TESTS[arm].ttftLabels: where it starts, what run ends it), one replay line per key in replays and one break-even line per key in
-// break_even. Dollars round to 2 dp, seconds to
+// lib.SAVED_TESTS[arm].ttftLabels: where it starts, what run ends it), one replay line per key in replays, one break-even line per key in
+// break_even and one repeat-replay line per key in repeat_replays. Dollars round to 2 dp, seconds to
 // whole, minutes to 1 dp. Exit 0 on success, 1 on a bad run or replay file,
 // 64 on bad usage.
 
 const fs = require('fs');
 const path = require('path');
 
-const { MODEL, SAVED_TESTS, SCENARIO_SUFFIX, round1 } = require('./lib');
+const { MODEL, SAVED_TESTS, SCENARIO_SUFFIX, REPEAT_REPLAYS_DIR, round1 } = require('./lib');
 
 const SCHEMA = 1;
 const TTFT_GROUP = 'glight/watchlist';
@@ -123,20 +135,42 @@ function checkReplay(r) {
   if (r.kind !== 'replay') throw new Error(`${name}: kind ${r.kind}, expected replay`);
 }
 
-function groupReplays(replays) {
+const REPEAT_KINDS = ['replay', 'replay-hang'];
+
+function checkRepeatReplay(r) {
+  const name = r.file || `${r.arm}-${r.flow}-${r.rep}`;
+  if (r.schema !== SCHEMA) throw new Error(`${name}: repeat replay schema ${r.schema}, expected ${SCHEMA}`);
+  if (!REPEAT_KINDS.includes(r.kind)) throw new Error(`${name}: kind ${r.kind}, expected ${REPEAT_KINDS.join(' or ')}`);
+}
+
+const replayCounts = (rs) => ({ n: rs.length, passed: rs.filter((r) => r.passed === true).length, replay_s: stats(rs.map((r) => r.replay_s)) });
+
+// Replay-like records by `<arm>/<flow>`, keys sorted: [[key, records]].
+function byArmFlow(records) {
   const byKey = new Map();
-  for (const r of replays) {
+  for (const r of records) {
     const key = `${replayArm(r)}/${r.flow}`;
     if (!byKey.has(key)) byKey.set(key, []);
     byKey.get(key).push(r);
   }
+  return [...byKey.keys()].sort().map((key) => [key, byKey.get(key)]);
+}
+
+function groupRepeatReplays(records) {
   const out = {};
-  for (const key of [...byKey.keys()].sort()) {
-    const rs = byKey.get(key);
-    out[key] = { n: rs.length, passed: rs.filter((r) => r.passed === true).length, replay_s: stats(rs.map((r) => r.replay_s)) };
+  for (const [key, all] of byArmFlow(records)) {
+    const replays = all.filter((r) => r.kind === 'replay');
+    const byRep = {};
+    for (const rep of [...new Set(replays.map((r) => r.rep))].sort((a, b) => a - b)) {
+      byRep[rep] = replayCounts(replays.filter((r) => r.rep === rep));
+    }
+    const { n, passed, replay_s } = replayCounts(replays);
+    out[key] = { n, passed, hangs: all.filter((r) => r.kind === 'replay-hang').length, replay_s, by_rep: byRep };
   }
   return out;
 }
+
+const groupReplays = (replays) => Object.fromEntries(byArmFlow(replays).map(([key, rs]) => [key, replayCounts(rs)]));
 
 const ceilAtLeast1 = (x) => Math.max(1, Math.ceil(x - EPS));
 
@@ -168,9 +202,10 @@ function breakEven(authoringGroup, raw, replay) {
   };
 }
 
-function aggregate(runs, replays = []) {
+function aggregate(runs, replays = [], repeatReplays = []) {
   runs.forEach(check);
   replays.forEach(checkReplay);
+  repeatReplays.forEach(checkRepeatReplay);
   const byGroup = new Map();
   for (const r of runs) {
     const key = `${r.arm}/${r.flow}`;
@@ -214,6 +249,7 @@ function aggregate(runs, replays = []) {
     groups,
     replays: replaysByKey,
     break_even: breakEvenByKey,
+    repeat_replays: groupRepeatReplays(repeatReplays),
   };
 }
 
@@ -266,6 +302,15 @@ function renderMarkdown(summary) {
         `vs ${dollars(b.raw_cost_usd_per_run)} per raw run: ${cost}; time: ${time}.`,
     );
   }
+  for (const [key, r] of Object.entries(summary.repeat_replays || {})) {
+    const range = (t) => `median ${whole(t.median)} s (${whole(t.min)}–${whole(t.max)} s)`;
+    const reps = Object.entries(r.by_rep).map(([rep, b]) => `rep ${rep} ${b.passed}/${b.n}, ${range(b.replay_s)}`);
+    lines.push('');
+    lines.push(
+      `Repeat replays (${key}): ${r.passed}/${r.n} passed, ${r.hangs} ${r.hangs === 1 ? 'hang' : 'hangs'}, ${range(r.replay_s)}, no model call`
+        + (reps.length ? `; by saved test: ${reps.join('; ')}.` : '.'),
+    );
+  }
   return lines.join('\n') + '\n';
 }
 
@@ -284,6 +329,7 @@ function readJsonDir(dir, { exclude = null, optional = false } = {}) {
 
 const readRuns = (outDir) => readJsonDir(path.join(outDir, 'runs'), { exclude: SCENARIO_SUFFIX });
 const readReplays = (outDir) => readJsonDir(path.join(outDir, 'replays'), { optional: true });
+const readRepeatReplays = (outDir) => readJsonDir(path.join(outDir, REPEAT_REPLAYS_DIR), { optional: true });
 
 function main(argv) {
   const outDir = argv[0];
@@ -293,7 +339,7 @@ function main(argv) {
   }
   let summary;
   try {
-    summary = aggregate(readRuns(outDir), readReplays(outDir));
+    summary = aggregate(readRuns(outDir), readReplays(outDir), readRepeatReplays(outDir));
   } catch (err) {
     process.stderr.write(`aggregate: ${err.message}\n`);
     return 1;
@@ -305,4 +351,4 @@ function main(argv) {
 
 if (require.main === module) process.exitCode = main(process.argv.slice(2));
 
-module.exports = { aggregate, renderMarkdown, readJsonDir, readRuns, readReplays, stats, totalTokens, main };
+module.exports = { aggregate, renderMarkdown, readJsonDir, readRuns, readReplays, readRepeatReplays, stats, totalTokens, main };

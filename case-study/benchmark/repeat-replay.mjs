@@ -128,7 +128,7 @@ function parseOptions(argv) {
 
 // One replay.mjs call in its own process group, killed whole at the timeout.
 // Resolves { hung, code }.
-function replayOnce(opts, { arm, rep }, dir) {
+function replayOnce(opts, { arm }, dir) {
   const args = [REPLAY, '--arm', arm, '--flow', opts.flow, '--device', opts.device, '--out', dir];
   if (arm === 'glight') args.push('--glight-device', opts.glightDevice);
   const log = fs.openSync(path.join(dir, 'replay.log'), 'w');

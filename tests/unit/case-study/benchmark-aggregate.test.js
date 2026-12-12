@@ -10,7 +10,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const SCRIPT = path.join(__dirname, '../../../case-study/benchmark/aggregate.js');
-const { aggregate, renderMarkdown, readJsonDir, readRuns, readReplays, stats } = require(SCRIPT);
+const { aggregate, renderMarkdown, readJsonDir, readRuns, readReplays, readRepeatReplays, stats } = require(SCRIPT);
 
 let n = 0;
 function run(over = {}) {
@@ -156,6 +156,74 @@ describe('replays', () => {
   test('a replay without schema 1 or kind replay throws naming the file', () => {
     expect(() => aggregate([run()], [{ ...replay(), schema: 2, file: 'watchlist-1.json' }])).toThrow(/watchlist-1\.json.*schema/);
     expect(() => aggregate([run()], [{ ...replay(), kind: 'run', file: 'watchlist-2.json' }])).toThrow(/watchlist-2\.json.*kind/);
+  });
+});
+
+// #528: the repeat replays, one record per replay (or a hang record).
+const hang = (over = {}) => ({
+  schema: 1, kind: 'replay-hang', arm: 'maestro', flow: 'watchlist', rep: 1, timeout_s: 180, started_at: 't', ...over,
+});
+
+describe('repeat_replays', () => {
+  test('no repeat replays gives an empty object, and the existing keys keep their order', () => {
+    const s = aggregate([run()], []);
+    expect(s.repeat_replays).toEqual({});
+    expect(Object.keys(s)).toEqual(['model', 'glight_versions', 'claude_versions', 'time_to_first_test', 'groups', 'replays', 'break_even', 'repeat_replays']);
+  });
+
+  test('grouped by arm/flow: n, passed, hangs, replay_s, and the same per rep', () => {
+    const s = aggregate([run()], [], [
+      replay({ arm: 'maestro', rep: 2, replay_s: 36 }),
+      replay({ arm: 'glight', rep: 2, replay_s: 20 }),
+      replay({ arm: 'maestro', rep: 2, replay_s: 34 }),
+      replay({ arm: 'maestro', rep: 3, replay_s: 20, exit_code: 1, passed: false }),
+      replay({ arm: 'maestro', rep: 3, replay_s: 31 }),
+      replay({ arm: 'glight', rep: 1, replay_s: 22 }),
+    ]);
+    expect(Object.keys(s.repeat_replays)).toEqual(['glight/watchlist', 'maestro/watchlist']);
+    expect(s.repeat_replays['maestro/watchlist']).toEqual({
+      n: 4,
+      passed: 3,
+      hangs: 0,
+      replay_s: { median: 32.5, min: 20, max: 36 },
+      by_rep: {
+        2: { n: 2, passed: 2, replay_s: { median: 35, min: 34, max: 36 } },
+        3: { n: 2, passed: 1, replay_s: { median: 25.5, min: 20, max: 31 } },
+      },
+    });
+    expect(Object.keys(s.repeat_replays['glight/watchlist'].by_rep)).toEqual(['1', '2']);
+    expect(s.repeat_replays['glight/watchlist'].hangs).toBe(0);
+  });
+
+  test('a hang record counts in hangs, not in n, passed or replay_s; a group of hangs alone still appears', () => {
+    const s = aggregate([run()], [], [
+      replay({ arm: 'maestro', rep: 1, replay_s: 30 }),
+      hang({ arm: 'maestro', rep: 1 }),
+      hang({ arm: 'glight', rep: 2 }),
+    ]);
+    expect(s.repeat_replays['maestro/watchlist']).toMatchObject({ n: 1, passed: 1, hangs: 1, replay_s: { median: 30, min: 30, max: 30 } });
+    expect(s.repeat_replays['glight/watchlist']).toEqual({
+      n: 0, passed: 0, hangs: 1, replay_s: { median: null, min: null, max: null }, by_rep: {},
+    });
+  });
+
+  test('a record without schema 1, or of another kind, throws naming the file', () => {
+    expect(() => aggregate([run()], [], [{ ...replay({ arm: 'glight' }), schema: 2, file: '01-glight-watchlist-1.json' }])).toThrow(/01-glight-watchlist-1\.json.*schema/);
+    expect(() => aggregate([run()], [], [{ ...hang(), kind: 'run', file: '02-maestro-watchlist-1.hang.json' }])).toThrow(/02-maestro-watchlist-1\.hang\.json.*kind/);
+  });
+
+  test('the markdown has one line per group with its hangs and per-rep counts', () => {
+    const s = aggregate([run()], [], [
+      replay({ arm: 'maestro', rep: 1, replay_s: 30 }),
+      replay({ arm: 'maestro', rep: 3, replay_s: 20.4, passed: false }),
+      hang({ arm: 'maestro', rep: 3 }),
+    ]);
+    expect(renderMarkdown(s)).toContain(
+      'Repeat replays (maestro/watchlist): 1/2 passed, 1 hang, median 25 s (20–30 s), no model call; '
+      + 'by saved test: rep 1 1/1, median 30 s (30–30 s); rep 3 0/1, median 20 s (20–20 s).',
+    );
+    expect(renderMarkdown(aggregate([run()], [], [replay({ arm: 'glight', rep: 1 })]))).toMatch(/Repeat replays \(glight\/watchlist\): 1\/1 passed, 0 hangs,/);
+    expect(renderMarkdown(aggregate([run()]))).not.toMatch(/Repeat replays/);
   });
 });
 
@@ -322,6 +390,31 @@ describe('main', () => {
     expect(res.status).toBe(0);
     const summary = JSON.parse(fs.readFileSync(path.join(dir, 'summary.json'), 'utf8'));
     expect(summary.replays['glight/watchlist'].replay_s.median).toBe(12);
+  });
+
+  test('reads repeat-replays/*.json and *.hang.json, not its README; a missing dir is none', () => {
+    expect(readRepeatReplays(dir)).toEqual([]);
+    fs.writeFileSync(path.join(dir, 'runs', 'glight-watchlist-1.json'), JSON.stringify(run()));
+    const rr = path.join(dir, 'repeat-replays');
+    fs.mkdirSync(rr);
+    fs.writeFileSync(path.join(rr, 'README.md'), '# notes\n');
+    fs.writeFileSync(path.join(rr, '01-maestro-watchlist-2.json'), JSON.stringify(replay({ arm: 'maestro', rep: 2, replay_s: 36 })));
+    fs.writeFileSync(path.join(rr, '02-glight-watchlist-2.hang.json'), JSON.stringify(hang({ arm: 'glight', rep: 2 })));
+    expect(readRepeatReplays(dir).map((r) => r.file)).toEqual(['01-maestro-watchlist-2.json', '02-glight-watchlist-2.hang.json']);
+    const res = spawnSync(process.execPath, [SCRIPT, dir], { encoding: 'utf8' });
+    expect(res.status).toBe(0);
+    const summary = JSON.parse(fs.readFileSync(path.join(dir, 'summary.json'), 'utf8'));
+    expect(summary.repeat_replays['maestro/watchlist'].n).toBe(1);
+    expect(summary.repeat_replays['glight/watchlist'].hangs).toBe(1);
+  });
+
+  test('a bad repeat replay record exits 1 naming it', () => {
+    fs.writeFileSync(path.join(dir, 'runs', 'glight-watchlist-1.json'), JSON.stringify(run()));
+    fs.mkdirSync(path.join(dir, 'repeat-replays'));
+    fs.writeFileSync(path.join(dir, 'repeat-replays', '01-glight-watchlist-1.json'), JSON.stringify(replay({ kind: 'nope' })));
+    const res = spawnSync(process.execPath, [SCRIPT, dir], { encoding: 'utf8' });
+    expect(res.status).toBe(1);
+    expect(res.stderr).toMatch(/01-glight-watchlist-1\.json/);
   });
 
   test('readJsonDir: *.json sorted by name with file attached; exclude by suffix or predicate; optional dir', () => {
