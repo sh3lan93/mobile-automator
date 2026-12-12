@@ -63,7 +63,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const { MODEL } = require('./lib');
+const { MODEL, SCENARIO_SUFFIX, round1 } = require('./lib');
 
 const SCHEMA = 1;
 const TTFT_GROUP = 'glight/watchlist';
@@ -71,8 +71,10 @@ const CUMULATIVE_RUNS = [1, 2, 3, 10];
 // Float slack for the ceilings below (0.31 / 0.1 is 3.0999999999999996).
 const EPS = 1e-9;
 
+const isNum = (x) => typeof x === 'number' && Number.isFinite(x);
+
 function stats(values) {
-  const v = values.filter((x) => typeof x === 'number' && Number.isFinite(x)).sort((a, b) => a - b);
+  const v = values.filter(isNum).sort((a, b) => a - b);
   if (!v.length) return { median: null, min: null, max: null };
   const mid = Math.floor(v.length / 2);
   const median = v.length % 2 ? v[mid] : (v[mid - 1] + v[mid]) / 2;
@@ -119,7 +121,6 @@ function groupReplays(replays) {
   return out;
 }
 
-const isNum = (x) => typeof x === 'number' && Number.isFinite(x);
 const ceilAtLeast1 = (x) => Math.max(1, Math.ceil(x - EPS));
 
 // One authoring agent run then agent-free replays, against one agent run per
@@ -199,7 +200,7 @@ function aggregate(runs, replays = []) {
 
 const dollars = (x) => (x === null ? '–' : `$${x.toFixed(2)}`);
 const whole = (x) => (x === null ? '–' : String(Math.round(x)));
-const min1 = (x) => (x === null ? '–' : (Math.round(x * 10) / 10).toFixed(1));
+const min1 = (x) => (x === null ? '–' : round1(x).toFixed(1));
 
 function renderMarkdown(summary) {
   const lines = [
@@ -242,24 +243,21 @@ function renderMarkdown(summary) {
   return lines.join('\n') + '\n';
 }
 
-function readRuns(outDir) {
-  const dir = path.join(outDir, 'runs');
+// Every *.json in dir, parsed, sorted by file name, each with its `file`.
+// exclude drops a name: a suffix string or a predicate. optional: a missing
+// dir reads as [] instead of throwing.
+function readJsonDir(dir, { exclude = null, optional = false } = {}) {
+  if (optional && !fs.existsSync(dir)) return [];
+  const excluded = typeof exclude === 'string' ? (f) => f.endsWith(exclude) : exclude || (() => false);
   return fs
     .readdirSync(dir)
-    .filter((f) => f.endsWith('.json') && !f.endsWith('.scenario.json'))
+    .filter((f) => f.endsWith('.json') && !excluded(f))
     .sort()
     .map((f) => ({ ...JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')), file: f }));
 }
 
-function readReplays(outDir) {
-  const dir = path.join(outDir, 'replays');
-  if (!fs.existsSync(dir)) return [];
-  return fs
-    .readdirSync(dir)
-    .filter((f) => f.endsWith('.json'))
-    .sort()
-    .map((f) => ({ ...JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')), file: f }));
-}
+const readRuns = (outDir) => readJsonDir(path.join(outDir, 'runs'), { exclude: SCENARIO_SUFFIX });
+const readReplays = (outDir) => readJsonDir(path.join(outDir, 'replays'), { optional: true });
 
 function main(argv) {
   const outDir = argv[0];
@@ -281,4 +279,4 @@ function main(argv) {
 
 if (require.main === module) process.exitCode = main(process.argv.slice(2));
 
-module.exports = { aggregate, renderMarkdown, readRuns, readReplays, stats, totalTokens, main };
+module.exports = { aggregate, renderMarkdown, readJsonDir, readRuns, readReplays, stats, totalTokens, main };

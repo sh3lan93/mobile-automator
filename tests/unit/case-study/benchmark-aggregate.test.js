@@ -10,7 +10,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const SCRIPT = path.join(__dirname, '../../../case-study/benchmark/aggregate.js');
-const { aggregate, renderMarkdown, readRuns, readReplays, stats } = require(SCRIPT);
+const { aggregate, renderMarkdown, readJsonDir, readRuns, readReplays, stats } = require(SCRIPT);
 
 let n = 0;
 function run(over = {}) {
@@ -259,6 +259,25 @@ describe('main', () => {
     expect(res.status).toBe(0);
     const summary = JSON.parse(fs.readFileSync(path.join(dir, 'summary.json'), 'utf8'));
     expect(summary.replays.watchlist.replay_s.median).toBe(12);
+  });
+
+  test('readJsonDir: *.json sorted by name with file attached; exclude by suffix or predicate; optional dir', () => {
+    const d = path.join(dir, 'j');
+    fs.mkdirSync(d);
+    fs.writeFileSync(path.join(d, 'b.json'), '{"v":2}');
+    fs.writeFileSync(path.join(d, 'a.json'), '{"v":1}');
+    fs.writeFileSync(path.join(d, 'a.scenario.json'), '{"v":3}');
+    fs.writeFileSync(path.join(d, 'notes.txt'), 'x');
+    expect(readJsonDir(d)).toEqual([
+      { v: 1, file: 'a.json' },
+      { v: 3, file: 'a.scenario.json' },
+      { v: 2, file: 'b.json' },
+    ]);
+    expect(readJsonDir(d, { exclude: '.scenario.json' }).map((r) => r.file)).toEqual(['a.json', 'b.json']);
+    expect(readJsonDir(d, { exclude: (f) => f.startsWith('b') }).map((r) => r.file)).toEqual(['a.json', 'a.scenario.json']);
+    const missing = path.join(dir, 'missing');
+    expect(readJsonDir(missing, { optional: true })).toEqual([]);
+    expect(() => readJsonDir(missing)).toThrow(/ENOENT/);
   });
 
   test('a bad replay file exits 1 naming it', () => {
