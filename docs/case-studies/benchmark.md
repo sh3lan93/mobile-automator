@@ -180,7 +180,7 @@ differ most. This section uses the same runs; nothing new was measured.
 | An agent | No | Yes, every run |
 | A model API key | No | Yes, every run |
 | Model spend | $0 per run | the agent's cost every run, a median of $0.09 per run as measured |
-| The verdict | `glight run`'s exit code: `0` passed, `6` failed, `7` incomplete, `2` the device could not be driven | the agent's own `RESULT: PASS` or `RESULT: FAIL` |
+| The verdict | `glight run`'s [exit code](../reference/cli-verbs.md#error-kinds-and-exit-codes) | the agent's own `RESULT: PASS` or `RESULT: FAIL` |
 | Reports | JUnit (`--junit`) and HTML (`--html`) | none |
 | The same test each time | yes, the same saved scenario | no, a fresh agent interpretation of the request |
 | Left in the repo | the scenario JSON | nothing |

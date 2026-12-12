@@ -25,22 +25,13 @@ That report may well be right. The problem is that nothing can rerun it the same
 
 With Greenlight, the agent writes the test once. It drives the app through `glight` verbs and saves a JSON scenario in `.glight/scenarios/`, which you commit. From then on, `glight run` or `glight suite` replays that file with no agent and no model call:
 
-- the exit code is the verdict: `0` passed, `6` a test failed, `7` incomplete (an assertion still needs an agent's judgment), `2` the device could not be driven;
+- the exit code is the verdict, and it tells a failed test from an incomplete run and from a device that could not be driven ([exit codes](../reference/cli-verbs.md#error-kinds-and-exit-codes));
 - `--junit` writes a JUnit report and `--html` a self-contained HTML report;
 - the same file runs every time, on any machine with the device and `glight`.
 
 The repository's own [showcase replay workflow](https://github.com/sh3lan93/glight/blob/main/.github/workflows/showcase-replay.yml) does this weekly in CI, on an Android emulator and an iOS simulator, with no model key. The [GitHub Actions recipe](../ci/github-actions.md) shows how to set up the same job for your app.
 
-| To check the flow again | Greenlight | Raw mobile-mcp |
-|---|---|---|
-| An agent | No | Yes, every run |
-| A model API key | No | Yes, every run |
-| The verdict | `glight run`'s exit code | the agent's own report |
-| Reports | JUnit and HTML | none |
-| The same test each time | yes, the saved scenario | no, a fresh agent interpretation |
-| Left in the repo | the scenario JSON | nothing |
-
-The benchmark's [regression section](../case-studies/benchmark.md#as-a-regression-check) sets the two side by side with the measured replays.
+The benchmark's [regression section](../case-studies/benchmark.md#as-a-regression-check) sets out, in one table, what each needs to check the flow again, with the measured replays.
 
 ## What the layer adds
 
