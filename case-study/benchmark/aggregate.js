@@ -281,4 +281,4 @@ function main(argv) {
 
 if (require.main === module) process.exitCode = main(process.argv.slice(2));
 
-module.exports = { aggregate, renderMarkdown, readRuns, readReplays, stats, main };
+module.exports = { aggregate, renderMarkdown, readRuns, readReplays, stats, totalTokens, main };

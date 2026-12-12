@@ -11,6 +11,7 @@ const fs = require('fs');
 const path = require('path');
 
 const { REPO_ROOT } = require('./docs-corpus');
+const { aggregate, readRuns, readReplays, totalTokens } = require('../../case-study/benchmark/aggregate.js');
 
 const PAGE_REL = 'docs/case-studies/benchmark.md';
 const PAGE = fs.readFileSync(path.join(REPO_ROOT, PAGE_REL), 'utf8');
@@ -27,15 +28,12 @@ function citedResultsDir(page) {
 
 const RESULTS_REL = citedResultsDir(PAGE);
 const SUMMARY = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, RESULTS_REL, 'summary.json'), 'utf8'));
-const RUNS_DIR = path.join(REPO_ROOT, RESULTS_REL, 'runs');
-const RUNS = fs.readdirSync(RUNS_DIR)
-  .filter((f) => f.endsWith('.json') && !f.endsWith('.scenario.json'))
-  .map((f) => ({ file: f, ...JSON.parse(fs.readFileSync(path.join(RUNS_DIR, f), 'utf8')) }));
+// aggregate.js's own reader; each run carries its file name in `file`.
+const RUNS = readRuns(path.join(REPO_ROOT, RESULTS_REL));
 
 const TTFT_MIN = SUMMARY.time_to_first_test.minutes;
 const minutes = (v) => `${v.toFixed(1)} minutes`;
 const thousands = (n) => n.toLocaleString('en-US');
-const totalTokens = (u) => u.input_tokens + u.output_tokens + u.cache_creation_input_tokens + u.cache_read_input_tokens;
 
 // Pages that quote the time-to-first-test figure, and the link each must
 // carry to the page that explains it.
@@ -48,7 +46,6 @@ const QUOTERS = [
 
 describe('benchmark figures match the measurement', () => {
   test('summary.json is the aggregate of the run files beside it', () => {
-    const { aggregate, readReplays } = require('../../case-study/benchmark/aggregate.js');
     const replays = readReplays(path.join(REPO_ROOT, RESULTS_REL));
     const fresh = JSON.parse(JSON.stringify(aggregate(RUNS.map(({ file: _file, ...run }) => run), replays)));
     expect(fresh).toEqual(SUMMARY);
@@ -71,7 +68,7 @@ describe('benchmark figures match the measurement', () => {
     const row = PAGE.split('\n').find((line) =>
       line.startsWith('| ')
       && line.includes(`$${run.agent.total_cost_usd.toFixed(3)}`)
-      && line.includes(thousands(totalTokens(run.agent.usage))));
+      && line.includes(thousands(totalTokens(run))));
     expect(row).toBeDefined();
     expect(row).toContain(`| ${run.agent.num_turns} |`);
     expect(row).toContain(`${run.timings_s.agent.toFixed(1)} s`);
