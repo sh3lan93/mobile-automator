@@ -95,6 +95,44 @@
         "max": 106.4
       }
     },
+    "maestro/watchlist": {
+      "arm": "maestro",
+      "flow": "watchlist",
+      "n": 3,
+      "passed": 3,
+      "capped": 0,
+      "aborted": 0,
+      "cost_usd": {
+        "median": 0.10660360000000002,
+        "min": 0.10264540000000003,
+        "max": 0.1071788
+      },
+      "total_tokens": {
+        "median": 213919,
+        "min": 182199,
+        "max": 237909
+      },
+      "output_tokens": {
+        "median": 2013,
+        "min": 1913,
+        "max": 2085
+      },
+      "agent_s": {
+        "median": 92.1,
+        "min": 87.9,
+        "max": 102.9
+      },
+      "num_turns": {
+        "median": 10,
+        "min": 10,
+        "max": 11
+      },
+      "first_green_s": {
+        "median": 96.4,
+        "min": 92.5,
+        "max": 106.5
+      }
+    },
     "raw/watchlist": {
       "arm": "raw",
       "flow": "watchlist",
@@ -130,7 +168,7 @@
     }
   },
   "replays": {
-    "watchlist": {
+    "glight/watchlist": {
       "n": 3,
       "passed": 3,
       "replay_s": {
@@ -138,10 +176,19 @@
         "min": 16.9,
         "max": 19.8
       }
+    },
+    "maestro/watchlist": {
+      "n": 3,
+      "passed": 3,
+      "replay_s": {
+        "median": 34.6,
+        "min": 31.2,
+        "max": 38.2
+      }
     }
   },
   "break_even": {
-    "watchlist": {
+    "glight/watchlist": {
       "authoring_cost_usd": 0.14295290000000002,
       "raw_cost_usd_per_run": 0.08838600000000003,
       "replay_cost_usd": 0,
@@ -149,29 +196,141 @@
       "cumulative_cost_usd": [
         {
           "runs": 1,
-          "glight": 0.14295290000000002,
+          "authoring": 0.14295290000000002,
           "raw": 0.08838600000000003
         },
         {
           "runs": 2,
-          "glight": 0.14295290000000002,
+          "authoring": 0.14295290000000002,
           "raw": 0.17677200000000007
         },
         {
           "runs": 3,
-          "glight": 0.14295290000000002,
+          "authoring": 0.14295290000000002,
           "raw": 0.2651580000000001
         },
         {
           "runs": 10,
-          "glight": 0.14295290000000002,
+          "authoring": 0.14295290000000002,
           "raw": 0.8838600000000003
         }
       ],
-      "glight_agent_s": 96.3,
+      "authoring_agent_s": 96.3,
       "raw_agent_s": 33,
       "replay_s": 17.7,
       "time_runs": 6
+    },
+    "maestro/watchlist": {
+      "authoring_cost_usd": 0.10660360000000002,
+      "raw_cost_usd_per_run": 0.08838600000000003,
+      "replay_cost_usd": 0,
+      "cost_runs": 2,
+      "cumulative_cost_usd": [
+        {
+          "runs": 1,
+          "authoring": 0.10660360000000002,
+          "raw": 0.08838600000000003
+        },
+        {
+          "runs": 2,
+          "authoring": 0.10660360000000002,
+          "raw": 0.17677200000000007
+        },
+        {
+          "runs": 3,
+          "authoring": 0.10660360000000002,
+          "raw": 0.2651580000000001
+        },
+        {
+          "runs": 10,
+          "authoring": 0.10660360000000002,
+          "raw": 0.8838600000000003
+        }
+      ],
+      "authoring_agent_s": 92.1,
+      "raw_agent_s": 33,
+      "replay_s": 34.6,
+      "time_runs": null
+    }
+  },
+  "repeat_replays": {
+    "glight/watchlist": {
+      "n": 20,
+      "passed": 20,
+      "hangs": 0,
+      "replay_s": {
+        "median": 18.6,
+        "min": 14.5,
+        "max": 24
+      },
+      "by_rep": {
+        "1": {
+          "n": 5,
+          "passed": 5,
+          "replay_s": {
+            "median": 21.1,
+            "min": 19.1,
+            "max": 24
+          }
+        },
+        "2": {
+          "n": 10,
+          "passed": 10,
+          "replay_s": {
+            "median": 18.049999999999997,
+            "min": 15.5,
+            "max": 20.8
+          }
+        },
+        "3": {
+          "n": 5,
+          "passed": 5,
+          "replay_s": {
+            "median": 18.3,
+            "min": 14.5,
+            "max": 20.8
+          }
+        }
+      }
+    },
+    "maestro/watchlist": {
+      "n": 20,
+      "passed": 19,
+      "hangs": 0,
+      "replay_s": {
+        "median": 34.45,
+        "min": 20,
+        "max": 47.8
+      },
+      "by_rep": {
+        "1": {
+          "n": 5,
+          "passed": 5,
+          "replay_s": {
+            "median": 32,
+            "min": 30.8,
+            "max": 38.1
+          }
+        },
+        "2": {
+          "n": 10,
+          "passed": 10,
+          "replay_s": {
+            "median": 37.3,
+            "min": 34.3,
+            "max": 47.8
+          }
+        },
+        "3": {
+          "n": 5,
+          "passed": 4,
+          "replay_s": {
+            "median": 30.9,
+            "min": 20,
+            "max": 32.2
+          }
+        }
+      }
     }
   }
 }

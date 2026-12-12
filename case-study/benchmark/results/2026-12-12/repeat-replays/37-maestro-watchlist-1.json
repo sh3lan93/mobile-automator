@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "kind": "replay",
+  "arm": "maestro",
+  "flow": "watchlist",
+  "rep": 1,
+  "source_run": "maestro-watchlist-1.json",
+  "started_at": "2026-12-12T15:44:50.916Z",
+  "glight_version": null,
+  "mobile_mcp_version": null,
+  "maestro_version": "2.13.0",
+  "device": {
+    "serial": "emulator-5554",
+    "glight_id": null,
+    "api_level": 36,
+    "model": "sdk_gphone64_arm64"
+  },
+  "replay_s": 30.8,
+  "exit_code": 0,
+  "envelope_ok": null,
+  "run_status": null,
+  "passed": true
+}

@@ -1,0 +1,62 @@
+appId: io.github.sh3lan93.mobileautomator.showcase
+---
+# 1. Launch
+- launchApp
+- extendedWaitUntil:
+    visible: "Popular films"
+    timeout: 15000
+
+# 2. Watchlist is empty
+- tapOn: "Watchlist"
+- extendedWaitUntil:
+    visible: "Your watchlist is empty"
+    timeout: 10000
+
+# 3. Back to popular films
+- tapOn: "Back"
+- extendedWaitUntil:
+    visible: "Popular films"
+
+# 4. Search and open film
+- tapOn: "Search"
+- tapOn: "Search films"
+- inputText: "Shawshank"
+- extendedWaitUntil:
+    visible: "The Shawshank Redemption"
+    timeout: 10000
+- tapOn: "The Shawshank Redemption"
+
+# 5. Not saved yet
+- extendedWaitUntil:
+    visible: "Not saved to your watchlist"
+    timeout: 10000
+
+# 6. Add
+- tapOn: "Add to watchlist"
+- extendedWaitUntil:
+    visible: "In your watchlist"
+    timeout: 10000
+
+# 7. Restart app; watchlist persists
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Popular films"
+    timeout: 15000
+- tapOn: "Watchlist"
+- extendedWaitUntil:
+    visible: "The Shawshank Redemption"
+    timeout: 10000
+
+# 8. Remove
+- tapOn: "The Shawshank Redemption"
+- tapOn: "Remove from watchlist"
+- extendedWaitUntil:
+    visible: "Not saved to your watchlist"
+    timeout: 10000
+
+# 9. Back; watchlist empty
+- tapOn: "Back"
+- extendedWaitUntil:
+    visible: "Your watchlist is empty"
+    timeout: 10000

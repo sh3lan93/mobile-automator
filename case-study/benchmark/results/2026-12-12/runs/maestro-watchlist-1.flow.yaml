@@ -1,0 +1,32 @@
+appId: io.github.sh3lan93.mobileautomator.showcase
+name: Watchlist add and remove
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Popular films"
+    timeout: 15000
+- tapOn: "Watchlist"
+- assertVisible: "Your watchlist is empty"
+- back
+- extendedWaitUntil:
+    visible: "Popular films"
+    timeout: 10000
+- tapOn: "Search"
+- tapOn: "Search films"
+- inputText: "Shawshank"
+- tapOn: "The Shawshank Redemption"
+- assertVisible: "Not saved to your watchlist"
+- tapOn: "Add to watchlist"
+- assertVisible: "In your watchlist"
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Popular films"
+    timeout: 15000
+- tapOn: "Watchlist"
+- assertVisible: "The Shawshank Redemption"
+- tapOn: "The Shawshank Redemption"
+- tapOn: "Remove from watchlist"
+- assertVisible: "Not saved to your watchlist"
+- back
+- assertVisible: "Your watchlist is empty"

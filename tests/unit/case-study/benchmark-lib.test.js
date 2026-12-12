@@ -12,16 +12,41 @@ const lib = require(path.join(__dirname, '../../../case-study/benchmark/lib.js')
 const line = (o) => JSON.stringify(o);
 
 describe('FLOWS and constants', () => {
-  test('watchlist has both arms, notesnook only glight', () => {
+  test('watchlist has every arm, notesnook only glight', () => {
     expect(lib.FLOWS.watchlist.package).toBe('io.github.sh3lan93.mobileautomator.showcase');
     expect(lib.FLOWS.watchlist.scenarioId).toBe('watchlist_add_remove');
-    expect(Object.keys(lib.FLOWS.watchlist.prompts).sort()).toEqual(['glight', 'raw']);
+    expect(Object.keys(lib.FLOWS.watchlist.prompts).sort()).toEqual(['glight', 'maestro', 'raw']);
     expect(lib.FLOWS.notesnook.package).toBe('com.streetwriters.notesnook');
     expect(lib.FLOWS.notesnook.scenarioId).toBe('create_note');
     expect(Object.keys(lib.FLOWS.notesnook.prompts)).toEqual(['glight']);
     expect(lib.MODEL).toBe('claude-sonnet-5-5');
     expect(lib.BUDGET_USD).toBe(5);
-    expect(lib.ARMS).toEqual(['glight', 'raw']);
+    expect(lib.ARMS).toEqual(['glight', 'raw', 'maestro']);
+  });
+
+  test('MAESTRO pins 2.13.0: the release zip and its sha256', () => {
+    expect(lib.MAESTRO).toEqual({
+      version: '2.13.0',
+      url: 'https://github.com/mobile-dev-inc/Maestro/releases/download/cli-2.13.0/maestro.zip',
+      sha256: 'ccc536679ed35e3a84b7e9e5c364f2371204c291fb331fec8c00e3e496dda5ff',
+    });
+    expect(Object.isFrozen(lib.MAESTRO)).toBe(true);
+  });
+
+  test('maestroFlowPath is .maestro/<scenario id>.yaml, the file the maestro prompt names', () => {
+    const fs = require('fs');
+    expect(lib.maestroFlowPath('watchlist')).toBe('.maestro/watchlist_add_remove.yaml');
+    expect(lib.maestroFlowPath('notesnook')).toBe('.maestro/create_note.yaml');
+    expect(() => lib.maestroFlowPath('nope')).toThrow(/nope/);
+    expect(fs.readFileSync(lib.promptPath('watchlist', 'maestro'), 'utf8')).toContain(`\`${lib.maestroFlowPath('watchlist')}\``);
+  });
+
+  test('the maestro prompt asks for the same nine steps as the other arms', () => {
+    const fs = require('fs');
+    const steps = (arm) => fs.readFileSync(lib.promptPath('watchlist', arm), 'utf8').split('\n').filter((l) => /^\d+\. /.test(l));
+    expect(steps('maestro')).toHaveLength(9);
+    expect(steps('maestro')).toEqual(steps('raw'));
+    expect(steps('maestro')).toEqual(steps('glight'));
   });
 
   test('round1 rounds to 0.1 and keeps a missing value null', () => {
@@ -70,6 +95,14 @@ describe('claudeArgs', () => {
   test('--bare skips project skills, so the glight arm adds the project dir back; raw adds none', () => {
     expect(() => lib.claudeArgs({ arm: 'glight', prompt: 'x', mcpConfigPath: '/p/.mcp.json' })).toThrow(/projectDir/);
     expect(lib.claudeArgs({ arm: 'raw', prompt: 'x', mcpConfigPath: '/r.json', projectDir: '/p' })).not.toContain('--add-dir');
+  });
+
+  test('maestro arm: every permission granted, no project dir added', () => {
+    const args = lib.claudeArgs({ arm: 'maestro', prompt: 'x', mcpConfigPath: '/m.json', projectDir: '/p' });
+    expect(args[args.indexOf('--permission-mode') + 1]).toBe('bypassPermissions');
+    expect(args).not.toContain('--add-dir');
+    expect(args).not.toContain('--allowedTools');
+    expect(args[args.indexOf('--mcp-config') + 1]).toBe('/m.json');
   });
 
   test('unknown arm throws', () => {
@@ -251,6 +284,24 @@ describe('isolationProblems', () => {
     expect(lib.isolationProblems({ ...raw, slash_commands: ['glight-setup'] }, 'raw').join()).toMatch(/glight-setup/);
   });
 
+  test('maestro arm: clean, missing maestro server, glight skill present', () => {
+    const m = ok({ mcp_servers: [{ name: 'maestro', status: 'connected' }], slash_commands: ['compact'], skills: [] });
+    expect(lib.isolationProblems(m, 'maestro')).toEqual([]);
+    expect(lib.isolationProblems({ ...m, mcp_servers: [] }, 'maestro').join()).toMatch(/maestro/);
+    expect(lib.isolationProblems({ ...m, skills: ['glight-generate'] }, 'maestro').join()).toMatch(/glight-generate.*maestro/);
+    expect(lib.isolationProblems({ ...m, slash_commands: ['/glight-setup'] }, 'maestro').join()).toMatch(/glight-setup/);
+  });
+
+  test('the expected server must be connected when the init event gives a status', () => {
+    const m = ok({ mcp_servers: [{ name: 'maestro', status: 'failed' }], slash_commands: [] });
+    const p = lib.isolationProblems(m, 'maestro');
+    expect(p).toHaveLength(1);
+    expect(p[0]).toMatch(/"maestro".*failed/);
+    expect(lib.isolationProblems(ok({ mcp_servers: [{ name: 'glight', status: 'pending' }] }), 'glight').join()).toMatch(/pending/);
+    // no status at all is not held against the run
+    expect(lib.isolationProblems(ok({ mcp_servers: [{ name: 'glight' }] }), 'glight')).toEqual([]);
+  });
+
   test('mcp servers given as plain names work too; no init is a problem', () => {
     expect(lib.isolationProblems(ok({ mcp_servers: ['glight'] }), 'glight')).toEqual([]);
     expect(lib.isolationProblems(null, 'glight')).toHaveLength(1);
@@ -311,6 +362,62 @@ describe('parseCalls and firstGreenRun', () => {
   });
 });
 
+describe('firstGreenFlow', () => {
+  const FLOW = '.maestro/watchlist_add_remove.yaml';
+  const use = (id, name, input) => ({ type: 'assistant', message: { content: [{ type: 'tool_use', id, name, input }] } });
+  const result = (id, extra = {}) => ({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: id, content: 'ok', ...extra }] } });
+  const at = (t, ev) => ({ t, ev });
+
+  test('the arrival of the first non-error result of mcp__maestro__run on the saved flow', () => {
+    const events = [
+      at(10, { type: 'system', subtype: 'init' }),
+      at(20, use('a', 'mcp__maestro__run', { files: [`/tmp/x/project/${FLOW}`] })),
+      at(30, result('a', { is_error: true })),
+      at(40, use('b', 'mcp__maestro__run', { files: [FLOW] })),
+      at(50, result('b', { is_error: false })),
+      at(60, use('c', 'mcp__maestro__run', { files: [FLOW] })),
+      at(70, result('c')),
+    ];
+    expect(lib.firstGreenFlow(events, FLOW)).toBe(50);
+  });
+
+  test('an absolute or ./ path to the flow matches; another flow, another tool or no files does not', () => {
+    expect(lib.firstGreenFlow([at(1, use('a', 'mcp__maestro__run', { files: [`/abs/project/${FLOW}`] })), at(2, result('a'))], FLOW)).toBe(2);
+    expect(lib.firstGreenFlow([at(1, use('a', 'mcp__maestro__run', { files: [`./${FLOW}`] })), at(2, result('a'))], FLOW)).toBe(2);
+    for (const input of [{ files: ['.maestro/other.yaml'] }, { files: [`x${FLOW}`] }, { yaml: 'appId: x' }, {}]) {
+      expect(lib.firstGreenFlow([at(1, use('a', 'mcp__maestro__run', input)), at(2, result('a'))], FLOW)).toBeNull();
+    }
+    expect(lib.firstGreenFlow([at(1, use('a', 'mcp__maestro__take_screenshot', { files: [FLOW] })), at(2, result('a'))], FLOW)).toBeNull();
+  });
+
+  test('a run result whose JSON says success false is not green', () => {
+    const text = (o) => [{ type: 'text', text: JSON.stringify(o) }];
+    const events = [
+      at(1, use('a', 'mcp__maestro__run', { files: [FLOW] })),
+      at(2, result('a', { content: text({ success: false }) })),
+      at(3, use('b', 'mcp__maestro__run', { files: [FLOW] })),
+      at(4, result('b', { content: text({ success: true }) })),
+    ];
+    expect(lib.firstGreenFlow(events, FLOW)).toBe(4);
+  });
+
+  test('a Bash maestro test on the flow counts; other commands do not', () => {
+    const bash = (id, command) => use(id, 'Bash', { command });
+    expect(lib.firstGreenFlow([at(1, bash('a', `maestro test ${FLOW}`)), at(2, result('a'))], FLOW)).toBe(2);
+    expect(lib.firstGreenFlow([at(1, bash('a', `cd /p && maestro --device emulator-5554 test "${FLOW}" 2>&1 | tail -5`)), at(3, result('a'))], FLOW)).toBe(3);
+    expect(lib.firstGreenFlow([at(1, bash('a', `/opt/maestro/bin/maestro test /p/${FLOW}`)), at(4, result('a'))], FLOW)).toBe(4);
+    for (const command of [`cat ${FLOW}`, `maestro check-syntax ${FLOW}`, `maestro test .maestro/other.yaml`, `echo maestro test; cat ${FLOW}`, 'maestro test']) {
+      expect(lib.firstGreenFlow([at(1, bash('a', command)), at(2, result('a'))], FLOW)).toBeNull();
+    }
+    expect(lib.firstGreenFlow([at(1, bash('a', `maestro test ${FLOW}`)), at(2, result('a', { is_error: true }))], FLOW)).toBeNull();
+  });
+
+  test('a result with no matching tool use, and no events, is null', () => {
+    expect(lib.firstGreenFlow([at(2, result('zz'))], FLOW)).toBeNull();
+    expect(lib.firstGreenFlow([], FLOW)).toBeNull();
+  });
+});
+
 describe('runFileName', () => {
   test('arm-flow-rep.json', () => {
     expect(lib.runFileName({ arm: 'raw', flow: 'watchlist', rep: 2 })).toBe('raw-watchlist-2.json');
@@ -367,8 +474,82 @@ describe('replay helpers', () => {
     expect(lib.scenarioReps(files, 'notesnook')).toEqual([5]);
   });
 
-  test('replayFileName is <flow>-<rep>.json', () => {
-    expect(lib.replayFileName({ flow: 'watchlist', rep: 3 })).toBe('watchlist-3.json');
+  test('replayFileName: <flow>-<rep>.json on the glight arm (the committed names), <arm>-<flow>-<rep>.json otherwise', () => {
+    expect(lib.replayFileName({ arm: 'glight', flow: 'watchlist', rep: 3 })).toBe('watchlist-3.json');
+    expect(lib.replayFileName({ arm: 'maestro', flow: 'watchlist', rep: 3 })).toBe('maestro-watchlist-3.json');
+  });
+
+  test('flowFileName is <arm>-<flow>-<rep>.flow.yaml; flowReps finds exactly the maestro reps it names', () => {
+    expect(lib.flowFileName({ arm: 'maestro', flow: 'watchlist', rep: 2 })).toBe('maestro-watchlist-2.flow.yaml');
+    const files = [
+      lib.flowFileName({ arm: 'maestro', flow: 'watchlist', rep: 3 }),
+      lib.flowFileName({ arm: 'maestro', flow: 'watchlist', rep: 1 }),
+      lib.flowFileName({ arm: 'maestro', flow: 'notesnook', rep: 2 }),
+      lib.flowFileName({ arm: 'maestro', flow: 'watchlist', rep: 'x' }),
+      lib.runFileName({ arm: 'maestro', flow: 'watchlist', rep: 4 }),
+      lib.scenarioFileName({ arm: 'glight', flow: 'watchlist', rep: 5 }),
+    ];
+    expect(lib.flowReps(files, 'watchlist')).toEqual([1, 3]);
+    expect(lib.scenarioReps(files, 'watchlist')).toEqual([5]);
+  });
+
+  test('SAVED_TESTS: where each replaying arm saves its test and the copy beside the run file', () => {
+    expect(Object.keys(lib.SAVED_TESTS)).toEqual(['glight', 'maestro']);
+    const { glight, maestro } = lib.SAVED_TESTS;
+    expect(glight.projectPath('watchlist')).toBe('.glight/scenarios/watchlist_add_remove.json');
+    expect(glight.projectPath('notesnook')).toBe('.glight/scenarios/create_note.json');
+    expect(maestro.projectPath('watchlist')).toBe(lib.maestroFlowPath('watchlist'));
+    expect(() => glight.projectPath('nope')).toThrow(/nope/);
+    expect(glight.fileName).toBe(lib.scenarioFileName);
+    expect(maestro.fileName).toBe(lib.flowFileName);
+    const files = [
+      lib.scenarioFileName({ arm: 'glight', flow: 'watchlist', rep: 2 }),
+      lib.flowFileName({ arm: 'maestro', flow: 'watchlist', rep: 4 }),
+    ];
+    expect(glight.reps(files, 'watchlist')).toEqual([2]);
+    expect(maestro.reps(files, 'watchlist')).toEqual([4]);
+  });
+
+  test('SAVED_TESTS: every replaying arm names where its time to first test starts and ends', () => {
+    for (const [arm, t] of Object.entries(lib.SAVED_TESTS)) {
+      expect([arm, typeof t.ttftLabels.install, typeof t.ttftLabels.test]).toEqual([arm, 'string', 'string']);
+      expect(t.ttftLabels.install.length * t.ttftLabels.test.length).toBeGreaterThan(0);
+    }
+  });
+
+  test('SAVED_TESTS versionOf: glight needs a glight_version, maestro the pinned maestro_version', () => {
+    const { glight, maestro } = lib.SAVED_TESTS;
+    expect(glight.versionOf({ glight_version: '2.0.1' })).toEqual({ version: '2.0.1' });
+    expect(glight.versionOf({ glight_version: null })).toEqual({ problem: 'records no glight_version' });
+    expect(glight.versionOf({})).toEqual({ problem: 'records no glight_version' });
+    expect(maestro.versionOf({ maestro_version: lib.MAESTRO.version })).toEqual({ version: lib.MAESTRO.version });
+    expect(maestro.versionOf({ maestro_version: '2.12.0' }))
+      .toEqual({ problem: `records maestro_version 2.12.0; this harness pins ${lib.MAESTRO.version}` });
+    expect(maestro.versionOf({})).toEqual({ problem: `records maestro_version none; this harness pins ${lib.MAESTRO.version}` });
+  });
+
+  test('replayingOutcome: the agent\'s green run stands, no replay', () => {
+    const replay = jest.fn();
+    expect(lib.replayingOutcome({ agentGreen: 100, aborted: null, saved: true, replay }))
+      .toEqual({ replayExit: 0, replaySeconds: null, green: 100 });
+    expect(lib.replayingOutcome({ agentGreen: 100, aborted: 'agent exceeded 45 min', saved: true, replay }))
+      .toEqual({ replayExit: 0, replaySeconds: null, green: 100 });
+    expect(replay).not.toHaveBeenCalled();
+  });
+
+  test('replayingOutcome: no agent green run, so the harness replays the saved test once', () => {
+    const green = lib.replayingOutcome({ agentGreen: null, aborted: null, saved: true, replay: () => ({ status: 0, seconds: 12.3, green: 200 }) });
+    expect(green).toEqual({ replayExit: 0, replaySeconds: 12.3, green: 200 });
+    const red = lib.replayingOutcome({ agentGreen: null, aborted: null, saved: true, replay: () => ({ status: 1, seconds: 9, green: 200 }) });
+    expect(red).toEqual({ replayExit: 1, replaySeconds: 9, green: null });
+  });
+
+  test('replayingOutcome: an aborted run or no saved test is never replayed', () => {
+    const replay = jest.fn();
+    const none = { replayExit: null, replaySeconds: null, green: null };
+    expect(lib.replayingOutcome({ agentGreen: null, aborted: 'isolation: x', saved: true, replay })).toEqual(none);
+    expect(lib.replayingOutcome({ agentGreen: null, aborted: null, saved: false, replay })).toEqual(none);
+    expect(replay).not.toHaveBeenCalled();
   });
 
   test('runEnvelopeOutcome reads ok and data.status, null when absent or unparsable', () => {
@@ -386,14 +567,49 @@ describe('replay helpers', () => {
       mobileMcpVersion: '1.0.21', device: { serial: 'emulator-5554', glight_id: 'Pixel_9_Pro', api_level: 36, model: 'm' },
       seconds: 21.26, exitCode: 0, stdout: JSON.stringify({ ok: true, data: { status: 'passed' } }),
     };
-    expect(lib.replayRecord(base)).toEqual({
-      schema: 1, kind: 'replay', flow: 'watchlist', rep: 2, source_run: 'glight-watchlist-2.json',
-      started_at: '2026-12-12T10:00:00.000Z', glight_version: '2.0.1', mobile_mcp_version: '1.0.21',
+    expect(lib.replayRecord({ arm: 'glight', ...base })).toEqual({
+      schema: 1, kind: 'replay', arm: 'glight', flow: 'watchlist', rep: 2, source_run: 'glight-watchlist-2.json',
+      started_at: '2026-12-12T10:00:00.000Z', glight_version: '2.0.1', mobile_mcp_version: '1.0.21', maestro_version: null,
       device: base.device, replay_s: 21.3, exit_code: 0, envelope_ok: true, run_status: 'passed', passed: true,
     });
     const red = lib.replayRecord({ ...base, exitCode: 6, stdout: JSON.stringify({ ok: false, data: { status: 'failed' } }) });
     expect(red).toMatchObject({ exit_code: 6, envelope_ok: false, run_status: 'failed', passed: false });
     expect(lib.replayRecord({ ...base, exitCode: null, seconds: null, stdout: '' }))
       .toMatchObject({ exit_code: null, replay_s: null, passed: false });
+  });
+
+  test('replayRecord on the maestro arm: its run file and its Maestro version', () => {
+    const rec = lib.replayRecord({
+      arm: 'maestro', flow: 'watchlist', rep: 1, startedAt: 's', glightVersion: null, mobileMcpVersion: null,
+      maestroVersion: '2.13.0', device: null, seconds: 7.74, exitCode: 0, stdout: 'Flow passed',
+    });
+    expect(rec).toMatchObject({
+      arm: 'maestro', source_run: 'maestro-watchlist-1.json', glight_version: null, maestro_version: '2.13.0',
+      replay_s: 7.7, envelope_ok: null, run_status: null, passed: true,
+    });
+  });
+});
+
+describe('repeat replays (#528)', () => {
+  test('parsePlan: a block without a count runs once; bad input throws naming it', () => {
+    expect(lib.parsePlan('(glight:1),2x(maestro:3)')).toEqual([{ arm: 'glight', rep: 1 }, { arm: 'maestro', rep: 3 }, { arm: 'maestro', rep: 3 }]);
+    expect(() => lib.parsePlan('2x(raw:1)')).toThrow(/raw/);
+    expect(() => lib.parsePlan('2x(glight:0)')).toThrow(/glight:0/);
+    expect(() => lib.parsePlan('glight:1')).toThrow(/glight:1/);
+    expect(() => lib.parsePlan('')).toThrow(/empty/);
+  });
+
+  test('file names keep the run order, the arm and the rep; a hang has its own suffix', () => {
+    expect(lib.repeatReplayFileName({ n: 1, total: 40, arm: 'maestro', flow: 'watchlist', rep: 2 })).toBe('01-maestro-watchlist-2.json');
+    expect(lib.repeatReplayFileName({ n: 40, total: 40, arm: 'glight', flow: 'watchlist', rep: 3 })).toBe('40-glight-watchlist-3.json');
+    expect(lib.repeatReplayFileName({ n: 7, total: 120, arm: 'glight', flow: 'watchlist', rep: 1, hang: true })).toBe('007-glight-watchlist-1.hang.json');
+    expect(lib.REPEAT_REPLAYS_DIR).toBe('repeat-replays');
+    expect(lib.repeatReplayFileName({ n: 3, total: 9, arm: 'glight', flow: 'w', rep: 1, hang: true }).endsWith(lib.REPEAT_HANG_SUFFIX)).toBe(true);
+  });
+
+  test('hangRecord: schema 1, kind replay-hang', () => {
+    expect(lib.hangRecord({ arm: 'maestro', flow: 'watchlist', rep: 3, timeoutS: 180, startedAt: 't' })).toEqual({
+      schema: 1, kind: 'replay-hang', arm: 'maestro', flow: 'watchlist', rep: 3, timeout_s: 180, started_at: 't',
+    });
   });
 });
