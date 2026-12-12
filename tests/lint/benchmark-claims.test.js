@@ -98,43 +98,39 @@ describe('benchmark figures match the measurement', () => {
   });
 
   describe('the head-to-head quotes the summary', () => {
-    const glight = GLIGHT;
-    const raw = RAW;
-    const replay = REPLAY;
-    const be = BREAK_EVEN;
     const section = requireSection(PAGE, '## Head-to-head: Greenlight vs raw mobile-mcp', PAGE_REL);
     const intro = PAGE.slice(0, PAGE.indexOf('## Method'));
 
     test('the single-run medians, plainly', () => {
-      expect(section).toContain(`**${Math.round(raw.agent_s.median)} seconds for ${dollars(raw.cost_usd.median)}**`);
-      expect(section).toContain(`**${Math.round(glight.agent_s.median)} seconds and ${dollars(glight.cost_usd.median)}**`);
-      expect(section).toContain(`| Cost (median) | ${dollars(glight.cost_usd.median)} | ${dollars(raw.cost_usd.median)} |`);
-      expect(section).toContain(`| Agent time (median) | ${Math.round(glight.agent_s.median)} s | ${Math.round(raw.agent_s.median)} s |`);
-      expect(section).toContain(`| Passed | ${glight.passed}/${glight.n} | ${raw.passed}/${raw.n} |`);
+      expect(section).toContain(`**${Math.round(RAW.agent_s.median)} seconds for ${dollars(RAW.cost_usd.median)}**`);
+      expect(section).toContain(`**${Math.round(GLIGHT.agent_s.median)} seconds and ${dollars(GLIGHT.cost_usd.median)}**`);
+      expect(section).toContain(`| Cost (median) | ${dollars(GLIGHT.cost_usd.median)} | ${dollars(RAW.cost_usd.median)} |`);
+      expect(section).toContain(`| Agent time (median) | ${Math.round(GLIGHT.agent_s.median)} s | ${Math.round(RAW.agent_s.median)} s |`);
+      expect(section).toContain(`| Passed | ${GLIGHT.passed}/${GLIGHT.n} | ${RAW.passed}/${RAW.n} |`);
       // "about three times faster" holds only while the ratio rounds to 3.
-      expect(Math.round(glight.agent_s.median / raw.agent_s.median)).toBe(3);
+      expect(Math.round(GLIGHT.agent_s.median / RAW.agent_s.median)).toBe(3);
     });
 
     test('the cumulative cost table and the cost break-even', () => {
-      for (const { runs, glight: g, raw: r } of be.cumulative_cost_usd) {
+      for (const { runs, glight: g, raw: r } of BREAK_EVEN.cumulative_cost_usd) {
         expect(section).toContain(`| ${runs} | ${dollars(g)} | ${dollars(r)} |`);
       }
-      expect(section).toContain(`break-even is at **run ${WORD[be.cost_runs]}**`);
+      expect(section).toContain(`break-even is at **run ${WORD[BREAK_EVEN.cost_runs]}**`);
     });
 
     test('the agent-free replay time and the time break-even', () => {
-      const s = replay.replay_s;
-      expect(replay.passed).toBe(replay.n);
+      const s = REPLAY.replay_s;
+      expect(REPLAY.passed).toBe(REPLAY.n);
       expect(section).toContain(`**median of ${Math.round(s.median)} seconds** (${Math.round(s.min)} to ${Math.round(s.max)})`);
-      expect(section).toContain(`(${Math.round(be.glight_agent_s)} seconds once, then ${Math.round(be.replay_s)} seconds per\nreplay, against ${Math.round(be.raw_agent_s)} seconds per raw run)`);
-      expect(section).toContain(`**run ${WORD[be.time_runs]}**`);
+      expect(section).toContain(`(${Math.round(BREAK_EVEN.glight_agent_s)} seconds once, then ${Math.round(BREAK_EVEN.replay_s)} seconds per\nreplay, against ${Math.round(BREAK_EVEN.raw_agent_s)} seconds per raw run)`);
+      expect(section).toContain(`**run ${WORD[BREAK_EVEN.time_runs]}**`);
     });
 
     test('the intro repeats the single-run result and the replay', () => {
-      expect(intro).toContain(`cheaper (${dollars(raw.cost_usd.median)}) and about three times faster (${Math.round(raw.agent_s.median)} seconds)`);
-      expect(intro).toContain(`replays green in ${Math.round(replay.replay_s.median)} seconds`);
+      expect(intro).toContain(`cheaper (${dollars(RAW.cost_usd.median)}) and about three times faster (${Math.round(RAW.agent_s.median)} seconds)`);
+      expect(intro).toContain(`replays green in ${Math.round(REPLAY.replay_s.median)} seconds`);
       expect(intro).toContain('from the second run of the\nflow on');
-      expect(be.cost_runs).toBe(2);
+      expect(BREAK_EVEN.cost_runs).toBe(2);
     });
   });
   // #525: the benchmark page's regression section, from the same summary.
