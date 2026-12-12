@@ -24,11 +24,13 @@
 //   parseCalls(tsv)       the glight shim's log: start<TAB>end<TAB>exit<TAB>argv.
 //   firstGreenRun(calls)  earliest end of a `run` call that exited 0, or null.
 //   runFileName(...)      <arm>-<flow>-<rep>.json.
+//   scenarioFileName(...) <arm>-<flow>-<rep>.scenario.json: the copy of the
+//                         saved scenario bench.mjs writes beside the run file.
 //   scrubPaths(v, map)    deep copy of v with every string occurrence of each
 //                         map key (a local path) replaced by its value, longest
 //                         key first, so run files carry no local paths.
 //   scenarioReps(files, flow)
-//                         the reps of glight-<flow>-<rep>.scenario.json among
+//                         the reps of the glight arm's scenarioFileName among
 //                         file names, ascending: what replay.mjs replays.
 //   replayFileName(...)   <flow>-<rep>.json (under <out>/replays/).
 //   runEnvelopeOutcome(stdout)
@@ -226,12 +228,19 @@ function firstGreenRun(calls) {
 
 const runFileName = ({ arm, flow, rep }) => `${arm}-${flow}-${rep}.json`;
 
+const SCENARIO_SUFFIX = '.scenario.json';
+const scenarioFileName = ({ arm, flow, rep }) => `${arm}-${flow}-${rep}${SCENARIO_SUFFIX}`;
+
+// Matches scenarioFileName itself: the name with a marker for the rep, split
+// around it, so the spelling lives in one place.
 function scenarioReps(files, flow) {
-  const re = new RegExp(`^glight-${flow}-(\\d+)\\.scenario\\.json$`);
+  const MARK = '\0';
+  const [prefix, suffix] = scenarioFileName({ arm: 'glight', flow, rep: MARK }).split(MARK);
   return files
-    .map((f) => re.exec(f))
-    .filter(Boolean)
-    .map((m) => Number(m[1]))
+    .filter((f) => f.length > prefix.length + suffix.length && f.startsWith(prefix) && f.endsWith(suffix))
+    .map((f) => f.slice(prefix.length, f.length - suffix.length))
+    .filter((rep) => /^\d+$/.test(rep))
+    .map(Number)
     .sort((a, b) => a - b);
 }
 
@@ -297,6 +306,8 @@ module.exports = {
   parseCalls,
   firstGreenRun,
   runFileName,
+  SCENARIO_SUFFIX,
+  scenarioFileName,
   scrubPaths,
   scenarioReps,
   replayFileName,

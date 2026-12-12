@@ -323,6 +323,24 @@ describe('replay helpers', () => {
     expect(lib.scenarioReps([], 'watchlist')).toEqual([]);
   });
 
+  test('scenarioFileName is <arm>-<flow>-<rep>.scenario.json', () => {
+    expect(lib.scenarioFileName({ arm: 'glight', flow: 'watchlist', rep: 3 })).toBe('glight-watchlist-3.scenario.json');
+    expect(lib.scenarioFileName({ arm: 'glight', flow: 'watchlist', rep: 3 }).endsWith(lib.SCENARIO_SUFFIX)).toBe(true);
+  });
+
+  test('scenarioReps finds exactly the reps scenarioFileName names, for the glight arm only', () => {
+    const name = (arm, flow, rep) => lib.scenarioFileName({ arm, flow, rep });
+    const files = [
+      name('glight', 'watchlist', 7),
+      name('glight', 'watchlist', 1),
+      name('raw', 'watchlist', 4),
+      name('glight', 'notesnook', 5),
+      lib.runFileName({ arm: 'glight', flow: 'watchlist', rep: 9 }),
+    ];
+    expect(lib.scenarioReps(files, 'watchlist')).toEqual([1, 7]);
+    expect(lib.scenarioReps(files, 'notesnook')).toEqual([5]);
+  });
+
   test('replayFileName is <flow>-<rep>.json', () => {
     expect(lib.replayFileName({ flow: 'watchlist', rep: 3 })).toBe('watchlist-3.json');
   });

@@ -122,9 +122,10 @@ function installer() {
   return (version) => {
     if (installs.has(version)) return installs.get(version);
     const prefix = mkTmp('glight-replay-npm-');
-    const res = sh('npm', ['i', '-g', '--prefix', prefix, `glight-cli@${version}`], { env: baseEnv() });
+    const base = baseEnv();
+    const res = sh('npm', ['i', '-g', '--prefix', prefix, `glight-cli@${version}`], { env: base });
     if (res.status !== 0) throw new Precondition(`npm install glight-cli@${version} exited ${res.status}: ${res.stderr.trim().slice(-500)}`);
-    const env = { ...baseEnv(), PATH: `${path.join(prefix, 'bin')}${path.delimiter}${baseEnv().PATH}` };
+    const env = { ...base, PATH: `${path.join(prefix, 'bin')}${path.delimiter}${base.PATH}` };
     const install = { prefix, env, mobileMcpVersion: installedMobileMcpVersion(prefix) };
     installs.set(version, install);
     return install;
@@ -144,7 +145,7 @@ function replayRep(opts, device, install, version, rep, prev) {
   if (failed) throw new Precondition(`rep ${rep}: glight ${failed.args.join(' ')} exited ${failed.status}: ${failed.output.trim().slice(-500)}`);
   const target = `.glight/scenarios/${flow.scenarioId}.json`;
   fs.mkdirSync(path.join(project, '.glight', 'scenarios'), { recursive: true });
-  fs.copyFileSync(path.join(runsDir, `glight-${opts.flow}-${rep}.scenario.json`), path.join(project, target));
+  fs.copyFileSync(path.join(runsDir, lib.scenarioFileName({ arm: 'glight', flow: opts.flow, rep })), path.join(project, target));
 
   const startedAt = new Date().toISOString();
   const run = sh('glight', ['run', target, '--device', opts.glightDevice], ctx);
@@ -173,7 +174,7 @@ function main() {
     const device = preflight(opts);
     const runsDir = path.join(opts.out, 'runs');
     const reps = fs.existsSync(runsDir) ? lib.scenarioReps(fs.readdirSync(runsDir), opts.flow) : [];
-    if (!reps.length) throw new Precondition(`no glight-${opts.flow}-<rep>.scenario.json in ${runsDir}`);
+    if (!reps.length) throw new Precondition(`no ${lib.scenarioFileName({ arm: 'glight', flow: opts.flow, rep: '<rep>' })} in ${runsDir}`);
     // Read every run file first, so a bad one stops the batch before any replay.
     const versions = reps.map((rep) => {
       const file = path.join(runsDir, lib.runFileName({ arm: 'glight', flow: opts.flow, rep }));

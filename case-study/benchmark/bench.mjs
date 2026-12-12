@@ -359,7 +359,7 @@ async function runRep(opts, env0, rep, prev) {
     timings.first_green = green === null ? null : round1(green - t0);
     if (scenFile) {
       const text = fs.readFileSync(path.join(scenDir, scenFile), 'utf8');
-      writeScrubbed(path.join(opts.out, 'runs', `${opts.arm}-${opts.flow}-${rep}.scenario.json`), text, r.root);
+      writeScrubbed(path.join(opts.out, 'runs', lib.scenarioFileName({ arm: opts.arm, flow: opts.flow, rep })), text, r.root);
     }
     outcome.passed = green !== null;
   } else {
