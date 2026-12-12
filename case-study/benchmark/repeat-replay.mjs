@@ -10,7 +10,7 @@
 // Usage:
 //   node case-study/benchmark/repeat-replay.mjs --results <results dir>
 //     --device <adb serial> --glight-device <id> [--flow watchlist]
-//     [--plan <plan>] [--timeout-s 180] [--scratch <dir>]
+//     [--plan <plan>] [--timeout-s <seconds>] [--scratch <dir>]
 //
 //   --results     a results directory bench.mjs wrote: its runs/ holds the
 //                 run files and saved tests. The records go to
@@ -19,7 +19,8 @@
 //                 lib.REPEAT_PLAN, the order the committed 2026-12-12 set ran
 //                 in: 10x (maestro 2, glight 2), then 5x (maestro 1, glight 1,
 //                 maestro 3, glight 3).
-//   --timeout-s   the hard timeout per replay, in seconds (default 180).
+//   --timeout-s   the hard timeout per replay, in seconds (default
+//                 lib.REPEAT_TIMEOUT_S).
 //   --scratch     where each replay's scratch results dir goes (default a
 //                 new temp dir, removed at the end).
 //   --glight-device is needed only when the plan has a glight replay.
@@ -60,7 +61,7 @@ const { keepAwake, killReplayLeftovers } = require('./harness.js');
 const REPLAY = path.join(path.dirname(fileURLToPath(import.meta.url)), 'replay.mjs');
 
 const USAGE = `usage: node repeat-replay.mjs --results <results dir> --device <adb serial> --glight-device <id>
-  [--flow ${Object.keys(lib.FLOWS).join('|')}] [--plan <plan>] [--timeout-s 180] [--scratch <dir>]
+  [--flow ${Object.keys(lib.FLOWS).join('|')}] [--plan <plan>] [--timeout-s ${lib.REPEAT_TIMEOUT_S}] [--scratch <dir>]
 
 Spends no money: calls replay.mjs once per replay, no model.
 Default plan: ${lib.REPEAT_PLAN}
@@ -84,7 +85,7 @@ function parseOptions(argv) {
         'glight-device': { type: 'string' },
         flow: { type: 'string', default: 'watchlist' },
         plan: { type: 'string', default: lib.REPEAT_PLAN },
-        'timeout-s': { type: 'string', default: '180' },
+        'timeout-s': { type: 'string', default: String(lib.REPEAT_TIMEOUT_S) },
         scratch: { type: 'string' },
         help: { type: 'boolean' },
       },

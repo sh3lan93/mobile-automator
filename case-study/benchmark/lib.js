@@ -88,7 +88,7 @@
 //   replayRecord(...)     the replay file, schema 1 (see replay.mjs); arm is
 //                         'glight' or 'maestro', and source_run names that
 //                         arm's run file.
-//   REPEAT_REPLAYS_DIR, REPEAT_PLAN, parsePlan(text), repeatReplayFileName(...),
+//   REPEAT_REPLAYS_DIR, REPEAT_PLAN, REPEAT_TIMEOUT_S, parsePlan(text), repeatReplayFileName(...),
 //   REPEAT_HANG_SUFFIX, hangRecord(...)
 //                         the repeat replays (repeat-replay.mjs, #528), under
 //                         <results>/REPEAT_REPLAYS_DIR/. A plan is blocks
@@ -96,7 +96,8 @@
 //                         parsePlan expands it to [{ arm, rep }] in run order
 //                         (arm: a SAVED_TESTS key, rep >= 1) and throws on
 //                         anything else. REPEAT_PLAN is the order the
-//                         committed set ran in. A record is named
+//                         committed set ran in; REPEAT_TIMEOUT_S (180) its
+//                         hard timeout per replay, in seconds. A record is named
 //                         <NN>-<arm>-<flow>-<rep>.json (NN: its 1-based place
 //                         in the plan, zero-padded to at least 2 digits and
 //                         to the plan's length); a replay killed at the
@@ -472,6 +473,8 @@ function replayRecord({ arm, flow, rep, startedAt, glightVersion, mobileMcpVersi
 const REPEAT_REPLAYS_DIR = 'repeat-replays';
 const REPEAT_HANG_SUFFIX = '.hang.json';
 const REPEAT_PLAN = '10x(maestro:2,glight:2),5x(maestro:1,glight:1,maestro:3,glight:3)';
+// The hard timeout per repeat replay, in seconds: repeat-replay.mjs's default.
+const REPEAT_TIMEOUT_S = 180;
 
 function parsePlan(text) {
   const plan = [];
@@ -550,6 +553,7 @@ module.exports = {
   REPEAT_REPLAYS_DIR,
   REPEAT_HANG_SUFFIX,
   REPEAT_PLAN,
+  REPEAT_TIMEOUT_S,
   parsePlan,
   repeatReplayFileName,
   hangRecord,

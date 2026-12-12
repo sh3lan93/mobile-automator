@@ -14,7 +14,7 @@ const { REPO_ROOT } = require('./docs-corpus');
 const { requireSection } = require('./markdown');
 const yaml = require('js-yaml');
 const { aggregate, readRuns, readReplays, readRepeatReplays, totalTokens } = require('../../case-study/benchmark/aggregate.js');
-const { flowFileName, maestroFlowPath, REPEAT_REPLAYS_DIR } = require('../../case-study/benchmark/lib.js');
+const { flowFileName, maestroFlowPath, REPEAT_REPLAYS_DIR, REPEAT_TIMEOUT_S } = require('../../case-study/benchmark/lib.js');
 const { keepAwake } = require('../../case-study/benchmark/harness.js');
 
 const PAGE_REL = 'docs/case-studies/benchmark.md';
@@ -336,11 +336,13 @@ describe('benchmark figures match the measurement', () => {
       expect(s).toContain(`${G.by_rep[2].n} rounds on the second saved test of each, then ${G.by_rep[1].n} rounds on the first and third`);
       expect(M.by_rep[2].n).toBe(G.by_rep[2].n);
       expect(M.by_rep[1].n).toBe(G.by_rep[1].n);
-      // The 3-minute timeout is repeat-replay.mjs's default and the README's.
-      const driver = fs.readFileSync(path.join(REPO_ROOT, 'case-study/benchmark/repeat-replay.mjs'), 'utf8');
-      expect(driver).toContain("'timeout-s': { type: 'string', default: '180' }");
-      expect(s).toContain('still running after 3 minutes');
-      expect(readme()).toContain('hard timeout of 3 minutes');
+      // The timeout is repeat-replay.mjs's default, lib.REPEAT_TIMEOUT_S, in
+      // whole minutes on the page and in the README; no replay came near it.
+      const minutesWord = REPEAT_TIMEOUT_S / 60;
+      expect(Number.isInteger(minutesWord)).toBe(true);
+      expect(s).toContain(`still running after ${minutesWord} minutes`);
+      expect(readme()).toContain(`hard timeout of ${minutesWord} minutes`);
+      for (const r of records().filter((x) => x.kind === 'replay')) expect(r.replay_s).toBeLessThan(REPEAT_TIMEOUT_S);
     });
 
     test('the one failure is named by its time and saved test, with the storage caveat', () => {
