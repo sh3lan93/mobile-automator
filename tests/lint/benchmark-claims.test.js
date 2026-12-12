@@ -12,7 +12,9 @@ const path = require('path');
 
 const { REPO_ROOT } = require('./docs-corpus');
 const { requireSection } = require('./markdown');
+const yaml = require('js-yaml');
 const { aggregate, readRuns, readReplays, totalTokens } = require('../../case-study/benchmark/aggregate.js');
+const { flowFileName, maestroFlowPath } = require('../../case-study/benchmark/lib.js');
 
 const PAGE_REL = 'docs/case-studies/benchmark.md';
 const PAGE = fs.readFileSync(path.join(REPO_ROOT, PAGE_REL), 'utf8');
@@ -45,6 +47,45 @@ const GLIGHT = SUMMARY.groups['glight/watchlist'];
 const RAW = SUMMARY.groups['raw/watchlist'];
 const REPLAY = SUMMARY.replays['glight/watchlist'];
 const BREAK_EVEN = SUMMARY.break_even['glight/watchlist'];
+// #528: the Maestro MCP arm, on the same flow.
+const MAESTRO = SUMMARY.groups['maestro/watchlist'];
+const MAESTRO_REPLAY = SUMMARY.replays['maestro/watchlist'];
+const MAESTRO_BREAK_EVEN = SUMMARY.break_even['maestro/watchlist'];
+const MAESTRO_RUNS = RUNS.filter((r) => r.arm === 'maestro');
+const GLIGHT_WATCHLIST_RUNS = RUNS.filter((r) => r.arm === 'glight' && r.flow === 'watchlist');
+const seconds = (v) => Math.round(v);
+// "8 to 9", or "9 or 10" when the two are one apart, as the page words a range.
+const span = (values, word = 'to') => {
+  const lo = Math.min(...values);
+  const hi = Math.max(...values);
+  return lo === hi ? `${lo}` : `${lo} ${hi - lo === 1 && word === 'or' ? 'or' : 'to'} ${hi}`;
+};
+// The one Maestro version the arm ran, read from its run files.
+function maestroVersion() {
+  const versions = [...new Set(MAESTRO_RUNS.map((r) => r.maestro_version))];
+  if (versions.length !== 1) throw new Error(`maestro runs must share one maestro_version, found: ${versions.join(', ')}`);
+  return versions[0];
+}
+// Each Maestro run's saved flow: its top-level commands, by name.
+const VISIBILITY = new Set(['assertVisible', 'assertNotVisible', 'extendedWaitUntil']);
+function maestroFlows() {
+  return MAESTRO_RUNS.map((run) => {
+    const text = fs.readFileSync(path.join(REPO_ROOT, RESULTS_REL, 'runs', flowFileName(run)), 'utf8');
+    const docs = yaml.loadAll(text);
+    const commands = docs[docs.length - 1];
+    if (!Array.isArray(commands)) throw new Error(`${flowFileName(run)}: no command list`);
+    const names = commands.map((c) => (typeof c === 'string' ? c : Object.keys(c)[0]));
+    return { file: flowFileName(run), commands, names };
+  });
+}
+// Every key anywhere in a parsed YAML value.
+function keysOf(value, out = []) {
+  if (Array.isArray(value)) value.forEach((v) => keysOf(v, out));
+  else if (value && typeof value === 'object') {
+    for (const [k, v] of Object.entries(value)) { out.push(k); keysOf(v, out); }
+  }
+  return out;
+}
 
 // Pages that quote the time-to-first-test figure, and the link each must
 // carry to the page that explains it.
@@ -133,6 +174,129 @@ describe('benchmark figures match the measurement', () => {
       expect(BREAK_EVEN.cost_runs).toBe(2);
     });
   });
+  // #528: the Maestro MCP arm on the benchmark page, from the same summary,
+  // run files and replay files.
+  describe('the Maestro MCP arm quotes the summary', () => {
+    const intro = () => flat(PAGE.slice(0, PAGE.indexOf('## Method')));
+    const minutesOf = (s) => minutes(s / 60);
+
+    test('the intro counts every run, names the Maestro version and restates the comparison', () => {
+      const text = intro();
+      expect(RUNS.every((r) => r.outcome.passed)).toBe(true);
+      expect(text).toContain(`Every one of the ${RUNS.length} measured runs, on all three arms, ended green`);
+      expect(text).toContain(`Maestro ${maestroVersion()}`);
+      expect(text).toContain(`cheaper to author (${dollars(MAESTRO.cost_usd.median)} against ${dollars(GLIGHT.cost_usd.median)})`);
+      expect(minutesOf(MAESTRO.first_green_s.median)).toBe(minutes(TTFT_MIN.median));
+      expect(text).toContain(`Time to first test was the same, ${minutes(TTFT_MIN.median)} each`);
+      expect(text).toContain(`about twice as fast (${seconds(REPLAY.replay_s.median)} seconds against ${seconds(MAESTRO_REPLAY.replay_s.median)})`);
+    });
+
+    test('the method names the pinned version and the saved flow path', () => {
+      const method = flat(requireSection(PAGE, '## Method', PAGE_REL));
+      expect(method).toContain(`Maestro ${maestroVersion()}'s own MCP server (\`maestro mcp\`)`);
+      expect(method).toContain(`\`${maestroFlowPath('watchlist')}\``);
+    });
+
+    test('the results describe the saved flows as they are', () => {
+      const flows = maestroFlows();
+      const results = flat(requireSection(PAGE, '## Results', PAGE_REL));
+      const counts = flows.map((f) => f.names.length);
+      const checks = flows.map((f) => f.names.filter((n) => VISIBILITY.has(n)).length);
+      expect(results).toContain(`${span(counts, 'or')} commands, ${span(checks, 'or')} of them visibility checks or waits`);
+      // "on-screen text, with no ids and no coordinates"
+      for (const f of flows) {
+        expect([f.file, keysOf(f.commands).filter((k) => k === 'id' || k === 'point')]).toEqual([f.file, []]);
+      }
+      expect(results).toContain('Every selector is on-screen text, with no ids and no coordinates');
+    });
+
+    describe('Greenlight vs Maestro MCP', () => {
+      const section = () => requireSection(PAGE, '## Greenlight vs Maestro MCP', PAGE_REL);
+
+      test('the table of medians', () => {
+        const s = section();
+        const row = (label, g, m) => expect(s).toContain(`| ${label} | ${g} | ${m} |`);
+        row('Cost', dollars(GLIGHT.cost_usd.median), dollars(MAESTRO.cost_usd.median));
+        row('Tokens', thousands(GLIGHT.total_tokens.median), thousands(MAESTRO.total_tokens.median));
+        row('Output tokens', thousands(GLIGHT.output_tokens.median), thousands(MAESTRO.output_tokens.median));
+        row('Turns', GLIGHT.num_turns.median, MAESTRO.num_turns.median);
+        row('Agent time', `${seconds(GLIGHT.agent_s.median)} s`, `${seconds(MAESTRO.agent_s.median)} s`);
+        row('Time to first test', minutes(TTFT_MIN.median), minutesOf(MAESTRO.first_green_s.median));
+        row('Agent-free replay', `${seconds(REPLAY.replay_s.median)} s`, `${seconds(MAESTRO_REPLAY.replay_s.median)} s`);
+        row('Passed', `${GLIGHT.passed}/${GLIGHT.n}`, `${MAESTRO.passed}/${MAESTRO.n}`);
+      });
+
+      test('the prose states each figure plainly', () => {
+        const s = flat(section());
+        const gap = GLIGHT.cost_usd.median - MAESTRO.cost_usd.median;
+        expect(gap).toBeGreaterThan(0);
+        expect(s).toContain(`Maestro MCP was cheaper to author: a median of ${dollars(MAESTRO.cost_usd.median)} against ${dollars(GLIGHT.cost_usd.median)}, under ${Math.ceil(gap * 100)} cents less per test`);
+        expect(MAESTRO.total_tokens.median).toBeLessThan(GLIGHT.total_tokens.median);
+        expect(MAESTRO.output_tokens.median).toBeLessThan(GLIGHT.output_tokens.median);
+        expect(s).toContain(`fewer turns (${MAESTRO.num_turns.median} against ${GLIGHT.num_turns.median})`);
+        expect(s).toContain(`Agent time (${seconds(MAESTRO.agent_s.median)} seconds against ${seconds(GLIGHT.agent_s.median)}) and time to first test (${minutes(TTFT_MIN.median)} each) were a tie`);
+        // "about twice as fast" holds only while the ratio rounds to 2.
+        expect(Math.round(MAESTRO_REPLAY.replay_s.median / REPLAY.replay_s.median)).toBe(2);
+        expect(s).toContain(`about twice as fast: a median of ${seconds(REPLAY.replay_s.median)} seconds against ${seconds(MAESTRO_REPLAY.replay_s.median)}`);
+        expect(s).toContain(`Both arms passed ${MAESTRO.passed}/${MAESTRO.n}`);
+        expect(GLIGHT.passed).toBe(GLIGHT.n);
+      });
+
+      test('the comparison with raw mobile-mcp follows break_even', () => {
+        const s = flat(section());
+        expect(MAESTRO_BREAK_EVEN.cost_runs).toBe(BREAK_EVEN.cost_runs);
+        expect(s).toContain(`both arms have cost less from run ${WORD[MAESTRO_BREAK_EVEN.cost_runs]} on`);
+        const at = (be) => be.cumulative_cost_usd.find((c) => c.runs === be.cost_runs);
+        expect(s).toContain(`${WORD[MAESTRO_BREAK_EVEN.cost_runs]} raw runs cost ${dollars(at(MAESTRO_BREAK_EVEN).raw)}, against ${dollars(at(MAESTRO_BREAK_EVEN).authoring)} for Maestro MCP and ${dollars(at(BREAK_EVEN).authoring)} for Greenlight`);
+        expect(s).toContain(`Greenlight takes no longer than raw mobile-mcp from run ${WORD[BREAK_EVEN.time_runs]}`);
+        expect(MAESTRO_BREAK_EVEN.time_runs).toBeNull();
+        expect(MAESTRO_BREAK_EVEN.replay_s).toBeGreaterThanOrEqual(MAESTRO_BREAK_EVEN.raw_agent_s);
+        expect(s).toContain(`Maestro MCP never does, because a replay of its flow (${seconds(MAESTRO_BREAK_EVEN.replay_s)} seconds) is no faster than a raw agent run (${seconds(MAESTRO_BREAK_EVEN.raw_agent_s)} seconds)`);
+      });
+
+      test('it concludes that cost and time do not decide, and points to the comparison page', () => {
+        const s = flat(section());
+        expect(s).toContain('With three runs per arm, cost and time do not decide between Greenlight and Maestro MCP');
+        expect(s).toContain('(../vs/maestro.md)');
+        expect(MAESTRO.n).toBe(3);
+      });
+    });
+
+    test('the regression section states the Maestro replays', () => {
+      const s = flat(requireSection(PAGE, '## As a regression check', PAGE_REL));
+      const r = MAESTRO_REPLAY.replay_s;
+      expect(s).toContain(`they replayed ${MAESTRO_REPLAY.passed}/${MAESTRO_REPLAY.n}, in a median of ${seconds(r.median)} seconds (${seconds(r.min)} to ${seconds(r.max)})`);
+      expect(s).toContain('| Model spend | $0 per run | $0 per run |');
+      expect(s).toContain("`maestro test`'s exit code");
+    });
+
+    test('time to first test lists each Maestro run and its median', () => {
+      const raw = requireSection(PAGE, '## Time to first test', PAGE_REL);
+      for (const r of MAESTRO_RUNS) {
+        expect(raw).toContain(`| ${r.rep} | ${r.timings_s.install.toFixed(1)} s | ${r.timings_s.first_green.toFixed(1)} s |`);
+      }
+      const g = MAESTRO.first_green_s;
+      const s = flat(raw);
+      expect(s).toContain(`Median ${minutesOf(g.median)} (${(g.min / 60).toFixed(1)} to ${(g.max / 60).toFixed(1)}), the same as Greenlight's`);
+      expect(s).toContain(`took ${span(MAESTRO_RUNS.map((r) => seconds(r.timings_s.install)))} seconds`);
+    });
+
+    test('Greenlight\'s setup steps take about the seconds the page says', () => {
+      const setup = GLIGHT_WATCHLIST_RUNS.map((r) => seconds(r.timings_s.init + r.timings_s.setup + r.timings_s.devices_use));
+      expect(new Set(setup).size).toBe(1);
+      expect(flat(requireSection(PAGE, '## Time to first test', PAGE_REL))).toContain(`\`devices use\` took about ${setup[0]} seconds`);
+      expect(flat(requireSection(PAGE, '## Limits', PAGE_REL))).toContain(`\`devices use\`, about ${setup[0]} seconds per run`);
+    });
+
+    test('the limits name Java, the missing setup step and the JLine workaround', () => {
+      const s = flat(requireSection(PAGE, '## Limits', PAGE_REL));
+      expect(s).toContain('Java was preinstalled');
+      expect(s).toContain('Maestro has no setup step');
+      expect(s).toContain(`every Maestro ${maestroVersion()} command hangs`);
+      expect(s).toContain('-Dlibrary.jline.path');
+    });
+  });
+
   // #525: the benchmark page's regression section, from the same summary.
   describe('the regression section quotes the replays', () => {
     // Read in each test, so a missing section fails these tests by name.
@@ -179,6 +343,36 @@ describe('benchmark figures match the measurement', () => {
       expect(measured).toContain(`cheaper from run ${WORD[BREAK_EVEN.cost_runs]}`);
       expect(measured).toContain(`no longer in total from run ${WORD[BREAK_EVEN.time_runs]}`);
       expect(measured).toContain(`median of ${Math.round(REPLAY.replay_s.median)} seconds`);
+    });
+  });
+
+  // #528: the Maestro comparison page's MCP section lists what the server
+  // served in the measured runs and quotes the same figures as the benchmark.
+  describe('docs/vs/maestro.md quotes the summary', () => {
+    const VS_REL = 'docs/vs/maestro.md';
+    const mcp = () => flat(requireSection(fs.readFileSync(path.join(REPO_ROOT, VS_REL), 'utf8'), '## Maestro MCP', VS_REL));
+
+    test('it lists exactly the tools the measured server served', () => {
+      const tools = [...new Set(MAESTRO_RUNS.flatMap((r) => r.isolation.tools)
+        .filter((t) => t.startsWith('mcp__maestro__'))
+        .map((t) => t.slice('mcp__maestro__'.length)))];
+      const s = mcp();
+      expect(s).toContain(`Maestro ${maestroVersion()} serves ${WORD[tools.length]} tools:`);
+      const listed = /serves \w+ tools: ([^.]*)\./.exec(s)[1].match(/`([a-z_]+)`/g).map((t) => t.slice(1, -1));
+      expect(listed.sort()).toEqual(tools.sort());
+    });
+
+    test('it states the measured figures and links the benchmark section', () => {
+      const s = mcp();
+      expect(s).toContain('(../case-studies/benchmark.md#greenlight-vs-maestro-mcp)');
+      expect(s).not.toContain('No Maestro MCP benchmark');
+      expect(s).toContain(`on Maestro ${maestroVersion()}`);
+      expect(s).toContain(`a median of ${dollars(MAESTRO.cost_usd.median)} against ${dollars(GLIGHT.cost_usd.median)}`);
+      expect(s).toContain(`fewer turns (${MAESTRO.num_turns.median} against ${GLIGHT.num_turns.median})`);
+      expect(s).toContain(`Agent time (${seconds(MAESTRO.agent_s.median)} seconds against ${seconds(GLIGHT.agent_s.median)}) and time to first test (${minutes(TTFT_MIN.median)} each) were a tie`);
+      expect(s).toContain(`about twice as fast, a median of ${seconds(REPLAY.replay_s.median)} seconds against ${seconds(MAESTRO_REPLAY.replay_s.median)}`);
+      expect(s).toContain(`Both passed ${MAESTRO.passed}/${MAESTRO.n}`);
+      expect(s).toContain('With three runs per arm, cost and time do not decide between the two');
     });
   });
 
