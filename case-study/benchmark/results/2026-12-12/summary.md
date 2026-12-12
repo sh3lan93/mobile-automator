@@ -4,10 +4,17 @@
 |---|---|---|---|---|---|---|
 | glight | notesnook | 3/3 | $0.17 ($0.17–$0.22) | 482071 | 137 s | 26 |
 | glight | watchlist | 3/3 | $0.14 ($0.14–$0.14) | 296027 | 96 s | 16 |
+| maestro | watchlist | 3/3 | $0.11 ($0.10–$0.11) | 213919 | 92 s | 10 |
 | raw | watchlist | 3/3 | $0.09 ($0.08–$0.12) | 280260 | 33 s | 27 |
 
 Time to first test: median 1.6 min (1.4–1.8 min), from `npm i -g glight-cli` to the first green `glight run`.
 
+Time to first test (maestro/watchlist): median 1.6 min (1.5–1.8 min), from the Maestro install to the first green flow run.
+
 Replay (glight/watchlist): 3/3 passed, median 18 s (17–20 s), no model call.
 
+Replay (maestro/watchlist): 3/3 passed, median 35 s (31–38 s), no model call.
+
 Break-even (glight/watchlist): authoring $0.14 once, then $0 per replay, vs $0.09 per raw run: glight costs no more from run 2; time: glight takes no longer from run 6.
+
+Break-even (maestro/watchlist): authoring $0.11 once, then $0 per replay, vs $0.09 per raw run: maestro costs no more from run 2; time: never, a replay is no faster than a raw run.

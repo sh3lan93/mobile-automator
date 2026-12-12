@@ -1,0 +1,47 @@
+appId: io.github.sh3lan93.mobileautomator.showcase
+---
+# 1. Launch with a clean state so the watchlist starts empty
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Popular films"
+    timeout: 15000
+
+# 2. Empty watchlist
+- tapOn: "Watchlist"
+- assertVisible: "Your watchlist is empty"
+
+# 3. Back to popular films
+- back
+- assertVisible: "Popular films"
+
+# 4. Search and open the film
+- tapOn: "Search"
+- tapOn: "Search films"
+- inputText: "Shawshank"
+- extendedWaitUntil:
+    visible: "The Shawshank Redemption"
+    timeout: 10000
+- tapOn: "The Shawshank Redemption"
+
+# 5-6. Add to watchlist
+- assertVisible: "Not saved to your watchlist"
+- tapOn: "Add to watchlist"
+- assertVisible: "In your watchlist"
+
+# 7. Restart the app; film should persist in the watchlist
+- launchApp
+- extendedWaitUntil:
+    visible: "Popular films"
+    timeout: 15000
+- tapOn: "Watchlist"
+- assertVisible: "The Shawshank Redemption"
+
+# 8. Remove it
+- tapOn: "The Shawshank Redemption"
+- tapOn: "Remove from watchlist"
+- assertVisible: "Not saved to your watchlist"
+
+# 9. Back to the (now empty) watchlist
+- back
+- assertVisible: "Your watchlist is empty"

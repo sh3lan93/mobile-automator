@@ -98,6 +98,7 @@ cache writes and cache reads).
 | Greenlight | Showcase watchlist | 3/3 | $0.14 ($0.14–$0.14) | 296,027 (288,142–338,245) | 4,522 | 96 s (91–97) | 16 |
 | Greenlight | Notesnook create note | 3/3 | $0.17 ($0.17–$0.22) | 482,071 (463,984–722,490) | 5,932 | 137 s (136–145) | 26 |
 | Raw mobile-mcp | Showcase watchlist | 3/3 | $0.09 ($0.08–$0.12) | 280,260 (268,084–308,133) | 2,706 | 33 s (32–37) | 27 |
+| Maestro MCP | Showcase watchlist | 3/3 | $0.11 ($0.10–$0.11) | 213,919 (182,199–237,909) | 2,013 | 92 s (88–103) | 10 |
 
 Each Greenlight run saved a scenario that `glight run` replayed green: 25
 steps and 6 to 9 assertions for the watchlist, 15 to 17 steps and 3 or 4
@@ -114,6 +115,9 @@ Per run:
 | Raw mobile-mcp watchlist 1 | $0.116 | 308,133 | 27 | 32.0 s | pass (reported) |
 | Raw mobile-mcp watchlist 2 | $0.088 | 280,260 | 29 | 33.0 s | pass (reported) |
 | Raw mobile-mcp watchlist 3 | $0.079 | 268,084 | 26 | 37.2 s | pass (reported) |
+| Maestro MCP watchlist 1 | $0.107 | 237,909 | 11 | 102.9 s | green |
+| Maestro MCP watchlist 2 | $0.107 | 213,919 | 10 | 92.1 s | green |
+| Maestro MCP watchlist 3 | $0.103 | 182,199 | 10 | 87.9 s | green |
 | Greenlight Notesnook 1 | $0.173 | 482,071 | 24 | 136.2 s | green |
 | Greenlight Notesnook 2 | $0.222 | 722,490 | 34 | 145.2 s | green |
 | Greenlight Notesnook 3 | $0.169 | 463,984 | 26 | 137.0 s | green |
