@@ -244,7 +244,7 @@ describe('renderMarkdown', () => {
     const rows = md.split('\n').filter((l) => /^\| (glight|raw) /.test(l));
     expect(rows).toHaveLength(2);
     expect(rows[0]).toMatch(/^\| glight \| watchlist \| 2\/2 \| \$1\.79 \(\$1\.23–\$2\.35\) \| 200 \| 76 s \| 5 \|$/);
-    expect(md).toMatch(/Time to first test: median 6\.1 min \(5\.6–6\.7 min\)/);
+    expect(md).toMatch(/^Time to first test \(glight\/watchlist\): median 6\.1 min \(5\.6–6\.7 min\), from `npm i -g glight-cli` to the first green `glight run`\.$/m);
   });
   test('a replay line and a break-even line per flow', () => {
     const md = renderMarkdown(aggregate([
@@ -274,8 +274,22 @@ describe('renderMarkdown', () => {
     expect(md).toMatch(/^Break-even \(maestro\/watchlist\): authoring \$0\.25 once, .*: maestro costs no more from run 3; time: maestro takes no longer from run 5\.$/m);
   });
 
-  test('no first-green value says so', () => {
-    expect(renderMarkdown(aggregate([run({ arm: 'raw' })]))).toMatch(/Time to first test: no green run/);
+  test('one time-to-first-test line per replaying group, notesnook included; none for raw', () => {
+    const md = renderMarkdown(aggregate([
+      run({ firstGreen: 120 }),
+      run({ flow: 'notesnook', firstGreen: 240 }),
+      run({ arm: 'raw' }),
+    ]));
+    const ttft = md.split('\n').filter((l) => l.startsWith('Time to first test'));
+    expect(ttft).toEqual([
+      'Time to first test (glight/notesnook): median 4.0 min (4.0–4.0 min), from `npm i -g glight-cli` to the first green `glight run`.',
+      'Time to first test (glight/watchlist): median 2.0 min (2.0–2.0 min), from `npm i -g glight-cli` to the first green `glight run`.',
+    ]);
+  });
+
+  test('no first-green value says so; a raw-only summary has no time-to-first-test line', () => {
+    expect(renderMarkdown(aggregate([run({})]))).toMatch(/^Time to first test \(glight\/watchlist\): no green run\.$/m);
+    expect(renderMarkdown(aggregate([run({ arm: 'raw' })]))).not.toMatch(/Time to first test/);
   });
 });
 

@@ -62,8 +62,8 @@
 //
 // The markdown has one table row per group (arm, flow, passed/n, median cost
 // with range, median tokens, median agent time, median turns), one
-// time-to-first-test line (plus one per other group with first_green_s), one
-// replay line per key in replays and one break-even line per key in
+// time-to-first-test line per group of a replaying arm (worded from
+// REPLAYING_ARMS: where it starts, what run ends it), one replay line per key in replays and one break-even line per key in
 // break_even. Dollars round to 2 dp, seconds to
 // whole, minutes to 1 dp. Exit 0 on success, 1 on a bad run or replay file,
 // 64 on bad usage.
@@ -76,8 +76,13 @@ const { MODEL, SCENARIO_SUFFIX, round1 } = require('./lib');
 const SCHEMA = 1;
 const TTFT_GROUP = 'glight/watchlist';
 // The arms that save a test and replay it with no agent: each has a time to
-// first green run, replays, and a break-even against raw.
-const REPLAYING_ARMS = ['glight', 'maestro'];
+// first green run, replays, and a break-even against raw. The labels name, in
+// the markdown, where its time to first test starts and what run ends it.
+const REPLAYING_ARMS = Object.freeze({
+  glight: Object.freeze({ install: '`npm i -g glight-cli`', test: '`glight run`' }),
+  maestro: Object.freeze({ install: 'the Maestro install', test: 'flow run' }),
+});
+const isReplaying = (arm) => Object.hasOwn(REPLAYING_ARMS, arm);
 // A replay file with no arm predates the maestro arm: a glight replay.
 const replayArm = (r) => r.arm || 'glight';
 const CUMULATIVE_RUNS = [1, 2, 3, 10];
@@ -191,13 +196,13 @@ function aggregate(runs, replays = []) {
       agent_s: stats(rs.map((r) => r.timings_s && r.timings_s.agent)),
       num_turns: stats(rs.map((r) => agentField(r, 'num_turns'))),
     };
-    if (REPLAYING_ARMS.includes(g.arm)) g.first_green_s = stats(rs.map((r) => r.timings_s && r.timings_s.first_green));
+    if (isReplaying(g.arm)) g.first_green_s = stats(rs.map((r) => r.timings_s && r.timings_s.first_green));
     groups[key] = g;
   }
   const ttft = (groups[TTFT_GROUP] && groups[TTFT_GROUP].first_green_s) || stats([]);
   const replaysByKey = groupReplays(replays);
   const breakEvenByKey = {};
-  for (const arm of REPLAYING_ARMS) {
+  for (const arm of Object.keys(REPLAYING_ARMS)) {
     for (const flow of [...new Set(runs.map((r) => r.flow))].sort()) {
       const key = `${arm}/${flow}`;
       const raw = groups[`raw/${flow}`];
@@ -235,21 +240,15 @@ function renderMarkdown(summary) {
         `${whole(g.total_tokens.median)} | ${whole(g.agent_s.median)} s | ${whole(g.num_turns.median)} |`,
     );
   }
-  const m = summary.time_to_first_test.minutes;
-  lines.push('');
-  lines.push(
-    m.median === null
-      ? 'Time to first test: no green run.'
-      : `Time to first test: ${minuteRange(m)}, from \`npm i -g glight-cli\` to the first green \`glight run\`.`,
-  );
   for (const [key, g] of Object.entries(summary.groups)) {
-    if (key === TTFT_GROUP || g.arm === 'glight' || !g.first_green_s) continue;
-    const gm = toMinutes(g.first_green_s);
+    if (!isReplaying(g.arm)) continue;
+    const { install, test } = REPLAYING_ARMS[g.arm];
+    const m = toMinutes(g.first_green_s);
     lines.push('');
     lines.push(
-      gm.median === null
+      m.median === null
         ? `Time to first test (${key}): no green run.`
-        : `Time to first test (${key}): ${minuteRange(gm)}, from the Maestro install to the first green flow run.`,
+        : `Time to first test (${key}): ${minuteRange(m)}, from ${install} to the first green ${test}.`,
     );
   }
   for (const [key, r] of Object.entries(summary.replays)) {

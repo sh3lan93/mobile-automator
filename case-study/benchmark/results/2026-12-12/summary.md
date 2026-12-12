@@ -7,7 +7,9 @@
 | maestro | watchlist | 3/3 | $0.11 ($0.10–$0.11) | 213919 | 92 s | 10 |
 | raw | watchlist | 3/3 | $0.09 ($0.08–$0.12) | 280260 | 33 s | 27 |
 
-Time to first test: median 1.6 min (1.4–1.8 min), from `npm i -g glight-cli` to the first green `glight run`.
+Time to first test (glight/notesnook): median 2.4 min (2.3–2.5 min), from `npm i -g glight-cli` to the first green `glight run`.
+
+Time to first test (glight/watchlist): median 1.6 min (1.4–1.8 min), from `npm i -g glight-cli` to the first green `glight run`.
 
 Time to first test (maestro/watchlist): median 1.6 min (1.5–1.8 min), from the Maestro install to the first green flow run.
 
