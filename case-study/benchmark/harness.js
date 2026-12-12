@@ -15,6 +15,12 @@
 //   baseEnv(env)            env (default process.env) minus CLAUDE* variables,
 //                           with withoutAdb applied to PATH: no agent or glight
 //                           child is handed the device shell.
+//   probeDevice(serial, glightId)
+//                           checks `adb devices` lists serial online and reads
+//                           its API level and model. Returns { device:
+//                           { serial, glight_id, api_level, model } } (a
+//                           getprop with no output is null), or { problem }
+//                           naming what is wrong.
 //   stopGlight({cwd, env})  `glight session end` in cwd, then kill the detached
 //                           mobilecli host daemon (it holds the device; see
 //                           CLAUDE.md, Known rough edges).
@@ -71,6 +77,20 @@ function baseEnv(source = process.env) {
   return env;
 }
 
+function probeDevice(serial, glightId, run = sh) {
+  const adb = run('adb', ['devices']);
+  if (adb.status !== 0) return { problem: 'adb is not on PATH or `adb devices` failed' };
+  const online = adb.stdout
+    .split('\n')
+    .map((l) => l.trim().split(/\s+/))
+    .filter((cols) => cols[1] === 'device')
+    .map((cols) => cols[0]);
+  if (!online.includes(serial)) return { problem: `device ${serial} is not in \`adb devices\` (online: ${online.join(', ') || 'none'})` };
+  const prop = (name) => run('adb', ['-s', serial, 'shell', 'getprop', name]).stdout.trim() || null;
+  const api = prop('ro.build.version.sdk');
+  return { device: { serial, glight_id: glightId, api_level: api === null ? null : Number(api), model: prop('ro.product.model') } };
+}
+
 function stopGlight({ cwd, env }, run = sh) {
   run('glight', ['session', 'end'], { cwd, env });
   run('pkill', ['-f', 'mobilecli.* daemon']);
@@ -111,4 +131,4 @@ function writeScrubbed(file, value, tmpRoot) {
   fs.writeFileSync(file, typeof clean === 'string' ? clean : JSON.stringify(clean, null, 2) + '\n');
 }
 
-module.exports = { REPO, sh, withoutAdb, baseEnv, stopGlight, resetDevice, prepareProject, localPaths, writeScrubbed };
+module.exports = { REPO, sh, withoutAdb, baseEnv, probeDevice, stopGlight, resetDevice, prepareProject, localPaths, writeScrubbed };

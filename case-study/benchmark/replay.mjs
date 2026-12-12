@@ -50,7 +50,7 @@ import { parseArgs } from 'node:util';
 
 const require = createRequire(import.meta.url);
 const lib = require('./lib.js');
-const { sh, baseEnv, stopGlight, resetDevice, prepareProject, writeScrubbed } = require('./harness.js');
+const { sh, baseEnv, probeDevice, stopGlight, resetDevice, prepareProject, writeScrubbed } = require('./harness.js');
 
 const USAGE = `usage: node replay.mjs --flow ${Object.keys(lib.FLOWS).join('|')} --device <adb serial> --glight-device <id> --out <results dir>
 
@@ -95,17 +95,9 @@ function parseOptions(argv) {
 }
 
 function preflight(opts) {
-  const adb = sh('adb', ['devices']);
-  if (adb.status !== 0) throw new Precondition('adb is not on PATH or `adb devices` failed');
-  const online = adb.stdout
-    .split('\n')
-    .map((l) => l.trim().split(/\s+/))
-    .filter((cols) => cols[1] === 'device')
-    .map((cols) => cols[0]);
-  if (!online.includes(opts.device)) throw new Precondition(`device ${opts.device} is not in \`adb devices\` (online: ${online.join(', ') || 'none'})`);
-  const prop = (name) => sh('adb', ['-s', opts.device, 'shell', 'getprop', name]).stdout.trim() || null;
-  const api = prop('ro.build.version.sdk');
-  return { serial: opts.device, glight_id: opts.glightDevice, api_level: api === null ? null : Number(api), model: prop('ro.product.model') };
+  const { device, problem } = probeDevice(opts.device, opts.glightDevice);
+  if (problem) throw new Precondition(problem);
+  return device;
 }
 
 function mkTmp(prefix) {

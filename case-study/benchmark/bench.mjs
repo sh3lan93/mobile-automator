@@ -42,7 +42,7 @@
 //
 // Run file, schema 1:
 //   { schema, arm, flow, rep, started_at, model, claude_version,
-//     glight_version, mobile_mcp_version, device: { serial, api_level, model },
+//     glight_version, mobile_mcp_version, device: { serial, glight_id, api_level, model },
 //     timings_s: { install, init, setup, devices_use, agent, replay, first_green },
 //     agent: lib.parseStream(..).result, isolation: lib.parseStream(..).init,
 //     budget_capped, device_shell_commands, outcome: { passed, replay_exit, verdict }, aborted }
@@ -59,7 +59,7 @@ import { parseArgs } from 'node:util';
 
 const require = createRequire(import.meta.url);
 const lib = require('./lib.js');
-const { REPO, sh, baseEnv, stopGlight, resetDevice, prepareProject, writeScrubbed } = require('./harness.js');
+const { REPO, sh, baseEnv, probeDevice, stopGlight, resetDevice, prepareProject, writeScrubbed } = require('./harness.js');
 
 const MOBILE_MCP_DIR = path.join(REPO, 'node_modules/@mobilenext/mobile-mcp');
 const MOBILE_MCP_ENTRY = path.join(MOBILE_MCP_DIR, 'lib/index.js');
@@ -132,14 +132,8 @@ function parseOptions(argv) {
 
 function preflight(opts) {
   if (!process.env.ANTHROPIC_API_KEY) die('ANTHROPIC_API_KEY is not set (--bare reads no OAuth token or keychain)');
-  const adb = sh('adb', ['devices']);
-  if (adb.status !== 0) die('adb is not on PATH or `adb devices` failed');
-  const online = adb.stdout
-    .split('\n')
-    .map((l) => l.trim().split(/\s+/))
-    .filter((cols) => cols[1] === 'device')
-    .map((cols) => cols[0]);
-  if (!online.includes(opts.device)) die(`device ${opts.device} is not in \`adb devices\` (online: ${online.join(', ') || 'none'})`);
+  const { device, problem } = probeDevice(opts.device, opts.glightDevice);
+  if (problem) die(problem);
   const claude = sh('claude', ['--version']);
   if (claude.status !== 0) die('claude is not on PATH or `claude --version` failed');
   let mobileMcpVersion = null;
@@ -147,13 +141,7 @@ function preflight(opts) {
     if (!fs.existsSync(MOBILE_MCP_ENTRY)) die(`mobile-mcp not found at ${MOBILE_MCP_ENTRY}; run npm ci in the repo`);
     mobileMcpVersion = JSON.parse(fs.readFileSync(path.join(MOBILE_MCP_DIR, 'package.json'), 'utf8')).version;
   }
-  const prop = (name) => sh('adb', ['-s', opts.device, 'shell', 'getprop', name]).stdout.trim() || null;
-  const api = prop('ro.build.version.sdk');
-  return {
-    claudeVersion: claude.stdout.trim(),
-    mobileMcpVersion,
-    device: { serial: opts.device, glight_id: opts.glightDevice, api_level: api === null ? null : Number(api), model: prop('ro.product.model') },
-  };
+  return { claudeVersion: claude.stdout.trim(), mobileMcpVersion, device };
 }
 
 function makeRoot() {

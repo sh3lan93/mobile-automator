@@ -85,6 +85,47 @@ describe('resetDevice', () => {
   });
 });
 
+describe('probeDevice', () => {
+  const fake = ({ devices = { status: 0, stdout: '' }, props = {} }) => {
+    const calls = [];
+    const run = (cmd, args) => {
+      calls.push([cmd, ...args]);
+      if (args[0] === 'devices') return { stderr: '', ...devices };
+      return { status: 0, stdout: props[args[args.length - 1]] ?? '', stderr: '' };
+    };
+    return { calls, run };
+  };
+  const LISTING = 'List of devices attached\nemulator-5554\tdevice\nemulator-5556\toffline\n\n';
+
+  test('an online serial yields the device record with its API level and model', () => {
+    const f = fake({ devices: { status: 0, stdout: LISTING }, props: { 'ro.build.version.sdk': '36\n', 'ro.product.model': 'sdk_gphone64\n' } });
+    expect(harness.probeDevice('emulator-5554', 'Pixel_9', f.run)).toEqual({
+      device: { serial: 'emulator-5554', glight_id: 'Pixel_9', api_level: 36, model: 'sdk_gphone64' },
+    });
+    expect(f.calls.slice(1)).toEqual([
+      ['adb', '-s', 'emulator-5554', 'shell', 'getprop', 'ro.build.version.sdk'],
+      ['adb', '-s', 'emulator-5554', 'shell', 'getprop', 'ro.product.model'],
+    ]);
+  });
+
+  test('an empty getprop is null', () => {
+    const f = fake({ devices: { status: 0, stdout: LISTING } });
+    expect(harness.probeDevice('emulator-5554', 'x', f.run).device).toEqual({ serial: 'emulator-5554', glight_id: 'x', api_level: null, model: null });
+  });
+
+  test('a failing adb devices is a problem', () => {
+    const f = fake({ devices: { status: null, stdout: '' } });
+    expect(harness.probeDevice('emulator-5554', 'x', f.run)).toEqual({ problem: 'adb is not on PATH or `adb devices` failed' });
+  });
+
+  test('an offline or absent serial is a problem listing the online ones', () => {
+    const f = fake({ devices: { status: 0, stdout: LISTING } });
+    expect(harness.probeDevice('emulator-5556', 'x', f.run)).toEqual({ problem: 'device emulator-5556 is not in `adb devices` (online: emulator-5554)' });
+    const none = fake({ devices: { status: 0, stdout: 'List of devices attached\n' } });
+    expect(harness.probeDevice('e', 'x', none.run)).toEqual({ problem: 'device e is not in `adb devices` (online: none)' });
+  });
+});
+
 describe('prepareProject', () => {
   const fake = (failAt) => {
     const calls = [];
