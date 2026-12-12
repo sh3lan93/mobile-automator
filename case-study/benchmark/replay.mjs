@@ -66,6 +66,7 @@ const require = createRequire(import.meta.url);
 const lib = require('./lib.js');
 const {
   sh, baseEnv, probeDevice, stopGlight, resetDevice, prepareProject, writeScrubbed, installMaestro, maestroEnv, maestroTest, keepAwake,
+  REPLAY_NPM_PREFIX,
 } = require('./harness.js');
 
 // The arms that save a test: lib.SAVED_TESTS says where it lives and which
@@ -149,7 +150,7 @@ function installedMobileMcpVersion(prefix) {
 
 // glight-cli <version> into a temp npm prefix.
 function installGlight(version) {
-  const prefix = mkTmp('glight-replay-npm-');
+  const prefix = mkTmp(REPLAY_NPM_PREFIX);
   const base = baseEnv();
   const res = sh('npm', ['i', '-g', '--prefix', prefix, `glight-cli@${version}`], { env: base });
   if (res.status !== 0) throw new Precondition(`npm install glight-cli@${version} exited ${res.status}: ${res.stderr.trim().slice(-500)}`);

@@ -55,7 +55,7 @@ import { parseArgs } from 'node:util';
 
 const require = createRequire(import.meta.url);
 const lib = require('./lib.js');
-const { sh, keepAwake } = require('./harness.js');
+const { keepAwake, killReplayLeftovers } = require('./harness.js');
 
 const REPLAY = path.join(path.dirname(fileURLToPath(import.meta.url)), 'replay.mjs');
 
@@ -146,14 +146,9 @@ function replayOnce(opts, { arm }, dir) {
     child.on('close', (code) => {
       clearTimeout(timer);
       fs.closeSync(log);
-      if (hung) {
-        // A killed replay leaves the Maestro JVM, or the glight session
-        // daemon (run from replay.mjs's temp npm prefix) and its mobilecli
-        // daemon, behind; clear them so the next replay starts clean.
-        sh('pkill', ['-9', '-f', 'maestro.cli.AppKt']);
-        sh('pkill', ['-f', 'glight-replay-npm-.*glight-session-daemon']);
-        sh('pkill', ['-f', 'mobilecli.* daemon']);
-      }
+      // A killed replay leaves processes behind; clear them so the next
+      // replay starts clean.
+      if (hung) killReplayLeftovers();
       resolve({ hung, code });
     });
   });

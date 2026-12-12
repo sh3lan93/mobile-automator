@@ -24,6 +24,13 @@
 //   stopGlight({cwd, env})  `glight session end` in cwd, then kill the detached
 //                           mobilecli host daemon (it holds the device; see
 //                           CLAUDE.md, Known rough edges).
+//   REPLAY_NPM_PREFIX       the temp-dir prefix replay.mjs installs glight-cli
+//                           under.
+//   killReplayLeftovers()   what a replay killed mid-run leaves behind, ended
+//                           with no session to end it through: the Maestro JVM,
+//                           a glight session daemon started from a
+//                           REPLAY_NPM_PREFIX install, and the mobilecli host
+//                           daemon. repeat-replay.mjs calls it after a hang.
 //   resetDevice({device, flow, cwd, env})
 //                           stopGlight, then `pm clear` the flow's app. Returns
 //                           null, or the problem when pm clear did not report
@@ -86,6 +93,7 @@ const os = require('os');
 const path = require('path');
 
 const lib = require('./lib');
+const { DAEMON_NAME } = require('../../src/brand');
 
 const REPO = path.resolve(__dirname, '../..');
 
@@ -127,9 +135,23 @@ function probeDevice(serial, glightId, run = sh) {
   return { device: { serial, glight_id: glightId, api_level: api === null ? null : Number(api), model: prop('ro.product.model') } };
 }
 
+// The detached mobilecli host daemon that holds the device (CLAUDE.md, Known
+// rough edges), as pkill -f matches it.
+const MOBILECLI_DAEMON = 'mobilecli.* daemon';
+// The temp npm prefix replay.mjs installs glight-cli under. A glight session
+// daemon started from it carries the prefix in its path, which is how
+// killReplayLeftovers finds one a killed replay left behind.
+const REPLAY_NPM_PREFIX = 'glight-replay-npm-';
+
 function stopGlight({ cwd, env }, run = sh) {
   run('glight', ['session', 'end'], { cwd, env });
-  run('pkill', ['-f', 'mobilecli.* daemon']);
+  run('pkill', ['-f', MOBILECLI_DAEMON]);
+}
+
+function killReplayLeftovers(run = sh) {
+  run('pkill', ['-9', '-f', 'maestro.cli.AppKt']);
+  run('pkill', ['-f', `${REPLAY_NPM_PREFIX}.*${DAEMON_NAME}`]);
+  run('pkill', ['-f', MOBILECLI_DAEMON]);
 }
 
 function resetDevice({ device, flow, cwd, env }, run = sh) {
@@ -275,6 +297,8 @@ module.exports = {
   baseEnv,
   probeDevice,
   stopGlight,
+  REPLAY_NPM_PREFIX,
+  killReplayLeftovers,
   resetDevice,
   prepareProject,
   localPaths,

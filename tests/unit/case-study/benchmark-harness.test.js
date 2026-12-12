@@ -10,6 +10,7 @@ const os = require('os');
 const path = require('path');
 
 const harness = require(path.join(__dirname, '../../../case-study/benchmark/harness.js'));
+const { DAEMON_NAME } = require(path.join(__dirname, '../../../src/brand.js'));
 
 let tmp;
 beforeEach(() => {
@@ -76,6 +77,22 @@ describe('resetDevice', () => {
   test('a pm clear without Success is a problem naming its output', () => {
     const f = fake('Failed\n');
     expect(harness.resetDevice({ device: 'e', flow: 'notesnook', cwd: '/p', env: {} }, f.run)).toMatch(/pm clear failed: Failed/);
+  });
+
+  test('killReplayLeftovers ends the Maestro JVM, a session daemon from a replay install, and the mobilecli daemon', () => {
+    const f = fake('');
+    harness.killReplayLeftovers(f.run);
+    expect(f.calls.map((c) => [c.cmd, ...c.args])).toEqual([
+      ['pkill', '-9', '-f', 'maestro.cli.AppKt'],
+      ['pkill', '-f', `${harness.REPLAY_NPM_PREFIX}.*${DAEMON_NAME}`],
+      ['pkill', '-f', 'mobilecli.* daemon'],
+    ]);
+    // The pattern finds the daemon of a glight-cli that replay.mjs installed
+    // under the prefix, and not the user's own glight session daemon.
+    const daemon = new RegExp(f.calls[1].args[1]);
+    const installed = path.join(os.tmpdir(), `${harness.REPLAY_NPM_PREFIX}Ab12Cd`, 'lib/node_modules/glight-cli/bin', `${DAEMON_NAME}.js`);
+    expect(daemon.test(`node ${installed}`)).toBe(true);
+    expect(daemon.test(`node /usr/local/lib/node_modules/glight-cli/bin/${DAEMON_NAME}.js`)).toBe(false);
   });
 
   test('stopGlight is the first two steps alone', () => {
