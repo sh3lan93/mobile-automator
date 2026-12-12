@@ -91,12 +91,12 @@
   
   
   
-  <meta property="article:modified_time" content="2026-12-08" />
+  <meta property="article:modified_time" content="2026-12-12" />
   
   
 
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Intelligent mobile QA automation for any AI coding agent via the glight CLI - auto-generate test scenarios and execute them with AI-powered assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"2.0.1","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Maestro alternative: Greenlight for agent-authored mobile tests","description":"Compare Greenlight and Maestro honestly: Maestro's mature YAML tooling versus agent-authored JSON, semantic cross-platform actions, and agent-free CI replay.","url":"https://sh3lan93.github.io/glight/vs/maestro/","mainEntityOfPage":"https://sh3lan93.github.io/glight/vs/maestro/","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-08"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Maestro alternative: Greenlight for agent-authored mobile tests","description":"Compare Greenlight and Maestro honestly: Maestro's mature YAML tooling versus agent-authored JSON, semantic cross-platform actions, and agent-free CI replay.","url":"https://sh3lan93.github.io/glight/vs/maestro/","mainEntityOfPage":"https://sh3lan93.github.io/glight/vs/maestro/","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-12"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/glight/"},{"@type":"ListItem","position":2,"name":"Vs","item":"https://sh3lan93.github.io/glight/vs/"},{"@type":"ListItem","position":3,"name":"Greenlight vs Maestro","item":"https://sh3lan93.github.io/glight/vs/maestro/"}]}</script>
 </head>
   
@@ -808,6 +808,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#maestro-mcp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Maestro MCP
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#where-greenlight-differs" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -980,6 +991,34 @@
     
   
     Greenlight vs Appium
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mobile-mcp/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Greenlight vs raw mobile-mcp
   
 
     
@@ -2147,6 +2186,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#maestro-mcp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Maestro MCP
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#where-greenlight-differs" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2326,10 +2376,22 @@
 <p><strong>Maestro Cloud.</strong> A hosted device service removes the work of maintaining emulators and simulators. <code>glight</code> has no hosted offering. You run it on your own devices or CI runners.</p>
 <p><strong>Ecosystem and support.</strong> More integrations, more community answers, and a commercial vendor.</p>
 <p>None of those points is a knock on <code>glight</code>. They are the normal advantages of a more mature project.</p>
+<h2 id="maestro-mcp">Maestro MCP<a class="headerlink" href="#maestro-mcp" title="Permanent link">&para;</a></h2>
+<p>Maestro has its own MCP server. It ships inside the Maestro CLI and starts with <code>maestro mcp</code>, over stdio. Its tools are <code>list_devices</code>, <code>inspect_screen</code>, <code>take_screenshot</code>, <code>run</code>, <code>cheat_sheet</code>, <code>list_cloud_devices</code>, <code>run_on_cloud</code>, <code>get_cloud_run_status</code> and <code>open_maestro_viewer</code>. There are no separate tap or type tools: the agent drives the device by passing inline YAML to <code>run</code>, which also runs flow files or a directory filtered by tags. The three cloud tools need <code>maestro login</code> or a <code>MAESTRO_CLOUD_API_KEY</code>. See the <a href="https://docs.maestro.dev/get-started/maestro-mcp">Maestro MCP docs</a> and the <a href="https://github.com/mobile-dev-inc/maestro">Maestro README</a>.</p>
+<p>Maestro MCP also leaves a test you can rerun. Maestro's README describes the loop: the agent writes plain YAML, runs it until it passes, and the flow stays in the repository as a deterministic test for CI. So the regression argument on the <a href="../mobile-mcp/">raw mobile-mcp page</a> does not separate Greenlight from Maestro MCP. Both end with a file that replays without an agent.</p>
+<p>What differs:</p>
+<ul>
+<li><strong>The file format.</strong> A <code>glight</code> scenario is JSON against a published schema, checked by <code>glight validate</code> before it runs. A Maestro flow is YAML in Maestro's own syntax, checked when <code>run</code> loads it.</li>
+<li><strong>The judgment boundary.</strong> <code>glight</code> marks, per assertion type, whether a check is mechanical or needs an agent, and a replay that still needs judgment ends <code>incomplete</code> with exit <code>7</code>. Maestro flows are deterministic and have no such class.</li>
+<li><strong>The contract.</strong> Every <code>glight</code> verb returns the same <code>{ok, data, error, hint, schema_version}</code> envelope, which an agent and a CI job read the same way.</li>
+<li><strong>The hosts.</strong> <code>glight</code> installs skills for several agents and serves the same workflows as MCP prompts through <code>glight mcp</code>. Maestro MCP serves tools to any MCP-capable host.</li>
+</ul>
+<p>Where Maestro is ahead here: Maestro Cloud is reachable from the same server, Maestro also tests web apps through Chromium, and the server has a tool that opens the Maestro Viewer. <code>glight</code> has none of these.</p>
+<p>No Maestro MCP benchmark was run, and this page claims no cost or time figure for it. The <a href="../../case-studies/benchmark/">benchmark</a> compares Greenlight with raw mobile-mcp only; a measured comparison with Maestro MCP is tracked in <a href="https://github.com/sh3lan93/glight/issues/528">#528</a>.</p>
 <h2 id="where-greenlight-differs">Where Greenlight differs<a class="headerlink" href="#where-greenlight-differs" title="Permanent link">&para;</a></h2>
 <h3 id="authoring-by-an-agent-not-by-hand">Authoring by an agent, not by hand<a class="headerlink" href="#authoring-by-an-agent-not-by-hand" title="Permanent link">&para;</a></h3>
 <p><code>glight init --agent claude</code> installs Agent Skills that teach a coding agent when to author a scenario, how to explore the app with <code>glight elements</code>, and how to validate the result. <code>glight mcp</code> exposes the same workflows as prompts to any MCP-capable agent. You describe a flow in English; the agent drives the app, resolves targets, and writes the JSON.</p>
-<p>Maestro can also be driven by an agent that edits YAML. The difference is that <code>glight</code> ships the workflow, the verb contract, and the schemas as part of the tool, instead of relying on the agent to infer a YAML dialect. That makes the agent's output more constrained and easier to validate.</p>
+<p>Maestro can also be driven by an agent, through its own MCP server (see <a href="#maestro-mcp">Maestro MCP</a>). Maestro MCP's tools include a <code>cheat_sheet</code>; <code>glight</code> ships the workflow, the verb contract, and the JSON schemas as part of the tool. The <code>glight</code> schema makes the agent's output more constrained and easier to validate.</p>
 <h3 id="structured-json-with-real-control-flow">Structured JSON with real control flow<a class="headerlink" href="#structured-json-with-real-control-flow" title="Permanent link">&para;</a></h3>
 <p>A <code>glight</code> scenario is JSON with named step IDs, 20 action types, 27 assertion types, variables captured from the screen, retry policies, conditions, and nested sub-steps. The runner understands all of it. A step can retry on failure, run only when a prior step was skipped, or repeat a sub-flow after a tap.</p>
 <p>That structure is harder to read than a short YAML flow. It pays off when a flow has branches, retries, or data dependencies that would otherwise become custom code around the test file. Maestro users can reach for helper code for the same jobs; the tradeoff is where the logic lives, not whether it is possible.</p>
@@ -2409,7 +2471,7 @@
 </tr>
 <tr>
 <td>Agent integration</td>
-<td>External; the agent edits flows</td>
+<td>Its own MCP server, <code>maestro mcp</code>; the agent runs inline YAML</td>
 <td>Native skills and an MCP prompts server</td>
 </tr>
 <tr>
@@ -2435,7 +2497,7 @@
 <tr>
 <td>Maturity</td>
 <td>Higher</td>
-<td>Lower; 1.x, iOS real devices unverified</td>
+<td>Lower; 2.x, iOS real devices unverified</td>
 </tr>
 </tbody>
 </table>
@@ -2504,7 +2566,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 8, 2026 15:30:50 UTC">December 8, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 12, 2026 11:16:08 UTC">December 12, 2026</span>
   </span>
 
     

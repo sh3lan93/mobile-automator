@@ -1630,10 +1630,22 @@ Maestro Studio. An interactive inspector helps you build and debug flows, especi
 Maestro Cloud. A hosted device service removes the work of maintaining emulators and simulators. glight has no hosted offering. You run it on your own devices or CI runners.
 Ecosystem and support. More integrations, more community answers, and a commercial vendor.
 None of those points is a knock on glight. They are the normal advantages of a more mature project.
+Maestro MCP
+Maestro has its own MCP server. It ships inside the Maestro CLI and starts with maestro mcp, over stdio. Its tools are list_devices, inspect_screen, take_screenshot, run, cheat_sheet, list_cloud_devices, run_on_cloud, get_cloud_run_status and open_maestro_viewer. There are no separate tap or type tools: the agent drives the device by passing inline YAML to run, which also runs flow files or a directory filtered by tags. The three cloud tools need maestro login or a MAESTRO_CLOUD_API_KEY. See the Maestro MCP docs and the Maestro README.
+Maestro MCP also leaves a test you can rerun. Maestro's README describes the loop: the agent writes plain YAML, runs it until it passes, and the flow stays in the repository as a deterministic test for CI. So the regression argument on the raw mobile-mcp page does not separate Greenlight from Maestro MCP. Both end with a file that replays without an agent.
+What differs:
+
+The file format. A glight scenario is JSON against a published schema, checked by glight validate before it runs. A Maestro flow is YAML in Maestro's own syntax, checked when run loads it.
+The judgment boundary. glight marks, per assertion type, whether a check is mechanical or needs an agent, and a replay that still needs judgment ends incomplete with exit 7. Maestro flows are deterministic and have no such class.
+The contract. Every glight verb returns the same {ok, data, error, hint, schema_version} envelope, which an agent and a CI job read the same way.
+The hosts. glight installs skills for several agents and serves the same workflows as MCP prompts through glight mcp. Maestro MCP serves tools to any MCP-capable host.
+
+Where Maestro is ahead here: Maestro Cloud is reachable from the same server, Maestro also tests web apps through Chromium, and the server has a tool that opens the Maestro Viewer. glight has none of these.
+No Maestro MCP benchmark was run, and this page claims no cost or time figure for it. The benchmark compares Greenlight with raw mobile-mcp only; a measured comparison with Maestro MCP is tracked in #528.
 Where Greenlight differs
 Authoring by an agent, not by hand
 glight init --agent claude installs Agent Skills that teach a coding agent when to author a scenario, how to explore the app with glight elements, and how to validate the result. glight mcp exposes the same workflows as prompts to any MCP-capable agent. You describe a flow in English; the agent drives the app, resolves targets, and writes the JSON.
-Maestro can also be driven by an agent that edits YAML. The difference is that glight ships the workflow, the verb contract, and the schemas as part of the tool, instead of relying on the agent to infer a YAML dialect. That makes the agent's output more constrained and easier to validate.
+Maestro can also be driven by an agent, through its own MCP server (see Maestro MCP). Maestro MCP's tools include a cheat_sheet; glight ships the workflow, the verb contract, and the JSON schemas as part of the tool. The glight schema makes the agent's output more constrained and easier to validate.
 Structured JSON with real control flow
 A glight scenario is JSON with named step IDs, 20 action types, 27 assertion types, variables captured from the screen, retry policies, conditions, and nested sub-steps. The runner understands all of it. A step can retry on failure, run only when a prior step was skipped, or repeat a sub-flow after a tap.
 That structure is harder to read than a short YAML flow. It pays off when a flow has branches, retries, or data dependencies that would otherwise become custom code around the test file. Maestro users can reach for helper code for the same jobs; the tradeoff is where the logic lives, not whether it is possible.
@@ -1696,7 +1708,7 @@ Platform-specific steps
 Semantic actions resolved at replay time in agnostic mode
 
 Agent integration
-External; the agent edits flows
+Its own MCP server, maestro mcp; the agent runs inline YAML
 Native skills and an MCP prompts server
 
 Replay without an agent
@@ -1717,7 +1729,7 @@ glight elements, glight screenshot, and the agent
 
 Maturity
 Higher
-Lower; 1.x, iOS real devices unverified
+Lower; 2.x, iOS real devices unverified
 
 When to stay on Maestro
 Stay if most of these are true:
@@ -1776,7 +1788,7 @@ Assertion types for the 18/1/8 split.
     
       
     
-    December 8, 2026
+    December 12, 2026
 
 ---
 
@@ -6486,6 +6498,57 @@ All three passed, in a median of 18 seconds (17 to 20), with no model
 call. Counted in time the same way (96 seconds once, then 18 seconds per
 replay, against 33 seconds per raw run), Greenlight takes no longer from
 run six.
+As a regression check
+The head-to-head counts what one pass costs. A test is usually run again:
+after a change, in CI on every pull request, or locally before a release, to
+check that the flow still works. That second check is where the two arms
+differ most. This section uses the same runs; nothing new was measured.
+
+To check the flow again
+Greenlight (saved scenario)
+Raw mobile-mcp
+
+An agent
+No
+Yes, every run
+
+A model API key
+No
+Yes, every run
+
+Model spend
+$0 per run
+the agent's cost every run, a median of $0.09 per run as measured
+
+The verdict
+glight run's exit code
+the agent's own RESULT: PASS or RESULT: FAIL
+
+Reports
+JUnit (--junit) and HTML (--html)
+none
+
+The same test each time
+yes, the same saved scenario
+no, a fresh agent interpretation of the request
+
+Left in the repo
+the scenario JSON
+nothing
+
+The Greenlight column comes from the measured replays. The three saved
+watchlist scenarios were replayed with glight run and no agent: they
+replayed 3/3, in a median of 18 seconds, with no model call. Any machine with the device and
+glight can run the same files again, and the repository's weekly
+showcase replay
+does so in CI with no model key.
+Raw mobile-mcp leaves nothing that can run in CI or locally to check that
+nothing broke. To check the flow again, an agent drives it again from the
+request, with a model key and the model spend of a new run, and the verdict
+is again its own report. That pass may well be right: the three raw runs
+here all reported a pass, and nothing suggests they were wrong. The point is
+that nothing can rerun it the same way, so two raw passes are two separate
+interpretations, not the same test run twice.
 Time to first test
 From the start of npm i -g glight-cli to the end of the first glight run
 that exited 0, on the three Greenlight watchlist runs:
@@ -11939,3 +12002,75 @@ glight devices                         # the new daemon starts the engine with i
       
     
     December 6, 2026
+
+---
+
+## Greenlight vs raw mobile-mcp
+
+URL: https://sh3lan93.github.io/glight/vs/mobile-mcp/
+
+Greenlight vs raw mobile-mcp
+mobile-mcp is an MCP server that lets an AI agent drive an Android or iOS device through structured accessibility snapshots or coordinate-based taps. Greenlight is built on it. glight pins a mobile-mcp release as its device engine, and every glight verb that touches a device goes through it. Without mobile-mcp there would be no Greenlight, and this page is not an argument against it.
+The question here is narrower. An agent can already drive a device with raw mobile-mcp: list the elements, tap, swipe, type, take a screenshot. So what does the layer on top add? Mostly one thing: something saved that can run again.
+This page is about the device engine. The glight mcp command, which serves Greenlight's workflows as MCP prompts, is a different thing and has its own page. The engine's tools are listed in the MCP tool reference.
+A regression check needs something to rerun
+Most tests are not run once. They run again after a change, in CI on every pull request, or locally before a release, to check that nothing broke.
+With raw mobile-mcp, the agent is the test. You describe a goal and the agent carries it out on the device. Nothing is saved that can run in CI or locally to check the flow again. Each run:
+
+needs an agent, a model API key and the model spend of a new run;
+is a fresh interpretation of the request, so two runs are two different paths through the app;
+ends with a verdict that is the agent's own report.
+
+That report may well be right. The problem is that nothing can rerun it the same way.
+With Greenlight, the agent writes the test once. It drives the app through glight verbs and saves a JSON scenario in .glight/scenarios/, which you commit. From then on, glight run or glight suite replays that file with no agent and no model call:
+
+the exit code is the verdict, and it tells a failed test from an incomplete run and from a device that could not be driven (exit codes);
+--junit writes a JUnit report and --html a self-contained HTML report;
+the same file runs every time, on any machine with the device and glight.
+
+The repository's own showcase replay workflow does this weekly in CI, on an Android emulator and an iOS simulator, with no model key. The GitHub Actions recipe shows how to set up the same job for your app.
+The benchmark's regression section sets out, in one table, what each needs to check the flow again, with the measured replays.
+What the layer adds
+Apart from the saved file, Greenlight adds a contract around the device calls:
+
+A scenario schema. Steps target visible text and element roles, not coordinates or platform IDs, so a scenario survives a layout change and can run on Android and iOS. glight validate checks a scenario before it runs.
+Semantic actions. In platform-agnostic mode, press_back, dismiss_keyboard, grant_permission, deny_permission and clear_text resolve to the right mechanism on each platform at replay time.
+Assertions with a clear boundary. Most assertion types are decided mechanically from the element list, one is a screenshot diff against a stored baseline, and the rest are left for an agent to judge. A run that still needs judgment ends incomplete with exit 7, never a silent pass. The split is in Assertion types.
+A uniform envelope. Every verb returns {ok, data, error, hint, schema_version}, with a fixed error kind and exit code, so an agent and a CI job read the same result.
+Guidance for the agent. glight init installs skills for Claude Code, Cursor, Gemini CLI, GitHub Copilot and OpenAI Agents, and glight guide serves the same workflows to any agent with a shell.
+A stability promise. The CLI, envelope, schemas and exit codes stay compatible within a major version, with a guard behind each. See Stability.
+
+As measured
+The benchmark ran the same nine-step watchlist flow both ways, three times each, on one model and one Android emulator.
+For a single pass, raw mobile-mcp wins. The median raw run cost $0.09 and 33 s of agent time. The median Greenlight run, which also recorded and saved the scenario, cost $0.14 and 96 s. For one run, raw mobile-mcp was cheaper and about three times faster. Its pass was the agent's own report, and it left nothing to rerun.
+Over repeated runs the order changes. The saved scenario replays with no model call, in a median of 18 seconds on the same emulator, so Greenlight pays for the agent once. The raw arm pays for every run. Counting model spend only, Greenlight is cheaper from run two. Counting time, it takes no longer in total from run six.
+The arms do different work, three runs show the spread and not a distribution, and only Android was measured. The benchmark page lists these limits and every run.
+When raw mobile-mcp is the better fit
+Use mobile-mcp directly if most of these are true:
+
+You want to explore an app, debug a screen or answer a one-off question, and you do not plan to run the flow again.
+You want the agent to have the device's primitives, such as taps at coordinates, with no schema in between.
+One pass, as fast and cheap as possible, is what you need.
+
+If you want a deterministic test but would rather stay with upstream's own tools, mobile-mcp's README points agents to Mobilewright: it suggests telling the agent to write the flow as a Mobilewright test. Mobilewright was not part of the benchmark, and this page makes no claim about it.
+Related pages
+
+Benchmark for the method, every run and the limits.
+Greenlight vs Maestro, including Maestro's own MCP server.
+GitHub Actions recipe for agent-free replay in CI.
+The glight mcp prompts server, which is not the device engine.
+MCP tool reference for the engine's tools.
+
+  
+    
+  
+  
+
+  
+    
+      
+  
+    
+      
+    
+    December 12, 2026

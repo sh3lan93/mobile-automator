@@ -49,6 +49,7 @@ Install: `npm i -g glight-cli`. Source: https://github.com/sh3lan93/glight
 - [Stability Promise](https://sh3lan93.github.io/glight/reference/stability/): What Greenlight 2.0 freezes under semantic versioning, what counts as a breaking change, how a surface is deprecated, and which test enforces it.
 - [Subscenarios](https://sh3lan93.github.io/glight/reference/subscenarios/): Reference for subscenarios: reusable blocks of steps and assertions with typed inputs and outputs, called from a scenario with the run_scenario step.
 - [Telemetry & Privacy](https://sh3lan93.github.io/glight/reference/telemetry/): What glight telemetry collects, field by field, and what it never sends. Nothing leaves your machine unless you run glight telemetry enable.
+- [Greenlight vs raw mobile-mcp](https://sh3lan93.github.io/glight/vs/mobile-mcp/): Greenlight is built on mobile-mcp. Compare an agent driving raw mobile-mcp with Greenlight's saved scenarios: regression checks in CI, the result contract, and measured cost.
 
 ## Notes for agents
 

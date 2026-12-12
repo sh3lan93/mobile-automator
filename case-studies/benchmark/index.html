@@ -782,6 +782,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../vs/mobile-mcp/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Greenlight vs raw mobile-mcp
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1884,6 +1912,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#as-a-regression-check" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        As a regression check
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#time-to-first-test" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2068,6 +2107,17 @@
     <span class="md-ellipsis">
       
         Head-to-head: Greenlight vs raw mobile-mcp
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#as-a-regression-check" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        As a regression check
       
     </span>
   </a>
@@ -2436,6 +2486,70 @@ All three passed, in a <strong>median of 18 seconds</strong> (17 to 20), with no
 call. Counted in time the same way (96 seconds once, then 18 seconds per
 replay, against 33 seconds per raw run), Greenlight takes no longer from
 <strong>run six</strong>.</p>
+<h2 id="as-a-regression-check">As a regression check<a class="headerlink" href="#as-a-regression-check" title="Permanent link">&para;</a></h2>
+<p>The head-to-head counts what one pass costs. A test is usually run again:
+after a change, in CI on every pull request, or locally before a release, to
+check that the flow still works. That second check is where the two arms
+differ most. This section uses the same runs; nothing new was measured.</p>
+<table>
+<thead>
+<tr>
+<th>To check the flow again</th>
+<th>Greenlight (saved scenario)</th>
+<th>Raw mobile-mcp</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>An agent</td>
+<td>No</td>
+<td>Yes, every run</td>
+</tr>
+<tr>
+<td>A model API key</td>
+<td>No</td>
+<td>Yes, every run</td>
+</tr>
+<tr>
+<td>Model spend</td>
+<td>$0 per run</td>
+<td>the agent's cost every run, a median of $0.09 per run as measured</td>
+</tr>
+<tr>
+<td>The verdict</td>
+<td><code>glight run</code>'s <a href="../../reference/cli-verbs/#error-kinds-and-exit-codes">exit code</a></td>
+<td>the agent's own <code>RESULT: PASS</code> or <code>RESULT: FAIL</code></td>
+</tr>
+<tr>
+<td>Reports</td>
+<td>JUnit (<code>--junit</code>) and HTML (<code>--html</code>)</td>
+<td>none</td>
+</tr>
+<tr>
+<td>The same test each time</td>
+<td>yes, the same saved scenario</td>
+<td>no, a fresh agent interpretation of the request</td>
+</tr>
+<tr>
+<td>Left in the repo</td>
+<td>the scenario JSON</td>
+<td>nothing</td>
+</tr>
+</tbody>
+</table>
+<p>The Greenlight column comes from the measured replays. The three saved
+watchlist scenarios were replayed with <code>glight run</code> and no agent: they
+replayed 3/3, in a median of 18 seconds, with no model call. Any machine with the device and
+<code>glight</code> can run the same files again, and the repository's weekly
+<a href="https://github.com/sh3lan93/glight/blob/main/.github/workflows/showcase-replay.yml">showcase replay</a>
+does so in CI with no model key.</p>
+<p>Raw mobile-mcp leaves nothing that can run in CI or locally to check that
+nothing broke. To check the flow again, an agent drives it again from the
+request, with a model key and the model spend of a new run, and the verdict
+is again its own report. That pass may well be right: the three raw runs
+here all reported a pass, and nothing suggests they were wrong. The point is
+that nothing can rerun it the same way, so two raw passes are two separate
+interpretations, not the same test run twice.</p>
 <h2 id="time-to-first-test">Time to first test<a class="headerlink" href="#time-to-first-test" title="Permanent link">&para;</a></h2>
 <p>From the start of <code>npm i -g glight-cli</code> to the end of the first <code>glight run</code>
 that exited 0, on the three Greenlight watchlist runs:</p>
@@ -2537,7 +2651,7 @@ has the full setup.</p>
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 12, 2026 10:49:46 UTC">December 12, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 12, 2026 11:20:51 UTC">December 12, 2026</span>
   </span>
 
     
