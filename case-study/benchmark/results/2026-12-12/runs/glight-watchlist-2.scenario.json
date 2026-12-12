@@ -1,0 +1,276 @@
+{
+  "$schema_version": "2.1",
+  "scenario_id": "watchlist_add_remove",
+  "name": "Watchlist add and remove",
+  "description": "Adds The Shawshank Redemption to the watchlist, verifies it persists across restart, removes it and verifies the watchlist is empty again",
+  "platform": "cross-platform",
+  "app_package": "io.github.sh3lan93.mobileautomator.showcase",
+  "mode": "platform-agnostic",
+  "metadata": {
+    "app_version": "debug",
+    "environment": "development"
+  },
+  "tags": [],
+  "preconditions": {
+    "app_state": "any",
+    "notes": [
+      "Watchlist must start empty (app data cleared)"
+    ]
+  },
+  "steps": [
+    {
+      "id": "launch",
+      "action": "launch_app",
+      "cold": true,
+      "description": "Launch the app"
+    },
+    {
+      "id": "wait_popular",
+      "action": "wait_for_element",
+      "target_pattern": "^Popular films$",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 10000
+      },
+      "description": "Wait for the Popular films screen"
+    },
+    {
+      "id": "open_watchlist",
+      "action": "tap",
+      "target_pattern": "^Watchlist$",
+      "description": "Open Watchlist"
+    },
+    {
+      "id": "wait_empty",
+      "action": "wait_for_element",
+      "target_pattern": "^Your watchlist is empty$",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 10000
+      },
+      "description": "Wait for the empty watchlist"
+    },
+    {
+      "id": "back_to_list",
+      "action": "press_back",
+      "description": "Go back to the popular films list"
+    },
+    {
+      "id": "wait_popular_again",
+      "action": "wait_for_element",
+      "target_pattern": "^Popular films$",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 10000
+      },
+      "description": "Wait for the Popular films screen"
+    },
+    {
+      "id": "open_search",
+      "action": "tap",
+      "target_pattern": "^Search$",
+      "description": "Open Search"
+    },
+    {
+      "id": "wait_search_field",
+      "action": "wait_for_element",
+      "target_pattern": "^Search films$",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 10000
+      },
+      "description": "Wait for the search field"
+    },
+    {
+      "id": "tap_search_field",
+      "action": "tap",
+      "target": "Search films",
+      "description": "Focus the search field"
+    },
+    {
+      "id": "type_query",
+      "action": "type",
+      "value": "Shawshank",
+      "description": "Type the search query"
+    },
+    {
+      "id": "wait_result",
+      "action": "wait_for_element",
+      "target_pattern": "^The Shawshank Redemption$",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 10000
+      },
+      "description": "Wait for the film in results"
+    },
+    {
+      "id": "open_film",
+      "action": "tap",
+      "target_pattern": "^The Shawshank Redemption$",
+      "description": "Open The Shawshank Redemption"
+    },
+    {
+      "id": "wait_details",
+      "action": "wait_for_element",
+      "target_pattern": "^Not saved to your watchlist$",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 10000
+      },
+      "description": "Wait for details screen"
+    },
+    {
+      "id": "add_watchlist",
+      "action": "tap",
+      "target_pattern": "^Add to watchlist$",
+      "description": "Tap Add to watchlist"
+    },
+    {
+      "id": "wait_saved",
+      "action": "wait_for_element",
+      "target_pattern": "^In your watchlist$",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 10000
+      },
+      "description": "Wait for saved state"
+    },
+    {
+      "id": "restart",
+      "action": "launch_app",
+      "cold": true,
+      "description": "Restart the app"
+    },
+    {
+      "id": "wait_popular_restart",
+      "action": "wait_for_element",
+      "target_pattern": "^Popular films$",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 10000
+      },
+      "description": "Wait for the Popular films screen"
+    },
+    {
+      "id": "open_watchlist_2",
+      "action": "tap",
+      "target_pattern": "^Watchlist$",
+      "description": "Open Watchlist"
+    },
+    {
+      "id": "wait_listed",
+      "action": "wait_for_element",
+      "target_pattern": "^The Shawshank Redemption$",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 10000
+      },
+      "description": "Wait for the film in the watchlist"
+    },
+    {
+      "id": "open_film_2",
+      "action": "tap",
+      "target_pattern": "^The Shawshank Redemption$",
+      "description": "Open the film"
+    },
+    {
+      "id": "wait_details_2",
+      "action": "wait_for_element",
+      "target_pattern": "^In your watchlist$",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 10000
+      },
+      "description": "Wait for details screen"
+    },
+    {
+      "id": "remove_watchlist",
+      "action": "tap",
+      "target_pattern": "^Remove from watchlist$",
+      "description": "Tap Remove from watchlist"
+    },
+    {
+      "id": "wait_removed",
+      "action": "wait_for_element",
+      "target_pattern": "^Not saved to your watchlist$",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 10000
+      },
+      "description": "Wait for unsaved state"
+    },
+    {
+      "id": "back_to_watchlist",
+      "action": "press_back",
+      "description": "Go back to the watchlist"
+    },
+    {
+      "id": "wait_empty_2",
+      "action": "wait_for_element",
+      "target_pattern": "^Your watchlist is empty$",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 10000
+      },
+      "description": "Wait for the empty watchlist"
+    }
+  ],
+  "assertions": [
+    {
+      "id": "assert_popular",
+      "after_step": "wait_popular",
+      "type": "element_text",
+      "element_description": "Popular films",
+      "expected_value": "Popular films",
+      "description": "[auto-generated] Popular films screen is shown"
+    },
+    {
+      "id": "assert_empty",
+      "after_step": "wait_empty",
+      "type": "element_text",
+      "element_description": "Your watchlist is empty",
+      "expected_value": "Your watchlist is empty",
+      "description": "Watchlist is empty initially"
+    },
+    {
+      "id": "assert_not_saved",
+      "after_step": "wait_details",
+      "type": "element_text",
+      "element_description": "Not saved to your watchlist",
+      "expected_value": "Not saved to your watchlist",
+      "description": "Film is not saved initially"
+    },
+    {
+      "id": "assert_saved",
+      "after_step": "wait_saved",
+      "type": "element_text",
+      "element_description": "In your watchlist",
+      "expected_value": "In your watchlist",
+      "description": "Film is now in the watchlist"
+    },
+    {
+      "id": "assert_listed",
+      "after_step": "wait_listed",
+      "type": "element_text",
+      "element_description": "The Shawshank Redemption",
+      "expected_value": "The Shawshank Redemption",
+      "description": "Film is listed after restart"
+    },
+    {
+      "id": "assert_removed",
+      "after_step": "wait_removed",
+      "type": "element_text",
+      "element_description": "Not saved to your watchlist",
+      "expected_value": "Not saved to your watchlist",
+      "description": "Film is no longer saved"
+    },
+    {
+      "id": "assert_empty_2",
+      "after_step": "wait_empty_2",
+      "type": "element_text",
+      "element_description": "Your watchlist is empty",
+      "expected_value": "Your watchlist is empty",
+      "description": "Watchlist is empty at the end"
+    }
+  ]
+}

@@ -1,0 +1,160 @@
+{
+  "$schema_version": "2.1",
+  "scenario_id": "create_note",
+  "name": "Create a note",
+  "description": "Creates a note with a title and body, checks it in the notes list, then moves it to trash",
+  "platform": "cross-platform",
+  "app_package": "com.streetwriters.notesnook",
+  "mode": "platform-agnostic",
+  "metadata": {
+    "app_version": "debug",
+    "environment": "local"
+  },
+  "tags": [],
+  "preconditions": {
+    "app_state": "any"
+  },
+  "steps": [
+    {
+      "id": "launch",
+      "action": "launch_app",
+      "cold": true,
+      "description": "Launch Notesnook"
+    },
+    {
+      "id": "wait_first_screen",
+      "action": "wait_for_element",
+      "target_pattern": "^(Get started|Search in Notes)$",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 15000
+      },
+      "description": "Wait for the first-run screen or the notes home"
+    },
+    {
+      "id": "tap_get_started",
+      "action": "tap",
+      "target_pattern": "^Get started$",
+      "condition": {
+        "type": "element_visible",
+        "element_description": "Get started"
+      },
+      "description": "Tap Get started (first run only)",
+      "sub_steps": [
+        {
+          "id": "tap_use_offline",
+          "action": "tap",
+          "target": "Use offline",
+          "description": "Continue without an account"
+        },
+        {
+          "id": "tap_understand",
+          "action": "tap",
+          "target": "I understand",
+          "description": "Accept the offline-mode notice"
+        }
+      ]
+    },
+    {
+      "id": "wait_notes_home",
+      "action": "wait_for_element",
+      "target": "Search in Notes",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 15000
+      },
+      "description": "Wait for the notes home"
+    },
+    {
+      "id": "tap_create_note",
+      "action": "tap",
+      "target": "Create a new note",
+      "description": "Create a new note"
+    },
+    {
+      "id": "wait_editor",
+      "action": "wait_for_element",
+      "target": "Start writing",
+      "wait_config": {
+        "type": "element_visible",
+        "timeout_ms": 10000
+      },
+      "description": "Wait for the editor"
+    },
+    {
+      "id": "tap_body",
+      "action": "tap",
+      "target": "Start writing",
+      "description": "Focus the note body"
+    },
+    {
+      "id": "type_body",
+      "action": "type",
+      "value": "Created by the case study",
+      "description": "Type the body"
+    },
+    {
+      "id": "tap_title",
+      "action": "tap",
+      "target_pattern": "^Note \\d\\d-\\d\\d-\\d{4}",
+      "description": "Focus the default title"
+    },
+    {
+      "id": "clear_title",
+      "action": "clear_text",
+      "description": "Clear the default title"
+    },
+    {
+      "id": "type_title",
+      "action": "type",
+      "value": "CS Create Note",
+      "description": "Type the title"
+    },
+    {
+      "id": "hide_keyboard",
+      "action": "dismiss_keyboard",
+      "description": "Hide the keyboard"
+    },
+    {
+      "id": "go_back",
+      "action": "press_back",
+      "description": "Go back to the notes list"
+    },
+    {
+      "id": "open_note_menu",
+      "action": "tap",
+      "target": "󰇘",
+      "description": "Open the note's menu"
+    },
+    {
+      "id": "tap_move_to_trash",
+      "action": "tap",
+      "target_pattern": "^󰧧$",
+      "description": "Move the note to trash"
+    }
+  ],
+  "assertions": [
+    {
+      "id": "home_shown",
+      "after_step": "wait_notes_home",
+      "type": "element_exists",
+      "element_description": "Search in Notes",
+      "description": "[auto-generated] Notes home is shown"
+    },
+    {
+      "id": "list_note",
+      "after_step": "go_back",
+      "type": "pattern_match",
+      "element_description": "CS Create Note",
+      "pattern": "^\\d\\d:\\d\\d [AP]M, CS Create Note, Created by the case study$",
+      "description": "List shows the note titled exactly CS Create Note with Created by the case study under it"
+    },
+    {
+      "id": "trash_toast",
+      "after_step": "tap_move_to_trash",
+      "type": "element_exists",
+      "element_description": "Note moved to trash",
+      "description": "Note moved to trash appears"
+    }
+  ]
+}

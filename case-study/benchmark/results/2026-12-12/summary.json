@@ -1,0 +1,132 @@
+{
+  "model": "claude-sonnet-5-5",
+  "glight_versions": [
+    "2.0.1"
+  ],
+  "claude_versions": [
+    "2.1.346 (Claude Code)"
+  ],
+  "time_to_first_test": {
+    "seconds": {
+      "median": 96.5,
+      "min": 83.8,
+      "max": 106.4
+    },
+    "minutes": {
+      "median": 1.6083333333333334,
+      "min": 1.3966666666666667,
+      "max": 1.7733333333333334
+    }
+  },
+  "groups": {
+    "glight/notesnook": {
+      "arm": "glight",
+      "flow": "notesnook",
+      "n": 3,
+      "passed": 3,
+      "capped": 0,
+      "aborted": 0,
+      "cost_usd": {
+        "median": 0.17261369999999998,
+        "min": 0.1693445,
+        "max": 0.22211130000000004
+      },
+      "total_tokens": {
+        "median": 482071,
+        "min": 463984,
+        "max": 722490
+      },
+      "output_tokens": {
+        "median": 5932,
+        "min": 5859,
+        "max": 6771
+      },
+      "agent_s": {
+        "median": 137,
+        "min": 136.2,
+        "max": 145.2
+      },
+      "num_turns": {
+        "median": 26,
+        "min": 24,
+        "max": 34
+      },
+      "first_green_s": {
+        "median": 141.9,
+        "min": 140.1,
+        "max": 148.6
+      }
+    },
+    "glight/watchlist": {
+      "arm": "glight",
+      "flow": "watchlist",
+      "n": 3,
+      "passed": 3,
+      "capped": 0,
+      "aborted": 0,
+      "cost_usd": {
+        "median": 0.14295290000000002,
+        "min": 0.1371152,
+        "max": 0.14469600000000002
+      },
+      "total_tokens": {
+        "median": 296027,
+        "min": 288142,
+        "max": 338245
+      },
+      "output_tokens": {
+        "median": 4522,
+        "min": 4097,
+        "max": 5278
+      },
+      "agent_s": {
+        "median": 96.3,
+        "min": 91.2,
+        "max": 97.3
+      },
+      "num_turns": {
+        "median": 16,
+        "min": 16,
+        "max": 18
+      },
+      "first_green_s": {
+        "median": 96.5,
+        "min": 83.8,
+        "max": 106.4
+      }
+    },
+    "raw/watchlist": {
+      "arm": "raw",
+      "flow": "watchlist",
+      "n": 3,
+      "passed": 3,
+      "capped": 0,
+      "aborted": 0,
+      "cost_usd": {
+        "median": 0.08838600000000003,
+        "min": 0.0787159,
+        "max": 0.11648410000000002
+      },
+      "total_tokens": {
+        "median": 280260,
+        "min": 268084,
+        "max": 308133
+      },
+      "output_tokens": {
+        "median": 2706,
+        "min": 2651,
+        "max": 3106
+      },
+      "agent_s": {
+        "median": 33,
+        "min": 32,
+        "max": 37.2
+      },
+      "num_turns": {
+        "median": 27,
+        "min": 26,
+        "max": 29
+      }
+    }
+  }
+}
