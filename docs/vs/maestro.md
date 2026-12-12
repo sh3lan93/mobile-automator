@@ -9,7 +9,7 @@ Maestro and `glight` both drive a mobile app from outside the app process. Both 
 
 Maestro is the more mature product. If you already have a working Maestro suite, this page is not an argument to throw it away. It is for teams deciding where to invest next, especially teams whose authoring is increasingly done by an AI coding agent.
 
-This page contains no head-to-head benchmark. No Maestro suite was run for the case study; the Notesnook numbers below measure `glight`'s two device engines, not Maestro.
+The one measured comparison is in the [benchmark](../case-studies/benchmark.md#greenlight-vs-maestro-mcp): an agent authoring the same flow through each tool's MCP server (see [Maestro MCP](#maestro-mcp)). No Maestro suite was run for the Notesnook case study; its numbers below measure `glight`'s two device engines, not Maestro.
 
 ## Where Maestro wins
 
@@ -27,7 +27,7 @@ None of those points is a knock on `glight`. They are the normal advantages of a
 
 ## Maestro MCP
 
-Maestro has its own MCP server. It ships inside the Maestro CLI and starts with `maestro mcp`, over stdio. Its tools are `list_devices`, `inspect_screen`, `take_screenshot`, `run`, `cheat_sheet`, `list_cloud_devices`, `run_on_cloud`, `get_cloud_run_status` and `open_maestro_viewer`. There are no separate tap or type tools: the agent drives the device by passing inline YAML to `run`, which also runs flow files or a directory filtered by tags. The three cloud tools need `maestro login` or a `MAESTRO_CLOUD_API_KEY`. See the [Maestro MCP docs](https://docs.maestro.dev/get-started/maestro-mcp) and the [Maestro README](https://github.com/mobile-dev-inc/maestro).
+Maestro has its own MCP server. It ships inside the Maestro CLI and starts with `maestro mcp`, over stdio. Maestro 2.13.0 serves ten tools: `list_devices`, `take_screenshot`, `run`, `inspect_screen`, `cheat_sheet`, `open_maestro_viewer`, `list_cloud_devices`, `run_on_cloud`, `get_cloud_run_status` and `describe_cloud_run`. There are no separate tap or type tools: the agent drives the device by passing inline YAML to `run`, which also runs flow files or a directory filtered by tags. The four cloud tools need `maestro login` or a `MAESTRO_CLOUD_API_KEY`. See the [Maestro MCP docs](https://docs.maestro.dev/get-started/maestro-mcp) and the [Maestro README](https://github.com/mobile-dev-inc/maestro).
 
 Maestro MCP also leaves a test you can rerun. Maestro's README describes the loop: the agent writes plain YAML, runs it until it passes, and the flow stays in the repository as a deterministic test for CI. So the regression argument on the [raw mobile-mcp page](mobile-mcp.md) does not separate Greenlight from Maestro MCP. Both end with a file that replays without an agent.
 
@@ -40,7 +40,7 @@ What differs:
 
 Where Maestro is ahead here: Maestro Cloud is reachable from the same server, Maestro also tests web apps through Chromium, and the server has a tool that opens the Maestro Viewer. `glight` has none of these.
 
-No Maestro MCP benchmark was run, and this page claims no cost or time figure for it. The [benchmark](../case-studies/benchmark.md) compares Greenlight with raw mobile-mcp only; a measured comparison with Maestro MCP is tracked in [#528](https://github.com/sh3lan93/glight/issues/528).
+The [benchmark](../case-studies/benchmark.md#greenlight-vs-maestro-mcp) measured both: an agent authored the same nine-step flow three times with each, on Maestro 2.13.0 and an Android emulator. Maestro MCP was cheaper to author, a median of $0.11 against $0.14, with fewer tokens and fewer turns (10 against 16). Agent time (92 seconds against 96) and time to first test (1.6 minutes each) were a tie. Greenlight's agent-free replay was about twice as fast, a median of 18 seconds against 35. Both passed 3/3 and both left a test that replays with no agent. With three runs per arm, cost and time do not decide between the two; the differences in the list above do.
 
 ## Where Greenlight differs
 
@@ -93,7 +93,7 @@ Five runs per engine, measured on release 2.0.1 of `glight-cli`, one fresh emula
 
 The first dispatch of the same study reported 14.5% on the default engine. Both causes were in the study's own harness: boot-time ANR dialogs covering the app, and a race where a scenario tapped a note title before the editor had saved it. After the harness was fixed, the suite reached 55/55. Six `glight` defects were filed during authoring. The first number was wrong, and the write-up says so.
 
-What this evidence supports: `glight run` can replay a nontrivial suite on a real app reproducibly on its default engine, across five repetitions. It does not support any claim that `glight` is better than Maestro. No such comparison was run.
+What this evidence supports: `glight run` can replay a nontrivial suite on a real app reproducibly on its default engine, across five repetitions. It does not support any claim that `glight` is better than Maestro. The study ran no Maestro suite, and the [benchmark](../case-studies/benchmark.md#greenlight-vs-maestro-mcp)'s authoring comparison came out close.
 
 ## Side by side
 
