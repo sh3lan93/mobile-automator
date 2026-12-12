@@ -14,7 +14,8 @@ const { REPO_ROOT } = require('./docs-corpus');
 const { requireSection } = require('./markdown');
 const yaml = require('js-yaml');
 const { aggregate, readRuns, readReplays, readRepeatReplays, totalTokens } = require('../../case-study/benchmark/aggregate.js');
-const { flowFileName, maestroFlowPath } = require('../../case-study/benchmark/lib.js');
+const { flowFileName, maestroFlowPath, REPEAT_REPLAYS_DIR } = require('../../case-study/benchmark/lib.js');
+const { keepAwake } = require('../../case-study/benchmark/harness.js');
 
 const PAGE_REL = 'docs/case-studies/benchmark.md';
 const PAGE = fs.readFileSync(path.join(REPO_ROOT, PAGE_REL), 'utf8');
@@ -38,7 +39,7 @@ const TTFT_MIN = SUMMARY.time_to_first_test.minutes;
 const minutes = (v) => `${v.toFixed(1)} minutes`;
 const thousands = (n) => n.toLocaleString('en-US');
 const dollars = (v) => `$${v.toFixed(2)}`;
-const WORD = { 1: 'one', 2: 'two', 3: 'three', 4: 'four', 5: 'five', 6: 'six', 7: 'seven', 8: 'eight', 9: 'nine', 10: 'ten' };
+const WORD = { 1: 'one', 2: 'two', 3: 'three', 4: 'four', 5: 'five', 6: 'six', 7: 'seven', 8: 'eight', 9: 'nine', 10: 'ten', 20: 'twenty' };
 // Prose as one line: a phrase that wraps at a line break still matches.
 const flat = (text) => text.replace(/\s+/g, ' ');
 
@@ -295,6 +296,88 @@ describe('benchmark figures match the measurement', () => {
       expect(s).toContain('Maestro has no setup step');
       expect(s).toContain(`every Maestro ${maestroVersion()} command hangs`);
       expect(s).toContain('-Dlibrary.jline.path');
+    });
+  });
+
+  // #528: the repeat replays, run after the measured set, from summary.json's
+  // repeat_replays and the records and README in repeat-replays/.
+  describe('the repeat replays quote the summary', () => {
+    const REPEAT = SUMMARY.repeat_replays;
+    const G = REPEAT['glight/watchlist'];
+    const M = REPEAT['maestro/watchlist'];
+    const REPEAT_REL = path.join(RESULTS_REL, REPEAT_REPLAYS_DIR);
+    const records = () => readRepeatReplays(path.join(REPO_ROOT, RESULTS_REL));
+    const readme = () => flat(fs.readFileSync(path.join(REPO_ROOT, REPEAT_REL, 'README.md'), 'utf8'));
+    const sub = () => requireSection(PAGE, '### Repeat replays', PAGE_REL);
+    const cell = (b) => `${b.passed}/${b.n}, median ${seconds(b.replay_s.median)} s (${seconds(b.replay_s.min)} to ${seconds(b.replay_s.max)})`;
+
+    test('it sits in the regression section and links the records', () => {
+      expect(requireSection(PAGE, '## As a regression check', PAGE_REL)).toContain('### Repeat replays');
+      expect(sub()).toContain(`(https://github.com/sh3lan93/glight/tree/main/${REPEAT_REL})`);
+      expect(Object.keys(REPEAT).sort()).toEqual(['glight/watchlist', 'maestro/watchlist']);
+    });
+
+    test('the table has each saved test\'s count and median with range, and the totals', () => {
+      const s = sub();
+      const reps = [...new Set([...Object.keys(G.by_rep), ...Object.keys(M.by_rep)])].sort();
+      for (const rep of reps) expect(s).toContain(`| ${rep} | ${cell(G.by_rep[rep])} | ${cell(M.by_rep[rep])} |`);
+      expect(s).toContain(`| All | ${G.passed}/${G.n} | ${M.passed}/${M.n} |`);
+    });
+
+    test('the prose states the totals, the hangs, the plan and the timeout', () => {
+      const s = flat(sub());
+      const total = G.n + G.hangs + M.n + M.hangs;
+      expect(s).toContain(`replayed ${total} more times`);
+      expect(s).toContain(`Greenlight replayed ${G.passed} of ${G.n} and the Maestro flows ${M.passed} of ${M.n}`);
+      expect(G.hangs + M.hangs).toBe(0);
+      expect(s).toContain('No replay hung.');
+      // "10 rounds on the second saved test of each, then 5 rounds on the first and third"
+      for (const g of [G, M]) expect(g.by_rep[3].n).toBe(g.by_rep[1].n);
+      expect(s).toContain(`${G.by_rep[2].n} rounds on the second saved test of each, then ${G.by_rep[1].n} rounds on the first and third`);
+      expect(M.by_rep[2].n).toBe(G.by_rep[2].n);
+      expect(M.by_rep[1].n).toBe(G.by_rep[1].n);
+      // The 3-minute timeout is repeat-replay.mjs's default and the README's.
+      const driver = fs.readFileSync(path.join(REPO_ROOT, 'case-study/benchmark/repeat-replay.mjs'), 'utf8');
+      expect(driver).toContain("'timeout-s': { type: 'string', default: '180' }");
+      expect(s).toContain('still running after 3 minutes');
+      expect(readme()).toContain('hard timeout of 3 minutes');
+    });
+
+    test('the one failure is named by its time and saved test, with the storage caveat', () => {
+      const failed = records().filter((r) => r.kind === 'replay' && r.passed !== true);
+      expect(failed.map((r) => [r.arm, r.rep])).toEqual([['maestro', 3]]);
+      const [f] = failed;
+      expect(seconds(f.replay_s)).toBe(seconds(M.by_rep[f.rep].replay_s.min));
+      const s = flat(sub());
+      expect(s).toContain(`The Maestro failure, the ${seconds(f.replay_s)} s in flow ${f.rep}'s range, ran no command of the flow`);
+      expect(s).toContain("Maestro's on-device driver failed to start");
+      expect(M.n - M.passed).toBe(1);
+      expect(s).toContain(`One failure in ${WORD[M.n]} supports no reliability claim either way`);
+      // The storage figure is the README's, which records the evidence.
+      const storage = /(\d+)% full/.exec(s);
+      expect(storage).not.toBeNull();
+      expect(readme()).toContain(`/data\` was ${storage[1]}% full`);
+      expect(s).toContain('unproven');
+      expect(readme()).toContain(`\`${path.basename(f.file)}\``);
+    });
+
+    test('the README states the same counts', () => {
+      const r = readme();
+      const flows = (g) => Object.entries(g.by_rep).map(([rep, b]) => `flow ${rep}: ${b.passed}/${b.n}`).join(', ');
+      expect(r).toContain(`Maestro ${M.passed} of ${M.n} (${flows(M)}); Greenlight ${G.passed} of ${G.n}`);
+      expect(r).toContain('No hangs');
+    });
+
+    test('the limits name the keep-awake guard by the commands it runs', () => {
+      const s = flat(requireSection(PAGE, '## Limits', PAGE_REL));
+      expect(s).toContain('The host is kept awake');
+      const commandOn = (platform) => {
+        let cmd = null;
+        const spawn = (c) => { cmd = c; return { on() {}, unref() {}, kill() {} }; };
+        keepAwake({ platform, pid: 1, spawn, run: () => ({ status: 0 }), warn: () => {} })();
+        return cmd;
+      };
+      expect(s).toContain(`(\`${commandOn('darwin')}\` on macOS, \`${commandOn('linux')}\` on Linux)`);
     });
   });
 
