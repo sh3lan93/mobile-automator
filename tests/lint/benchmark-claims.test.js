@@ -89,4 +89,47 @@ describe('benchmark figures match the measurement', () => {
     expect(row).toContain(`${Math.round(g.agent_s.median)} s (${Math.round(g.agent_s.min)}–${Math.round(g.agent_s.max)})`);
     expect(row).toContain(`| ${g.num_turns.median} |`);
   });
+
+  describe('the head-to-head quotes the summary', () => {
+    const dollars = (v) => `$${v.toFixed(2)}`;
+    const glight = SUMMARY.groups['glight/watchlist'];
+    const raw = SUMMARY.groups['raw/watchlist'];
+    const replay = SUMMARY.replays.watchlist;
+    const be = SUMMARY.break_even.watchlist;
+    const WORD = { 1: 'one', 2: 'two', 3: 'three', 4: 'four', 5: 'five', 6: 'six', 7: 'seven', 8: 'eight', 9: 'nine', 10: 'ten' };
+    const section = PAGE.slice(PAGE.indexOf('## Head-to-head'), PAGE.indexOf('## Time to first test'));
+    const intro = PAGE.slice(0, PAGE.indexOf('## Method'));
+
+    test('the single-run medians, plainly', () => {
+      expect(section).toContain(`**${Math.round(raw.agent_s.median)} seconds for ${dollars(raw.cost_usd.median)}**`);
+      expect(section).toContain(`**${Math.round(glight.agent_s.median)} seconds and ${dollars(glight.cost_usd.median)}**`);
+      expect(section).toContain(`| Cost (median) | ${dollars(glight.cost_usd.median)} | ${dollars(raw.cost_usd.median)} |`);
+      expect(section).toContain(`| Agent time (median) | ${Math.round(glight.agent_s.median)} s | ${Math.round(raw.agent_s.median)} s |`);
+      expect(section).toContain(`| Passed | ${glight.passed}/${glight.n} | ${raw.passed}/${raw.n} |`);
+      // "about three times faster" holds only while the ratio rounds to 3.
+      expect(Math.round(glight.agent_s.median / raw.agent_s.median)).toBe(3);
+    });
+
+    test('the cumulative cost table and the cost break-even', () => {
+      for (const { runs, glight: g, raw: r } of be.cumulative_cost_usd) {
+        expect(section).toContain(`| ${runs} | ${dollars(g)} | ${dollars(r)} |`);
+      }
+      expect(section).toContain(`break-even is at **run ${WORD[be.cost_runs]}**`);
+    });
+
+    test('the agent-free replay time and the time break-even', () => {
+      const s = replay.replay_s;
+      expect(replay.passed).toBe(replay.n);
+      expect(section).toContain(`**median of ${Math.round(s.median)} seconds** (${Math.round(s.min)} to ${Math.round(s.max)})`);
+      expect(section).toContain(`(${Math.round(be.glight_agent_s)} seconds once, then ${Math.round(be.replay_s)} seconds per\nreplay, against ${Math.round(be.raw_agent_s)} seconds per raw run)`);
+      expect(section).toContain(`**run ${WORD[be.time_runs]}**`);
+    });
+
+    test('the intro repeats the single-run result and the replay', () => {
+      expect(intro).toContain(`cheaper (${dollars(raw.cost_usd.median)}) and about three times faster (${Math.round(raw.agent_s.median)} seconds)`);
+      expect(intro).toContain(`replays green in ${Math.round(replay.replay_s.median)} seconds`);
+      expect(intro).toContain('from the second run of the\nflow on');
+      expect(be.cost_runs).toBe(2);
+    });
+  });
 });

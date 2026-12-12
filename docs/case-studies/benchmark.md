@@ -13,6 +13,12 @@ agent time**, and every one of the 9 measured runs ended green. From
 `glight-cli`, on 2026-12-12, with `claude-sonnet-5-5` and Claude Code 2.1.346
 on an Android emulator.
 
+For a single pass through the same flow, an agent with raw mobile-mcp was
+cheaper ($0.09) and about three times faster (33 seconds), but its pass is
+its own report and it kept nothing to rerun. Greenlight's saved scenario
+replays green in 18 seconds with no model call, so from the second run of the
+flow on it has cost less: see the [head-to-head](#head-to-head-greenlight-vs-raw-mobile-mcp).
+
 The runs, the scripts and every per-run file are in
 [`case-study/benchmark/`](https://github.com/sh3lan93/glight/tree/main/case-study/benchmark).
 Tracked in [#524](https://github.com/sh3lan93/glight/issues/524).
@@ -119,7 +125,48 @@ and every run file is in
 
 ## Head-to-head: Greenlight vs raw mobile-mcp
 
-<!-- HEAD-TO-HEAD -->
+On a single pass through the watchlist flow, raw mobile-mcp wins. Its agent
+finished in a median of **33 seconds for $0.09**; the Greenlight agent took
+**96 seconds and $0.14**. For one run, raw mobile-mcp was cheaper and about
+three times faster.
+
+| One run of the watchlist flow | Greenlight | Raw mobile-mcp |
+|---|---|---|
+| Cost (median) | $0.14 | $0.09 |
+| Agent time (median) | 96 s | 33 s |
+| Passed | 3/3 | 3/3 |
+| What the pass is | `glight run` of the saved scenario exited 0 | the agent's own `RESULT: PASS` |
+| Left behind | a scenario that replays with no agent | nothing reusable |
+
+The two passes are different evidence. Greenlight's pass is a replay of the
+saved scenario, with an exit code. The raw arm's pass is the agent's own
+report at the end of its run: nothing checks it afterwards, and the raw arm
+left nothing to run again. To run the flow a second time, it pays the agent
+a second time.
+
+**Over repeated runs.** A saved scenario replays with no model call, so the
+Greenlight arm pays for the agent once. The raw arm pays for every run.
+Median model spend:
+
+| Runs of the flow | Greenlight (author once, then replay) | Raw mobile-mcp (agent every run) |
+|---|---|---|
+| 1 | $0.14 | $0.09 |
+| 2 | $0.14 | $0.18 |
+| 3 | $0.14 | $0.27 |
+| 10 | $0.14 | $0.88 |
+
+The break-even is at **run two**: from the second run of the flow on,
+Greenlight has cost less. Only model spend is counted; a replay still takes
+the device for its run.
+
+**Agent-free replay.** Each of the three saved watchlist scenarios was
+replayed with `glight run` on the same emulator, after the same `pm clear`,
+with no agent
+([`replay.mjs`](https://github.com/sh3lan93/glight/blob/main/case-study/benchmark/replay.mjs)).
+All three passed, in a **median of 18 seconds** (17 to 20), with no model
+call. Counted in time the same way (96 seconds once, then 18 seconds per
+replay, against 33 seconds per raw run), Greenlight takes no longer from
+**run six**.
 
 ## Time to first test
 
@@ -175,8 +222,13 @@ node case-study/benchmark/bench.mjs --arm raw --flow watchlist --reps 3 \
   --device emulator-5554 --glight-device Pixel_9_Pro --out $OUT
 node case-study/benchmark/bench.mjs --arm glight --flow notesnook --reps 3 \
   --device emulator-5554 --glight-device Pixel_9_Pro --out $OUT
+node case-study/benchmark/replay.mjs --flow watchlist \
+  --device emulator-5554 --glight-device Pixel_9_Pro --out $OUT
 node case-study/benchmark/aggregate.js $OUT
 ```
+
+`replay.mjs` makes no model call and spends nothing; it replays the scenarios
+the Greenlight watchlist runs saved.
 
 `--device` is the adb serial; `--glight-device` is the id `glight devices`
 lists for the same emulator (on an emulator, its AVD name). The
