@@ -180,3 +180,142 @@ describe('localPaths and writeScrubbed', () => {
     expect(fs.readFileSync(text, 'utf8')).toBe('{"f":"<tmp>/s"}');
   });
 });
+
+describe('installMaestro', () => {
+  const crypto = require('crypto');
+  const ZIP = 'not really a zip';
+  const pin = { version: '9.9.9', url: 'https://example.invalid/maestro.zip', sha256: crypto.createHash('sha256').update(ZIP).digest('hex') };
+
+  // curl writes the body to its -o path; unzip lays out maestro/bin/maestro.
+  const fake = ({ curl = 0, body = ZIP, unzip = 0, layout = true } = {}) => {
+    const calls = [];
+    const run = (cmd, args) => {
+      calls.push([cmd, ...args]);
+      if (cmd === 'curl') {
+        if (curl === 0) fs.writeFileSync(args[args.indexOf('-o') + 1], body);
+        return { status: curl, stdout: '', stderr: curl ? 'curl: (22) 404' : '' };
+      }
+      if (cmd === 'unzip' && unzip === 0 && layout) {
+        const dest = args[args.indexOf('-d') + 1];
+        fs.mkdirSync(path.join(dest, 'maestro', 'bin'), { recursive: true });
+        fs.writeFileSync(path.join(dest, 'maestro', 'bin', 'maestro'), '');
+      }
+      return { status: unzip, stdout: '', stderr: unzip ? 'bad zip' : '' };
+    };
+    return { calls, run };
+  };
+
+  test('downloads the pinned zip into the root, checks its sha256, unzips it there', () => {
+    const f = fake();
+    const res = harness.installMaestro({ root: tmp, pin }, f.run);
+    const zip = path.join(tmp, 'maestro.zip');
+    expect(f.calls).toEqual([
+      ['curl', '-fsSL', '-o', zip, pin.url],
+      ['unzip', '-q', '-o', zip, '-d', tmp],
+    ]);
+    expect(res).toEqual({
+      home: path.join(tmp, 'maestro'),
+      bin: path.join(tmp, 'maestro', 'bin', 'maestro'),
+      version: '9.9.9',
+      seconds: expect.any(Number),
+    });
+  });
+
+  test('defaults to lib.MAESTRO', () => {
+    const f = fake();
+    const res = harness.installMaestro({ root: tmp }, f.run);
+    expect(f.calls[0]).toContain(require(path.join(__dirname, '../../../case-study/benchmark/lib.js')).MAESTRO.url);
+    expect(res.problem).toMatch(/sha256/);
+  });
+
+  test('a checksum mismatch is a problem and nothing is unzipped', () => {
+    const f = fake({ body: 'tampered' });
+    const res = harness.installMaestro({ root: tmp, pin }, f.run);
+    expect(res.problem).toMatch(new RegExp(`sha256 .*expected ${pin.sha256}`));
+    expect(f.calls.map((c) => c[0])).toEqual(['curl']);
+  });
+
+  test('a failed download, a failed unzip or a zip without bin/maestro is a problem', () => {
+    expect(harness.installMaestro({ root: tmp, pin }, fake({ curl: 22 }).run).problem).toMatch(/download.*22.*404/);
+    expect(harness.installMaestro({ root: tmp, pin }, fake({ unzip: 9 }).run).problem).toMatch(/unzip.*9/);
+    expect(harness.installMaestro({ root: tmp, pin }, fake({ layout: false }).run).problem).toMatch(/bin\/maestro/);
+  });
+});
+
+describe('maestroEnv', () => {
+  let home;
+  beforeEach(() => {
+    home = path.join(tmp, 'maestro');
+    fs.mkdirSync(path.join(home, 'lib'), { recursive: true });
+    fs.writeFileSync(path.join(home, 'lib', 'jline-native-3.30.6.jar'), '');
+    fs.writeFileSync(path.join(home, 'lib', 'jline-3.30.6.jar'), '');
+  });
+
+  // unzip extracts the one native dir named by its pattern under -d.
+  const fake = ({ status = 0, file = 'libjlinenative.jnilib' } = {}) => {
+    const calls = [];
+    const run = (cmd, args) => {
+      calls.push([cmd, ...args]);
+      if (status === 0) {
+        const dir = path.join(args[args.indexOf('-d') + 1], args[args.indexOf('-d') - 1].replace(/\/\*$/, ''));
+        fs.mkdirSync(dir, { recursive: true });
+        if (file) fs.writeFileSync(path.join(dir, file), '');
+      }
+      return { status, stdout: '', stderr: status ? 'caution: filename not matched' : '' };
+    };
+    return { calls, run };
+  };
+
+  test('unzips the platform\'s JLine native library and points JAVA_OPTS at it', () => {
+    const f = fake();
+    const env = { HOME: '/h', PATH: '/usr/bin', JAVA_OPTS: '-Xmx1g' };
+    const res = harness.maestroEnv({ env, maestroHome: home, root: tmp, platform: 'darwin', arch: 'arm64' }, f.run);
+    const dest = path.join(tmp, 'jline-native');
+    expect(f.calls).toEqual([
+      ['unzip', '-q', '-o', path.join(home, 'lib', 'jline-native-3.30.6.jar'), 'org/jline/nativ/Mac/arm64/*', '-d', dest],
+    ]);
+    expect(res).toEqual({
+      env: {
+        HOME: '/h',
+        PATH: `${path.join(home, 'bin')}${path.delimiter}/usr/bin`,
+        JAVA_OPTS: `-Xmx1g -Dlibrary.jline.path=${path.join(dest, 'org/jline/nativ/Mac/arm64')}`,
+        MAESTRO_CLI_NO_ANALYTICS: '1',
+      },
+    });
+    expect(env.JAVA_OPTS).toBe('-Xmx1g');
+  });
+
+  test('the native dir follows platform and arch; no JAVA_OPTS before is just the flag', () => {
+    const dir = (platform, arch) => {
+      const f = fake({ file: 'libjlinenative.so' });
+      const res = harness.maestroEnv({ env: { PATH: '' }, maestroHome: home, root: tmp, platform, arch }, f.run);
+      expect(res.env.PATH).toBe(path.join(home, 'bin'));
+      return res.env.JAVA_OPTS;
+    };
+    expect(dir('darwin', 'x64')).toBe(`-Dlibrary.jline.path=${path.join(tmp, 'jline-native', 'org/jline/nativ/Mac/x86_64')}`);
+    expect(dir('linux', 'x64')).toMatch(/Linux\/x86_64$/);
+    expect(dir('linux', 'arm64')).toMatch(/Linux\/arm64$/);
+  });
+
+  test('an unknown platform, a missing jar, a failed unzip or no library is a problem', () => {
+    const args = (over) => ({ env: { PATH: '' }, maestroHome: home, root: tmp, platform: 'darwin', arch: 'arm64', ...over });
+    expect(harness.maestroEnv(args({ platform: 'win32', arch: 'x64' }), fake().run).problem).toMatch(/win32\/x64/);
+    expect(harness.maestroEnv(args({ maestroHome: path.join(tmp, 'none') }), fake().run).problem).toMatch(/jline-native/);
+    expect(harness.maestroEnv(args(), fake({ status: 11 }).run).problem).toMatch(/unzip.*11/);
+    expect(harness.maestroEnv(args(), fake({ file: null }).run).problem).toMatch(/libjlinenative/);
+  });
+});
+
+describe('maestroTest', () => {
+  test('runs maestro --device <serial> test <flow> in the project and returns the result', () => {
+    const calls = [];
+    const result = { status: 0, stdout: 'Flow passed', stderr: '', seconds: 7.7 };
+    const run = (cmd, args, opts) => {
+      calls.push({ cmd, args, opts });
+      return result;
+    };
+    const env = { PATH: '/m/bin' };
+    expect(harness.maestroTest({ cwd: '/p', env, device: 'emulator-5554', flowPath: '.maestro/f.yaml' }, run)).toBe(result);
+    expect(calls).toEqual([{ cmd: 'maestro', args: ['--device', 'emulator-5554', 'test', '.maestro/f.yaml'], opts: { cwd: '/p', env } }]);
+  });
+});

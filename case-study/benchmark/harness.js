@@ -1,7 +1,7 @@
 'use strict';
 
 // The I/O both benchmark scripts share (bench.mjs runs the agent, replay.mjs
-// replays the saved scenarios). One copy, so a measured run and a replay start
+// replays the saved scenarios and Maestro flows). One copy, so a measured run and a replay start
 // from the same device state and write files scrubbed the same way. lib.js
 // stays pure; this module runs processes and writes files. Tested by
 // tests/unit/case-study/benchmark-harness.test.js.
@@ -43,8 +43,29 @@
 //   writeScrubbed(file, value, tmpRoot)
 //                           writes value with localPaths(tmpRoot) scrubbed: an
 //                           object as pretty JSON plus newline, a string as is.
+//   installMaestro({root, pin})
+//                           downloads the pinned Maestro zip (pin, default
+//                           lib.MAESTRO) with curl into root, checks its
+//                           sha256, unzips it into root/maestro. Returns
+//                           { home, bin, version, seconds } (seconds: wall
+//                           time of download, check and unzip), or { problem }.
+//   maestroEnv({env, maestroHome, root, platform, arch})
+//                           unzips this platform's JLine native library from
+//                           maestroHome/lib/jline-native-*.jar into
+//                           root/jline-native and returns { env }: env plus
+//                           JAVA_OPTS -Dlibrary.jline.path=<that dir>
+//                           (appended to any JAVA_OPTS), MAESTRO_CLI_NO_ANALYTICS=1
+//                           and maestroHome/bin first on PATH; or { problem }.
+//                           Why: on a macOS 27 host every Maestro 2.13.0
+//                           command hangs in dlopen of the JLine library it
+//                           extracts into $TMPDIR; a copy elsewhere loads. Pass
+//                           an env built from baseEnv, so PATH stays adb-free.
+//   maestroTest({cwd, env, device, flowPath})
+//                           `maestro --device <serial> test <flowPath>` in cwd;
+//                           sh's result.
 
 const { spawnSync } = require('child_process');
+const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -131,4 +152,82 @@ function writeScrubbed(file, value, tmpRoot) {
   fs.writeFileSync(file, typeof clean === 'string' ? clean : JSON.stringify(clean, null, 2) + '\n');
 }
 
-module.exports = { REPO, sh, withoutAdb, baseEnv, probeDevice, stopGlight, resetDevice, prepareProject, localPaths, writeScrubbed };
+// sha256 of a file, read in chunks (the Maestro zip is about 350 MB).
+function sha256File(file) {
+  const hash = crypto.createHash('sha256');
+  const buf = Buffer.alloc(1024 * 1024);
+  const fd = fs.openSync(file, 'r');
+  try {
+    let n;
+    while ((n = fs.readSync(fd, buf, 0, buf.length, null)) > 0) hash.update(buf.subarray(0, n));
+  } finally {
+    fs.closeSync(fd);
+  }
+  return hash.digest('hex');
+}
+
+const output = (res) => (res.stdout + res.stderr).trim().slice(-500);
+
+function installMaestro({ root, pin = lib.MAESTRO }, run = sh) {
+  const t = Date.now();
+  const zip = path.join(root, 'maestro.zip');
+  const dl = run('curl', ['-fsSL', '-o', zip, pin.url]);
+  if (dl.status !== 0) return { problem: `Maestro download exited ${dl.status}: ${output(dl)}` };
+  const sum = sha256File(zip);
+  if (sum !== pin.sha256) return { problem: `Maestro zip sha256 ${sum}, expected ${pin.sha256}` };
+  const unzip = run('unzip', ['-q', '-o', zip, '-d', root]);
+  if (unzip.status !== 0) return { problem: `unzip of the Maestro zip exited ${unzip.status}: ${output(unzip)}` };
+  fs.rmSync(zip, { force: true });
+  const home = path.join(root, 'maestro');
+  const bin = path.join(home, 'bin', 'maestro');
+  if (!fs.existsSync(bin)) return { problem: 'the Maestro zip has no maestro/bin/maestro' };
+  return { home, bin, version: pin.version, seconds: (Date.now() - t) / 1000 };
+}
+
+// JLine's own names for the directories in jline-native-*.jar.
+const JLINE_OS = { darwin: 'Mac', linux: 'Linux' };
+const JLINE_ARCH = { arm64: 'arm64', x64: 'x86_64' };
+
+function maestroEnv({ env, maestroHome, root, platform = process.platform, arch = process.arch }, run = sh) {
+  if (!JLINE_OS[platform] || !JLINE_ARCH[arch]) return { problem: `no JLine native library known for ${platform}/${arch}` };
+  const nativeDir = `org/jline/nativ/${JLINE_OS[platform]}/${JLINE_ARCH[arch]}`;
+  const libDir = path.join(maestroHome, 'lib');
+  const jar = fs.existsSync(libDir) ? fs.readdirSync(libDir).find((f) => /^jline-native-.*\.jar$/.test(f)) : undefined;
+  if (!jar) return { problem: `no jline-native-*.jar in ${libDir}` };
+  const dest = path.join(root, 'jline-native');
+  const unzip = run('unzip', ['-q', '-o', path.join(libDir, jar), `${nativeDir}/*`, '-d', dest]);
+  if (unzip.status !== 0) return { problem: `unzip of ${nativeDir} from ${jar} exited ${unzip.status}: ${output(unzip)}` };
+  const libPath = path.join(dest, nativeDir);
+  if (!fs.existsSync(libPath) || !fs.readdirSync(libPath).some((f) => f.startsWith('libjlinenative'))) {
+    return { problem: `no libjlinenative in ${nativeDir} of ${jar}` };
+  }
+  const flag = `-Dlibrary.jline.path=${libPath}`;
+  return {
+    env: {
+      ...env,
+      PATH: [path.join(maestroHome, 'bin'), env.PATH].filter(Boolean).join(path.delimiter),
+      JAVA_OPTS: env.JAVA_OPTS ? `${env.JAVA_OPTS} ${flag}` : flag,
+      MAESTRO_CLI_NO_ANALYTICS: '1',
+    },
+  };
+}
+
+function maestroTest({ cwd, env, device, flowPath }, run = sh) {
+  return run('maestro', ['--device', device, 'test', flowPath], { cwd, env });
+}
+
+module.exports = {
+  REPO,
+  sh,
+  withoutAdb,
+  baseEnv,
+  probeDevice,
+  stopGlight,
+  resetDevice,
+  prepareProject,
+  localPaths,
+  writeScrubbed,
+  installMaestro,
+  maestroEnv,
+  maestroTest,
+};
