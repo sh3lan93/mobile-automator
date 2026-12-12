@@ -300,3 +300,48 @@ describe('scrubPaths', () => {
     expect(lib.scrubPaths('a/b', { '': 'X' })).toBe('a/b');
   });
 });
+
+describe('replay helpers', () => {
+  test('scenarioReps: the reps of a flow\'s saved glight scenarios, sorted numerically', () => {
+    const files = [
+      'glight-watchlist-10.scenario.json',
+      'glight-watchlist-2.scenario.json',
+      'glight-watchlist-2.json',
+      'glight-notesnook-1.scenario.json',
+      'raw-watchlist-1.json',
+      'glight-watchlist-x.scenario.json',
+    ];
+    expect(lib.scenarioReps(files, 'watchlist')).toEqual([2, 10]);
+    expect(lib.scenarioReps([], 'watchlist')).toEqual([]);
+  });
+
+  test('replayFileName is <flow>-<rep>.json', () => {
+    expect(lib.replayFileName({ flow: 'watchlist', rep: 3 })).toBe('watchlist-3.json');
+  });
+
+  test('runEnvelopeOutcome reads ok and data.status, null when absent or unparsable', () => {
+    const env = (o) => JSON.stringify({ schema_version: '1', error: null, hint: null, ...o });
+    expect(lib.runEnvelopeOutcome(env({ ok: true, data: { status: 'passed' } }))).toEqual({ envelope_ok: true, run_status: 'passed' });
+    expect(lib.runEnvelopeOutcome(env({ ok: false, data: { status: 'failed' } }))).toEqual({ envelope_ok: false, run_status: 'failed' });
+    expect(lib.runEnvelopeOutcome(env({ ok: false, data: null }))).toEqual({ envelope_ok: false, run_status: null });
+    expect(lib.runEnvelopeOutcome('not json')).toEqual({ envelope_ok: null, run_status: null });
+    expect(lib.runEnvelopeOutcome('')).toEqual({ envelope_ok: null, run_status: null });
+  });
+
+  test('replayRecord: schema 1, kind replay, passed only on exit 0', () => {
+    const base = {
+      flow: 'watchlist', rep: 2, startedAt: '2026-12-12T10:00:00.000Z', glightVersion: '2.0.1',
+      mobileMcpVersion: '1.0.21', device: { serial: 'emulator-5554', glight_id: 'Pixel_9_Pro', api_level: 36, model: 'm' },
+      seconds: 21.26, exitCode: 0, stdout: JSON.stringify({ ok: true, data: { status: 'passed' } }),
+    };
+    expect(lib.replayRecord(base)).toEqual({
+      schema: 1, kind: 'replay', flow: 'watchlist', rep: 2, source_run: 'glight-watchlist-2.json',
+      started_at: '2026-12-12T10:00:00.000Z', glight_version: '2.0.1', mobile_mcp_version: '1.0.21',
+      device: base.device, replay_s: 21.3, exit_code: 0, envelope_ok: true, run_status: 'passed', passed: true,
+    });
+    const red = lib.replayRecord({ ...base, exitCode: 6, stdout: JSON.stringify({ ok: false, data: { status: 'failed' } }) });
+    expect(red).toMatchObject({ exit_code: 6, envelope_ok: false, run_status: 'failed', passed: false });
+    expect(lib.replayRecord({ ...base, exitCode: null, seconds: null, stdout: '' }))
+      .toMatchObject({ exit_code: null, replay_s: null, passed: false });
+  });
+});

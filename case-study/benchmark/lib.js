@@ -26,6 +26,15 @@
 //   scrubPaths(v, map)    deep copy of v with every string occurrence of each
 //                         map key (a local path) replaced by its value, longest
 //                         key first, so run files carry no local paths.
+//   scenarioReps(files, flow)
+//                         the reps of glight-<flow>-<rep>.scenario.json among
+//                         file names, ascending: what replay.mjs replays.
+//   replayFileName(...)   <flow>-<rep>.json (under <out>/replays/).
+//   runEnvelopeOutcome(stdout)
+//                         { envelope_ok, run_status } from `glight run`'s
+//                         envelope (ok, data.status); null for what is absent
+//                         or when stdout is not JSON.
+//   replayRecord(...)     the replay file, schema 1 (see replay.mjs).
 
 const path = require('path');
 
@@ -214,6 +223,49 @@ function firstGreenRun(calls) {
 
 const runFileName = ({ arm, flow, rep }) => `${arm}-${flow}-${rep}.json`;
 
+function scenarioReps(files, flow) {
+  const re = new RegExp(`^glight-${flow}-(\\d+)\\.scenario\\.json$`);
+  return files
+    .map((f) => re.exec(f))
+    .filter(Boolean)
+    .map((m) => Number(m[1]))
+    .sort((a, b) => a - b);
+}
+
+const replayFileName = ({ flow, rep }) => `${flow}-${rep}.json`;
+
+function runEnvelopeOutcome(stdout) {
+  let env;
+  try {
+    env = JSON.parse(stdout);
+  } catch {
+    return { envelope_ok: null, run_status: null };
+  }
+  if (!env || typeof env !== 'object') return { envelope_ok: null, run_status: null };
+  const status = env.data && typeof env.data.status === 'string' ? env.data.status : null;
+  return { envelope_ok: typeof env.ok === 'boolean' ? env.ok : null, run_status: status };
+}
+
+const round1 = (x) => (x == null ? null : Math.round(x * 10) / 10);
+
+function replayRecord({ flow, rep, startedAt, glightVersion, mobileMcpVersion, device, seconds, exitCode, stdout }) {
+  return {
+    schema: 1,
+    kind: 'replay',
+    flow,
+    rep,
+    source_run: runFileName({ arm: 'glight', flow, rep }),
+    started_at: startedAt,
+    glight_version: glightVersion,
+    mobile_mcp_version: mobileMcpVersion,
+    device,
+    replay_s: round1(seconds),
+    exit_code: exitCode,
+    ...runEnvelopeOutcome(stdout),
+    passed: exitCode === 0,
+  };
+}
+
 function scrubPaths(value, replacements) {
   const pairs = Object.entries(replacements)
     .filter(([from]) => from)
@@ -242,4 +294,8 @@ module.exports = {
   firstGreenRun,
   runFileName,
   scrubPaths,
+  scenarioReps,
+  replayFileName,
+  runEnvelopeOutcome,
+  replayRecord,
 };
