@@ -25,13 +25,30 @@ This page contains no head-to-head benchmark. No Maestro suite was run for the c
 
 None of those points is a knock on `glight`. They are the normal advantages of a more mature project.
 
+## Maestro MCP
+
+Maestro has its own MCP server. It ships inside the Maestro CLI and starts with `maestro mcp`, over stdio. Its tools are `list_devices`, `inspect_screen`, `take_screenshot`, `run`, `cheat_sheet`, `list_cloud_devices`, `run_on_cloud`, `get_cloud_run_status` and `open_maestro_viewer`. There are no separate tap or type tools: the agent drives the device by passing inline YAML to `run`, which also runs flow files or a directory filtered by tags. The three cloud tools need `maestro login` or a `MAESTRO_CLOUD_API_KEY`. See the [Maestro MCP docs](https://docs.maestro.dev/get-started/maestro-mcp) and the [Maestro README](https://github.com/mobile-dev-inc/maestro).
+
+Maestro MCP also leaves a test you can rerun. Maestro's README describes the loop: the agent writes plain YAML, runs it until it passes, and the flow stays in the repository as a deterministic test for CI. So the regression argument on the [raw mobile-mcp page](mobile-mcp.md) does not separate Greenlight from Maestro MCP. Both end with a file that replays without an agent.
+
+What differs:
+
+- **The file format.** A `glight` scenario is JSON against a published schema, checked by `glight validate` before it runs. A Maestro flow is YAML in Maestro's own syntax, checked when `run` loads it.
+- **The judgment boundary.** `glight` marks, per assertion type, whether a check is mechanical or needs an agent, and a replay that still needs judgment ends `incomplete` with exit `7`. Maestro flows are deterministic and have no such class.
+- **The contract.** Every `glight` verb returns the same `{ok, data, error, hint, schema_version}` envelope, which an agent and a CI job read the same way.
+- **The hosts.** `glight` installs skills for several agents and serves the same workflows as MCP prompts through `glight mcp`. Maestro MCP serves tools to any MCP-capable host.
+
+Where Maestro is ahead here: Maestro Cloud is reachable from the same server, Maestro also tests web apps through Chromium, and the server has a tool that opens the Maestro Viewer. `glight` has none of these.
+
+No Maestro MCP benchmark was run, and this page claims no cost or time figure for it. The [benchmark](../case-studies/benchmark.md) compares Greenlight with raw mobile-mcp only; a measured comparison with Maestro MCP is tracked in [#528](https://github.com/sh3lan93/glight/issues/528).
+
 ## Where Greenlight differs
 
 ### Authoring by an agent, not by hand
 
 `glight init --agent claude` installs Agent Skills that teach a coding agent when to author a scenario, how to explore the app with `glight elements`, and how to validate the result. `glight mcp` exposes the same workflows as prompts to any MCP-capable agent. You describe a flow in English; the agent drives the app, resolves targets, and writes the JSON.
 
-Maestro can also be driven by an agent that edits YAML. The difference is that `glight` ships the workflow, the verb contract, and the schemas as part of the tool, instead of relying on the agent to infer a YAML dialect. That makes the agent's output more constrained and easier to validate.
+Maestro can also be driven by an agent, through its own MCP server (see [Maestro MCP](#maestro-mcp)). Maestro MCP's tools include a `cheat_sheet`; `glight` ships the workflow, the verb contract, and the JSON schemas as part of the tool. The `glight` schema makes the agent's output more constrained and easier to validate.
 
 ### Structured JSON with real control flow
 
@@ -86,12 +103,12 @@ What this evidence supports: `glight run` can replay a nontrivial suite on a rea
 | Readability of a simple test | Strong | Weaker; JSON is verbose |
 | Structured control flow | Available through the tool and helper code | Built into the schema: retries, conditions, sub-steps, variables |
 | Cross-platform gestures | Platform-specific steps | Semantic actions resolved at replay time in agnostic mode |
-| Agent integration | External; the agent edits flows | Native skills and an MCP prompts server |
+| Agent integration | Its own MCP server, `maestro mcp`; the agent runs inline YAML | Native skills and an MCP prompts server |
 | Replay without an agent | Standard | Standard for mechanical assertions; explicit exit `7` when judgment is pending |
 | Reporting | Built-in ecosystem | JUnit and self-contained HTML, with per-step and per-assertion test cases |
 | Hosted device cloud | Maestro Cloud | None |
 | Interactive inspector | Maestro Studio | `glight elements`, `glight screenshot`, and the agent |
-| Maturity | Higher | Lower; 1.x, iOS real devices unverified |
+| Maturity | Higher | Lower; 2.x, iOS real devices unverified |
 
 ## When to stay on Maestro
 
