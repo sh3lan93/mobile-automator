@@ -8,8 +8,9 @@ Measures what it costs an agent to author a test with Greenlight: tokens, dollar
 |---|---|
 | `bench.mjs` | The harness. Runs headless Claude Code on one arm and flow, N times, and writes one run file per repetition. |
 | `lib.js` | Pure helpers the harness uses: flows, `claude` arguments, the stream-json reader, the isolation check, the raw arm's verdict, the glight call log. |
+| `replay.mjs` | Replays the glight arm's saved scenarios with `glight run`, no agent, and writes one replay file per scenario. Spends no money. |
 | `harness.js` | The I/O both scripts share: the child runner, the environment without `adb`, the device reset between repetitions, the scrubbed file write. |
-| `aggregate.js` | Folds `<out>/runs/*.json` into `<out>/summary.json` and `<out>/summary.md`. |
+| `aggregate.js` | Folds `<out>/runs/*.json` and `<out>/replays/*.json` into `<out>/summary.json` and `<out>/summary.md`. |
 | `prompts/` | The fixed prompts, one per arm and flow. |
 
 Tests: `tests/unit/case-study/benchmark-lib.test.js`, `benchmark-harness.test.js` and `benchmark-aggregate.test.js`.
@@ -62,3 +63,31 @@ The harness reads Claude Code's init event as soon as it arrives. If it shows bi
 - raw arm: the agent's last `RESULT: PASS` or `RESULT: FAIL` line.
 
 A run that hit the budget cap or was aborted never counts as passed.
+
+## Replay
+
+`replay.mjs` measures what a saved scenario costs once it exists: an agent-free `glight run` of each `runs/glight-<flow>-<rep>.scenario.json`. It calls no model and needs no API key, so it spends no money. It needs `adb` on PATH and the booted emulator with the flow's app installed.
+
+```bash
+OUT=case-study/benchmark/results/2026-12-12
+node case-study/benchmark/replay.mjs --flow watchlist --device emulator-5554 --glight-device Pixel_9_Pro --out $OUT
+node case-study/benchmark/aggregate.js $OUT
+```
+
+For each saved scenario, in rep order, it installs the `glight_version` that rep's run file records into a temp npm prefix (once per version), resets the device the way the measured runs did (ends the glight session, kills the mobilecli daemon, `pm clear` on the app), and sets up a fresh project with `glight init`, `glight setup --mode agnostic` and `glight devices use`. None of that is timed. It copies the scenario to `.glight/scenarios/<scenario id>.json` and times `glight run` on it.
+
+Each scenario writes `$OUT/replays/<flow>-<rep>.json` (schema 1, `kind: "replay"`): the source run file, the glight and mobile-mcp versions, the device, `replay_s` (wall seconds), the exit code, the run envelope's `ok` and `data.status`, and `passed` (exit code 0). Exit 64 on bad usage, 1 when a precondition is missing, else 0.
+
+## Summary fields
+
+Besides the per-group stats and `time_to_first_test`, `summary.json` carries:
+
+- `replays`, per flow: `n`, `passed` and `replay_s` (median, min, max). Empty when no replay was measured.
+- `break_even`, per flow measured on both arms. The model: the glight arm pays the agent once to author the scenario and replays it for free after that; the raw arm pays the agent on every run. It uses medians and counts model spend only, not device time.
+  - `authoring_cost_usd`, `raw_cost_usd_per_run`, `replay_cost_usd` (always 0);
+  - `cost_runs`: the first run count at which glight's total spend is no higher than raw's, `ceil(authoring / raw)`, at least 1;
+  - `cumulative_cost_usd`: glight and raw spend after 1, 2, 3 and 10 runs;
+  - `glight_agent_s`, `raw_agent_s`, `replay_s`: the median times used below;
+  - `time_runs`: the first run count `k` at which `glight_agent_s + (k - 1) * replay_s <= k * raw_agent_s`; null when no replay was measured or a replay is no faster than a raw run.
+
+`aggregate.js`'s header documents every field.
