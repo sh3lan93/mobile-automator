@@ -43,8 +43,8 @@ const flat = (text) => text.replace(/\s+/g, ' ');
 // The head-to-head's groups, shared by every block that quotes them.
 const GLIGHT = SUMMARY.groups['glight/watchlist'];
 const RAW = SUMMARY.groups['raw/watchlist'];
-const REPLAY = SUMMARY.replays.watchlist;
-const BREAK_EVEN = SUMMARY.break_even.watchlist;
+const REPLAY = SUMMARY.replays['glight/watchlist'];
+const BREAK_EVEN = SUMMARY.break_even['glight/watchlist'];
 
 // Pages that quote the time-to-first-test figure, and the link each must
 // carry to the page that explains it.
@@ -112,7 +112,7 @@ describe('benchmark figures match the measurement', () => {
     });
 
     test('the cumulative cost table and the cost break-even', () => {
-      for (const { runs, glight: g, raw: r } of BREAK_EVEN.cumulative_cost_usd) {
+      for (const { runs, authoring: g, raw: r } of BREAK_EVEN.cumulative_cost_usd) {
         expect(section).toContain(`| ${runs} | ${dollars(g)} | ${dollars(r)} |`);
       }
       expect(section).toContain(`break-even is at **run ${WORD[BREAK_EVEN.cost_runs]}**`);
@@ -122,7 +122,7 @@ describe('benchmark figures match the measurement', () => {
       const s = REPLAY.replay_s;
       expect(REPLAY.passed).toBe(REPLAY.n);
       expect(section).toContain(`**median of ${Math.round(s.median)} seconds** (${Math.round(s.min)} to ${Math.round(s.max)})`);
-      expect(section).toContain(`(${Math.round(BREAK_EVEN.glight_agent_s)} seconds once, then ${Math.round(BREAK_EVEN.replay_s)} seconds per\nreplay, against ${Math.round(BREAK_EVEN.raw_agent_s)} seconds per raw run)`);
+      expect(section).toContain(`(${Math.round(BREAK_EVEN.authoring_agent_s)} seconds once, then ${Math.round(BREAK_EVEN.replay_s)} seconds per\nreplay, against ${Math.round(BREAK_EVEN.raw_agent_s)} seconds per raw run)`);
       expect(section).toContain(`**run ${WORD[BREAK_EVEN.time_runs]}**`);
     });
 

@@ -8,6 +8,6 @@
 
 Time to first test: median 1.6 min (1.4–1.8 min), from `npm i -g glight-cli` to the first green `glight run`.
 
-Replay (watchlist): 3/3 passed, median 18 s (17–20 s), no model call.
+Replay (glight/watchlist): 3/3 passed, median 18 s (17–20 s), no model call.
 
-Break-even (watchlist): authoring $0.14 once, then $0 per replay, vs $0.09 per raw run: glight costs no more from run 2; time: glight takes no longer from run 6.
+Break-even (glight/watchlist): authoring $0.14 once, then $0 per replay, vs $0.09 per raw run: glight costs no more from run 2; time: glight takes no longer from run 6.
