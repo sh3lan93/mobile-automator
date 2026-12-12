@@ -12,6 +12,9 @@
 //   ARMS                  the arms bench.mjs runs: 'glight', 'raw'.
 //   claudeArgs(...)       argv for `claude` (headless, stream-json, bare,
 //                         strict MCP config, capped, allow-list per arm).
+//   streamEvents(text)    the object events of stream-json text, one per
+//                         line; blank, unparsable and non-object lines are
+//                         skipped.
 //   parseStream(text)     { init, result } from Claude Code's stream-json
 //                         output; unparsable lines are skipped, the last
 //                         result event wins.
@@ -127,9 +130,10 @@ function reduceResult(ev) {
   };
 }
 
-function parseStream(text) {
-  let init = null;
-  let result = null;
+// The object events of stream-json text, one per line; blank, unparsable and
+// non-object lines (1, "x", null, arrays) are skipped.
+function streamEvents(text) {
+  const events = [];
   for (const raw of String(text || '').split('\n')) {
     let ev;
     try {
@@ -137,7 +141,15 @@ function parseStream(text) {
     } catch {
       continue;
     }
-    if (!ev || typeof ev !== 'object') continue;
+    if (ev && typeof ev === 'object' && !Array.isArray(ev)) events.push(ev);
+  }
+  return events;
+}
+
+function parseStream(text) {
+  let init = null;
+  let result = null;
+  for (const ev of streamEvents(text)) {
     if (ev.type === 'system' && ev.subtype === 'init') init = pick(ev, INIT_KEYS);
     else if (ev.type === 'result') result = reduceResult(ev);
   }
@@ -179,14 +191,8 @@ const DEVICE_SHELL = /(^|[\s/;&|(`'"])(adb|xcrun|uiautomator)(?=$|[\s;&|)`'"])/;
 
 function deviceShellCommands(streamText) {
   const found = [];
-  for (const line of String(streamText).split('\n')) {
-    let ev;
-    try {
-      ev = JSON.parse(line);
-    } catch {
-      continue;
-    }
-    if (!ev || ev.type !== 'assistant' || !ev.message || !Array.isArray(ev.message.content)) continue;
+  for (const ev of streamEvents(streamText)) {
+    if (ev.type !== 'assistant' || !ev.message || !Array.isArray(ev.message.content)) continue;
     for (const c of ev.message.content) {
       if (c && c.type === 'tool_use' && c.name === 'Bash' && c.input && typeof c.input.command === 'string'
         && DEVICE_SHELL.test(c.input.command)) found.push(c.input.command);
@@ -298,6 +304,7 @@ module.exports = {
   ARMS,
   promptPath,
   claudeArgs,
+  streamEvents,
   parseStream,
   isolationProblems,
   deviceShellCommands,

@@ -77,6 +77,32 @@ describe('claudeArgs', () => {
   });
 });
 
+describe('streamEvents', () => {
+  test('keeps object events in order and skips blank, unparsable and non-object lines', () => {
+    const text = [
+      line({ type: 'system', subtype: 'init' }),
+      '',
+      '   ',
+      'junk',
+      '{"type": "res',
+      '1',
+      '"x"',
+      'null',
+      'true',
+      '[{"type":"result"}]',
+      line({ type: 'result' }),
+      '',
+    ].join('\n');
+    expect(lib.streamEvents(text)).toEqual([{ type: 'system', subtype: 'init' }, { type: 'result' }]);
+  });
+
+  test('no text is no events', () => {
+    expect(lib.streamEvents('')).toEqual([]);
+    expect(lib.streamEvents(null)).toEqual([]);
+    expect(lib.streamEvents(undefined)).toEqual([]);
+  });
+});
+
 describe('deviceShellCommands', () => {
   const bash = (command) => JSON.stringify({ type: 'assistant', message: { content: [{ type: 'tool_use', name: 'Bash', input: { command } }] } });
 
