@@ -50,7 +50,7 @@ import { parseArgs } from 'node:util';
 
 const require = createRequire(import.meta.url);
 const lib = require('./lib.js');
-const { sh, baseEnv, stopGlight, resetDevice, writeScrubbed } = require('./harness.js');
+const { sh, baseEnv, stopGlight, resetDevice, prepareProject, writeScrubbed } = require('./harness.js');
 
 const USAGE = `usage: node replay.mjs --flow ${Object.keys(lib.FLOWS).join('|')} --device <adb serial> --glight-device <id> --out <results dir>
 
@@ -148,15 +148,8 @@ function replayRep(opts, device, install, version, rep, prev) {
   const project = path.join(root, 'project');
   fs.mkdirSync(project);
   const ctx = { cwd: project, env: install.env };
-  const steps = [
-    ['init', '--agent', 'claude'],
-    ['setup', '--mode', 'agnostic'],
-    ['devices', 'use', opts.glightDevice],
-  ];
-  for (const args of steps) {
-    const res = sh('glight', args, ctx);
-    if (res.status !== 0) throw new Precondition(`rep ${rep}: glight ${args.join(' ')} exited ${res.status}: ${(res.stdout + res.stderr).trim().slice(-500)}`);
-  }
+  const { failed } = prepareProject({ ...ctx, glightDevice: opts.glightDevice });
+  if (failed) throw new Precondition(`rep ${rep}: glight ${failed.args.join(' ')} exited ${failed.status}: ${failed.output.trim().slice(-500)}`);
   const target = `.glight/scenarios/${flow.scenarioId}.json`;
   fs.mkdirSync(path.join(project, '.glight', 'scenarios'), { recursive: true });
   fs.copyFileSync(path.join(runsDir, `glight-${opts.flow}-${rep}.scenario.json`), path.join(project, target));

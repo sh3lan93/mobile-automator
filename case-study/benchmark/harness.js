@@ -22,6 +22,15 @@
 //                           stopGlight, then `pm clear` the flow's app. Returns
 //                           null, or the problem when pm clear did not report
 //                           Success.
+//   prepareProject({cwd, env, glightDevice})
+//                           the project setup both scripts run, in order:
+//                           `glight init --agent claude`, `glight setup --mode
+//                           agnostic`, `glight devices use <glightDevice>`,
+//                           stopping at the first that exits non-zero.
+//                           Returns { timings: { init, setup, devices_use }
+//                           (wall seconds, unrounded; null for a step not
+//                           run), failed: null | { args, status, output } }
+//                           (output is stdout + stderr).
 //   localPaths(tmpRoot)     the replacement map for lib.scrubPaths: the temp
 //                           root (and its real path) -> <tmp>, REPO -> <repo>,
 //                           home -> ~.
@@ -73,6 +82,21 @@ function resetDevice({ device, flow, cwd, env }, run = sh) {
   return clear.status === 0 && /Success/.test(clear.stdout) ? null : `pm clear failed: ${(clear.stdout + clear.stderr).trim()}`;
 }
 
+function prepareProject({ cwd, env, glightDevice }, run = sh) {
+  const steps = [
+    ['init', ['init', '--agent', 'claude']],
+    ['setup', ['setup', '--mode', 'agnostic']],
+    ['devices_use', ['devices', 'use', glightDevice]],
+  ];
+  const timings = { init: null, setup: null, devices_use: null };
+  for (const [key, args] of steps) {
+    const res = run('glight', args, { cwd, env });
+    timings[key] = res.seconds;
+    if (res.status !== 0) return { timings, failed: { args, status: res.status, output: res.stdout + res.stderr } };
+  }
+  return { timings, failed: null };
+}
+
 function localPaths(tmpRoot) {
   return {
     [tmpRoot]: '<tmp>',
@@ -87,4 +111,4 @@ function writeScrubbed(file, value, tmpRoot) {
   fs.writeFileSync(file, typeof clean === 'string' ? clean : JSON.stringify(clean, null, 2) + '\n');
 }
 
-module.exports = { REPO, sh, withoutAdb, baseEnv, stopGlight, resetDevice, localPaths, writeScrubbed };
+module.exports = { REPO, sh, withoutAdb, baseEnv, stopGlight, resetDevice, prepareProject, localPaths, writeScrubbed };

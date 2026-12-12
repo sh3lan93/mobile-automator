@@ -85,6 +85,41 @@ describe('resetDevice', () => {
   });
 });
 
+describe('prepareProject', () => {
+  const fake = (failAt) => {
+    const calls = [];
+    const run = (cmd, args, opts) => {
+      calls.push({ cmd, args, opts });
+      const failed = failAt !== undefined && calls.length - 1 === failAt;
+      return { status: failed ? 2 : 0, stdout: failed ? 'out ' : '', stderr: failed ? 'err' : '', seconds: calls.length * 1.25 };
+    };
+    return { calls, run };
+  };
+
+  test('runs init, setup and devices use in order in the project, timing each', () => {
+    const f = fake();
+    const env = { PATH: '/x' };
+    const res = harness.prepareProject({ cwd: '/p', env, glightDevice: 'Pixel_9' }, f.run);
+    expect(f.calls.map((c) => [c.cmd, ...c.args])).toEqual([
+      ['glight', 'init', '--agent', 'claude'],
+      ['glight', 'setup', '--mode', 'agnostic'],
+      ['glight', 'devices', 'use', 'Pixel_9'],
+    ]);
+    for (const c of f.calls) expect(c.opts).toEqual({ cwd: '/p', env });
+    expect(res).toEqual({ timings: { init: 1.25, setup: 2.5, devices_use: 3.75 }, failed: null });
+  });
+
+  test('stops at the first step that exits non-zero, naming it and its output', () => {
+    const f = fake(1);
+    const res = harness.prepareProject({ cwd: '/p', env: {}, glightDevice: 'd' }, f.run);
+    expect(f.calls).toHaveLength(2);
+    expect(res).toEqual({
+      timings: { init: 1.25, setup: 2.5, devices_use: null },
+      failed: { args: ['setup', '--mode', 'agnostic'], status: 2, output: 'out err' },
+    });
+  });
+});
+
 describe('localPaths and writeScrubbed', () => {
   test('the temp root (and its real path), the repo and home are replaced', () => {
     const map = harness.localPaths(tmp);

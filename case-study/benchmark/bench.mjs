@@ -59,7 +59,7 @@ import { parseArgs } from 'node:util';
 
 const require = createRequire(import.meta.url);
 const lib = require('./lib.js');
-const { REPO, sh, baseEnv, stopGlight, resetDevice, writeScrubbed } = require('./harness.js');
+const { REPO, sh, baseEnv, stopGlight, resetDevice, prepareProject, writeScrubbed } = require('./harness.js');
 
 const MOBILE_MCP_DIR = path.join(REPO, 'node_modules/@mobilenext/mobile-mcp');
 const MOBILE_MCP_ENTRY = path.join(MOBILE_MCP_DIR, 'lib/index.js');
@@ -323,18 +323,11 @@ async function runRep(opts, env0, rep, prev) {
     env = { ...env, PATH: `${r.shim}${path.delimiter}${path.join(r.npm, 'bin')}${path.delimiter}${env.PATH}` };
     state.env = env;
     rec.glight_version = sh(path.join(r.npm, 'bin', 'glight'), ['--version'], { env }).stdout.trim() || null;
-    const steps = [
-      ['init', ['init', '--agent', 'claude']],
-      ['setup', ['setup', '--mode', 'agnostic']],
-      ['devices_use', ['devices', 'use', opts.glightDevice]],
-    ];
-    for (const [key, args] of steps) {
-      const res = sh('glight', args, { cwd: r.project, env });
-      timings[key] = round1(res.seconds);
-      if (res.status !== 0) {
-        rec.aborted = `glight ${args.join(' ')} exited ${res.status}`;
-        return done();
-      }
+    const prep = prepareProject({ cwd: r.project, env, glightDevice: opts.glightDevice });
+    for (const [key, seconds] of Object.entries(prep.timings)) timings[key] = round1(seconds);
+    if (prep.failed) {
+      rec.aborted = `glight ${prep.failed.args.join(' ')} exited ${prep.failed.status}`;
+      return done();
     }
     mcpConfigPath = path.join(r.project, '.mcp.json');
   } else {
