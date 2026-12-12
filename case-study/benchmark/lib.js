@@ -96,7 +96,7 @@
 //                         parsePlan expands it to [{ arm, rep }] in run order
 //                         (arm: a SAVED_TESTS key, rep >= 1) and throws on
 //                         anything else. REPEAT_PLAN is the order the
-//                         committed set ran in; REPEAT_TIMEOUT_S (180) its
+//                         committed set ran in; REPEAT_TIMEOUT_S its
 //                         hard timeout per replay, in seconds. A record is named
 //                         <NN>-<arm>-<flow>-<rep>.json (NN: its 1-based place
 //                         in the plan, zero-padded to at least 2 digits and
